@@ -27,7 +27,7 @@ local permissions.
 go run ./cmd/aristutor courses
 go run ./cmd/aristutor create-learner ada
 go run ./cmd/aristutor frontier ada tmaw
-go run ./cmd/aristutor queue ada tmaw --seed 42 --max 3
+go run ./cmd/aristutor generate-queue ada tmaw --seed 42 --max 3
 go run ./cmd/aristutor complete ada tmaw active-learning --correct 2 --total 2
 go run ./cmd/aristutor status ada
 go run ./cmd/aristutor events ada
@@ -41,6 +41,11 @@ not running on `http://127.0.0.1:8080`.
 The built-in `tmaw` course is a graphified, paraphrased course derived from
 `the-math-academy-way.md`. It encodes small lessons, knowledge points, directed
 prerequisites, associations, and encompassing edges for review compression.
+
+Course graph authoring is documented in `docs/course-graph-authoring.md`. The
+project skill at `skills/course-graph-builder` defines the repeatable workflow
+for converting textbooks, notes, and other course resources into Aristutor
+course graphs.
 
 ## State Model
 

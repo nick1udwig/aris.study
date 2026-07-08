@@ -20,7 +20,7 @@ func NewHTTPHandler(service Service) http.Handler {
 	mux.HandleFunc("/courses/", api.course)
 	mux.HandleFunc("/learners/", api.learners)
 	mux.HandleFunc("/events", api.events)
-	return mux
+	return api.logRequests(mux)
 }
 
 type httpAPI struct {
@@ -100,10 +100,20 @@ func (api httpAPI) learners(w http.ResponseWriter, r *http.Request) {
 			api.frontier(w, r, learnerID, courseID)
 		case "reviews":
 			api.reviews(w, r, learnerID, courseID)
-		case "queue":
+		case "queue", "generate-queue":
 			api.queue(w, r, learnerID, courseID)
 		case "recent":
 			api.recent(w, r, learnerID, courseID)
+		case "next":
+			api.next(w, r, learnerID, courseID)
+		case "progress":
+			api.progress(w, r, learnerID, courseID)
+		case "answer":
+			api.answer(w, r, learnerID, courseID)
+		case "ask":
+			api.ask(w, r, learnerID, courseID)
+		case "finish":
+			api.finish(w, r, learnerID, courseID)
 		case "complete":
 			api.complete(w, r, learnerID, courseID)
 		case "fail":
@@ -116,6 +126,33 @@ func (api httpAPI) learners(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeError(w, fmt.Errorf("unknown learner route %q", r.URL.Path))
+}
+
+func (api httpAPI) logRequests(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+		recorder := &loggingResponseWriter{ResponseWriter: w, status: http.StatusOK}
+		api.service.Logger.Debugf("http start method=%s path=%s remote=%s", r.Method, r.URL.RequestURI(), r.RemoteAddr)
+		next.ServeHTTP(recorder, r)
+		api.service.Logger.Debugf("http done method=%s path=%s status=%d bytes=%d duration=%s", r.Method, r.URL.RequestURI(), recorder.status, recorder.bytes, time.Since(start))
+	})
+}
+
+type loggingResponseWriter struct {
+	http.ResponseWriter
+	status int
+	bytes  int
+}
+
+func (w *loggingResponseWriter) WriteHeader(status int) {
+	w.status = status
+	w.ResponseWriter.WriteHeader(status)
+}
+
+func (w *loggingResponseWriter) Write(data []byte) (int, error) {
+	n, err := w.ResponseWriter.Write(data)
+	w.bytes += n
+	return n, err
 }
 
 func (api httpAPI) learner(w http.ResponseWriter, r *http.Request, learnerID ID) {
@@ -198,6 +235,124 @@ func (api httpAPI) recent(w http.ResponseWriter, r *http.Request, learnerID, cou
 		return
 	}
 	writeJSON(w, http.StatusOK, queue)
+}
+
+func (api httpAPI) next(w http.ResponseWriter, r *http.Request, learnerID, courseID ID) {
+	if r.Method != http.MethodGet {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	item, err := api.service.NextWorkItem(learnerID, courseID)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, item)
+}
+
+func (api httpAPI) progress(w http.ResponseWriter, r *http.Request, learnerID, courseID ID) {
+	if r.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	var update WorkProgressUpdate
+	if err := readJSON(r, &update); err != nil {
+		writeError(w, err)
+		return
+	}
+	update.LearnerID = learnerID
+	update.CourseID = courseID
+	if err := api.service.RecordWorkProgress(update); err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+}
+
+func (api httpAPI) answer(w http.ResponseWriter, r *http.Request, learnerID, courseID ID) {
+	if r.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	var submission AnswerSubmission
+	if err := readJSON(r, &submission); err != nil {
+		writeError(w, err)
+		return
+	}
+	submission.LearnerID = learnerID
+	submission.CourseID = courseID
+	result, err := api.service.SubmitAnswer(r.Context(), submission)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, result)
+}
+
+func (api httpAPI) ask(w http.ResponseWriter, r *http.Request, learnerID, courseID ID) {
+	if r.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	var question TutorQuestion
+	if err := readJSON(r, &question); err != nil {
+		writeError(w, err)
+		return
+	}
+	question.LearnerID = learnerID
+	question.CourseID = courseID
+	answer, err := api.service.AskTutor(r.Context(), question)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, answer)
+}
+
+func (api httpAPI) finish(w http.ResponseWriter, r *http.Request, learnerID, courseID ID) {
+	if r.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	var payload struct {
+		SessionID ID        `json:"session_id,omitempty"`
+		Item      QueueItem `json:"item"`
+		Correct   int       `json:"correct"`
+		Total     int       `json:"total"`
+	}
+	if err := readJSON(r, &payload); err != nil {
+		writeError(w, err)
+		return
+	}
+	profile, err := api.service.FinishQueueItem(learnerID, courseID, payload.SessionID, payload.Item, payload.Correct, payload.Total)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, profile)
+	api.generateQueueIfNeededAsync(learnerID, courseID)
+}
+
+func (api httpAPI) generateQueueIfNeededAsync(learnerID, courseID ID) {
+	needed, err := api.service.QueueNeedsGeneration(learnerID, courseID)
+	if err != nil {
+		api.service.Logger.Warnf("background queue check failed learner=%s course=%s error=%v", learnerID, courseID, err)
+		return
+	}
+	if !needed {
+		return
+	}
+	api.service.Logger.Debugf("background queue generation scheduled learner=%s course=%s", learnerID, courseID)
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+		defer cancel()
+		_, err := api.service.PlanQueue(ctx, PlanQueueOptions{LearnerID: learnerID, CourseID: courseID, MaxItems: 5})
+		if err != nil {
+			api.service.Logger.Warnf("background queue generation failed learner=%s course=%s error=%v", learnerID, courseID, err)
+			return
+		}
+		api.service.Logger.Debugf("background queue generation completed learner=%s course=%s", learnerID, courseID)
+	}()
 }
 
 func (api httpAPI) complete(w http.ResponseWriter, r *http.Request, learnerID, courseID ID) {

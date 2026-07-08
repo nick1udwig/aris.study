@@ -1,5 +1,7 @@
 package aristutor
 
+import "fmt"
+
 func BuiltinCourses() []Course {
 	return []Course{MathAcademyWayCourse()}
 }
@@ -12,15 +14,48 @@ func MathAcademyWayCourse() Course {
 		Source:      "the-math-academy-way.md",
 		Nodes: []LessonNode{
 			lesson("active-learning", "Active Learning", "Learning must require the learner to retrieve, decide, and solve, not merely follow along.", []KnowledgePoint{
-				kp("active-learning-core", "Active learning over passive fluency", "Passive fluency can feel productive while leaving little durable memory. Active problem solving forces retrieval and exposes what is actually known.", "After reading a short explanation of retrieval practice, a learner closes the reference and explains the idea in their own words.", []string{
+				withProblems(kp("active-learning-core", "Active learning over passive fluency", "Passive fluency can feel productive while leaving little durable memory. Active problem solving forces retrieval and exposes what is actually known.", "After reading a short explanation of retrieval practice, a learner closes the reference and explains the idea in their own words.", []string{
 					"Why can following along with an explanation create an illusion of learning?",
 					"Write one active task that would test whether a learner understood a paragraph they just read.",
+				}), []Problem{
+					{
+						ID:     "active-learning-core-mc1",
+						Type:   ProblemMultipleChoice,
+						Prompt: "Which activity best demonstrates active learning?",
+						Choices: []Choice{
+							{ID: "A", Text: "Rereading a paragraph until it feels familiar."},
+							{ID: "B", Text: "Closing the reference and explaining the idea from memory."},
+							{ID: "C", Text: "Watching a lecture without pausing."},
+						},
+						CorrectAnswer: "B",
+						Rubric:        "The answer should identify retrieval or problem solving rather than passive exposure.",
+					},
+					{
+						ID:           "active-learning-core-written1",
+						Type:         ProblemWritten,
+						Prompt:       "Write one active task that would test whether a learner understood a paragraph they just read.",
+						Rubric:       "A satisfactory answer gives a concrete task requiring retrieval, explanation, classification, prediction, or problem solving without simply looking back.",
+						SampleAnswer: "Ask the learner to close the text and explain the main claim in their own words, then apply it to a new example.",
+					},
 				}),
 			}, "learning-science", "retrieval"),
 			lesson("direct-instruction", "Direct Instruction", "Beginners learn efficiently from clear guidance before unguided exploration.", []KnowledgePoint{
-				kp("direct-instruction-core", "Guidance before exploration", "When a learner lacks schemas, fully unguided discovery can overload working memory. Short, explicit instruction gives a starting structure for productive practice.", "Before asking for proofs, a tutor demonstrates how to unpack a definition and check a simple example.", []string{
+				withProblems(kp("direct-instruction-core", "Guidance before exploration", "When a learner lacks schemas, fully unguided discovery can overload working memory. Short, explicit instruction gives a starting structure for productive practice.", "Before asking for proofs, a tutor demonstrates how to unpack a definition and check a simple example.", []string{
 					"When is unguided exploration most likely to become an undesirable difficulty?",
 					"Give a one-sentence explanation followed by a tiny practice task for a beginner learning prerequisites.",
+				}), []Problem{
+					{
+						ID:     "direct-instruction-core-mc1",
+						Type:   ProblemMultipleChoice,
+						Prompt: "When is unguided exploration most likely to overload a learner?",
+						Choices: []Choice{
+							{ID: "A", Text: "When the learner lacks the schemas needed to reason through the task."},
+							{ID: "B", Text: "When the learner has already mastered all prerequisites."},
+							{ID: "C", Text: "When the task is an easy review of old material."},
+						},
+						CorrectAnswer: "A",
+						Rubric:        "The answer should point to missing schemas or insufficient prerequisite knowledge.",
+					},
 				}),
 			}, "instruction"),
 			lesson("deliberate-practice", "Deliberate Practice", "Practice should target specific weaknesses with effortful repetition and feedback.", []KnowledgePoint{
@@ -154,10 +189,23 @@ func lesson(id, title, summary string, points []KnowledgePoint, tags ...string) 
 
 func kp(id, title, exposition, example string, questions []string, prereqs ...string) KnowledgePoint {
 	out := KnowledgePoint{ID: ID(id), Title: title, Exposition: exposition, Example: example, Questions: questions}
+	for i, question := range questions {
+		out.Problems = append(out.Problems, Problem{
+			ID:     ID(fmt.Sprintf("%s-q%d", id, i+1)),
+			Type:   ProblemWritten,
+			Prompt: question,
+			Rubric: "A satisfactory answer should directly answer the prompt using the knowledge point's exposition and example.",
+		})
+	}
 	for _, prereq := range prereqs {
 		out.KeyPrerequisites = append(out.KeyPrerequisites, ID(prereq))
 	}
 	return out
+}
+
+func withProblems(kp KnowledgePoint, problems []Problem) KnowledgePoint {
+	kp.Problems = problems
+	return kp
 }
 
 func pre(from, to string) Edge {

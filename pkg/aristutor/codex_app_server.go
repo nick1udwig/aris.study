@@ -14,9 +14,10 @@ import (
 )
 
 type CodexAppServerPlanner struct {
-	Bin   string
-	Model string
-	CWD   string
+	Bin    string
+	Model  string
+	CWD    string
+	Logger Logger
 }
 
 func (p CodexAppServerPlanner) PlanQueue(ctx context.Context, req PlanRequest) (LessonQueue, error) {
@@ -32,6 +33,7 @@ func (p CodexAppServerPlanner) PlanQueue(ctx context.Context, req PlanRequest) (
 	if model == "" {
 		model = "gpt-5.4"
 	}
+	p.Logger.Debugf("planner: starting codex app-server model=%s prompt_bytes=%d frontier=%v due_reviews=%v", model, len(prompt), req.Frontier, req.DueReviews)
 	client := NewCodexAppServerClient(bin, p.CWD)
 	if err := client.Start(ctx); err != nil {
 		return LessonQueue{}, err
@@ -48,6 +50,7 @@ func (p CodexAppServerPlanner) PlanQueue(ctx context.Context, req PlanRequest) (
 	if err != nil {
 		return LessonQueue{}, err
 	}
+	p.Logger.Debugf("planner: completed codex turn thread=%s raw_bytes=%d", threadID, len(raw))
 	items, err := parsePlannerItems(raw)
 	if err != nil {
 		return LessonQueue{}, err

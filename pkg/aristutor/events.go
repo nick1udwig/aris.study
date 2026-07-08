@@ -77,12 +77,38 @@ func ApplyEvent(profile *LearnerProfile, courses map[ID]Course, event Event) err
 			queue.CourseID = event.CourseID
 		}
 		profile.Queues[queue.CourseID] = queue
+	case EventWorkProgressed:
+		var payload WorkProgressPayload
+		if err := decodePayload(event.Payload, &payload); err != nil {
+			return err
+		}
+		setWorkProgress(profile, event.CourseID, payload.QueueID, event.NodeID, payload.ScreenIndex)
+	case EventProblemAnswered:
+		var payload ProblemAnsweredPayload
+		if err := decodePayload(event.Payload, &payload); err != nil {
+			return err
+		}
+		keyPrefix := fmt.Sprintf("problem:%s:%s:%s", event.NodeID, payload.KnowledgePointID, payload.ProblemID)
+		attemptsKey := keyPrefix + ":attempts"
+		profile.Metadata[attemptsKey] = intFromAny(profile.Metadata[attemptsKey]) + 1
+		profile.Metadata[keyPrefix+":last_satisfactory"] = payload.Satisfactory
+		profile.Metadata[keyPrefix+":last_feedback"] = payload.Feedback
+		if payload.Satisfactory {
+			queueID := payload.QueueID
+			if queueID == "" {
+				if queue, ok := profile.Queues[event.CourseID]; ok && queue.SessionID == event.SessionID {
+					queueID = queue.ID
+				}
+			}
+			setCompletedProblem(profile, event.CourseID, queueID, event.NodeID, payload.KnowledgePointID, payload.ProblemID)
+		}
 	case EventLessonCompleted:
 		var payload LessonCompletedPayload
 		if err := decodePayload(event.Payload, &payload); err != nil {
 			return err
 		}
 		applyCompletion(profile, courses, event.CourseID, event.NodeID, event.At, payload.Correct, payload.Total)
+		clearWorkProgress(profile, event.CourseID, event.NodeID)
 	case EventLessonFailed:
 		var payload LessonFailedPayload
 		if err := decodePayload(event.Payload, &payload); err != nil {
@@ -95,6 +121,7 @@ func ApplyEvent(profile *LearnerProfile, courses map[ID]Course, event Event) err
 			return err
 		}
 		applyReview(profile, courses, event.CourseID, event.NodeID, event.At, payload)
+		clearWorkProgress(profile, event.CourseID, event.NodeID)
 	case EventNoteAdded:
 		var payload NoteAddedPayload
 		if err := decodePayload(event.Payload, &payload); err != nil {
@@ -107,6 +134,42 @@ func ApplyEvent(profile *LearnerProfile, courses map[ID]Course, event Event) err
 		})
 	}
 	return nil
+}
+
+func setWorkProgress(profile *LearnerProfile, courseID, queueID, nodeID ID, screenIndex int) {
+	prefix := workProgressKey(courseID)
+	profile.Metadata[prefix+":queue_id"] = string(queueID)
+	profile.Metadata[prefix+":node_id"] = string(nodeID)
+	profile.Metadata[prefix+":screen_index"] = screenIndex
+}
+
+func clearWorkProgress(profile *LearnerProfile, courseID, nodeID ID) {
+	prefix := workProgressKey(courseID)
+	if stringFromAny(profile.Metadata[prefix+":node_id"]) != string(nodeID) {
+		return
+	}
+	delete(profile.Metadata, prefix+":queue_id")
+	delete(profile.Metadata, prefix+":node_id")
+	delete(profile.Metadata, prefix+":screen_index")
+}
+
+func workProgressKey(courseID ID) string {
+	return fmt.Sprintf("work:%s", courseID)
+}
+
+func setCompletedProblem(profile *LearnerProfile, courseID, queueID, nodeID, kpID, problemID ID) {
+	if queueID == "" || nodeID == "" || kpID == "" || problemID == "" {
+		return
+	}
+	profile.Metadata[completedProblemKey(courseID, queueID, nodeID, kpID, problemID)] = true
+}
+
+func completedProblemKey(courseID, queueID, nodeID, kpID, problemID ID) string {
+	return completedProblemPrefix(courseID, queueID, nodeID) + fmt.Sprintf("%s:%s", kpID, problemID)
+}
+
+func completedProblemPrefix(courseID, queueID, nodeID ID) string {
+	return fmt.Sprintf("%s:completed_problem:%s:%s:", workProgressKey(courseID), queueID, nodeID)
 }
 
 func applyCompletion(profile *LearnerProfile, courses map[ID]Course, courseID, nodeID ID, at time.Time, correct, total int) {
@@ -255,5 +318,16 @@ func intFromAny(value any) int {
 		return int(i)
 	default:
 		return 0
+	}
+}
+
+func stringFromAny(value any) string {
+	switch v := value.(type) {
+	case string:
+		return v
+	case ID:
+		return string(v)
+	default:
+		return ""
 	}
 }

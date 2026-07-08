@@ -22,12 +22,35 @@ type LessonNode struct {
 }
 
 type KnowledgePoint struct {
-	ID               ID       `json:"id"`
-	Title            string   `json:"title"`
-	Exposition       string   `json:"exposition"`
-	Example          string   `json:"example"`
-	Questions        []string `json:"questions"`
-	KeyPrerequisites []ID     `json:"key_prerequisites,omitempty"`
+	ID               ID        `json:"id"`
+	Title            string    `json:"title"`
+	Exposition       string    `json:"exposition"`
+	Example          string    `json:"example"`
+	Questions        []string  `json:"questions,omitempty"`
+	Problems         []Problem `json:"problems,omitempty"`
+	KeyPrerequisites []ID      `json:"key_prerequisites,omitempty"`
+}
+
+type ProblemType string
+
+const (
+	ProblemWritten        ProblemType = "written"
+	ProblemMultipleChoice ProblemType = "multiple_choice"
+)
+
+type Problem struct {
+	ID            ID          `json:"id"`
+	Type          ProblemType `json:"type"`
+	Prompt        string      `json:"prompt"`
+	Choices       []Choice    `json:"choices,omitempty"`
+	CorrectAnswer string      `json:"correct_answer,omitempty"`
+	Rubric        string      `json:"rubric,omitempty"`
+	SampleAnswer  string      `json:"sample_answer,omitempty"`
+}
+
+type Choice struct {
+	ID   string `json:"id"`
+	Text string `json:"text"`
 }
 
 type EdgeKind string
@@ -129,6 +152,9 @@ const (
 	EventLearnerCreated  EventType = "learner_created"
 	EventSessionStarted  EventType = "session_started"
 	EventQueuePlanned    EventType = "queue_planned"
+	EventWorkProgressed  EventType = "work_progressed"
+	EventProblemAnswered EventType = "problem_answered"
+	EventTutorAsked      EventType = "tutor_asked"
 	EventLessonCompleted EventType = "lesson_completed"
 	EventLessonFailed    EventType = "lesson_failed"
 	EventReviewCompleted EventType = "review_completed"
@@ -156,6 +182,29 @@ type LessonFailedPayload struct {
 	Reason           string `json:"reason,omitempty"`
 }
 
+type ProblemAnsweredPayload struct {
+	QueueID          ID     `json:"queue_id,omitempty"`
+	KnowledgePointID ID     `json:"knowledge_point_id"`
+	ProblemID        ID     `json:"problem_id"`
+	Answer           string `json:"answer"`
+	Satisfactory     bool   `json:"satisfactory"`
+	Feedback         string `json:"feedback,omitempty"`
+	Hint             string `json:"hint,omitempty"`
+	Evaluator        string `json:"evaluator,omitempty"`
+}
+
+type WorkProgressPayload struct {
+	QueueID     ID  `json:"queue_id"`
+	ScreenIndex int `json:"screen_index"`
+}
+
+type TutorAskedPayload struct {
+	Question    string `json:"question"`
+	Answer      string `json:"answer"`
+	ScreenIndex int    `json:"screen_index,omitempty"`
+	Tutor       string `json:"tutor,omitempty"`
+}
+
 type ReviewCompletedPayload struct {
 	Correct  int  `json:"correct"`
 	Total    int  `json:"total"`
@@ -165,6 +214,69 @@ type ReviewCompletedPayload struct {
 type NoteAddedPayload struct {
 	Source  string `json:"source,omitempty"`
 	Content string `json:"content"`
+}
+
+type WorkItem struct {
+	Queue    LessonQueue  `json:"queue"`
+	Item     QueueItem    `json:"item"`
+	Node     LessonNode   `json:"node"`
+	Position WorkPosition `json:"position"`
+}
+
+type WorkPosition struct {
+	QueueID           ID                 `json:"queue_id,omitempty"`
+	NodeID            ID                 `json:"node_id,omitempty"`
+	ScreenIndex       int                `json:"screen_index"`
+	CompletedProblems []CompletedProblem `json:"completed_problems,omitempty"`
+}
+
+type CompletedProblem struct {
+	KnowledgePointID ID `json:"knowledge_point_id"`
+	ProblemID        ID `json:"problem_id"`
+}
+
+type WorkProgressUpdate struct {
+	LearnerID   ID  `json:"learner_id,omitempty"`
+	CourseID    ID  `json:"course_id,omitempty"`
+	SessionID   ID  `json:"session_id,omitempty"`
+	QueueID     ID  `json:"queue_id"`
+	NodeID      ID  `json:"node_id"`
+	ScreenIndex int `json:"screen_index"`
+}
+
+type AnswerSubmission struct {
+	LearnerID        ID     `json:"learner_id,omitempty"`
+	CourseID         ID     `json:"course_id,omitempty"`
+	SessionID        ID     `json:"session_id,omitempty"`
+	QueueID          ID     `json:"queue_id,omitempty"`
+	NodeID           ID     `json:"node_id"`
+	KnowledgePointID ID     `json:"knowledge_point_id"`
+	ProblemID        ID     `json:"problem_id"`
+	Answer           string `json:"answer"`
+}
+
+type AnswerEvaluation struct {
+	Satisfactory bool       `json:"satisfactory"`
+	Feedback     string     `json:"feedback,omitempty"`
+	Hint         string     `json:"hint,omitempty"`
+	Evaluator    string     `json:"evaluator"`
+	AgentTrace   AgentTrace `json:"agent_trace,omitempty"`
+}
+
+type TutorQuestion struct {
+	LearnerID   ID     `json:"learner_id,omitempty"`
+	CourseID    ID     `json:"course_id,omitempty"`
+	SessionID   ID     `json:"session_id,omitempty"`
+	QueueID     ID     `json:"queue_id,omitempty"`
+	NodeID      ID     `json:"node_id,omitempty"`
+	ScreenIndex int    `json:"screen_index,omitempty"`
+	Question    string `json:"question"`
+}
+
+type TutorAnswer struct {
+	Answer     string     `json:"answer"`
+	Tutor      string     `json:"tutor"`
+	AgentTrace AgentTrace `json:"agent_trace,omitempty"`
 }
 
 type jsonMap map[string]any
