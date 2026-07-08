@@ -47,7 +47,7 @@ func LearnerForPlanner(profile LearnerProfile) LearnerProfile {
 }
 
 func BuildPlannerPrompt(req PlanRequest) (string, error) {
-	payload, err := json.MarshalIndent(req, "", "  ")
+	payload, err := json.MarshalIndent(plannerPayload(req), "", "  ")
 	if err != nil {
 		return "", err
 	}
@@ -70,4 +70,125 @@ Hard constraints:
 Planning context:
 %s
 `, string(payload)), nil
+}
+
+type plannerPromptPayload struct {
+	Course      plannerCourse  `json:"course"`
+	Learner     plannerLearner `json:"learner"`
+	SessionID   ID             `json:"session_id"`
+	Seed        int64          `json:"seed"`
+	Frontier    []ID           `json:"frontier"`
+	DueReviews  []ID           `json:"due_reviews"`
+	MaxItems    int            `json:"max_items"`
+	TutorRules  []string       `json:"tutor_rules"`
+	RequestedAt time.Time      `json:"requested_at"`
+}
+
+type plannerCourse struct {
+	ID          ID            `json:"id"`
+	Title       string        `json:"title"`
+	Description string        `json:"description,omitempty"`
+	Source      string        `json:"source,omitempty"`
+	Nodes       []plannerNode `json:"nodes"`
+	Edges       []Edge        `json:"edges"`
+}
+
+type plannerNode struct {
+	ID               ID       `json:"id"`
+	Title            string   `json:"title"`
+	Summary          string   `json:"summary,omitempty"`
+	Tags             []string `json:"tags,omitempty"`
+	KnowledgePoints  []ID     `json:"knowledge_points,omitempty"`
+	KeyPrerequisites []ID     `json:"key_prerequisites,omitempty"`
+}
+
+type plannerLearner struct {
+	LearnerID   ID                         `json:"learner_id"`
+	Interests   []string                   `json:"interests,omitempty"`
+	Constraints []string                   `json:"constraints,omitempty"`
+	Mastery     map[ID]MasteryRecord       `json:"mastery"`
+	Reviews     map[ID]ReviewRecord        `json:"reviews"`
+	Queues      map[ID]plannerQueueSummary `json:"queues,omitempty"`
+	Metadata    map[string]any             `json:"metadata,omitempty"`
+}
+
+type plannerQueueSummary struct {
+	ID        ID          `json:"id"`
+	CourseID  ID          `json:"course_id"`
+	SessionID ID          `json:"session_id"`
+	Seed      int64       `json:"seed"`
+	Items     []QueueItem `json:"items"`
+}
+
+func plannerPayload(req PlanRequest) plannerPromptPayload {
+	return plannerPromptPayload{
+		Course:      plannerCourseFrom(req.Course),
+		Learner:     plannerLearnerFrom(req.Learner),
+		SessionID:   req.SessionID,
+		Seed:        req.Seed,
+		Frontier:    nonNilIDs(req.Frontier),
+		DueReviews:  nonNilIDs(req.DueReviews),
+		MaxItems:    req.MaxItems,
+		TutorRules:  req.TutorRules,
+		RequestedAt: req.RequestedAt,
+	}
+}
+
+func plannerCourseFrom(course Course) plannerCourse {
+	out := plannerCourse{
+		ID:          course.ID,
+		Title:       course.Title,
+		Description: course.Description,
+		Source:      course.Source,
+		Edges:       course.Edges,
+	}
+	for _, node := range course.Nodes {
+		brief := plannerNode{
+			ID:      node.ID,
+			Title:   node.Title,
+			Summary: node.Summary,
+			Tags:    node.Tags,
+		}
+		seenPrereq := map[ID]bool{}
+		for _, kp := range node.KnowledgePoints {
+			brief.KnowledgePoints = append(brief.KnowledgePoints, kp.ID)
+			for _, prereq := range kp.KeyPrerequisites {
+				if !seenPrereq[prereq] {
+					brief.KeyPrerequisites = append(brief.KeyPrerequisites, prereq)
+					seenPrereq[prereq] = true
+				}
+			}
+		}
+		out.Nodes = append(out.Nodes, brief)
+	}
+	return out
+}
+
+func plannerLearnerFrom(profile LearnerProfile) plannerLearner {
+	out := plannerLearner{
+		LearnerID:   profile.LearnerID,
+		Interests:   profile.Interests,
+		Constraints: profile.Constraints,
+		Mastery:     profile.Mastery,
+		Reviews:     profile.Reviews,
+		Queues:      map[ID]plannerQueueSummary{},
+		Metadata:    profile.Metadata,
+	}
+	for id, queue := range profile.Queues {
+		out.Queues[id] = plannerQueueSummary{
+			ID:        queue.ID,
+			CourseID:  queue.CourseID,
+			SessionID: queue.SessionID,
+			Seed:      queue.Seed,
+			Items:     queue.Items,
+		}
+	}
+	return out
+}
+
+func nonNilIDs(ids []ID) []ID {
+	if ids == nil {
+		return []ID{}
+	}
+	return ids
 }

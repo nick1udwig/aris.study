@@ -125,7 +125,6 @@ func applyCompletion(profile *LearnerProfile, courses map[ID]Course, courseID, n
 	record.IsMastered = false
 	record.LastFailure = &at
 	profile.Mastery[nodeID] = record
-	scheduleReviewAt(profile, nodeID, at.Add(30*time.Minute), at)
 }
 
 func applyFailure(profile *LearnerProfile, courses map[ID]Course, courseID, nodeID ID, at time.Time, payload LessonFailedPayload) {
@@ -138,7 +137,6 @@ func applyFailure(profile *LearnerProfile, courses map[ID]Course, courseID, node
 	key := fmt.Sprintf("failure_count:%s:%s", nodeID, payload.KnowledgePointID)
 	count := intFromAny(profile.Metadata[key]) + 1
 	profile.Metadata[key] = count
-	scheduleReviewAt(profile, nodeID, at.Add(30*time.Minute), at)
 	if count < 2 {
 		return
 	}

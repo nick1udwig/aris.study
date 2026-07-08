@@ -88,6 +88,25 @@ func TestRepeatedFailureSchedulesKeyPrerequisiteRemediation(t *testing.T) {
 	}
 }
 
+func TestFailedLessonDoesNotCreateSpacedReviewForUnmasteredNode(t *testing.T) {
+	course := MathAcademyWayCourse()
+	courses := map[ID]Course{course.ID: course}
+	event, err := NewEvent(EventLessonCompleted, "learner", course.ID, "session", "direct-instruction", LessonCompletedPayload{Correct: 1, Total: 2})
+	if err != nil {
+		t.Fatalf("NewEvent() error = %v", err)
+	}
+	learner, err := ReplayLearner("learner", courses, []Event{event})
+	if err != nil {
+		t.Fatalf("ReplayLearner() error = %v", err)
+	}
+	if learner.Mastery["direct-instruction"].IsMastered {
+		t.Fatal("low-score completion should not mark mastery")
+	}
+	if _, ok := learner.Reviews["direct-instruction"]; ok {
+		t.Fatal("unmastered failed lesson should not be scheduled as spaced review")
+	}
+}
+
 func TestServicePlanQueueLogsSessionSeedAndQueue(t *testing.T) {
 	store := NewStore(t.TempDir())
 	planner := stubPlanner{items: []QueueItem{{Type: QueueLesson, NodeID: "active-learning", Reason: "root frontier"}}}
@@ -150,6 +169,32 @@ func TestLearnerForPlannerStripsRecursiveTrace(t *testing.T) {
 	for _, forbidden := range []string{"do not include this previous prompt", "do not include this previous raw response"} {
 		if strings.Contains(prompt, forbidden) {
 			t.Fatalf("planner prompt includes recursive trace %q", forbidden)
+		}
+	}
+}
+
+func TestPlannerPromptUsesSlimCourseContext(t *testing.T) {
+	req := PlanRequest{
+		Course:      MathAcademyWayCourse(),
+		Learner:     NewLearnerProfile("learner"),
+		SessionID:   "session",
+		Seed:        1,
+		Frontier:    []ID{"active-learning"},
+		DueReviews:  []ID{},
+		MaxItems:    1,
+		TutorRules:  DefaultTutorRules(),
+		RequestedAt: time.Now(),
+	}
+	prompt, err := BuildPlannerPrompt(req)
+	if err != nil {
+		t.Fatalf("BuildPlannerPrompt() error = %v", err)
+	}
+	if !strings.Contains(prompt, "Learning must require the learner") {
+		t.Fatal("planner prompt should include lesson summaries")
+	}
+	for _, forbidden := range []string{"Passive fluency can feel productive", "Why can following along"} {
+		if strings.Contains(prompt, forbidden) {
+			t.Fatalf("planner prompt should omit full lesson content, found %q", forbidden)
 		}
 	}
 }
