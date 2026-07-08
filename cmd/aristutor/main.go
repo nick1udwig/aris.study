@@ -189,7 +189,29 @@ func status(args []string, learnerID string) error {
 func printProfile(profile aristutor.LearnerProfile) {
 	fmt.Printf("learner: %s\n", profile.LearnerID)
 	fmt.Printf("mastered: %s\n", joinIDs(masteredIDs(profile)))
+	inProgress := inProgressRecords(profile)
+	if len(inProgress) > 0 {
+		fmt.Println("in_progress:")
+		for _, item := range inProgress {
+			fmt.Printf("  %s attempts=%d correct=%d", item.id, item.record.Attempts, item.record.Correct)
+			if item.record.LastFailure != nil {
+				fmt.Printf(" last_failure=%s", item.record.LastFailure.Format(time.RFC3339))
+			}
+			fmt.Println()
+		}
+	}
 	fmt.Printf("reviews: %d scheduled\n", len(profile.Reviews))
+	if len(profile.Reviews) > 0 {
+		var ids []string
+		for id := range profile.Reviews {
+			ids = append(ids, string(id))
+		}
+		sort.Strings(ids)
+		for _, id := range ids {
+			review := profile.Reviews[aristutor.ID(id)]
+			fmt.Printf("  %s due=%s reps=%d implicit=%.2f\n", id, review.DueAt.Format(time.RFC3339), review.SuccessfulReps, review.ImplicitReps)
+		}
+	}
 	if len(profile.Queues) > 0 {
 		fmt.Println("queues:")
 		var ids []string
@@ -441,6 +463,22 @@ func masteredIDs(profile aristutor.LearnerProfile) []aristutor.ID {
 	}
 	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
 	return ids
+}
+
+type inProgressRecord struct {
+	id     aristutor.ID
+	record aristutor.MasteryRecord
+}
+
+func inProgressRecords(profile aristutor.LearnerProfile) []inProgressRecord {
+	var records []inProgressRecord
+	for id, record := range profile.Mastery {
+		if !record.IsMastered && record.Attempts > 0 {
+			records = append(records, inProgressRecord{id: id, record: record})
+		}
+	}
+	sort.Slice(records, func(i, j int) bool { return records[i].id < records[j].id })
+	return records
 }
 
 func joinIDs(ids []aristutor.ID) string {
