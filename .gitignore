@@ -1,2 +1,4 @@
 .aristutor/
 /aristutor
+node_modules/
+dist/

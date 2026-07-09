@@ -1,0 +1,855 @@
+{
+  "id": "tmaw",
+  "title": "The Math Academy Way",
+  "description": "A graphified course on the learning-science and system-design principles motivating Aristutor.",
+  "source": "the-math-academy-way.md",
+  "nodes": [
+    {
+      "id": "active-learning",
+      "title": "Active Learning",
+      "summary": "Learning must require the learner to retrieve, decide, and solve, not merely follow along.",
+      "knowledge_points": [
+        {
+          "id": "active-learning-core",
+          "title": "Active learning over passive fluency",
+          "exposition": "Passive fluency can feel productive while leaving little durable memory. Active problem solving forces retrieval and exposes what is actually known.",
+          "example": "After reading a short explanation of retrieval practice, a learner closes the reference and explains the idea in their own words.",
+          "questions": [
+            "Why can following along with an explanation create an illusion of learning?",
+            "Write one active task that would test whether a learner understood a paragraph they just read."
+          ],
+          "problems": [
+            {
+              "id": "active-learning-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "Which activity best demonstrates active learning?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Rereading a paragraph until it feels familiar."
+                },
+                {
+                  "id": "B",
+                  "text": "Closing the reference and explaining the idea from memory."
+                },
+                {
+                  "id": "C",
+                  "text": "Watching a lecture without pausing."
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "The answer should identify retrieval or problem solving rather than passive exposure."
+            },
+            {
+              "id": "active-learning-core-written1",
+              "type": "written",
+              "prompt": "Write one active task that would test whether a learner understood a paragraph they just read.",
+              "rubric": "A satisfactory answer gives a concrete task requiring retrieval, explanation, classification, prediction, or problem solving without simply looking back.",
+              "sample_answer": "Ask the learner to close the text and explain the main claim in their own words, then apply it to a new example."
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "learning-science",
+        "retrieval"
+      ]
+    },
+    {
+      "id": "direct-instruction",
+      "title": "Direct Instruction",
+      "summary": "Beginners learn efficiently from clear guidance before unguided exploration.",
+      "knowledge_points": [
+        {
+          "id": "direct-instruction-core",
+          "title": "Guidance before exploration",
+          "exposition": "When a learner lacks schemas, fully unguided discovery can overload working memory. Short, explicit instruction gives a starting structure for productive practice.",
+          "example": "Before asking for proofs, a tutor demonstrates how to unpack a definition and check a simple example.",
+          "questions": [
+            "When is unguided exploration most likely to become an undesirable difficulty?",
+            "Give a one-sentence explanation followed by a tiny practice task for a beginner learning prerequisites."
+          ],
+          "problems": [
+            {
+              "id": "direct-instruction-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "When is unguided exploration most likely to overload a learner?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "When the learner lacks the schemas needed to reason through the task."
+                },
+                {
+                  "id": "B",
+                  "text": "When the learner has already mastered all prerequisites."
+                },
+                {
+                  "id": "C",
+                  "text": "When the task is an easy review of old material."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should point to missing schemas or insufficient prerequisite knowledge."
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "instruction"
+      ]
+    },
+    {
+      "id": "deliberate-practice",
+      "title": "Deliberate Practice",
+      "summary": "Practice should target specific weaknesses with effortful repetition and feedback.",
+      "knowledge_points": [
+        {
+          "id": "deliberate-practice-core",
+          "title": "Targeted effort with feedback",
+          "exposition": "Deliberate practice is selected to improve a specific aspect of performance. It is not mindless volume; feedback and adjustment matter.",
+          "example": "A learner repeatedly misses problems involving negative signs, so the tutor assigns a short set that isolates sign handling.",
+          "questions": [
+            "How does deliberate practice differ from simply doing many easy problems?",
+            "Name a signal that a practice set is too broad to be deliberate."
+          ],
+          "problems": [
+            {
+              "id": "deliberate-practice-core-q1",
+              "type": "written",
+              "prompt": "How does deliberate practice differ from simply doing many easy problems?",
+              "rubric": "A satisfactory answer should directly answer the prompt using the knowledge point's exposition and example."
+            },
+            {
+              "id": "deliberate-practice-core-q2",
+              "type": "written",
+              "prompt": "Name a signal that a practice set is too broad to be deliberate.",
+              "rubric": "A satisfactory answer should directly answer the prompt using the knowledge point's exposition and example."
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "practice"
+      ]
+    },
+    {
+      "id": "mastery-learning",
+      "title": "Mastery Learning",
+      "summary": "New lessons should unlock only after prerequisite mastery is demonstrated.",
+      "knowledge_points": [
+        {
+          "id": "mastery-learning-core",
+          "title": "Prerequisites gate advancement",
+          "exposition": "A learner should not be pushed into advanced material while prerequisite gaps remain. Mastery is inferred from demonstrated performance, not self-report.",
+          "example": "A course graph unlocks derivatives only after limits and relevant algebra skills are mastered.",
+          "questions": [
+            "Why is self-reported mastery weaker evidence than task performance?",
+            "What should a tutor do when a learner wants advanced material but lacks a prerequisite?"
+          ],
+          "problems": [
+            {
+              "id": "mastery-learning-core-q1",
+              "type": "written",
+              "prompt": "Why is self-reported mastery weaker evidence than task performance?",
+              "rubric": "A satisfactory answer should directly answer the prompt using the knowledge point's exposition and example."
+            },
+            {
+              "id": "mastery-learning-core-q2",
+              "type": "written",
+              "prompt": "What should a tutor do when a learner wants advanced material but lacks a prerequisite?",
+              "rubric": "A satisfactory answer should directly answer the prompt using the knowledge point's exposition and example."
+            }
+          ],
+          "key_prerequisites": [
+            "active-learning"
+          ]
+        }
+      ],
+      "tags": [
+        "graph",
+        "state"
+      ]
+    },
+    {
+      "id": "knowledge-graph",
+      "title": "Knowledge Graph",
+      "summary": "The course is represented as small lessons connected by prerequisite, association, and encompassing edges.",
+      "knowledge_points": [
+        {
+          "id": "knowledge-graph-core",
+          "title": "Graph as curriculum truth",
+          "exposition": "A graph can encode which concepts unlock other concepts, which concepts are related, and which advanced tasks implicitly practice earlier tasks.",
+          "example": "A node for multiplying two-digit numbers depends on one-digit multiplication and encompasses some earlier arithmetic practice.",
+          "questions": [
+            "What does a prerequisite edge mean in a course graph?",
+            "What extra information can an encompassing edge provide beyond a prerequisite edge?"
+          ],
+          "problems": [
+            {
+              "id": "knowledge-graph-core-q1",
+              "type": "written",
+              "prompt": "What does a prerequisite edge mean in a course graph?",
+              "rubric": "A satisfactory answer should directly answer the prompt using the knowledge point's exposition and example."
+            },
+            {
+              "id": "knowledge-graph-core-q2",
+              "type": "written",
+              "prompt": "What extra information can an encompassing edge provide beyond a prerequisite edge?",
+              "rubric": "A satisfactory answer should directly answer the prompt using the knowledge point's exposition and example."
+            }
+          ],
+          "key_prerequisites": [
+            "mastery-learning"
+          ]
+        }
+      ],
+      "tags": [
+        "graph"
+      ]
+    },
+    {
+      "id": "knowledge-frontier",
+      "title": "Knowledge Frontier",
+      "summary": "The frontier is the set of unmastered lessons closest to what the learner has mastered and ready to learn next.",
+      "knowledge_points": [
+        {
+          "id": "knowledge-frontier-core",
+          "title": "Edge of mastery",
+          "exposition": "In a prerequisite graph, a frontier node is unmastered while its prerequisites are mastered. In a more general graph, nearest unmastered nodes approximate the edge of mastery.",
+          "example": "If A unlocks B and C, and A is mastered while B and C are not, B and C are frontier candidates.",
+          "questions": [
+            "Compute the frontier for a graph where A is mastered and A points to B and C.",
+            "Why should the tutor usually select new lessons from the frontier?"
+          ],
+          "problems": [
+            {
+              "id": "knowledge-frontier-core-q1",
+              "type": "written",
+              "prompt": "Compute the frontier for a graph where A is mastered and A points to B and C.",
+              "rubric": "A satisfactory answer should directly answer the prompt using the knowledge point's exposition and example."
+            },
+            {
+              "id": "knowledge-frontier-core-q2",
+              "type": "written",
+              "prompt": "Why should the tutor usually select new lessons from the frontier?",
+              "rubric": "A satisfactory answer should directly answer the prompt using the knowledge point's exposition and example."
+            }
+          ],
+          "key_prerequisites": [
+            "knowledge-graph"
+          ]
+        }
+      ],
+      "tags": [
+        "graph",
+        "state"
+      ]
+    },
+    {
+      "id": "cognitive-load",
+      "title": "Minimizing Cognitive Load",
+      "summary": "Lessons should be small enough to fit working memory and avoid overload.",
+      "knowledge_points": [
+        {
+          "id": "cognitive-load-core",
+          "title": "Small steps prevent overload",
+          "exposition": "Working memory is limited. Instruction should split complex skills into small steps and use worked examples before independent practice.",
+          "example": "A tutor teaches exponent rules first with one tiny worked example, then one similar problem, before introducing negative bases.",
+          "questions": [
+            "Why does a large instructional leap slow learning?",
+            "Rewrite a broad lesson goal as two smaller knowledge points."
+          ],
+          "problems": [
+            {
+              "id": "cognitive-load-core-q1",
+              "type": "written",
+              "prompt": "Why does a large instructional leap slow learning?",
+              "rubric": "A satisfactory answer should directly answer the prompt using the knowledge point's exposition and example."
+            },
+            {
+              "id": "cognitive-load-core-q2",
+              "type": "written",
+              "prompt": "Rewrite a broad lesson goal as two smaller knowledge points.",
+              "rubric": "A satisfactory answer should directly answer the prompt using the knowledge point's exposition and example."
+            }
+          ],
+          "key_prerequisites": [
+            "direct-instruction"
+          ]
+        }
+      ],
+      "tags": [
+        "working-memory"
+      ]
+    },
+    {
+      "id": "automaticity",
+      "title": "Developing Automaticity",
+      "summary": "Foundational skills must become fast and reliable so they stop consuming working memory.",
+      "knowledge_points": [
+        {
+          "id": "automaticity-core",
+          "title": "Fluency frees attention",
+          "exposition": "A skill that requires conscious effort occupies working memory. Automaticity frees capacity for higher-level reasoning.",
+          "example": "A learner who instantly knows multiplication facts can focus on exponent structure instead of recalculating every substep.",
+          "questions": [
+            "How can weak automaticity in a prerequisite make a new lesson feel impossible?",
+            "Name one way a tutor can detect that a prerequisite is familiar but not automatic."
+          ],
+          "problems": [
+            {
+              "id": "automaticity-core-q1",
+              "type": "written",
+              "prompt": "How can weak automaticity in a prerequisite make a new lesson feel impossible?",
+              "rubric": "A satisfactory answer should directly answer the prompt using the knowledge point's exposition and example."
+            },
+            {
+              "id": "automaticity-core-q2",
+              "type": "written",
+              "prompt": "Name one way a tutor can detect that a prerequisite is familiar but not automatic.",
+              "rubric": "A satisfactory answer should directly answer the prompt using the knowledge point's exposition and example."
+            }
+          ],
+          "key_prerequisites": [
+            "cognitive-load"
+          ]
+        }
+      ],
+      "tags": [
+        "working-memory",
+        "practice"
+      ]
+    },
+    {
+      "id": "layering",
+      "title": "Layering",
+      "summary": "New knowledge should build on mastered knowledge to deepen connections and reinforce prerequisites.",
+      "knowledge_points": [
+        {
+          "id": "layering-core",
+          "title": "Learning by building upward",
+          "exposition": "When new lessons use earlier concepts, the learner strengthens old knowledge while acquiring new knowledge. This creates efficient reinforcement.",
+          "example": "A lesson on exponent expressions strengthens multiplication while teaching exponent notation.",
+          "questions": [
+            "Why can learning a new concept also review an older one?",
+            "Give an example of a later topic that layers on an earlier prerequisite."
+          ],
+          "problems": [
+            {
+              "id": "layering-core-q1",
+              "type": "written",
+              "prompt": "Why can learning a new concept also review an older one?",
+              "rubric": "A satisfactory answer should directly answer the prompt using the knowledge point's exposition and example."
+            },
+            {
+              "id": "layering-core-q2",
+              "type": "written",
+              "prompt": "Give an example of a later topic that layers on an earlier prerequisite.",
+              "rubric": "A satisfactory answer should directly answer the prompt using the knowledge point's exposition and example."
+            }
+          ],
+          "key_prerequisites": [
+            "knowledge-graph"
+          ]
+        }
+      ],
+      "tags": [
+        "graph",
+        "review"
+      ]
+    },
+    {
+      "id": "non-interference",
+      "title": "Non-Interference",
+      "summary": "Avoid teaching highly similar new concepts back-to-back when spacing can reduce confusion.",
+      "knowledge_points": [
+        {
+          "id": "non-interference-core",
+          "title": "Spacing similar concepts",
+          "exposition": "Closely related concepts can interfere with each other's recall if learned together without contrast or spacing. The queue should mix dissimilar new topics when possible.",
+          "example": "A tutor alternates between graph-frontier concepts and review scheduling rather than teaching three similar spacing concepts consecutively.",
+          "questions": [
+            "What is the risk of teaching two very similar procedures back-to-back?",
+            "How can a lesson queue reduce associative interference?"
+          ],
+          "problems": [
+            {
+              "id": "non-interference-core-q1",
+              "type": "written",
+              "prompt": "What is the risk of teaching two very similar procedures back-to-back?",
+              "rubric": "A satisfactory answer should directly answer the prompt using the knowledge point's exposition and example."
+            },
+            {
+              "id": "non-interference-core-q2",
+              "type": "written",
+              "prompt": "How can a lesson queue reduce associative interference?",
+              "rubric": "A satisfactory answer should directly answer the prompt using the knowledge point's exposition and example."
+            }
+          ],
+          "key_prerequisites": [
+            "knowledge-frontier"
+          ]
+        }
+      ],
+      "tags": [
+        "queue",
+        "practice"
+      ]
+    },
+    {
+      "id": "spaced-repetition",
+      "title": "Spaced Repetition",
+      "summary": "Reviews should be scheduled after delays so recall is restored and strengthened over time.",
+      "knowledge_points": [
+        {
+          "id": "spaced-repetition-core",
+          "title": "Timed retrieval over cramming",
+          "exposition": "A successful review after spacing extends future retention more efficiently than immediate massed repetition.",
+          "example": "A learner who masters a lesson today receives a short review later, then longer-delay reviews after successful retrieval.",
+          "questions": [
+            "Why is no review wasteful for long-term retention?",
+            "Why can too much review also waste learner time?"
+          ],
+          "problems": [
+            {
+              "id": "spaced-repetition-core-q1",
+              "type": "written",
+              "prompt": "Why is no review wasteful for long-term retention?",
+              "rubric": "A satisfactory answer should directly answer the prompt using the knowledge point's exposition and example."
+            },
+            {
+              "id": "spaced-repetition-core-q2",
+              "type": "written",
+              "prompt": "Why can too much review also waste learner time?",
+              "rubric": "A satisfactory answer should directly answer the prompt using the knowledge point's exposition and example."
+            }
+          ],
+          "key_prerequisites": [
+            "active-learning"
+          ]
+        }
+      ],
+      "tags": [
+        "review"
+      ]
+    },
+    {
+      "id": "interleaving",
+      "title": "Interleaving",
+      "summary": "Review should mix problem types after the learner has enough foundation to overcome the difficulty.",
+      "knowledge_points": [
+        {
+          "id": "interleaving-core",
+          "title": "Mixed practice after initial learning",
+          "exposition": "Blocked practice can help initial acquisition, but reviews become more efficient when mixed across topics. Mixed practice improves selecting the right method.",
+          "example": "A review set includes one graph question, one frontier question, and one review scheduling question.",
+          "questions": [
+            "Why can blocked practice look better during practice but worse later?",
+            "When is interleaving an undesirable difficulty?"
+          ],
+          "problems": [
+            {
+              "id": "interleaving-core-q1",
+              "type": "written",
+              "prompt": "Why can blocked practice look better during practice but worse later?",
+              "rubric": "A satisfactory answer should directly answer the prompt using the knowledge point's exposition and example."
+            },
+            {
+              "id": "interleaving-core-q2",
+              "type": "written",
+              "prompt": "When is interleaving an undesirable difficulty?",
+              "rubric": "A satisfactory answer should directly answer the prompt using the knowledge point's exposition and example."
+            }
+          ],
+          "key_prerequisites": [
+            "spaced-repetition",
+            "non-interference"
+          ]
+        }
+      ],
+      "tags": [
+        "review",
+        "practice"
+      ]
+    },
+    {
+      "id": "testing-effect",
+      "title": "Retrieval Practice",
+      "summary": "Testing is a learning activity because recall strengthens memory more than rereading.",
+      "knowledge_points": [
+        {
+          "id": "testing-effect-core",
+          "title": "Recall beats rereading",
+          "exposition": "The tutor should ask learners to retrieve before showing references, while still offering help when they are genuinely stuck.",
+          "example": "Instead of rereading the frontier definition, the learner computes a frontier from a small graph.",
+          "questions": [
+            "Why should a review question ask for recall before reference?",
+            "What should happen if a learner cannot retrieve after a serious attempt?"
+          ],
+          "problems": [
+            {
+              "id": "testing-effect-core-q1",
+              "type": "written",
+              "prompt": "Why should a review question ask for recall before reference?",
+              "rubric": "A satisfactory answer should directly answer the prompt using the knowledge point's exposition and example."
+            },
+            {
+              "id": "testing-effect-core-q2",
+              "type": "written",
+              "prompt": "What should happen if a learner cannot retrieve after a serious attempt?",
+              "rubric": "A satisfactory answer should directly answer the prompt using the knowledge point's exposition and example."
+            }
+          ],
+          "key_prerequisites": [
+            "spaced-repetition"
+          ]
+        }
+      ],
+      "tags": [
+        "retrieval",
+        "review"
+      ]
+    },
+    {
+      "id": "targeted-remediation",
+      "title": "Targeted Remediation",
+      "summary": "Repeated failure should trigger practice on the key prerequisites most directly involved.",
+      "knowledge_points": [
+        {
+          "id": "targeted-remediation-core",
+          "title": "Repair the local prerequisite gap",
+          "exposition": "If a learner fails twice at the same knowledge point, the system should assign remedial review on the key prerequisites for that point.",
+          "example": "A learner understands exponents but repeatedly misses negative multiplication, so the tutor reviews multiplying negative numbers.",
+          "questions": [
+            "Why is targeted remediation better than restarting a whole course unit?",
+            "What evidence suggests a key prerequisite should be reviewed?"
+          ],
+          "problems": [
+            {
+              "id": "targeted-remediation-core-q1",
+              "type": "written",
+              "prompt": "Why is targeted remediation better than restarting a whole course unit?",
+              "rubric": "A satisfactory answer should directly answer the prompt using the knowledge point's exposition and example."
+            },
+            {
+              "id": "targeted-remediation-core-q2",
+              "type": "written",
+              "prompt": "What evidence suggests a key prerequisite should be reviewed?",
+              "rubric": "A satisfactory answer should directly answer the prompt using the knowledge point's exposition and example."
+            }
+          ],
+          "key_prerequisites": [
+            "mastery-learning",
+            "knowledge-graph"
+          ]
+        }
+      ],
+      "tags": [
+        "state",
+        "review"
+      ]
+    },
+    {
+      "id": "repetition-compression",
+      "title": "Repetition Compression",
+      "summary": "Use encompassing edges to choose fewer tasks that cover more due reviews.",
+      "knowledge_points": [
+        {
+          "id": "repetition-compression-core",
+          "title": "One task can review many concepts",
+          "exposition": "If an advanced task fully encompasses earlier concepts, completing it can count as review for those earlier concepts. This keeps learning time focused on progress.",
+          "example": "A queue chooses a frontier lesson that also practices an older due prerequisite, avoiding a separate explicit review.",
+          "questions": [
+            "How can an encompassing edge reduce the number of explicit reviews?",
+            "What danger appears if the system ignores implicit review credit?"
+          ],
+          "problems": [
+            {
+              "id": "repetition-compression-core-q1",
+              "type": "written",
+              "prompt": "How can an encompassing edge reduce the number of explicit reviews?",
+              "rubric": "A satisfactory answer should directly answer the prompt using the knowledge point's exposition and example."
+            },
+            {
+              "id": "repetition-compression-core-q2",
+              "type": "written",
+              "prompt": "What danger appears if the system ignores implicit review credit?",
+              "rubric": "A satisfactory answer should directly answer the prompt using the knowledge point's exposition and example."
+            }
+          ],
+          "key_prerequisites": [
+            "spaced-repetition",
+            "layering"
+          ]
+        }
+      ],
+      "tags": [
+        "review",
+        "graph"
+      ]
+    },
+    {
+      "id": "lesson-queue",
+      "title": "Lesson Queue",
+      "summary": "The tutor agent maintains a seeded queue of next tasks, balancing frontier lessons, reviews, and remediation.",
+      "knowledge_points": [
+        {
+          "id": "lesson-queue-core",
+          "title": "Agent-managed task selection",
+          "exposition": "A session logs its seed. The tutor planner uses graph frontier, due reviews, learner state, and learning rules to produce the next queue. The backend validates and logs the result.",
+          "example": "For seed 42, the tutor chooses one frontier lesson, then a due review that cannot be compressed by another lesson.",
+          "questions": [
+            "Why should the seed be logged at session start?",
+            "What should invalidate and recompute a queue?"
+          ],
+          "problems": [
+            {
+              "id": "lesson-queue-core-q1",
+              "type": "written",
+              "prompt": "Why should the seed be logged at session start?",
+              "rubric": "A satisfactory answer should directly answer the prompt using the knowledge point's exposition and example."
+            },
+            {
+              "id": "lesson-queue-core-q2",
+              "type": "written",
+              "prompt": "What should invalidate and recompute a queue?",
+              "rubric": "A satisfactory answer should directly answer the prompt using the knowledge point's exposition and example."
+            }
+          ],
+          "key_prerequisites": [
+            "knowledge-frontier",
+            "repetition-compression",
+            "non-interference"
+          ]
+        }
+      ],
+      "tags": [
+        "queue",
+        "agent"
+      ]
+    },
+    {
+      "id": "learner-state",
+      "title": "Learner State and Action Logs",
+      "summary": "Learner state is reconstructed from logged actions so debugging and consistency checks can replay history.",
+      "knowledge_points": [
+        {
+          "id": "learner-state-core",
+          "title": "Event log as source of truth",
+          "exposition": "Every meaningful action is appended to a log. The current profile is a projection over that log, including mastery flags, due reviews, notes, and queues.",
+          "example": "A developer replays all events for learner A and reconstructs the same frontier and review schedule seen in the app.",
+          "questions": [
+            "Why should state be reconstructable from an action log?",
+            "What learner-state field is especially useful for frontier computation?"
+          ],
+          "problems": [
+            {
+              "id": "learner-state-core-q1",
+              "type": "written",
+              "prompt": "Why should state be reconstructable from an action log?",
+              "rubric": "A satisfactory answer should directly answer the prompt using the knowledge point's exposition and example."
+            },
+            {
+              "id": "learner-state-core-q2",
+              "type": "written",
+              "prompt": "What learner-state field is especially useful for frontier computation?",
+              "rubric": "A satisfactory answer should directly answer the prompt using the knowledge point's exposition and example."
+            }
+          ],
+          "key_prerequisites": [
+            "lesson-queue"
+          ]
+        }
+      ],
+      "tags": [
+        "state",
+        "debugging"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "active-learning",
+      "to": "mastery-learning",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "active-learning",
+      "to": "spaced-repetition",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "direct-instruction",
+      "to": "cognitive-load",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "direct-instruction",
+      "to": "deliberate-practice",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "deliberate-practice",
+      "to": "mastery-learning",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "mastery-learning",
+      "to": "knowledge-graph",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "knowledge-graph",
+      "to": "knowledge-frontier",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "knowledge-graph",
+      "to": "layering",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "knowledge-frontier",
+      "to": "non-interference",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "cognitive-load",
+      "to": "automaticity",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "spaced-repetition",
+      "to": "interleaving",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "spaced-repetition",
+      "to": "testing-effect",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "spaced-repetition",
+      "to": "repetition-compression",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "layering",
+      "to": "repetition-compression",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "mastery-learning",
+      "to": "targeted-remediation",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "knowledge-graph",
+      "to": "targeted-remediation",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "knowledge-frontier",
+      "to": "lesson-queue",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "non-interference",
+      "to": "lesson-queue",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "repetition-compression",
+      "to": "lesson-queue",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "lesson-queue",
+      "to": "learner-state",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "interleaving",
+      "to": "non-interference",
+      "kind": "association",
+      "weight": 1,
+      "metadata": {
+        "label": "similar scheduling principles"
+      }
+    },
+    {
+      "from": "testing-effect",
+      "to": "active-learning",
+      "kind": "association",
+      "weight": 1,
+      "metadata": {
+        "label": "retrieval is an active learning mechanism"
+      }
+    },
+    {
+      "from": "automaticity",
+      "to": "cognitive-load",
+      "kind": "association",
+      "weight": 1,
+      "metadata": {
+        "label": "automaticity lowers cognitive load"
+      }
+    },
+    {
+      "from": "lesson-queue",
+      "to": "knowledge-frontier",
+      "kind": "encompassing",
+      "weight": 0.7
+    },
+    {
+      "from": "lesson-queue",
+      "to": "non-interference",
+      "kind": "encompassing",
+      "weight": 0.5
+    },
+    {
+      "from": "repetition-compression",
+      "to": "spaced-repetition",
+      "kind": "encompassing",
+      "weight": 0.8
+    },
+    {
+      "from": "repetition-compression",
+      "to": "layering",
+      "kind": "encompassing",
+      "weight": 0.8
+    },
+    {
+      "from": "testing-effect",
+      "to": "active-learning",
+      "kind": "encompassing",
+      "weight": 0.6
+    },
+    {
+      "from": "learner-state",
+      "to": "lesson-queue",
+      "kind": "encompassing",
+      "weight": 0.5
+    }
+  ]
+}

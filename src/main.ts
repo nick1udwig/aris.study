@@ -1,0 +1,956 @@
+import "./styles.css";
+
+import { clear, el, qs, svgEl } from "./dom";
+import { normalizeGraph } from "./graphModel";
+import { createLayoutNodes, getNodeSize } from "./layout";
+import { samples } from "./sampleData";
+import type { GraphEdge, GraphModel, GraphNode, LayoutNode, Selection, ViewTransform } from "./types";
+
+const app = qs<HTMLDivElement>("#app");
+
+app.innerHTML = `
+  <div class="app-shell">
+    <main class="workspace">
+      <section class="graph-shell">
+        <div class="floating-toolbar" aria-label="Graph controls">
+          <button class="course-button" id="course-button" type="button">
+            <span class="course-button-title" id="graph-title">Graph</span>
+            <span class="graph-stats" id="graph-stats"></span>
+          </button>
+        <label class="sr-only" for="sample-select">Sample graph</label>
+        <select id="sample-select"></select>
+        <button id="file-button" type="button">Open JSON</button>
+        <button id="paste-button" type="button">Paste JSON</button>
+        <button id="layout-button" type="button">Layout</button>
+        <button id="fit-button" type="button">Fit</button>
+        <input class="sr-only" id="file-input" type="file" accept=".json,application/json" />
+        </div>
+        <svg class="graph-view" id="graph-view" aria-label="Interactive graph viewer">
+          <defs>
+            <pattern id="grid-pattern" width="32" height="32" patternUnits="userSpaceOnUse">
+              <path d="M 32 0 L 0 0 0 32" fill="none" stroke="var(--grid-line)" stroke-width="1" />
+            </pattern>
+            <marker id="arrow-prerequisite" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+              <path d="M0,0 L0,6 L9,3 z" fill="var(--edge-prerequisite)" />
+            </marker>
+            <marker id="arrow-encompassing" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+              <path d="M0,0 L0,6 L9,3 z" fill="var(--edge-encompassing)" />
+            </marker>
+            <marker id="arrow-edge" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+              <path d="M0,0 L0,6 L9,3 z" fill="var(--edge-default)" />
+            </marker>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#grid-pattern)"></rect>
+          <g class="graph-world" id="graph-world">
+            <g id="edge-layer"></g>
+            <g id="node-layer"></g>
+          </g>
+        </svg>
+        <div class="status" id="status" hidden></div>
+        <div class="legend" id="legend"></div>
+        <aside class="inspector" id="inspector" aria-live="polite"></aside>
+      </section>
+    </main>
+    <dialog class="paste-dialog" id="paste-dialog">
+      <form method="dialog" class="dialog-inner">
+        <h2 class="dialog-title">Paste Graph JSON</h2>
+        <textarea class="json-input" id="json-input" spellcheck="false"></textarea>
+        <div class="dialog-actions">
+          <button id="cancel-paste-button" type="button">Cancel</button>
+          <button class="primary" id="load-paste-button" type="button">Load</button>
+        </div>
+      </form>
+    </dialog>
+  </div>
+`;
+
+const titleElement = qs<HTMLSpanElement>("#graph-title");
+const statsElement = qs<HTMLSpanElement>("#graph-stats");
+const courseButton = qs<HTMLButtonElement>("#course-button");
+const sampleSelect = qs<HTMLSelectElement>("#sample-select");
+const fileButton = qs<HTMLButtonElement>("#file-button");
+const pasteButton = qs<HTMLButtonElement>("#paste-button");
+const layoutButton = qs<HTMLButtonElement>("#layout-button");
+const fitButton = qs<HTMLButtonElement>("#fit-button");
+const fileInput = qs<HTMLInputElement>("#file-input");
+const pasteDialog = qs<HTMLDialogElement>("#paste-dialog");
+const jsonInput = qs<HTMLTextAreaElement>("#json-input");
+const cancelPasteButton = qs<HTMLButtonElement>("#cancel-paste-button");
+const loadPasteButton = qs<HTMLButtonElement>("#load-paste-button");
+const svg = qs<SVGSVGElement>("#graph-view");
+const world = qs<SVGGElement>("#graph-world");
+const edgeLayer = qs<SVGGElement>("#edge-layer");
+const nodeLayer = qs<SVGGElement>("#node-layer");
+const inspector = qs<HTMLElement>("#inspector");
+const statusElement = qs<HTMLDivElement>("#status");
+const legend = qs<HTMLDivElement>("#legend");
+
+let graph: GraphModel = normalizeGraph(samples[0].data);
+let layoutNodes: LayoutNode[] = createLayoutNodes(graph);
+let selected: Selection = null;
+let expandedNodes = new Set<string>();
+let transform: ViewTransform = { x: 0, y: 0, scale: 1 };
+let dragState: DragState = null;
+let pinchState: PinchState = null;
+let inspectorOpen = false;
+let statusTimer = 0;
+let resizeFrame = 0;
+const activePointers = new Map<number, PointerPoint>();
+
+interface PointerPoint {
+  x: number;
+  y: number;
+  pointerType: string;
+}
+
+type PinchState =
+  | {
+      pointerIds: [number, number];
+      startDistance: number;
+      startScale: number;
+      worldCenter: { x: number; y: number };
+    }
+  | null;
+
+type DragState =
+  | {
+      type: "pan";
+      pointerId: number;
+      startX: number;
+      startY: number;
+      originX: number;
+      originY: number;
+      moved: boolean;
+    }
+  | {
+      type: "node";
+      pointerId: number;
+      nodeID: string;
+      startX: number;
+      startY: number;
+      startWorldX: number;
+      startWorldY: number;
+      nodeStartX: number;
+      nodeStartY: number;
+      moved: boolean;
+    }
+  | {
+      type: "edge";
+      pointerId: number;
+      edgeID: string;
+      startX: number;
+      startY: number;
+      moved: boolean;
+    }
+  | null;
+
+for (const sample of samples) {
+  const option = document.createElement("option");
+  option.value = sample.id;
+  option.textContent = sample.label;
+  sampleSelect.appendChild(option);
+}
+
+courseButton.addEventListener("click", () => {
+  selected = null;
+  inspectorOpen = true;
+  render();
+});
+fileButton.addEventListener("click", () => fileInput.click());
+pasteButton.addEventListener("click", () => pasteDialog.showModal());
+cancelPasteButton.addEventListener("click", () => pasteDialog.close());
+loadPasteButton.addEventListener("click", () => {
+  loadGraphFromText(jsonInput.value, "pasted JSON");
+  pasteDialog.close();
+});
+layoutButton.addEventListener("click", () => {
+  layoutNodes = createLayoutNodes(graph);
+  showStatus("Layout reset.");
+  render();
+  fitToView();
+});
+fitButton.addEventListener("click", () => fitToView());
+sampleSelect.addEventListener("change", () => {
+  const sample = samples.find((item) => item.id === sampleSelect.value);
+  if (sample) {
+    loadGraph(sample.data, sample.label);
+  }
+});
+fileInput.addEventListener("change", async () => {
+  const file = fileInput.files?.[0];
+  if (!file) {
+    return;
+  }
+  const text = await file.text();
+  loadGraphFromText(text, file.name);
+  fileInput.value = "";
+});
+
+svg.addEventListener("pointerdown", (event) => {
+  if (event.button !== 0) {
+    return;
+  }
+  event.preventDefault();
+  rememberPointer(event);
+  svg.setPointerCapture(event.pointerId);
+  if (tryStartPinch()) {
+    return;
+  }
+  dragState = {
+    type: "pan",
+    pointerId: event.pointerId,
+    startX: event.clientX,
+    startY: event.clientY,
+    originX: transform.x,
+    originY: transform.y,
+    moved: false,
+  };
+  svg.classList.add("is-panning");
+});
+
+svg.addEventListener("pointermove", (event) => {
+  updatePointer(event);
+  if (pinchState) {
+    updatePinch();
+    return;
+  }
+  if (!dragState || dragState.pointerId !== event.pointerId) {
+    return;
+  }
+
+  if (dragState.type === "pan") {
+    const dx = event.clientX - dragState.startX;
+    const dy = event.clientY - dragState.startY;
+    dragState.moved ||= Math.abs(dx) + Math.abs(dy) > 4;
+    transform = {
+      ...transform,
+      x: dragState.originX + dx,
+      y: dragState.originY + dy,
+    };
+    render();
+    return;
+  }
+
+  if (dragState.type === "edge") {
+    const screenDelta = Math.abs(event.clientX - dragState.startX) + Math.abs(event.clientY - dragState.startY);
+    dragState.moved ||= screenDelta > 4;
+    return;
+  }
+
+  const node = nodeByID(dragState.nodeID);
+  if (!node) {
+    return;
+  }
+  const point = screenToWorld(event.clientX, event.clientY);
+  const screenDelta = Math.abs(event.clientX - dragState.startX) + Math.abs(event.clientY - dragState.startY);
+  dragState.moved ||= screenDelta > 4;
+  node.x = dragState.nodeStartX + point.x - dragState.startWorldX;
+  node.y = dragState.nodeStartY + point.y - dragState.startWorldY;
+  render();
+});
+
+svg.addEventListener("pointerup", (event) => finishPointer(event));
+svg.addEventListener("pointercancel", (event) => finishPointer(event));
+window.addEventListener("pointerup", (event) => finishPointer(event));
+window.addEventListener("pointercancel", (event) => finishPointer(event));
+
+svg.addEventListener(
+  "wheel",
+  (event) => {
+    event.preventDefault();
+    const rect = svg.getBoundingClientRect();
+    const mouseX = event.clientX - rect.left;
+    const mouseY = event.clientY - rect.top;
+    const worldBefore = screenToWorld(event.clientX, event.clientY);
+    const nextScale = clamp(transform.scale * Math.exp(-event.deltaY * 0.001), 0.12, 3.5);
+    transform = {
+      scale: nextScale,
+      x: mouseX - worldBefore.x * nextScale,
+      y: mouseY - worldBefore.y * nextScale,
+    };
+    render();
+  },
+  { passive: false },
+);
+
+new ResizeObserver(() => {
+  window.cancelAnimationFrame(resizeFrame);
+  resizeFrame = window.requestAnimationFrame(() => fitToView());
+}).observe(svg);
+
+render();
+requestAnimationFrame(() => fitToView());
+
+function loadGraphFromText(text: string, sourceName: string): void {
+  try {
+    loadGraph(JSON.parse(text), sourceName);
+  } catch (error) {
+    showStatus(error instanceof Error ? error.message : "Unable to load JSON.", "error");
+  }
+}
+
+function loadGraph(input: unknown, sourceName: string): void {
+  try {
+    graph = normalizeGraph(input);
+    layoutNodes = createLayoutNodes(graph);
+    selected = null;
+    expandedNodes = new Set<string>();
+    showStatus(`Loaded ${sourceName}.`);
+    render();
+    requestAnimationFrame(() => fitToView());
+  } catch (error) {
+    showStatus(error instanceof Error ? error.message : "Unable to load graph.", "error");
+  }
+}
+
+function render(): void {
+  world.setAttribute("transform", `translate(${transform.x} ${transform.y}) scale(${transform.scale})`);
+  titleElement.textContent = graph.title;
+  statsElement.textContent = `${graph.nodes.length} nodes / ${graph.edges.length} edges`;
+  renderLegend();
+  renderEdges();
+  renderNodes();
+  renderInspector();
+}
+
+function renderLegend(): void {
+  const kinds = new Set(graph.edges.map((edge) => edge.kind || "edge"));
+  clear(legend);
+  for (const kind of kinds) {
+    const item = el("span", "legend-item");
+    const swatch = el("span", `legend-swatch ${kindClass(kind)}`);
+    item.append(swatch, document.createTextNode(kind));
+    legend.appendChild(item);
+  }
+}
+
+function renderEdges(): void {
+  clear(edgeLayer);
+  for (const edge of graph.edges) {
+    const geometry = edgeGeometry(edge);
+    if (!geometry) {
+      continue;
+    }
+
+    const group = svgEl("g", `edge ${selected?.type === "edge" && selected.id === edge.id ? "edge-selected" : ""}`);
+    const hit = svgEl("path", "edge-hit");
+    hit.setAttribute("d", geometry.path);
+    hit.addEventListener("pointerdown", (event) => startEdgeSelection(event, edge.id));
+
+    const line = svgEl("path", `edge-line ${edgeKindClass(edge.kind)}`);
+    line.setAttribute("d", geometry.path);
+    if (edge.kind !== "association") {
+      line.setAttribute("marker-end", `url(#arrow-${markerKind(edge.kind)})`);
+    }
+
+    const labelGroup = svgEl("g", "edge-label-shell");
+    labelGroup.setAttribute("transform", `translate(${geometry.labelX} ${geometry.labelY})`);
+    labelGroup.addEventListener("pointerdown", (event) => startEdgeSelection(event, edge.id));
+
+    const labelWidth = Math.min(210, Math.max(42, edge.label.length * 6.4 + 18));
+    const bg = svgEl("rect", "edge-label-bg");
+    bg.setAttribute("x", String(-labelWidth / 2));
+    bg.setAttribute("y", "-11");
+    bg.setAttribute("width", String(labelWidth));
+    bg.setAttribute("height", "22");
+    bg.setAttribute("rx", "7");
+
+    const text = svgEl("text", "edge-label");
+    text.setAttribute("text-anchor", "middle");
+    text.setAttribute("dominant-baseline", "middle");
+    text.textContent = truncate(edge.label, 28);
+
+    labelGroup.append(bg, text);
+    group.append(hit, line, labelGroup);
+    edgeLayer.appendChild(group);
+  }
+}
+
+function renderNodes(): void {
+  clear(nodeLayer);
+  for (const node of layoutNodes) {
+    const expanded = expandedNodes.has(node.id);
+    const size = getNodeSize(expanded);
+    const group = svgEl(
+      "g",
+      `node ${selected?.type === "node" && selected.id === node.id ? "node-selected" : ""}`,
+    );
+    group.setAttribute("transform", `translate(${node.x - size.width / 2} ${node.y - size.height / 2})`);
+    group.addEventListener("pointerdown", (event) => startNodeDrag(event, node.id));
+
+    const rect = svgEl("rect", "node-card");
+    rect.setAttribute("width", String(size.width));
+    rect.setAttribute("height", String(size.height));
+    group.appendChild(rect);
+
+    let y = addWrappedText(group, node.label, 14, 22, expanded ? 31 : 18, expanded ? 2 : 1, "node-title", 15);
+    const idText = svgEl("text", "node-id");
+    idText.setAttribute("x", "14");
+    idText.setAttribute("y", String(y + 4));
+    idText.textContent = node.id;
+    group.appendChild(idText);
+    y += 22;
+
+    if (expanded) {
+      y = addWrappedText(
+        group,
+        node.summary || "No summary",
+        14,
+        y,
+        36,
+        3,
+        "node-summary",
+        14,
+      );
+      const meta = svgEl("text", "node-meta");
+      meta.setAttribute("x", "14");
+      meta.setAttribute("y", String(size.height - 18));
+      meta.textContent = `${node.knowledgePointCount} knowledge points / ${node.problemCount} problems`;
+      group.appendChild(meta);
+    } else {
+      const meta = svgEl("text", "node-meta");
+      meta.setAttribute("x", "14");
+      meta.setAttribute("y", String(size.height - 14));
+      meta.textContent = `${node.knowledgePointCount} KP`;
+      group.appendChild(meta);
+    }
+
+    nodeLayer.appendChild(group);
+  }
+}
+
+function renderInspector(): void {
+  clear(inspector);
+  inspector.classList.toggle("is-open", inspectorOpen);
+  if (!inspectorOpen) {
+    return;
+  }
+
+  const closeButton = el("button", "inspector-close", "Close");
+  closeButton.type = "button";
+  closeButton.addEventListener("click", () => {
+    inspectorOpen = false;
+    render();
+  });
+  const inner = el("div", "inspector-inner");
+  inspector.append(closeButton, inner);
+
+  if (selected?.type === "node") {
+    const node = graph.nodes.find((item) => item.id === selected?.id);
+    if (node) {
+      renderNodeInspector(inner, node);
+      return;
+    }
+  }
+
+  if (selected?.type === "edge") {
+    const edge = graph.edges.find((item) => item.id === selected?.id);
+    if (edge) {
+      renderEdgeInspector(inner, edge);
+      return;
+    }
+  }
+
+  renderCourseInspector(inner);
+}
+
+function renderCourseInspector(root: HTMLElement): void {
+  const header = el("section");
+  header.append(sectionTitle("Course"), heading(graph.title, graph.id));
+  root.appendChild(header);
+
+  const fields = fieldList([
+    ["Description", graph.description || "None"],
+    ["Source", graph.source || "None"],
+    ["Nodes", String(graph.nodes.length)],
+    ["Edges", String(graph.edges.length)],
+  ]);
+  root.appendChild(fields);
+}
+
+function renderNodeInspector(root: HTMLElement, node: GraphNode): void {
+  const header = el("section");
+  header.append(sectionTitle("Node"), heading(node.label, node.id));
+  root.appendChild(header);
+
+  root.append(
+    fieldList([
+      ["Summary", node.summary || "None"],
+      ["Knowledge points", String(node.knowledgePointCount)],
+      ["Problems", String(node.problemCount)],
+      ["Incoming edges", edgeList(graph.edges.filter((edge) => edge.to === node.id))],
+      ["Outgoing edges", edgeList(graph.edges.filter((edge) => edge.from === node.id))],
+    ]),
+  );
+
+  if (node.tags.length > 0) {
+    const section = el("section");
+    section.appendChild(sectionTitle("Tags"));
+    const chips = el("div", "chips");
+    node.tags.forEach((tag) => chips.appendChild(el("span", "chip", tag)));
+    section.appendChild(chips);
+    root.appendChild(section);
+  }
+
+  const points = Array.isArray(node.raw.knowledge_points) ? node.raw.knowledge_points : [];
+  if (points.length > 0) {
+    const section = el("section");
+    section.appendChild(sectionTitle("Knowledge"));
+    const list = el("div", "knowledge-list");
+    points.forEach((point, index) => {
+      const details = el("details");
+      if (index === 0) {
+        details.open = true;
+      }
+      const summary = el("summary", "", firstText(point.title, point.id, `Point ${index + 1}`));
+      const body = el("div", "knowledge-body");
+      appendParagraph(body, point.exposition);
+      appendParagraph(body, point.example);
+      if (Array.isArray(point.questions) && point.questions.length > 0) {
+        appendParagraph(body, point.questions.join("\n"));
+      }
+      if (Array.isArray(point.problems) && point.problems.length > 0) {
+        const problemList = el("ol", "problem-list");
+        for (const problem of point.problems) {
+          const item = el("li");
+          const title = firstText(problem.prompt, problem.id, "Problem");
+          item.appendChild(el("strong", "", title));
+          if (problem.type) {
+            item.appendChild(el("span", "problem-type", problem.type));
+          }
+          if (problem.rubric) {
+            item.appendChild(el("p", "", problem.rubric));
+          }
+          if (problem.sample_answer) {
+            item.appendChild(el("p", "", problem.sample_answer));
+          }
+          problemList.appendChild(item);
+        }
+        body.appendChild(problemList);
+      }
+      details.append(summary, body);
+      list.appendChild(details);
+    });
+    section.appendChild(list);
+    root.appendChild(section);
+  }
+}
+
+function renderEdgeInspector(root: HTMLElement, edge: GraphEdge): void {
+  const from = graph.nodes.find((node) => node.id === edge.from);
+  const to = graph.nodes.find((node) => node.id === edge.to);
+  const header = el("section");
+  header.append(sectionTitle("Edge"), heading(edge.label, edge.id));
+  root.appendChild(header);
+  root.append(
+    fieldList([
+      ["From", from ? `${from.label} (${from.id})` : edge.from],
+      ["To", to ? `${to.label} (${to.id})` : edge.to],
+      ["Kind", edge.kind],
+      ["Weight", edge.weight === undefined ? "None" : String(edge.weight)],
+      ["Metadata", edge.raw.metadata ? JSON.stringify(edge.raw.metadata, null, 2) : "None"],
+    ]),
+  );
+}
+
+function startNodeDrag(event: PointerEvent, nodeID: string): void {
+  if (event.button !== 0) {
+    return;
+  }
+  event.preventDefault();
+  event.stopPropagation();
+  rememberPointer(event);
+  svg.setPointerCapture(event.pointerId);
+  if (tryStartPinch()) {
+    return;
+  }
+  const node = nodeByID(nodeID);
+  if (!node) {
+    return;
+  }
+  const point = screenToWorld(event.clientX, event.clientY);
+  dragState = {
+    type: "node",
+    pointerId: event.pointerId,
+    nodeID,
+    startX: event.clientX,
+    startY: event.clientY,
+    startWorldX: point.x,
+    startWorldY: point.y,
+    nodeStartX: node.x,
+    nodeStartY: node.y,
+    moved: false,
+  };
+  render();
+}
+
+function startEdgeSelection(event: PointerEvent, edgeID: string): void {
+  if (event.button !== 0) {
+    return;
+  }
+  event.preventDefault();
+  event.stopPropagation();
+  rememberPointer(event);
+  svg.setPointerCapture(event.pointerId);
+  if (tryStartPinch()) {
+    return;
+  }
+  dragState = {
+    type: "edge",
+    pointerId: event.pointerId,
+    edgeID,
+    startX: event.clientX,
+    startY: event.clientY,
+    moved: false,
+  };
+  render();
+}
+
+function finishPointer(event: PointerEvent): void {
+  const wasPinching = Boolean(pinchState);
+  activePointers.delete(event.pointerId);
+  if (wasPinching) {
+    pinchState = null;
+    dragState = null;
+    svg.classList.remove("is-panning");
+    releasePointer(event.pointerId);
+    render();
+    return;
+  }
+
+  if (!dragState || dragState.pointerId !== event.pointerId) {
+    releasePointer(event.pointerId);
+    return;
+  }
+  if (dragState.type === "node" && !dragState.moved) {
+    if (expandedNodes.has(dragState.nodeID)) {
+      expandedNodes.delete(dragState.nodeID);
+    } else {
+      expandedNodes.add(dragState.nodeID);
+    }
+    selected = { type: "node", id: dragState.nodeID };
+    inspectorOpen = true;
+  } else if (dragState.type === "node") {
+    selected = { type: "node", id: dragState.nodeID };
+  } else if (dragState.type === "edge" && !dragState.moved) {
+    selected = { type: "edge", id: dragState.edgeID };
+    inspectorOpen = true;
+  }
+  dragState = null;
+  svg.classList.remove("is-panning");
+  releasePointer(event.pointerId);
+  render();
+}
+
+function rememberPointer(event: PointerEvent): void {
+  activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY, pointerType: event.pointerType });
+}
+
+function updatePointer(event: PointerEvent): void {
+  const pointer = activePointers.get(event.pointerId);
+  if (pointer) {
+    activePointers.set(event.pointerId, { ...pointer, x: event.clientX, y: event.clientY });
+  }
+}
+
+function tryStartPinch(): boolean {
+  const touchPointers = [...activePointers.entries()].filter(([, pointer]) => pointer.pointerType === "touch");
+  if (touchPointers.length !== 2) {
+    return false;
+  }
+  const first = touchPointers[0];
+  const second = touchPointers[1];
+  const center = pointerCenter(first[1], second[1]);
+  pinchState = {
+    pointerIds: [first[0], second[0]],
+    startDistance: pointerDistance(first[1], second[1]),
+    startScale: transform.scale,
+    worldCenter: screenToWorld(center.x, center.y),
+  };
+  dragState = null;
+  svg.classList.remove("is-panning");
+  return true;
+}
+
+function updatePinch(): void {
+  if (!pinchState) {
+    return;
+  }
+  const first = activePointers.get(pinchState.pointerIds[0]);
+  const second = activePointers.get(pinchState.pointerIds[1]);
+  if (!first || !second) {
+    return;
+  }
+  const distance = pointerDistance(first, second);
+  const center = pointerCenter(first, second);
+  const nextScale = clamp(
+    pinchState.startScale * (distance / Math.max(1, pinchState.startDistance)),
+    0.12,
+    3.5,
+  );
+  const rect = svg.getBoundingClientRect();
+  transform = {
+    scale: nextScale,
+    x: center.x - rect.left - pinchState.worldCenter.x * nextScale,
+    y: center.y - rect.top - pinchState.worldCenter.y * nextScale,
+  };
+  render();
+}
+
+function pointerDistance(first: PointerPoint, second: PointerPoint): number {
+  return Math.hypot(second.x - first.x, second.y - first.y);
+}
+
+function pointerCenter(first: PointerPoint, second: PointerPoint): { x: number; y: number } {
+  return {
+    x: (first.x + second.x) / 2,
+    y: (first.y + second.y) / 2,
+  };
+}
+
+function releasePointer(pointerId: number): void {
+  if (svg.hasPointerCapture(pointerId)) {
+    svg.releasePointerCapture(pointerId);
+  }
+}
+
+function fitToView(): void {
+  const rect = svg.getBoundingClientRect();
+  if (rect.width < 1 || rect.height < 1 || layoutNodes.length === 0) {
+    return;
+  }
+  const bounds = graphBounds();
+  const padding = 96;
+  const width = Math.max(1, bounds.maxX - bounds.minX);
+  const height = Math.max(1, bounds.maxY - bounds.minY);
+  const scale = clamp(Math.min((rect.width - 40) / (width + padding), (rect.height - 40) / (height + padding)), 0.16, 1.35);
+  transform = {
+    scale,
+    x: rect.width / 2 - ((bounds.minX + bounds.maxX) / 2) * scale,
+    y: rect.height / 2 - ((bounds.minY + bounds.maxY) / 2) * scale,
+  };
+  render();
+}
+
+function graphBounds() {
+  let minX = Number.POSITIVE_INFINITY;
+  let minY = Number.POSITIVE_INFINITY;
+  let maxX = Number.NEGATIVE_INFINITY;
+  let maxY = Number.NEGATIVE_INFINITY;
+  for (const node of layoutNodes) {
+    const size = getNodeSize(expandedNodes.has(node.id));
+    minX = Math.min(minX, node.x - size.width / 2);
+    minY = Math.min(minY, node.y - size.height / 2);
+    maxX = Math.max(maxX, node.x + size.width / 2);
+    maxY = Math.max(maxY, node.y + size.height / 2);
+  }
+  return { minX, minY, maxX, maxY };
+}
+
+function edgeGeometry(edge: GraphEdge) {
+  const from = nodeByID(edge.from);
+  const to = nodeByID(edge.to);
+  if (!from || !to) {
+    return null;
+  }
+  if (from.id === to.id) {
+    const size = getNodeSize(expandedNodes.has(from.id));
+    const x = from.x + size.width / 2;
+    const y = from.y - size.height / 4;
+    return {
+      path: `M ${x} ${y} C ${x + 80} ${y - 80}, ${x + 80} ${y + 80}, ${x} ${y + 42}`,
+      labelX: x + 76,
+      labelY: y,
+    };
+  }
+
+  const fromPoint = rectIntersection(from, to, getNodeSize(expandedNodes.has(from.id)));
+  const toPoint = rectIntersection(to, from, getNodeSize(expandedNodes.has(to.id)));
+  const dx = toPoint.x - fromPoint.x;
+  const dy = toPoint.y - fromPoint.y;
+  const distance = Math.sqrt(dx * dx + dy * dy) || 1;
+  const curve = edge.kind === "association" ? 0 : edgeCurve(edge.id) * Math.min(46, distance * 0.18);
+  const normalX = -dy / distance;
+  const normalY = dx / distance;
+  const midX = (fromPoint.x + toPoint.x) / 2 + normalX * curve;
+  const midY = (fromPoint.y + toPoint.y) / 2 + normalY * curve;
+
+  return {
+    path: `M ${fromPoint.x} ${fromPoint.y} Q ${midX} ${midY} ${toPoint.x} ${toPoint.y}`,
+    labelX: midX,
+    labelY: midY,
+  };
+}
+
+function rectIntersection(from: LayoutNode, to: LayoutNode, size: { width: number; height: number }) {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const halfWidth = size.width / 2;
+  const halfHeight = size.height / 2;
+  const scale = Math.min(
+    Math.abs(dx) > 0.001 ? halfWidth / Math.abs(dx) : Number.POSITIVE_INFINITY,
+    Math.abs(dy) > 0.001 ? halfHeight / Math.abs(dy) : Number.POSITIVE_INFINITY,
+  );
+  const safeScale = Number.isFinite(scale) ? scale : 0;
+  return {
+    x: from.x + dx * safeScale,
+    y: from.y + dy * safeScale,
+  };
+}
+
+function addWrappedText(
+  parent: SVGElement,
+  text: string,
+  x: number,
+  y: number,
+  maxChars: number,
+  maxLines: number,
+  className: string,
+  lineHeight: number,
+): number {
+  const element = svgEl("text", className);
+  element.setAttribute("x", String(x));
+  element.setAttribute("y", String(y));
+  const lines = wrapText(text, maxChars, maxLines);
+  lines.forEach((line, index) => {
+    const tspan = svgEl("tspan");
+    tspan.setAttribute("x", String(x));
+    tspan.setAttribute("dy", index === 0 ? "0" : String(lineHeight));
+    tspan.textContent = line;
+    element.appendChild(tspan);
+  });
+  parent.appendChild(element);
+  return y + lineHeight * lines.length;
+}
+
+function wrapText(text: string, maxChars: number, maxLines: number): string[] {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) {
+    return [""];
+  }
+  const lines: string[] = [];
+  let current = "";
+  for (const word of words) {
+    const candidate = current ? `${current} ${word}` : word;
+    if (candidate.length <= maxChars) {
+      current = candidate;
+      continue;
+    }
+    if (current) {
+      lines.push(current);
+    }
+    current = word.length > maxChars ? `${word.slice(0, maxChars - 3)}...` : word;
+    if (lines.length === maxLines) {
+      break;
+    }
+  }
+  if (current && lines.length < maxLines) {
+    lines.push(current);
+  }
+  if (lines.length > maxLines) {
+    lines.length = maxLines;
+  }
+  if (words.join(" ").length > lines.join(" ").length && lines.length > 0) {
+    lines[lines.length - 1] = truncate(lines[lines.length - 1], maxChars);
+  }
+  return lines;
+}
+
+function sectionTitle(text: string): HTMLElement {
+  return el("h3", "section-title", text);
+}
+
+function heading(title: string, subtitle: string): HTMLElement {
+  const wrapper = el("div");
+  wrapper.append(el("h2", "entity-title", title));
+  wrapper.append(el("p", "entity-subtitle", subtitle));
+  return wrapper;
+}
+
+function fieldList(items: Array<[string, string]>): HTMLElement {
+  const list = el("dl", "field-list");
+  for (const [name, value] of items) {
+    const row = el("div", "field");
+    row.append(el("dt", "", name), el("dd", "", value));
+    list.appendChild(row);
+  }
+  return list;
+}
+
+function appendParagraph(root: HTMLElement, value: unknown): void {
+  if (typeof value !== "string" || !value.trim()) {
+    return;
+  }
+  const paragraph = el("p");
+  paragraph.textContent = value;
+  root.appendChild(paragraph);
+}
+
+function edgeList(edges: GraphEdge[]): string {
+  if (edges.length === 0) {
+    return "None";
+  }
+  return edges.map((edge) => `${edge.label}: ${edge.from} -> ${edge.to}`).join("\n");
+}
+
+function showStatus(message: string, kind: "info" | "error" = "info"): void {
+  window.clearTimeout(statusTimer);
+  statusElement.textContent = message;
+  statusElement.hidden = false;
+  statusElement.classList.toggle("error", kind === "error");
+  statusTimer = window.setTimeout(() => {
+    statusElement.hidden = true;
+  }, kind === "error" ? 6500 : 2800);
+}
+
+function screenToWorld(clientX: number, clientY: number) {
+  const rect = svg.getBoundingClientRect();
+  return {
+    x: (clientX - rect.left - transform.x) / transform.scale,
+    y: (clientY - rect.top - transform.y) / transform.scale,
+  };
+}
+
+function nodeByID(id: string): LayoutNode | undefined {
+  return layoutNodes.find((node) => node.id === id);
+}
+
+function edgeCurve(id: string): number {
+  let hash = 0;
+  for (let i = 0; i < id.length; i += 1) {
+    hash = (hash * 31 + id.charCodeAt(i)) | 0;
+  }
+  return hash % 2 === 0 ? 1 : -1;
+}
+
+function firstText(...values: unknown[]): string {
+  for (const value of values) {
+    if (typeof value === "string" && value.trim()) {
+      return value.trim();
+    }
+  }
+  return "";
+}
+
+function truncate(text: string, maxLength: number): string {
+  if (text.length <= maxLength) {
+    return text;
+  }
+  return `${text.slice(0, Math.max(0, maxLength - 3))}...`;
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
+}
+
+function kindClass(kind: string): string {
+  return ["prerequisite", "association", "encompassing"].includes(kind) ? kind : "edge";
+}
+
+function edgeKindClass(kind: string): string {
+  return `edge-${kindClass(kind)}`;
+}
+
+function markerKind(kind: string): string {
+  return kind === "prerequisite" || kind === "encompassing" ? kind : "edge";
+}
