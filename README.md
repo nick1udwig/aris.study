@@ -9,7 +9,27 @@ The current implementation focuses on:
 - knowledge-frontier computation
 - spaced-review bookkeeping with implicit encompassing credit
 - a Codex app-server planner boundary for lesson-queue decisions
-- a CLI that exercises backend endpoints for debugging before a frontend exists
+- a CLI and graph viewer for exercising and debugging backend data
+
+## Frontends
+
+Frontend applications are isolated npm workspaces under `frontends/`. Install
+their dependencies once from the repository root:
+
+```sh
+npm install
+```
+
+The graph viewer is available through named root commands:
+
+```sh
+npm run dev:view-graph
+npm run build:view-graph
+npm run serve:view-graph
+```
+
+`npm run build` builds every frontend workspace. See `frontends/README.md` for
+the application layout and conventions for adding another frontend.
 
 ## Run
 
@@ -25,6 +45,9 @@ local permissions.
 
 ```sh
 go run ./cmd/aristutor courses
+go run ./cmd/aristutor export-course tmaw --out course-graphs/tmaw/builtin-baseline.json
+go run ./cmd/aristutor validate-course --file course-graphs/tmaw/skill-generated-v2.json
+go run ./cmd/aristutor compare-courses course-graphs/tmaw/builtin-baseline.json course-graphs/tmaw/skill-generated-v2.json
 go run ./cmd/aristutor create-learner ada
 go run ./cmd/aristutor frontier ada tmaw
 go run ./cmd/aristutor generate-queue ada tmaw --seed 42 --max 3
@@ -46,6 +69,12 @@ Course graph authoring is documented in `docs/course-graph-authoring.md`. The
 project skill at `skills/course-graph-builder` defines the repeatable workflow
 for converting textbooks, notes, and other course resources into Aristutor
 course graphs.
+
+The first ingestion comparison artifacts live under `course-graphs/tmaw`:
+`builtin-baseline.json` is exported from the built-in Go seed,
+`skill-generated.json` is the first pass generated from
+`the-math-academy-way.md`, and `skill-generated-v2.json` is a second pass after
+tightening the problem-quality rules.
 
 ## State Model
 

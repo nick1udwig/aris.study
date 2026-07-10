@@ -1,15 +1,15 @@
 {
-  "name": "aristutor-graph-viewer",
+  "name": "aristutor-frontends",
   "private": true,
   "version": "0.1.0",
-  "type": "module",
+  "workspaces": [
+    "frontends/*"
+  ],
   "scripts": {
-    "dev": "vite --host 0.0.0.0",
-    "build": "tsc --noEmit && vite build",
-    "preview": "vite preview --host 127.0.0.1"
-  },
-  "devDependencies": {
-    "typescript": "^7.0.2",
-    "vite": "^8.1.4"
+    "dev": "npm run dev:view-graph",
+    "dev:view-graph": "npm run dev --workspace @aristutor/view-graph",
+    "build": "npm run build --workspaces --if-present",
+    "build:view-graph": "npm run build --workspace @aristutor/view-graph",
+    "serve:view-graph": "npm run serve --workspace @aristutor/view-graph"
   }
 }

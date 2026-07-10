@@ -1,4 +1,4 @@
 interface:
   display_name: "Course Graph Builder"
-  short_description: "Turn source material into course graphs"
-  default_prompt: "Use $course-graph-builder to convert this course resource into an Aristutor course graph."
+  short_description: "Build atomic, active-learning course graphs"
+  default_prompt: "Use $course-graph-builder to extract minimum mastery concepts from this source and build a validated, active-learning course graph."

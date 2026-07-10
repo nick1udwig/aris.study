@@ -2,3 +2,5 @@
 /aristutor
 node_modules/
 dist/
+*.swp
+**/__pycache__
