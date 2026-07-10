@@ -10,6 +10,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 	"time"
@@ -48,6 +49,12 @@ func run(args []string) error {
 		return getJSON(args[2:], "/courses/"+args[1])
 	case "add-course":
 		return addCourse(args[1:])
+	case "export-course":
+		return exportCourse(args[1:])
+	case "validate-course":
+		return validateCourse(args[1:])
+	case "compare-courses":
+		return compareCourses(args[1:])
 	case "create-learner":
 		if len(args) < 2 {
 			return fmt.Errorf("usage: aristutor create-learner <learner-id>")
@@ -165,6 +172,170 @@ func addCourse(args []string) error {
 		return err
 	}
 	return requestJSON(http.MethodPost, *api, "/courses", data)
+}
+
+func exportCourse(args []string) error {
+	if len(args) < 1 {
+		return fmt.Errorf("usage: aristutor export-course <course-id> [--out course.json] [--data dir]")
+	}
+	courseID := aristutor.ID(args[0])
+	fs := flag.NewFlagSet("export-course", flag.ExitOnError)
+	dataDir := fs.String("data", ".aristutor", "data directory for local JSON courses")
+	out := fs.String("out", "", "output file; stdout when omitted")
+	if err := fs.Parse(args[1:]); err != nil {
+		return err
+	}
+	store := aristutor.NewStore(*dataDir)
+	courses, err := store.LoadCourses()
+	if err != nil {
+		return err
+	}
+	course, ok := courses[courseID]
+	if !ok {
+		return fmt.Errorf("course %q not found", courseID)
+	}
+	return writeCourseJSON(course, *out)
+}
+
+func validateCourse(args []string) error {
+	fs := flag.NewFlagSet("validate-course", flag.ExitOnError)
+	file := fs.String("file", "", "course JSON file")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *file == "" {
+		return fmt.Errorf("usage: aristutor validate-course --file course.json")
+	}
+	course, err := aristutor.LoadCourseFile(*file)
+	if err != nil {
+		return err
+	}
+	printCourseStats("course", course)
+	return nil
+}
+
+func compareCourses(args []string) error {
+	if len(args) < 2 {
+		return fmt.Errorf("usage: aristutor compare-courses <baseline.json> <candidate.json>")
+	}
+	left, err := aristutor.LoadCourseFile(args[0])
+	if err != nil {
+		return fmt.Errorf("load baseline: %w", err)
+	}
+	right, err := aristutor.LoadCourseFile(args[1])
+	if err != nil {
+		return fmt.Errorf("load candidate: %w", err)
+	}
+	printCourseStats("baseline", left)
+	printCourseStats("candidate", right)
+	fmt.Println()
+	printIDDiff("nodes only in baseline", nodeIDs(left), nodeIDs(right))
+	printIDDiff("nodes only in candidate", nodeIDs(right), nodeIDs(left))
+	printEdgeDiff("edges only in baseline", left.Edges, right.Edges)
+	printEdgeDiff("edges only in candidate", right.Edges, left.Edges)
+	return nil
+}
+
+func writeCourseJSON(course aristutor.Course, out string) error {
+	if _, err := aristutor.NewGraph(course); err != nil {
+		return err
+	}
+	data, err := json.MarshalIndent(course, "", "  ")
+	if err != nil {
+		return err
+	}
+	data = append(data, '\n')
+	if out == "" {
+		_, err = os.Stdout.Write(data)
+		return err
+	}
+	dir := filepath.Dir(out)
+	if dir != "." && dir != "" {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return err
+		}
+	}
+	return os.WriteFile(out, data, 0o644)
+}
+
+func printCourseStats(label string, course aristutor.Course) {
+	graph, err := aristutor.NewGraph(course)
+	if err != nil {
+		fmt.Printf("%s: invalid: %v\n", label, err)
+		return
+	}
+	problemTypes := map[aristutor.ProblemType]int{}
+	knowledgePoints := 0
+	problems := 0
+	for _, node := range course.Nodes {
+		knowledgePoints += len(node.KnowledgePoints)
+		for _, kp := range node.KnowledgePoints {
+			problems += len(kp.Problems)
+			for _, problem := range kp.Problems {
+				problemTypes[problem.Type]++
+			}
+		}
+	}
+	edgeCounts := map[aristutor.EdgeKind]int{}
+	for _, edge := range course.Edges {
+		edgeCounts[edge.Kind]++
+	}
+	fmt.Printf("%s: %s %q nodes=%d knowledge_points=%d problems=%d edges=%d roots=%s\n",
+		label, course.ID, course.Title, len(course.Nodes), knowledgePoints, problems, len(course.Edges), joinIDs(graph.Roots()))
+	fmt.Printf("  problem_types: multiple_choice=%d written=%d other=%d\n",
+		problemTypes[aristutor.ProblemMultipleChoice], problemTypes[aristutor.ProblemWritten], problems-problemTypes[aristutor.ProblemMultipleChoice]-problemTypes[aristutor.ProblemWritten])
+	fmt.Printf("  edge_types: prerequisite=%d association=%d encompassing=%d other=%d\n",
+		edgeCounts[aristutor.EdgePrerequisite], edgeCounts[aristutor.EdgeAssociation], edgeCounts[aristutor.EdgeEncompassing], len(course.Edges)-edgeCounts[aristutor.EdgePrerequisite]-edgeCounts[aristutor.EdgeAssociation]-edgeCounts[aristutor.EdgeEncompassing])
+}
+
+func nodeIDs(course aristutor.Course) []aristutor.ID {
+	ids := make([]aristutor.ID, 0, len(course.Nodes))
+	for _, node := range course.Nodes {
+		ids = append(ids, node.ID)
+	}
+	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+	return ids
+}
+
+func printIDDiff(label string, left, right []aristutor.ID) {
+	rightSet := map[aristutor.ID]bool{}
+	for _, id := range right {
+		rightSet[id] = true
+	}
+	var out []aristutor.ID
+	for _, id := range left {
+		if !rightSet[id] {
+			out = append(out, id)
+		}
+	}
+	fmt.Printf("%s: %s\n", label, joinIDs(out))
+}
+
+func printEdgeDiff(label string, left, right []aristutor.Edge) {
+	rightSet := map[string]bool{}
+	for _, edge := range right {
+		rightSet[edgeKey(edge)] = true
+	}
+	var out []string
+	for _, edge := range left {
+		key := edgeKey(edge)
+		if !rightSet[key] {
+			out = append(out, key)
+		}
+	}
+	sort.Strings(out)
+	if len(out) == 0 {
+		fmt.Printf("%s: (none)\n", label)
+		return
+	}
+	fmt.Printf("%s:\n", label)
+	for _, edge := range out {
+		fmt.Printf("  %s\n", edge)
+	}
+}
+
+func edgeKey(edge aristutor.Edge) string {
+	return fmt.Sprintf("%s -> %s [%s]", edge.From, edge.To, edge.Kind)
 }
 
 func courses(args []string) error {
@@ -1244,6 +1415,9 @@ course:
   courses               list courses
   course <id>           show a course graph
   add-course --file f   add a JSON course
+  export-course <id> --out f
+  validate-course --file f
+  compare-courses baseline.json candidate.json
 
 learner:
   create-learner <id>   create/log a learner

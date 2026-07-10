@@ -1,4 +1,4 @@
-import tmawBaseline from "../course-graphs/tmaw/builtin-baseline.json";
+import tmawBaseline from "../../../course-graphs/tmaw/builtin-baseline.json";
 
 export const samples = [
   {

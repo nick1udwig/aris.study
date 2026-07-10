@@ -26,6 +26,7 @@ type KnowledgePoint struct {
 	Title            string    `json:"title"`
 	Exposition       string    `json:"exposition"`
 	Example          string    `json:"example"`
+	Examples         []string  `json:"examples,omitempty"`
 	Questions        []string  `json:"questions,omitempty"`
 	Problems         []Problem `json:"problems,omitempty"`
 	KeyPrerequisites []ID      `json:"key_prerequisites,omitempty"`

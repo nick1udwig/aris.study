@@ -35,8 +35,8 @@ export function createLayoutNodes(graph: GraphModel): LayoutNode[] {
 
   for (const rank of rankList) {
     const ids = groups.get(rank) ?? [];
-    const positions = centeredPositions(ids, degrees, 230);
-    const y = (maxRank - rank) * 190;
+    const positions = centeredPositions(ids, degrees, 320);
+    const y = (maxRank - rank) * 280;
     for (const { id, x } of positions) {
       const node = byID.get(id);
       if (!node) {
@@ -142,7 +142,7 @@ function createConnectednessLayout(graph: GraphModel): { nodes: LayoutNode[]; ta
     if (!node) {
       return;
     }
-    const radius = index === 0 ? 0 : 105 + Math.sqrt(index) * 82;
+    const radius = index === 0 ? 0 : 150 + Math.sqrt(index) * 125;
     const angle = index * goldenAngle;
     const x = Math.cos(angle) * radius;
     const y = Math.sin(angle) * radius;
@@ -204,7 +204,7 @@ function centerLayout(nodes: LayoutNode[], targets: Map<string, LayoutTarget>): 
 
 function settleLayout(nodes: LayoutNode[], edges: GraphEdge[], targets: Map<string, LayoutTarget>): void {
   const byID = new Map(nodes.map((node) => [node.id, node]));
-  const iterations = nodes.length > 80 ? 180 : 300;
+  const iterations = nodes.length > 80 ? 220 : 360;
 
   for (let i = 0; i < iterations; i += 1) {
     for (let a = 0; a < nodes.length; a += 1) {
@@ -215,7 +215,7 @@ function settleLayout(nodes: LayoutNode[], edges: GraphEdge[], targets: Map<stri
         const dy = right.y - left.y || 0.01;
         const distanceSq = dx * dx + dy * dy;
         const distance = Math.sqrt(distanceSq);
-        const force = Math.min(5, 9000 / distanceSq);
+        const force = Math.min(6.4, 18000 / distanceSq);
         const fx = (dx / distance) * force;
         const fy = (dy / distance) * force;
         left.vx -= fx;
@@ -234,8 +234,8 @@ function settleLayout(nodes: LayoutNode[], edges: GraphEdge[], targets: Map<stri
       const dx = to.x - from.x;
       const dy = to.y - from.y;
       const distance = Math.sqrt(dx * dx + dy * dy) || 1;
-      const targetLength = edge.kind === "association" ? 210 : 190;
-      const force = (distance - targetLength) * 0.025;
+      const targetLength = edge.kind === "association" ? 330 : 300;
+      const force = (distance - targetLength) * 0.018;
       const fx = (dx / distance) * force;
       const fy = (dy / distance) * force;
       from.vx += fx;

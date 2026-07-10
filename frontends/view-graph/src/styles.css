@@ -342,7 +342,7 @@ button.primary {
   right: max(12px, env(safe-area-inset-right));
   bottom: max(12px, env(safe-area-inset-bottom));
   display: none;
-  width: min(390px, calc(100vw - 24px));
+  width: min(var(--inspector-width, 390px), calc(100vw - 24px));
   min-width: 0;
   overflow: hidden;
   border: 1px solid var(--border-soft);
@@ -351,6 +351,34 @@ button.primary {
   color: var(--text);
   box-shadow: 0 18px 52px var(--shadow);
   backdrop-filter: blur(14px);
+}
+
+.inspector-resize-handle {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  bottom: 0;
+  left: -5px;
+  width: 12px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.inspector-resize-handle::after {
+  content: "";
+  position: absolute;
+  top: 16px;
+  bottom: 16px;
+  left: 5px;
+  width: 2px;
+  border-radius: 999px;
+  background: var(--border);
+  opacity: 0;
+}
+
+.inspector-resize-handle:hover::after,
+.inspector.is-resizing .inspector-resize-handle::after {
+  opacity: 1;
 }
 
 .inspector.is-open {
@@ -470,16 +498,56 @@ button.primary {
   margin: 0;
 }
 
-.problem-list {
+.example-list,
+.problem-list,
+.choice-list {
   display: grid;
   gap: 8px;
   margin: 0;
   padding-left: 20px;
 }
 
+.example-list li,
 .problem-list li {
   display: grid;
   gap: 4px;
+}
+
+.choice-list {
+  gap: 5px;
+  padding-left: 0;
+  list-style: none;
+}
+
+.choice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 7px;
+  align-items: start;
+  padding: 5px 7px;
+  border: 1px solid var(--border-soft);
+  border-radius: 7px;
+  background: var(--surface-strong);
+}
+
+.choice.is-correct {
+  border-color: var(--primary);
+  background: var(--surface-soft);
+}
+
+.choice-id {
+  min-width: 1.8em;
+  color: var(--primary);
+  font-weight: 800;
+}
+
+.choice-text {
+  min-width: 0;
+}
+
+.answer-line {
+  color: var(--primary);
+  font-weight: 700;
 }
 
 .problem-type {
@@ -513,7 +581,8 @@ button.primary {
   color: var(--danger);
 }
 
-.paste-dialog {
+.paste-dialog,
+.file-dialog {
   width: min(720px, calc(100vw - 28px));
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -522,7 +591,8 @@ button.primary {
   color: var(--text);
 }
 
-.paste-dialog::backdrop {
+.paste-dialog::backdrop,
+.file-dialog::backdrop {
   background: rgba(4, 7, 7, 0.52);
 }
 
@@ -537,6 +607,13 @@ button.primary {
   font-size: 16px;
 }
 
+.dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .json-input {
   width: 100%;
   min-height: 320px;
@@ -549,6 +626,56 @@ button.primary {
   font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
   font-size: 13px;
   line-height: 1.45;
+}
+
+.file-filter {
+  width: 100%;
+  min-height: 38px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0 10px;
+  background: var(--surface-strong);
+  color: var(--text);
+  font: inherit;
+}
+
+.file-list {
+  display: grid;
+  gap: 6px;
+  max-height: min(58dvh, 520px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.file-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 42px;
+  padding: 7px 10px;
+  text-align: left;
+  box-shadow: none;
+}
+
+.file-path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-meta,
+.file-empty {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.file-empty {
+  padding: 12px;
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  background: var(--surface-strong);
 }
 
 .dialog-actions {
@@ -604,7 +731,27 @@ button.primary {
     bottom: max(8px, env(safe-area-inset-bottom));
     left: max(8px, env(safe-area-inset-left));
     width: auto;
-    max-height: min(54dvh, 430px);
+    height: min(var(--inspector-mobile-height, 430px), calc(100dvh - 16px));
+    max-height: none;
+  }
+
+  .inspector-resize-handle {
+    top: -5px;
+    right: 0;
+    bottom: auto;
+    left: 0;
+    width: auto;
+    height: 16px;
+    cursor: ns-resize;
+  }
+
+  .inspector-resize-handle::after {
+    top: 7px;
+    bottom: auto;
+    left: 50%;
+    width: 46px;
+    height: 3px;
+    transform: translateX(-50%);
   }
 
   .inspector-inner {
@@ -625,6 +772,10 @@ button.primary {
 
   .json-input {
     min-height: 52dvh;
+  }
+
+  .file-list {
+    max-height: 52dvh;
   }
 }
 

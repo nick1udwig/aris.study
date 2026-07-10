@@ -31,6 +31,7 @@ export interface KnowledgePoint {
   title?: string;
   exposition?: string;
   example?: string;
+  examples?: string[];
   questions?: string[];
   problems?: Problem[];
   key_prerequisites?: string[];

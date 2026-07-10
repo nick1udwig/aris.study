@@ -17,11 +17,10 @@ app.innerHTML = `
             <span class="course-button-title" id="graph-title">Graph</span>
             <span class="graph-stats" id="graph-stats"></span>
           </button>
-        <label class="sr-only" for="sample-select">Sample graph</label>
-        <select id="sample-select"></select>
         <button id="file-button" type="button">Open JSON</button>
+        <button id="server-file-button" type="button">Open Server JSON</button>
         <button id="paste-button" type="button">Paste JSON</button>
-        <button id="layout-button" type="button">Layout</button>
+        <button id="layout-button" type="button">Default Layout</button>
         <button id="fit-button" type="button">Fit</button>
         <input class="sr-only" id="file-input" type="file" accept=".json,application/json" />
         </div>
@@ -61,14 +60,24 @@ app.innerHTML = `
         </div>
       </form>
     </dialog>
+    <dialog class="file-dialog" id="server-file-dialog">
+      <form method="dialog" class="dialog-inner">
+        <div class="dialog-header">
+          <h2 class="dialog-title">Server JSON Files</h2>
+          <button id="close-server-file-button" type="button">Close</button>
+        </div>
+        <input class="file-filter" id="server-file-filter" type="search" placeholder="Filter files" autocomplete="off" />
+        <div class="file-list" id="server-file-list"></div>
+      </form>
+    </dialog>
   </div>
 `;
 
 const titleElement = qs<HTMLSpanElement>("#graph-title");
 const statsElement = qs<HTMLSpanElement>("#graph-stats");
 const courseButton = qs<HTMLButtonElement>("#course-button");
-const sampleSelect = qs<HTMLSelectElement>("#sample-select");
 const fileButton = qs<HTMLButtonElement>("#file-button");
+const serverFileButton = qs<HTMLButtonElement>("#server-file-button");
 const pasteButton = qs<HTMLButtonElement>("#paste-button");
 const layoutButton = qs<HTMLButtonElement>("#layout-button");
 const fitButton = qs<HTMLButtonElement>("#fit-button");
@@ -77,6 +86,10 @@ const pasteDialog = qs<HTMLDialogElement>("#paste-dialog");
 const jsonInput = qs<HTMLTextAreaElement>("#json-input");
 const cancelPasteButton = qs<HTMLButtonElement>("#cancel-paste-button");
 const loadPasteButton = qs<HTMLButtonElement>("#load-paste-button");
+const serverFileDialog = qs<HTMLDialogElement>("#server-file-dialog");
+const closeServerFileButton = qs<HTMLButtonElement>("#close-server-file-button");
+const serverFileFilter = qs<HTMLInputElement>("#server-file-filter");
+const serverFileList = qs<HTMLDivElement>("#server-file-list");
 const svg = qs<SVGSVGElement>("#graph-view");
 const world = qs<SVGGElement>("#graph-world");
 const edgeLayer = qs<SVGGElement>("#edge-layer");
@@ -92,10 +105,26 @@ let expandedNodes = new Set<string>();
 let transform: ViewTransform = { x: 0, y: 0, scale: 1 };
 let dragState: DragState = null;
 let pinchState: PinchState = null;
+let inspectorResizeState: InspectorResizeState = null;
 let inspectorOpen = false;
+let inspectorWidth = 390;
+let inspectorMobileHeight = Math.min(430, Math.round(window.innerHeight * 0.54));
 let statusTimer = 0;
 let resizeFrame = 0;
+let serverFiles: ServerFile[] = [];
 const activePointers = new Map<number, PointerPoint>();
+
+interface ServerFile {
+  path: string;
+  name: string;
+  size: number;
+  mtimeMs: number;
+}
+
+interface ServerFilesResponse {
+  root: string;
+  files: ServerFile[];
+}
 
 interface PointerPoint {
   x: number;
@@ -141,41 +170,44 @@ type DragState =
       startX: number;
       startY: number;
       moved: boolean;
+  }
+  | null;
+
+type InspectorResizeState =
+  | {
+      pointerId: number;
+      mode: "width" | "height";
+      startX: number;
+      startY: number;
+      startWidth: number;
+      startHeight: number;
     }
   | null;
 
-for (const sample of samples) {
-  const option = document.createElement("option");
-  option.value = sample.id;
-  option.textContent = sample.label;
-  sampleSelect.appendChild(option);
-}
-
 courseButton.addEventListener("click", () => {
   selected = null;
+  expandedNodes.clear();
   inspectorOpen = true;
   render();
 });
 fileButton.addEventListener("click", () => fileInput.click());
+serverFileButton.addEventListener("click", () => openServerFilePicker());
 pasteButton.addEventListener("click", () => pasteDialog.showModal());
 cancelPasteButton.addEventListener("click", () => pasteDialog.close());
 loadPasteButton.addEventListener("click", () => {
   loadGraphFromText(jsonInput.value, "pasted JSON");
   pasteDialog.close();
 });
+closeServerFileButton.addEventListener("click", () => serverFileDialog.close());
+serverFileFilter.addEventListener("input", () => renderServerFileList());
 layoutButton.addEventListener("click", () => {
   layoutNodes = createLayoutNodes(graph);
-  showStatus("Layout reset.");
+  expandedNodes.clear();
+  showStatus("Default layout restored.");
   render();
   fitToView();
 });
 fitButton.addEventListener("click", () => fitToView());
-sampleSelect.addEventListener("change", () => {
-  const sample = samples.find((item) => item.id === sampleSelect.value);
-  if (sample) {
-    loadGraph(sample.data, sample.label);
-  }
-});
 fileInput.addEventListener("change", async () => {
   const file = fileInput.files?.[0];
   if (!file) {
@@ -253,6 +285,9 @@ svg.addEventListener("pointerup", (event) => finishPointer(event));
 svg.addEventListener("pointercancel", (event) => finishPointer(event));
 window.addEventListener("pointerup", (event) => finishPointer(event));
 window.addEventListener("pointercancel", (event) => finishPointer(event));
+window.addEventListener("pointermove", (event) => updateInspectorResize(event));
+window.addEventListener("pointerup", (event) => finishInspectorResize(event));
+window.addEventListener("pointercancel", (event) => finishInspectorResize(event));
 
 svg.addEventListener(
   "wheel",
@@ -301,6 +336,66 @@ function loadGraph(input: unknown, sourceName: string): void {
   } catch (error) {
     showStatus(error instanceof Error ? error.message : "Unable to load graph.", "error");
   }
+}
+
+async function openServerFilePicker(): Promise<void> {
+  try {
+    showStatus("Loading server files.");
+    const response = await fetch(serverFilesURL(), { headers: { Accept: "application/json" } });
+    if (!response.ok) {
+      throw new Error(`File list request failed: ${response.status}`);
+    }
+    const data = (await response.json()) as ServerFilesResponse;
+    serverFiles = data.files
+      .filter((file) => file.path.toLowerCase().endsWith(".json"))
+      .sort((left, right) => left.path.localeCompare(right.path));
+    serverFileFilter.value = "";
+    renderServerFileList();
+    serverFileDialog.showModal();
+  } catch (error) {
+    showStatus(error instanceof Error ? error.message : "Unable to load server files.", "error");
+  }
+}
+
+function renderServerFileList(): void {
+  clear(serverFileList);
+  const query = serverFileFilter.value.trim().toLowerCase();
+  const files = serverFiles.filter((file) => file.path.toLowerCase().includes(query));
+  if (files.length === 0) {
+    serverFileList.appendChild(el("div", "file-empty", "No JSON files found"));
+    return;
+  }
+
+  for (const file of files) {
+    const button = el("button", "file-row");
+    button.type = "button";
+    button.addEventListener("click", () => loadServerFile(file.path));
+    button.append(el("span", "file-path", file.path), el("span", "file-meta", formatBytes(file.size)));
+    serverFileList.appendChild(button);
+  }
+}
+
+async function loadServerFile(filePath: string): Promise<void> {
+  try {
+    const response = await fetch(serverFileURL(filePath), { headers: { Accept: "application/json,text/plain" } });
+    if (!response.ok) {
+      throw new Error(`File request failed: ${response.status}`);
+    }
+    const text = await response.text();
+    loadGraphFromText(text, filePath);
+    serverFileDialog.close();
+  } catch (error) {
+    showStatus(error instanceof Error ? error.message : "Unable to load server file.", "error");
+  }
+}
+
+function serverFilesURL(): string {
+  return new URL("/files", window.location.href).toString();
+}
+
+function serverFileURL(filePath: string): string {
+  const encodedPath = filePath.split("/").map(encodeURIComponent).join("/");
+  return new URL(`/files/${encodedPath}`, window.location.href).toString();
 }
 
 function render(): void {
@@ -422,18 +517,25 @@ function renderNodes(): void {
 function renderInspector(): void {
   clear(inspector);
   inspector.classList.toggle("is-open", inspectorOpen);
+  syncInspectorSize();
   if (!inspectorOpen) {
     return;
   }
+
+  const resizeHandle = el("div", "inspector-resize-handle");
+  resizeHandle.setAttribute("role", "separator");
+  resizeHandle.setAttribute("aria-label", "Resize details pane");
+  resizeHandle.addEventListener("pointerdown", (event) => startInspectorResize(event));
 
   const closeButton = el("button", "inspector-close", "Close");
   closeButton.type = "button";
   closeButton.addEventListener("click", () => {
     inspectorOpen = false;
+    expandedNodes.clear();
     render();
   });
   const inner = el("div", "inspector-inner");
-  inspector.append(closeButton, inner);
+  inspector.append(resizeHandle, closeButton, inner);
 
   if (selected?.type === "node") {
     const node = graph.nodes.find((item) => item.id === selected?.id);
@@ -476,21 +578,10 @@ function renderNodeInspector(root: HTMLElement, node: GraphNode): void {
   root.append(
     fieldList([
       ["Summary", node.summary || "None"],
-      ["Knowledge points", String(node.knowledgePointCount)],
+      ["KP", String(node.knowledgePointCount)],
       ["Problems", String(node.problemCount)],
-      ["Incoming edges", edgeList(graph.edges.filter((edge) => edge.to === node.id))],
-      ["Outgoing edges", edgeList(graph.edges.filter((edge) => edge.from === node.id))],
     ]),
   );
-
-  if (node.tags.length > 0) {
-    const section = el("section");
-    section.appendChild(sectionTitle("Tags"));
-    const chips = el("div", "chips");
-    node.tags.forEach((tag) => chips.appendChild(el("span", "chip", tag)));
-    section.appendChild(chips);
-    root.appendChild(section);
-  }
 
   const points = Array.isArray(node.raw.knowledge_points) ? node.raw.knowledge_points : [];
   if (points.length > 0) {
@@ -505,7 +596,15 @@ function renderNodeInspector(root: HTMLElement, node: GraphNode): void {
       const summary = el("summary", "", firstText(point.title, point.id, `Point ${index + 1}`));
       const body = el("div", "knowledge-body");
       appendParagraph(body, point.exposition);
-      appendParagraph(body, point.example);
+      const examples = Array.isArray(point.examples) && point.examples.length > 0 ? point.examples : [point.example];
+      const cleanExamples = examples.filter((example): example is string => typeof example === "string" && example.trim().length > 0);
+      if (cleanExamples.length > 0) {
+        const exampleList = el("ol", "example-list");
+        for (const example of cleanExamples) {
+          exampleList.appendChild(el("li", "", example));
+        }
+        body.appendChild(exampleList);
+      }
       if (Array.isArray(point.questions) && point.questions.length > 0) {
         appendParagraph(body, point.questions.join("\n"));
       }
@@ -518,6 +617,7 @@ function renderNodeInspector(root: HTMLElement, node: GraphNode): void {
           if (problem.type) {
             item.appendChild(el("span", "problem-type", problem.type));
           }
+          appendChoices(item, problem);
           if (problem.rubric) {
             item.appendChild(el("p", "", problem.rubric));
           }
@@ -532,6 +632,25 @@ function renderNodeInspector(root: HTMLElement, node: GraphNode): void {
       list.appendChild(details);
     });
     section.appendChild(list);
+    root.appendChild(section);
+  }
+
+  const edges = el("section");
+  edges.append(
+    sectionTitle("Edges"),
+    fieldList([
+      ["Incoming", edgeList(graph.edges.filter((edge) => edge.to === node.id))],
+      ["Outgoing", edgeList(graph.edges.filter((edge) => edge.from === node.id))],
+    ]),
+  );
+  root.appendChild(edges);
+
+  if (node.tags.length > 0) {
+    const section = el("section");
+    section.appendChild(sectionTitle("Tags"));
+    const chips = el("div", "chips");
+    node.tags.forEach((tag) => chips.appendChild(el("span", "chip", tag)));
+    section.appendChild(chips);
     root.appendChild(section);
   }
 }
@@ -623,23 +742,81 @@ function finishPointer(event: PointerEvent): void {
     return;
   }
   if (dragState.type === "node" && !dragState.moved) {
-    if (expandedNodes.has(dragState.nodeID)) {
-      expandedNodes.delete(dragState.nodeID);
-    } else {
-      expandedNodes.add(dragState.nodeID);
-    }
+    expandedNodes = new Set([dragState.nodeID]);
     selected = { type: "node", id: dragState.nodeID };
     inspectorOpen = true;
   } else if (dragState.type === "node") {
     selected = { type: "node", id: dragState.nodeID };
   } else if (dragState.type === "edge" && !dragState.moved) {
+    expandedNodes.clear();
     selected = { type: "edge", id: dragState.edgeID };
     inspectorOpen = true;
+  } else if (dragState.type === "pan" && !dragState.moved) {
+    expandedNodes.clear();
+    selected = null;
+    inspectorOpen = false;
   }
   dragState = null;
   svg.classList.remove("is-panning");
   releasePointer(event.pointerId);
   render();
+}
+
+function startInspectorResize(event: PointerEvent): void {
+  if (event.button !== 0) {
+    return;
+  }
+  event.preventDefault();
+  event.stopPropagation();
+  const handle = event.currentTarget;
+  if (handle instanceof HTMLElement) {
+    handle.setPointerCapture(event.pointerId);
+  }
+  const rect = inspector.getBoundingClientRect();
+  inspectorResizeState = {
+    pointerId: event.pointerId,
+    mode: isMobileInspector() ? "height" : "width",
+    startX: event.clientX,
+    startY: event.clientY,
+    startWidth: rect.width,
+    startHeight: rect.height,
+  };
+  inspector.classList.add("is-resizing");
+}
+
+function updateInspectorResize(event: PointerEvent): void {
+  if (!inspectorResizeState || inspectorResizeState.pointerId !== event.pointerId) {
+    return;
+  }
+  event.preventDefault();
+  if (inspectorResizeState.mode === "width") {
+    const maxWidth = Math.min(820, Math.max(300, window.innerWidth - 24));
+    inspectorWidth = clamp(
+      inspectorResizeState.startWidth + inspectorResizeState.startX - event.clientX,
+      300,
+      maxWidth,
+    );
+  } else {
+    const maxHeight = Math.max(220, window.innerHeight - 16);
+    inspectorMobileHeight = clamp(
+      inspectorResizeState.startHeight + inspectorResizeState.startY - event.clientY,
+      190,
+      maxHeight,
+    );
+  }
+  syncInspectorSize();
+}
+
+function finishInspectorResize(event: PointerEvent): void {
+  if (!inspectorResizeState || inspectorResizeState.pointerId !== event.pointerId) {
+    return;
+  }
+  const handle = event.target;
+  if (handle instanceof HTMLElement && handle.hasPointerCapture(event.pointerId)) {
+    handle.releasePointerCapture(event.pointerId);
+  }
+  inspectorResizeState = null;
+  inspector.classList.remove("is-resizing");
 }
 
 function rememberPointer(event: PointerEvent): void {
@@ -772,13 +949,16 @@ function edgeGeometry(edge: GraphEdge) {
   const curve = edge.kind === "association" ? 0 : edgeCurve(edge.id) * Math.min(46, distance * 0.18);
   const normalX = -dy / distance;
   const normalY = dx / distance;
+  const tangentX = dx / distance;
+  const tangentY = dy / distance;
   const midX = (fromPoint.x + toPoint.x) / 2 + normalX * curve;
   const midY = (fromPoint.y + toPoint.y) / 2 + normalY * curve;
+  const labelOffset = edgeLabelOffset(edge.id);
 
   return {
     path: `M ${fromPoint.x} ${fromPoint.y} Q ${midX} ${midY} ${toPoint.x} ${toPoint.y}`,
-    labelX: midX,
-    labelY: midY,
+    labelX: midX + normalX * labelOffset.perpendicular + tangentX * labelOffset.along,
+    labelY: midY + normalY * labelOffset.perpendicular + tangentY * labelOffset.along,
   };
 }
 
@@ -886,6 +1066,36 @@ function appendParagraph(root: HTMLElement, value: unknown): void {
   root.appendChild(paragraph);
 }
 
+function appendChoices(root: HTMLElement, problem: { choices?: unknown; correct_answer?: unknown }): void {
+  if (!Array.isArray(problem.choices) || problem.choices.length === 0) {
+    return;
+  }
+  const correctAnswer = typeof problem.correct_answer === "string" ? problem.correct_answer.trim() : "";
+  const list = el("ol", "choice-list");
+  for (const choice of problem.choices) {
+    if (typeof choice !== "object" || choice === null) {
+      continue;
+    }
+    const id = firstText((choice as { id?: unknown }).id);
+    const text = firstText((choice as { text?: unknown }).text);
+    const item = el("li", id && id === correctAnswer ? "choice is-correct" : "choice");
+    if (id) {
+      item.appendChild(el("span", "choice-id", id));
+    }
+    item.appendChild(el("span", "choice-text", text || "Untitled choice"));
+    list.appendChild(item);
+  }
+  if (list.childElementCount === 0) {
+    return;
+  }
+  root.appendChild(list);
+  if (correctAnswer) {
+    const answer = el("p", "answer-line");
+    answer.textContent = `Answer: ${correctAnswer}`;
+    root.appendChild(answer);
+  }
+}
+
 function edgeList(edges: GraphEdge[]): string {
   if (edges.length === 0) {
     return "None";
@@ -911,6 +1121,15 @@ function screenToWorld(clientX: number, clientY: number) {
   };
 }
 
+function syncInspectorSize(): void {
+  inspector.style.setProperty("--inspector-width", `${Math.round(inspectorWidth)}px`);
+  inspector.style.setProperty("--inspector-mobile-height", `${Math.round(inspectorMobileHeight)}px`);
+}
+
+function isMobileInspector(): boolean {
+  return window.matchMedia("(max-width: 720px)").matches;
+}
+
 function nodeByID(id: string): LayoutNode | undefined {
   return layoutNodes.find((node) => node.id === id);
 }
@@ -921,6 +1140,17 @@ function edgeCurve(id: string): number {
     hash = (hash * 31 + id.charCodeAt(i)) | 0;
   }
   return hash % 2 === 0 ? 1 : -1;
+}
+
+function edgeLabelOffset(id: string): { perpendicular: number; along: number } {
+  let hash = 0;
+  for (let i = 0; i < id.length; i += 1) {
+    hash = (hash * 33 + id.charCodeAt(i)) >>> 0;
+  }
+  return {
+    perpendicular: ((hash % 5) - 2) * 12,
+    along: (((Math.floor(hash / 5) % 5) - 2) * 16),
+  };
 }
 
 function firstText(...values: unknown[]): string {
@@ -937,6 +1167,24 @@ function truncate(text: string, maxLength: number): string {
     return text;
   }
   return `${text.slice(0, Math.max(0, maxLength - 3))}...`;
+}
+
+function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 0) {
+    return "";
+  }
+  if (bytes < 1024) {
+    return `${bytes} B`;
+  }
+  const units = ["KB", "MB", "GB"];
+  let value = bytes / 1024;
+  for (const unit of units) {
+    if (value < 1024) {
+      return `${value.toFixed(value < 10 ? 1 : 0)} ${unit}`;
+    }
+    value /= 1024;
+  }
+  return `${value.toFixed(1)} TB`;
 }
 
 function clamp(value: number, min: number, max: number): number {
