@@ -1,4 +1,4 @@
 interface:
   display_name: "Course Graph Builder"
-  short_description: "Build atomic, active-learning course graphs"
-  default_prompt: "Use $course-graph-builder to extract minimum mastery concepts from this source and build a validated, active-learning course graph."
+  short_description: "Build motivated, atomic courses and owner-led repo tours"
+  default_prompt: "Use $course-graph-builder to build or revise this source-grounded course with a gentle motivating orientation, atomic prerequisite lessons, defined terminology, standalone problem prompts, collision-checked visuals, review reserves, justified graph edges, and owner-first onboarding when the source is code."

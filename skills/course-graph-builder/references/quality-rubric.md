@@ -7,16 +7,26 @@ Use this rubric before finalizing a generated or revised graph. Judge semantic q
 Reject the graph or affected lesson when any of these conditions holds:
 
 - The declared scope is broader than the material actually inventoried.
+- The course has no brief `course-orientation` lesson, the orientation is blocked behind another lesson, or the opening substitutes an implementation inventory or terminology dump for motivation and a concrete destination.
 - An in-scope rule, procedure, distinction, or exercise demand has no coverage-ledger disposition.
+- A root, orientation, or prerequisite lesson bundles independently learnable definitions or representations without giving each its own aligned examples, acquisition evidence, and reserved-review evidence.
 - A knowledge point permits independent success and failure on different advertised objectives, or a lesson groups knowledge points with incompatible entry prerequisites or modalities.
 - A knowledge-point title, exposition claim, example, or problem targets content not taught and assessed by that knowledge point, or a node title/summary does not match its knowledge points.
 - An “example” contains no concrete domain instance and worked consequence.
 - A problem can be answered without doing the domain task, copies exposition, or merely replays a worked example.
 - A problem, choice set, rubric, or sample answer is a lesson-title substitution template or tautological placeholder.
+- A prompt depends on the rubric or sample answer to reveal what quantity, claim, representation, or repair the learner is supposed to produce.
+- A problem is not independently understandable when the course/node/knowledge-point title, exposition, examples, neighboring pages, rubric, and prior conversation are hidden.
+- A careful learner can defend materially different interpretations of a prompt, but the wording does not disambiguate them and the rubric does not accept them.
 - A problem requires an undeclared fact, notation, operation, representation, modality, or downstream concept.
+- A learner-facing technical term, abbreviation, symbol, representation, or repository-specific name is used before it is defined locally, supplied for the task, explicitly assumed, or taught on a prerequisite path.
 - A node invents source claims without labeling them as synthesis or inference.
 - A meaning-bearing symbol, unit, date, qualifier, diacritic, quotation status, or uncertainty is lost.
+- An attached artifact is decorative, inaccessible, factually inconsistent with its prompt, visibly reveals the answer, or is required but lacks a usable static/text alternative.
+- A concept has a meaningful spatial, quantitative, temporal, architectural, causal, or transformational representation, but the course supplies neither a useful visual nor a documented reason that structured text is clearer.
+- A knowledge point omits explicit acquisition/review flags, has an empty partition, or discloses a reserved case during exposition, examples, placement, or initial practice.
 - An ID is duplicated or dangling, the prerequisite graph cycles, or an encompassing edge points from an earlier prerequisite toward its dependent.
+- An inter-course endpoint is dangling, an inter-course edge is declared more than once, a node ID collides elsewhere in the catalog, or prerequisite edges form a cycle only visible after courses are assembled.
 
 ## Source Coverage and Grounding
 
@@ -70,6 +80,25 @@ Group knowledge points into one lesson only when they scaffold one lesson-level 
 
 Create a claim-to-assessment matrix for each knowledge point. Every claim in its title and exposition must appear in at least one concrete example and authentic problem. Remove, rename, or split unassessed claims. Confirm that the lesson title and summary encompass all of its knowledge points without advertising anything else. Do not let one assessed clause conceal several untouched clauses.
 
+## Course Opening and Progressive Disclosure
+
+Require one lesson node tagged `course-orientation`. Keep it first in the node array and give it no incoming prerequisite edge. The queue recognizes the tag and presents the unmastered orientation before other frontier roots, so do not create a false prerequisite merely to impose chapter order.
+
+The opening should fit on roughly one short learner screen and answer four questions in plain language:
+
+1. Why is this course worth the learner's time?
+2. What concrete capability or destination will the learner reach?
+3. What representative case makes that destination visible now?
+4. What small number of high-level moves will the course unpack later?
+
+Prefer one motivating before/after case, phenomenon, question, or artifact plus a selective journey diagram. Name only the concepts needed to understand that case. Explicitly defer mechanism-level detail that the learner does not need yet.
+
+Reject an opening that is a syllabus, file inventory, chapter summary, compressed glossary, exhaustive architecture diagram, or stage-by-stage implementation lecture. Technical correctness does not excuse excessive entrance complexity. As a warning heuristic, rework an orientation that exceeds about 225 words, introduces more than three emphasized technical terms, or displays more than eight distinct code identifiers before the first example.
+
+The orientation still needs one genuine target, concrete examples, and a complete acquisition/review bank. Assess the motivating domain relationship—not memory for the roadmap, lesson names, or course marketing. If the opening cannot support authentic practice, move the non-assessable welcome into course-level product copy and let the first lesson teach one real capability.
+
+Apply a separate glossary-bundle test to every root and prerequisite lesson. Underline each defined term, symbol, representation, and procedure. For each pair, ask whether a learner could use one correctly while failing the other, whether later failures would remediate them separately, and whether their problems need different evidence. Split on any yes. A prerequisite is complete only when every mastery target has its own exposition, ordinary and boundary examples, at least four fresh acquisition problems, and at least two undisclosed review problems. A definition embedded in a paragraph does not establish usable prerequisite knowledge.
+
 ## Worked-Example Quality
 
 Count an example only if it contains:
@@ -87,6 +116,25 @@ Use an ordinary case and the important boundaries or transfers the concept needs
 - Reserve assessment cases. Problems must not reuse the example's artifact and reasoning with superficial renaming.
 
 Reject strings such as “the learner checks the relevant condition,” “this is a boundary example,” or “choose the idea in mixed review” when they provide no actual case.
+
+## Visual and Structured-Content Audit
+
+Reconcile the representation ledger for every taught atom. Require an image, diagram, plot, animation, or interaction whenever it materially clarifies a spatial, quantitative, temporal, structural, causal, architectural, or transformational relationship. Accept a no-visual decision only when the ledger explains why prose, a list, a table, code, or KaTeX is clearer, less redundant, or more accessible.
+
+Audit representation choice:
+
+- sequences use numbered steps and, when several states or branches matter, a flow or state diagram;
+- exact repeated mappings use a table;
+- hierarchies and ownership use a selective tree or architecture diagram;
+- multi-component data movement uses a data-flow or sequence diagram;
+- changing quantities use labeled plots and, when manipulation teaches the relationship, a self-contained interactive plot with static fallback;
+- literal code, commands, logs, and payloads use language-tagged fenced blocks;
+- mathematical relations use KaTeX, aligned steps, a plot, or geometry as appropriate;
+- prose remains available for narrative explanation and causal interpretation.
+
+Reject a comma-separated process chain, dense mapping paragraph, or code description when a short list, table, code block, or diagram makes the same relationship materially easier to inspect. Reject decorative visuals and screenshots of code. For every instructional artifact, require an explicit learner action and at least one example or problem that uses it as evidence. Verify labels, values, units, axes, arrows, source identifiers, accessibility text, static fallback, desktop rendering, and narrow-layout rendering.
+
+Treat artifact layout as part of correctness. Reject text that crosses a node boundary, connector, arrowhead, other label, or callout; reject clipped text and connectors that run through unrelated nodes. For generated SVG/HTML, require shape-boundary routing, reserved label lanes or label backgrounds, bounds checks, and a deterministic collision check when the generator controls the geometry. Still inspect a rendered desktop and narrow-layout result because approximate text metrics are not proof of legibility.
 
 ## Problem Quality Score
 
@@ -123,7 +171,9 @@ Score every problem from 0 to 3.
 - Its distractors are jokes, caricatures, or stylistically mismatched.
 - Its rubric or sample answer only restates the prompt's conditions.
 
-Require at least two complementary problems scored 2 or 3 when the material supports assessment: normally one discrimination or diagnosis task and one construction, prediction, or transfer task. Add more only for a distinct boundary, representation, or error model. A single strong problem is a thin draft; several templated problems are still invalid.
+Require every problem to set `reserved_for_review` explicitly and every knowledge point to contain both partitions. For newly generated or materially rebuilt content, require a bank of at least six complementary problems scored 2 or 3 when the material supports assessment. Keep at least four available during initial learning—normally discrimination or diagnosis, construction or production, transfer or representation change, and a boundary or misconception—and set `reserved_for_review: true` on at least two additional fresh delayed-retrieval cases. Every item must contribute distinct evidence. Fewer than six is a thin bank that must be disclosed; several templated problems are still invalid regardless of count. Run the linter with `--min-problems 6 --min-review-problems 2`.
+
+Compare the two partitions. Initial problems must establish the capability without leaking the reserved cases. Reserved problems must test the same knowledge point through new evidence, context, representation, boundary, or error model—not merely change numbers or nouns. Confirm reserved cases never appear in worked examples, lesson prose, or unreserved prompts.
 
 ## Copyability and Replay Tests
 
@@ -188,6 +238,23 @@ Require every written problem to have:
 
 Reject “a satisfactory answer applies the concept correctly” and samples such as “one case should satisfy the condition.” The rubric and sample must be specific enough to distinguish a correct response from a plausible misconception.
 
+## Prompt Clarity and Ambiguity Audit
+
+Audit the prompt as if placement or review displayed it alone. Hide the course, node, and knowledge-point titles, exposition, examples, previous/next pages, prior conversation, rubric, and sample answer. Then:
+
+1. Cold-solve it using only the prompt and its attached artifacts. Then verify that the required capability belongs to the containing lesson and declared prerequisite set; do not borrow wording or intent from pages the learner cannot see.
+2. State exactly what action and output the prompt requests: quantity, variable, unit, claim, choice, expression, construction, trace, diagnosis, or repair. A lesson title such as “Solve an equation” does not repair a prompt that never says “solve for $n$.”
+3. Trace every symbol, pronoun, variable, unit, and phrase such as “the statement,” “this value,” or “for six” to one explicit referent.
+4. For code and systems questions, confirm the prompt supplies the minimal relevant program, grammar, API contract, state, and observation point. Do not rely on phrases such as “the branch,” “the final increment,” or “the next failure” unless their referents and execution context appear in the prompt or attached artifact.
+5. Enumerate materially different answers a careful learner could defend. Include alternate parses, scopes, units, variable choices, representations, and reasonable meanings of a requested “repair.”
+6. Compare those answers with the rubric only after the cold read.
+
+Reject or rewrite the problem when the rubric contains an intended goal absent from the prompt. A diagnosis-and-repair task must say what the repaired text is intended to communicate without stating the repair itself. For example, distinguish recording an item count from expressing a per-item price or a total cost.
+
+If multiple formulations are harmless variations of the same target behavior, keep the prompt and make the rubric accept them explicitly. Accept equivalent variable names, algebraically equivalent expressions, valid methods, concise wording, and any alternate interpretation genuinely supported by the prompt. Do not make the sample answer the sole accepted path.
+
+Apply a final learner-fairness test: if an answer would be correct after adding a plausible unstated intention to the prompt, the prompt is defective; if an answer is correct under the words already present, the evaluator must accept it. Wrong answers should still receive a productive redirect, never retroactive prompt intent.
+
 ## Rule-Consequence Audit
 
 For each explicit or inferable rule, record:
@@ -229,6 +296,8 @@ Classify each requirement:
 
 Allow no `missing` or `forward` items. Gloss non-target vocabulary and provide non-target facts. Do not solve a skill prerequisite with a parenthetical definition when the learner must actively use it.
 
+Maintain a terminology ledger for technical courses. For each first learner-visible use, record the term and one of: the local sentence/example that defines it, the prerequisite knowledge point that teaches it, the explicit learner-contract assumption, or the prompt-local information supplied without assessment. A name appearing in a heading, code sample, source link, diagram label, or repository README is still undefined unless the learner is told what it means in this course. Read root nodes especially harshly: they have no course-local prerequisite from which undefined vocabulary can be inherited.
+
 ## Edge Audit
 
 For each prerequisite `A -> B`, record a dependency witness:
@@ -252,16 +321,20 @@ Use association for helpful contrast without gating.
 
 Create encompassing edges only after problems exist. For `B -> A`, identify the B problems that necessarily perform A, estimate weight from actual task coverage, and confirm A is earlier than B. Mentioning A in exposition is not review. Reject an encompassing edge that points in the same direction as a prerequisite path or grants full-skill credit for a narrow subcase.
 
+Run the same audit across course boundaries. Use qualified course/node endpoints, inspect both endpoint lessons and their problems, and declare the edge once in the prescribed owner course. A cross-course prerequisite is a hard gate and participates in the catalog-wide DAG; an encompassing edge must still be witnessed by actual richer-course problems. Leave courses in separate components when no defensible learning dependency or association exists.
+
 ## Structural and Revision Audit
 
 Run the bundled linter and the application validator. Resolve or explicitly audit:
 
 - invalid or duplicate IDs;
 - missing node, edge, or `key_prerequisites` references;
+- missing inter-course endpoints, duplicate inter-course declarations, or catalog-wide node-ID collisions;
 - prerequisite cycles and self edges;
 - reversed encompassing edges;
 - `example`/`examples[0]` mismatch;
 - invalid problem types, choices, answer IDs, rubrics, or duplicate problem IDs;
+- invalid `reserved_for_review` values, insufficient acquisition banks, or missing delayed-review reserves;
 - generic examples/problems and cross-node templates;
 - suspicious correct-answer concentration;
 - redundant hard prerequisites and missing edge labels.
@@ -273,12 +346,20 @@ When comparing versions, report changes in scope, node/KP inventory, edge set, e
 Accept the graph only when all answers are yes:
 
 - Does the scope statement tell the truth?
+- Does a brief tagged orientation motivate a concrete destination, remain gentle enough for a newcomer, and appear first without a fake prerequisite edge?
 - Is every in-scope source atom accounted for?
 - Is each knowledge point a minimum diagnostic atom and each node a coherent scheduled lesson?
+- Has every root and prerequisite lesson passed the glossary-bundle test, with complete examples and acquisition/review evidence for every independent target?
 - Does each advertised claim receive authentic assessment?
 - Are all examples concrete and all problems domain-active?
 - Are assessment artifacts fresh relative to examples?
+- Does every meaningful visual opportunity have a verified artifact or an explicit structured-text rationale, and does every artifact support a learner action?
+- Are at least four fresh cases available for initial learning and at least two undisclosed cases reserved for delayed review in new or rebuilt content?
+- Can each problem be solved and graded fairly from its wording without consulting hidden rubric intent, with alternate defensible readings removed or accepted?
+- Does each problem still say exactly what to do when displayed alone in placement or review, with every local referent and required code/system rule present?
+- Is every technical first use defined, supplied, explicitly assumed, or taught on a prerequisite path?
 - Are hidden and forward prerequisites eliminated?
 - Is every hard edge backed by a task-level dependency witness?
 - Are encompassing edges derived from actual problem work and directed later-to-earlier?
+- Are all inter-course edges qualified, singly owned, endpoint-valid, and justified without forcing unrelated subjects into one component?
 - Does structural validation pass without placeholders or dangling references?

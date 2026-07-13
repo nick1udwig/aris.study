@@ -19,6 +19,13 @@ RECALL_STEM_RE = re.compile(
     r"^\s*(?:define|list|state|what\s+is|what\s+does\b.+\bmean|according\s+to\b)",
     re.IGNORECASE,
 )
+COURSE_ORIENTATION_TAG = "course-orientation"
+DEFINITION_TARGET_RE = re.compile(
+    r"(?:^|(?<=[.!?])\s+)(?:an?|the)\s+(?:\*\*)?"
+    r"([A-Za-z][A-Za-z0-9 _/()\-]{1,45}?)(?:\*\*)?\s+"
+    r"(?:is|are)\b",
+    re.IGNORECASE,
+)
 
 GENERIC_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
@@ -68,8 +75,15 @@ class Diagnostic:
 
 
 class Auditor:
-    def __init__(self, source: Path) -> None:
+    def __init__(
+        self,
+        source: Path,
+        min_problems: int = 6,
+        min_review_problems: int = 2,
+    ) -> None:
         self.source = source
+        self.min_problems = min_problems
+        self.min_review_problems = min_review_problems
         self.diagnostics: list[Diagnostic] = []
         self.node_ids: set[str] = set()
         self.kp_owner: dict[str, str] = {}
@@ -83,6 +97,10 @@ class Auditor:
         self.key_prerequisites: list[tuple[str, str, str]] = []
         self.encompassing_edges: list[tuple[str, str, str]] = []
         self.prerequisite_edges: list[tuple[str, str, str]] = []
+        self.media_assets: dict[str, dict[str, Any]] = {}
+        self.referenced_media_assets: set[str] = set()
+        self.definition_bundles: list[tuple[str, str, tuple[str, ...]]] = []
+        self.inter_course_prerequisite_targets: set[str] = set()
 
     def error(self, location: str, message: str) -> None:
         self.diagnostics.append(Diagnostic("ERROR", location, message))
@@ -107,12 +125,17 @@ class Auditor:
         for index, node in enumerate(nodes):
             self._audit_node(node, f"$.nodes[{index}]")
 
+        self._audit_unused_media_assets()
+
         edges = data.get("edges")
         if not isinstance(edges, list):
             self.error("$.edges", "must be an array")
             edges = []
         self._audit_edges(edges)
+        self._audit_inter_course_edges(data.get("inter_course_edges", []), data.get("id"))
         self._audit_graph_invariants()
+        self._audit_course_orientation(nodes)
+        self._audit_prerequisite_definition_bundles()
         self._audit_cross_node_templates()
 
     def _audit_course_fields(self, data: dict[str, Any]) -> None:
@@ -127,6 +150,111 @@ class Auditor:
             self.error("$.source", "must be a string when present")
         elif not _nonempty_string(source):
             self.warn("$.source", "source path/citation and declared scope are missing")
+        self._audit_media_assets(data.get("media_assets", []))
+
+    def _audit_media_assets(self, assets: Any) -> None:
+        if not isinstance(assets, list):
+            self.error("$.media_assets", "must be an array")
+            return
+        for index, asset in enumerate(assets):
+            location = f"$.media_assets[{index}]"
+            if not isinstance(asset, dict):
+                self.error(location, "media asset must be an object")
+                continue
+            asset_id = asset.get("id")
+            self._audit_id(asset_id, f"{location}.id", "media asset")
+            if isinstance(asset_id, str) and asset_id:
+                if asset_id in self.media_assets:
+                    self.error(f"{location}.id", f"duplicate media asset ID {asset_id!r}")
+                self.media_assets[asset_id] = asset
+            kind = asset.get("kind")
+            if kind not in {"image", "video", "audio", "interactive"}:
+                self.error(f"{location}.kind", f"unknown media kind {kind!r}")
+            source = asset.get("src")
+            if not _nonempty_string(source):
+                self.error(f"{location}.src", "relative media file path is required")
+            elif ":" in source or "\\" in source or Path(source).is_absolute() or ".." in Path(source).parts:
+                self.error(f"{location}.src", "must be a confined path relative to the course graph")
+            else:
+                graph_directory = self.source.parent.resolve()
+                candidate = (graph_directory / source).resolve()
+                try:
+                    candidate.relative_to(graph_directory)
+                except ValueError:
+                    self.error(f"{location}.src", "resolved path escapes the course graph directory")
+                else:
+                    if not candidate.is_file():
+                        self.error(f"{location}.src", f"associated file does not exist: {source}")
+            for field in ("mime_type", "alt", "caption", "transcript", "poster_asset_id", "fallback_asset_id"):
+                value = asset.get(field)
+                if value is not None and not isinstance(value, str):
+                    self.error(f"{location}.{field}", "must be a string when present")
+            if kind in {"image", "interactive"} and not _nonempty_string(asset.get("alt")):
+                self.warn(f"{location}.alt", "instructional visual media should have meaningful alternative text")
+            if kind in {"audio", "video"} and not _nonempty_string(asset.get("transcript")):
+                self.warn(f"{location}.transcript", "add a transcript when sound or speech carries instructional meaning")
+            metadata = asset.get("metadata")
+            if metadata is not None and not isinstance(metadata, dict):
+                self.error(f"{location}.metadata", "must be an object when present")
+
+        for index, asset in enumerate(assets):
+            if not isinstance(asset, dict):
+                continue
+            poster_id = asset.get("poster_asset_id")
+            if _nonempty_string(poster_id):
+                poster = self.media_assets.get(poster_id)
+                if poster_id == asset.get("id"):
+                    self.error(f"$.media_assets[{index}].poster_asset_id", "media asset cannot use itself as its poster")
+                if poster is None:
+                    self.error(f"$.media_assets[{index}].poster_asset_id", f"references missing media asset {poster_id!r}")
+                elif poster.get("kind") != "image":
+                    self.error(f"$.media_assets[{index}].poster_asset_id", "video poster must reference an image asset")
+            fallback_id = asset.get("fallback_asset_id")
+            if not _nonempty_string(fallback_id):
+                continue
+            fallback = self.media_assets.get(fallback_id)
+            if fallback_id == asset.get("id"):
+                self.error(f"$.media_assets[{index}].fallback_asset_id", "media asset cannot use itself as its fallback")
+            if fallback is None:
+                self.error(f"$.media_assets[{index}].fallback_asset_id", f"references missing media asset {fallback_id!r}")
+            elif fallback.get("kind") != "image":
+                self.error(f"$.media_assets[{index}].fallback_asset_id", "static fallback must reference an image asset")
+
+    def _audit_media_references(self, references: Any, location: str) -> None:
+        if not isinstance(references, list):
+            self.error(location, "must be an array")
+            return
+        for index, reference in enumerate(references):
+            reference_location = f"{location}[{index}]"
+            if not isinstance(reference, dict):
+                self.error(reference_location, "media reference must be an object")
+                continue
+            asset_id = reference.get("asset_id")
+            if not isinstance(asset_id, str) or asset_id not in self.media_assets:
+                self.error(f"{reference_location}.asset_id", f"references missing media asset {asset_id!r}")
+            else:
+                self.referenced_media_assets.add(asset_id)
+            for field in ("role", "caption", "presentation"):
+                value = reference.get(field)
+                if value is not None and not isinstance(value, str):
+                    self.error(f"{reference_location}.{field}", "must be a string when present")
+
+    def _audit_unused_media_assets(self) -> None:
+        used = set(self.referenced_media_assets)
+        pending = list(used)
+        while pending:
+            asset_id = pending.pop()
+            asset = self.media_assets.get(asset_id, {})
+            for field in ("poster_asset_id", "fallback_asset_id"):
+                related = asset.get(field)
+                if isinstance(related, str) and related in self.media_assets and related not in used:
+                    used.add(related)
+                    pending.append(related)
+        for asset_id in sorted(set(self.media_assets) - used):
+            self.warn(
+                f"$.media_assets[{asset_id!r}]",
+                "declared media asset is unused by pages, posters, and fallbacks",
+            )
 
     def _collect_node_ids(self, nodes: list[Any]) -> None:
         for index, raw_node in enumerate(nodes):
@@ -167,6 +295,8 @@ class Auditor:
         tags = node.get("tags", [])
         if not isinstance(tags, list) or not all(isinstance(item, str) for item in tags):
             self.error(f"{location}.tags", "must be an array of strings")
+
+        self._audit_media_references(node.get("media", []), f"{location}.media")
 
         knowledge_points = node.get("knowledge_points")
         if not isinstance(knowledge_points, list) or not knowledge_points:
@@ -216,6 +346,11 @@ class Auditor:
             self.error(f"{location}.exposition", "non-empty exposition is required")
         else:
             self._scan_generic(exposition, f"{location}.exposition")
+            definition_targets = _definition_targets(exposition)
+            if len(definition_targets) >= 2:
+                self.definition_bundles.append(
+                    (node_id, f"{location}.exposition", tuple(definition_targets))
+                )
 
         canonical_example = kp.get("example")
         if not _nonempty_string(canonical_example):
@@ -244,6 +379,25 @@ class Auditor:
                             kp_title,
                         )
 
+        self._audit_media_references(kp.get("media", []), f"{location}.media")
+        example_media = kp.get("example_media", [])
+        if not isinstance(example_media, list):
+            self.error(f"{location}.example_media", "must be an array")
+        else:
+            normalized_examples = []
+            for candidate in [canonical_example, *(examples if isinstance(examples, list) else [])]:
+                if _nonempty_string(candidate) and candidate.strip() not in normalized_examples:
+                    normalized_examples.append(candidate.strip())
+            for index, attachment in enumerate(example_media):
+                attachment_location = f"{location}.example_media[{index}]"
+                if not isinstance(attachment, dict):
+                    self.error(attachment_location, "example media attachment must be an object")
+                    continue
+                example_index = attachment.get("example_index")
+                if isinstance(example_index, bool) or not isinstance(example_index, int) or not 0 <= example_index < len(normalized_examples):
+                    self.error(f"{attachment_location}.example_index", "must name a zero-based normalized example index")
+                self._audit_media_references(attachment.get("media", []), f"{attachment_location}.media")
+
         key_prerequisites = kp.get("key_prerequisites", [])
         if not isinstance(key_prerequisites, list) or not all(
             isinstance(item, str) for item in key_prerequisites
@@ -253,32 +407,44 @@ class Auditor:
             for prereq in key_prerequisites:
                 self.key_prerequisites.append((prereq, node_id, f"{location}.key_prerequisites"))
 
-        questions = kp.get("questions", [])
-        if not isinstance(questions, list) or not all(isinstance(item, str) for item in questions):
-            self.error(f"{location}.questions", "must be an array of strings")
-        else:
-            for index, question in enumerate(questions):
-                question_location = f"{location}.questions[{index}]"
-                self._scan_generic(question, question_location)
-                if RECALL_STEM_RE.search(question):
-                    self.warn(
-                        question_location,
-                        "legacy recall-style question lacks a structured application rubric",
-                    )
-            if questions:
-                self.warn(
-                    f"{location}.questions",
-                    "legacy questions are present; prefer structured problems for new work",
-                )
+        if "questions" in kp:
+            self.error(
+                f"{location}.questions",
+                "unsupported legacy field; migrate every assessment to a structured problem",
+            )
 
         problems = kp.get("problems", [])
         if not isinstance(problems, list):
             self.error(f"{location}.problems", "must be an array")
             return
-        if len(problems) < 2:
+        if len(problems) < self.min_problems:
             self.warn(
                 f"{location}.problems",
-                "fewer than two complementary application problems; mark as thin rather than pad",
+                f"fewer than {self.min_problems} complementary application problems; mark as thin rather than pad",
+            )
+        review_problem_count = sum(
+            isinstance(problem, dict) and problem.get("reserved_for_review") is True
+            for problem in problems
+        )
+        acquisition_problem_count = sum(
+            isinstance(problem, dict) and problem.get("reserved_for_review") is False
+            for problem in problems
+        )
+        if review_problem_count < self.min_review_problems:
+            self.error(
+                f"{location}.problems",
+                f"fewer than {self.min_review_problems} problems are reserved for spaced review",
+            )
+        if acquisition_problem_count == 0:
+            self.error(
+                f"{location}.problems",
+                "no problems are explicitly available for initial acquisition",
+            )
+        minimum_acquisition_problems = max(1, self.min_problems - self.min_review_problems)
+        if acquisition_problem_count < minimum_acquisition_problems:
+            self.warn(
+                f"{location}.problems",
+                f"fewer than {minimum_acquisition_problems} problems remain available during initial learning",
             )
         for index, problem in enumerate(problems):
             self._audit_problem(
@@ -328,6 +494,13 @@ class Auditor:
             if value is not None and not isinstance(value, str):
                 self.error(f"{location}.{field}", "must be a string when present")
 
+        reserved_for_review = problem.get("reserved_for_review")
+        if not isinstance(reserved_for_review, bool):
+            self.error(
+                f"{location}.reserved_for_review",
+                "must be explicitly set to true or false",
+            )
+
         problem_type = problem.get("type")
         if problem_type == "multiple_choice":
             self._audit_multiple_choice(problem, location, problem_id, node_title, kp_title)
@@ -352,6 +525,8 @@ class Auditor:
                 fingerprint = _template_fingerprint(value, (node_title, kp_title))
                 if len(fingerprint) >= 30:
                     self.support_text_templates[fingerprint].append(f"{location}.{field}")
+
+        self._audit_media_references(problem.get("media", []), f"{location}.media")
 
     def _audit_multiple_choice(
         self,
@@ -484,6 +659,91 @@ class Auditor:
                 f"association coexists with a directed edge between {pair[0]!r} and {pair[1]!r}",
             )
 
+    def _audit_inter_course_edges(self, edges: Any, declaring_course_id: Any) -> None:
+        if not isinstance(edges, list):
+            self.error("$.inter_course_edges", "must be an array")
+            return
+        seen: set[tuple[str, str, str]] = set()
+        for index, edge in enumerate(edges):
+            location = f"$.inter_course_edges[{index}]"
+            if not isinstance(edge, dict):
+                self.error(location, "inter-course edge must be an object")
+                continue
+            endpoints: dict[str, tuple[Any, Any]] = {}
+            for field in ("from", "to"):
+                endpoint = edge.get(field)
+                endpoint_location = f"{location}.{field}"
+                if not isinstance(endpoint, dict):
+                    self.error(endpoint_location, "must be a {course_id, node_id} object")
+                    endpoints[field] = (None, None)
+                    continue
+                course_id = endpoint.get("course_id")
+                node_id = endpoint.get("node_id")
+                self._audit_id(course_id, f"{endpoint_location}.course_id", "course")
+                self._audit_id(node_id, f"{endpoint_location}.node_id", "node")
+                endpoints[field] = (course_id, node_id)
+
+            from_course, from_node = endpoints.get("from", (None, None))
+            to_course, to_node = endpoints.get("to", (None, None))
+            if isinstance(from_course, str) and isinstance(to_course, str):
+                if from_course == to_course:
+                    self.error(location, "inter-course edge must connect different courses")
+                if declaring_course_id not in {from_course, to_course}:
+                    self.error(
+                        location,
+                        "declaring course must contain one inter-course edge endpoint",
+                    )
+            if from_course == declaring_course_id and isinstance(from_node, str) and from_node not in self.node_ids:
+                self.error(f"{location}.from.node_id", f"references missing local node {from_node!r}")
+            if to_course == declaring_course_id and isinstance(to_node, str) and to_node not in self.node_ids:
+                self.error(f"{location}.to.node_id", f"references missing local node {to_node!r}")
+
+            kind = edge.get("kind")
+            if kind not in {"prerequisite", "association", "encompassing"}:
+                self.error(f"{location}.kind", f"unknown edge kind {kind!r}")
+                continue
+            if (
+                kind == "prerequisite"
+                and to_course == declaring_course_id
+                and isinstance(to_node, str)
+            ):
+                self.inter_course_prerequisite_targets.add(to_node)
+            from_key = f"{from_course}\0{from_node}"
+            to_key = f"{to_course}\0{to_node}"
+            if kind == "association" and to_key < from_key:
+                from_key, to_key = to_key, from_key
+            key = (from_key, to_key, kind)
+            if key in seen:
+                self.error(location, f"duplicate inter-course edge {key!r}")
+            seen.add(key)
+
+            weight = edge.get("weight", 1)
+            if not isinstance(weight, (int, float)) or isinstance(weight, bool) or weight <= 0:
+                self.error(f"{location}.weight", "must be a positive number")
+            elif kind == "encompassing" and weight > 1:
+                self.error(f"{location}.weight", "encompassing weight must be at most 1")
+
+            metadata = edge.get("metadata")
+            if metadata is not None and not isinstance(metadata, dict):
+                self.error(f"{location}.metadata", "must be an object when present")
+            elif isinstance(metadata, dict) and "label" in metadata and not isinstance(metadata["label"], str):
+                self.error(f"{location}.metadata.label", "must be a string when present")
+            if kind in {"prerequisite", "encompassing"} and not _edge_label(edge):
+                self.warn(f"{location}.metadata.label", f"{kind} edge lacks a dependency witness")
+
+            expected_owner = None
+            if kind == "prerequisite":
+                expected_owner = to_course
+            elif kind == "encompassing":
+                expected_owner = from_course
+            elif isinstance(from_course, str) and isinstance(to_course, str):
+                expected_owner = min(from_course, to_course)
+            if expected_owner is not None and declaring_course_id != expected_owner:
+                self.warn(
+                    location,
+                    f"single-owner convention places this {kind} edge in course {expected_owner!r}",
+                )
+
     def _audit_graph_invariants(self) -> None:
         cycle_blocked = _cycle_blocked_nodes(self.node_ids, self.prerequisites)
         if cycle_blocked:
@@ -523,6 +783,104 @@ class Auditor:
                     location,
                     "direct prerequisite duplicates a transitive path; keep only with a remediation rationale",
                 )
+
+    def _audit_course_orientation(self, nodes: list[Any]) -> None:
+        orientations: list[tuple[int, dict[str, Any]]] = []
+        for index, node in enumerate(nodes):
+            if not isinstance(node, dict):
+                continue
+            tags = node.get("tags", [])
+            if isinstance(tags, list) and COURSE_ORIENTATION_TAG in tags:
+                orientations.append((index, node))
+
+        if not orientations:
+            self.warn(
+                "$.nodes",
+                "missing a gentle lesson tagged 'course-orientation'; add one motivating destination before implementation detail",
+            )
+            return
+        if len(orientations) > 1:
+            locations = ", ".join(f"$.nodes[{index}]" for index, _ in orientations)
+            self.error(
+                locations,
+                "exactly one lesson may be tagged 'course-orientation'",
+            )
+
+        index, node = orientations[0]
+        location = f"$.nodes[{index}]"
+        node_id = node.get("id")
+        if index != 0:
+            self.warn(
+                location,
+                "course-orientation should be the first node in the array for authoring and graph-viewer clarity",
+            )
+        incoming = {
+            to_id
+            for _, to_id, _ in self.prerequisite_edges
+            if isinstance(to_id, str)
+        } | self.inter_course_prerequisite_targets
+        if node_id in incoming:
+            self.error(
+                location,
+                "course-orientation has an incoming prerequisite and cannot be the learner's opening frontier lesson",
+            )
+
+        knowledge_points = node.get("knowledge_points")
+        if isinstance(knowledge_points, list) and len(knowledge_points) != 1:
+            self.warn(
+                f"{location}.knowledge_points",
+                "course-orientation should normally contain one real motivating capability, not a compressed syllabus",
+            )
+        if not isinstance(knowledge_points, list) or not knowledge_points:
+            return
+        first_kp = knowledge_points[0]
+        if not isinstance(first_kp, dict):
+            return
+        exposition = first_kp.get("exposition")
+        if not isinstance(exposition, str):
+            return
+        word_count = len(re.findall(r"\b\w+[\w'-]*\b", exposition))
+        if word_count > 225:
+            self.warn(
+                f"{location}.knowledge_points[0].exposition",
+                f"course-orientation is {word_count} words; keep the opening near one short screen and defer detail",
+            )
+        emphasized_terms = {
+            _normalize_text(match)
+            for match in re.findall(r"\*\*([^*]+)\*\*", exposition)
+            if match.strip()
+        }
+        if len(emphasized_terms) > 3:
+            self.warn(
+                f"{location}.knowledge_points[0].exposition",
+                f"course-orientation emphasizes {len(emphasized_terms)} technical terms; avoid a front-loaded glossary",
+            )
+        inline_identifiers = {
+            match.strip()
+            for match in re.findall(r"(?<!`)`([^`\n]+)`(?!`)", exposition)
+            if match.strip()
+        }
+        if len(inline_identifiers) > 8:
+            self.warn(
+                f"{location}.knowledge_points[0].exposition",
+                f"course-orientation introduces {len(inline_identifiers)} code fragments or identifiers; defer implementation detail",
+            )
+
+    def _audit_prerequisite_definition_bundles(self) -> None:
+        prerequisite_sources = {from_id for from_id, _, _ in self.prerequisite_edges}
+        prerequisite_targets = {to_id for _, to_id, _ in self.prerequisite_edges}
+        roots = self.node_ids - prerequisite_targets
+        early_gate_nodes = prerequisite_sources | roots
+        for node_id, location, targets in self.definition_bundles:
+            if node_id not in early_gate_nodes:
+                continue
+            preview = ", ".join(repr(target) for target in targets[:4])
+            suffix = "..." if len(targets) > 4 else ""
+            self.warn(
+                location,
+                "root or prerequisite exposition defines multiple candidate mastery targets "
+                f"({preview}{suffix}); apply the independent-failure test and give each split target its own examples and 4+2 problem bank",
+            )
 
     def _audit_cross_node_templates(self) -> None:
         self._warn_repeated_fingerprints(
@@ -597,6 +955,18 @@ def _normalize_text(text: str) -> str:
 
 def _normalize_case_sensitive_text(text: str) -> str:
     return re.sub(r"\s+", " ", text.strip())
+
+
+def _definition_targets(text: str) -> list[str]:
+    targets: list[str] = []
+    seen: set[str] = set()
+    for match in DEFINITION_TARGET_RE.finditer(text):
+        target = re.sub(r"\*\*", "", match.group(1)).strip(" `*_:-")
+        normalized = _normalize_text(target)
+        if normalized and normalized not in seen:
+            seen.add(normalized)
+            targets.append(target)
+    return targets
 
 
 def _template_fingerprint(text: str, labels: Iterable[str]) -> str:
@@ -794,6 +1164,18 @@ def main(argv: list[str] | None = None) -> int:
         help="return nonzero when warnings remain",
     )
     parser.add_argument(
+        "--min-problems",
+        type=int,
+        default=6,
+        help="minimum complementary problem-bank size per knowledge point (default: 6)",
+    )
+    parser.add_argument(
+        "--min-review-problems",
+        type=int,
+        default=2,
+        help="minimum problems per knowledge point marked reserved_for_review (default: 2)",
+    )
+    parser.add_argument(
         "--max-diagnostics",
         type=int,
         default=100,
@@ -807,7 +1189,17 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERROR {args.course}: {exc}", file=sys.stderr)
         return 1
 
-    auditor = Auditor(args.course)
+    if args.min_problems < 1:
+        parser.error("--min-problems must be at least 1")
+    if args.min_review_problems < 1:
+        parser.error("--min-review-problems must be at least 1")
+    if args.min_review_problems >= args.min_problems:
+        parser.error("--min-review-problems must be smaller than --min-problems")
+    auditor = Auditor(
+        args.course,
+        min_problems=args.min_problems,
+        min_review_problems=args.min_review_problems,
+    )
     auditor.audit(course)
     if args.source_map:
         try:
