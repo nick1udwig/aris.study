@@ -1,9 +1,9 @@
-import tmawBaseline from "../../../course-graphs/tmaw/builtin-baseline.json";
+import tmawGenerated from "../../../course-graphs/tmaw/skill-generated-sol-u-v0.json";
 
 export const samples = [
   {
-    id: "tmaw-baseline",
-    label: "TMAW baseline",
-    data: tmawBaseline,
+    id: "tmaw-generated",
+    label: "TMAW generated",
+    data: tmawGenerated,
   },
 ] as const;

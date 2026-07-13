@@ -3,6 +3,9 @@ import "./styles.css";
 import { clear, el, qs, svgEl } from "./dom";
 import { normalizeGraph } from "./graphModel";
 import { createLayoutNodes, getNodeSize } from "./layout";
+import { courseAPIURL, viewerNavigation } from "./navigation";
+import { searchGraph } from "./search";
+import type { GraphSearchHit } from "./search";
 import { samples } from "./sampleData";
 import type { GraphEdge, GraphModel, GraphNode, LayoutNode, Selection, ViewTransform } from "./types";
 
@@ -13,10 +16,19 @@ app.innerHTML = `
     <main class="workspace">
       <section class="graph-shell">
         <div class="floating-toolbar" aria-label="Graph controls">
+          <a class="back-to-course" id="back-to-course" href="/" hidden>
+            <span aria-hidden="true">←</span><span>Back to course</span>
+          </a>
           <button class="course-button" id="course-button" type="button">
             <span class="course-button-title" id="graph-title">Graph</span>
             <span class="graph-stats" id="graph-stats"></span>
           </button>
+        <div class="graph-search" id="graph-search">
+          <label class="sr-only" for="graph-search-input">Search nodes and edges</label>
+          <input id="graph-search-input" type="search" placeholder="Search nodes and edges" autocomplete="off" spellcheck="false" />
+          <button class="search-clear" id="search-clear" type="button" aria-label="Clear search" hidden>×</button>
+          <div class="search-results" id="search-results" role="listbox" aria-label="Graph search results" hidden></div>
+        </div>
         <button id="file-button" type="button">Open JSON</button>
         <button id="server-file-button" type="button">Open Server JSON</button>
         <button id="paste-button" type="button">Paste JSON</button>
@@ -75,7 +87,12 @@ app.innerHTML = `
 
 const titleElement = qs<HTMLSpanElement>("#graph-title");
 const statsElement = qs<HTMLSpanElement>("#graph-stats");
+const backToCourse = qs<HTMLAnchorElement>("#back-to-course");
 const courseButton = qs<HTMLButtonElement>("#course-button");
+const graphSearch = qs<HTMLDivElement>("#graph-search");
+const searchInput = qs<HTMLInputElement>("#graph-search-input");
+const searchClear = qs<HTMLButtonElement>("#search-clear");
+const searchResults = qs<HTMLDivElement>("#search-results");
 const fileButton = qs<HTMLButtonElement>("#file-button");
 const serverFileButton = qs<HTMLButtonElement>("#server-file-button");
 const pasteButton = qs<HTMLButtonElement>("#paste-button");
@@ -97,6 +114,12 @@ const nodeLayer = qs<SVGGElement>("#node-layer");
 const inspector = qs<HTMLElement>("#inspector");
 const statusElement = qs<HTMLDivElement>("#status");
 const legend = qs<HTMLDivElement>("#legend");
+const navigation = viewerNavigation(window.location.search);
+
+if (navigation.returnURL) {
+  backToCourse.href = navigation.returnURL;
+  backToCourse.hidden = false;
+}
 
 let graph: GraphModel = normalizeGraph(samples[0].data);
 let layoutNodes: LayoutNode[] = createLayoutNodes(graph);
@@ -189,6 +212,28 @@ courseButton.addEventListener("click", () => {
   expandedNodes.clear();
   inspectorOpen = true;
   render();
+});
+searchInput.addEventListener("input", () => renderSearchResults());
+searchInput.addEventListener("focus", () => renderSearchResults());
+searchInput.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    searchInput.value = "";
+    renderSearchResults();
+    searchInput.blur();
+  } else if (event.key === "ArrowDown") {
+    event.preventDefault();
+    searchResults.querySelector<HTMLButtonElement>("button")?.focus();
+  }
+});
+searchClear.addEventListener("click", () => {
+  searchInput.value = "";
+  renderSearchResults();
+  searchInput.focus();
+});
+document.addEventListener("pointerdown", (event) => {
+  if (event.target instanceof Node && !graphSearch.contains(event.target)) {
+    searchResults.hidden = true;
+  }
 });
 fileButton.addEventListener("click", () => fileInput.click());
 serverFileButton.addEventListener("click", () => openServerFilePicker());
@@ -314,7 +359,27 @@ new ResizeObserver(() => {
 }).observe(svg);
 
 render();
-requestAnimationFrame(() => fitToView());
+if (navigation.courseID) {
+  void loadCourseGraph(navigation.courseID);
+} else {
+  requestAnimationFrame(() => fitToView());
+}
+
+async function loadCourseGraph(courseID: string): Promise<void> {
+  try {
+    showStatus(`Loading course ${courseID}.`);
+    const response = await fetch(courseAPIURL(courseID, window.location.href), {
+      headers: { Accept: "application/json" },
+    });
+    if (!response.ok) {
+      throw new Error(`Course request failed: ${response.status}`);
+    }
+    loadGraph(await response.json(), `course ${courseID}`);
+  } catch (error) {
+    showStatus(error instanceof Error ? error.message : "Unable to load course graph.", "error");
+    requestAnimationFrame(() => fitToView());
+  }
+}
 
 function loadGraphFromText(text: string, sourceName: string): void {
   try {
@@ -330,12 +395,56 @@ function loadGraph(input: unknown, sourceName: string): void {
     layoutNodes = createLayoutNodes(graph);
     selected = null;
     expandedNodes = new Set<string>();
+    searchInput.value = "";
+    renderSearchResults();
     showStatus(`Loaded ${sourceName}.`);
     render();
     requestAnimationFrame(() => fitToView());
   } catch (error) {
     showStatus(error instanceof Error ? error.message : "Unable to load graph.", "error");
   }
+}
+
+function renderSearchResults(): void {
+  const query = searchInput.value.trim();
+  searchClear.hidden = query.length === 0;
+  clear(searchResults);
+  if (!query) {
+    searchResults.hidden = true;
+    return;
+  }
+  const hits = searchGraph(graph, query);
+  searchResults.hidden = false;
+  if (hits.length === 0) {
+    searchResults.appendChild(el("p", "search-empty", "No matching nodes or edges"));
+    return;
+  }
+  for (const hit of hits) {
+    const button = el("button", "search-result");
+    button.type = "button";
+    button.setAttribute("role", "option");
+    button.addEventListener("click", () => selectSearchHit(hit));
+    const heading = el("span", "search-result-heading");
+    heading.append(el("span", `search-kind search-kind-${hit.type}`, hit.type), el("strong", "", hit.title));
+    button.append(heading, el("span", "search-snippet", hit.snippet));
+    searchResults.appendChild(button);
+  }
+}
+
+function selectSearchHit(hit: GraphSearchHit): void {
+  searchResults.hidden = true;
+  inspectorOpen = true;
+  if (hit.type === "node") {
+    selected = { type: "node", id: hit.id };
+    expandedNodes = new Set([hit.id]);
+    render();
+    centerOnNode(hit.id);
+    return;
+  }
+  selected = { type: "edge", id: hit.id };
+  expandedNodes.clear();
+  render();
+  centerOnEdge(hit.id);
 }
 
 async function openServerFilePicker(): Promise<void> {
@@ -905,6 +1014,35 @@ function fitToView(): void {
     scale,
     x: rect.width / 2 - ((bounds.minX + bounds.maxX) / 2) * scale,
     y: rect.height / 2 - ((bounds.minY + bounds.maxY) / 2) * scale,
+  };
+  render();
+}
+
+function centerOnNode(nodeID: string): void {
+  const node = nodeByID(nodeID);
+  if (!node) {
+    return;
+  }
+  centerOnWorldPoint(node.x, node.y);
+}
+
+function centerOnEdge(edgeID: string): void {
+  const edge = graph.edges.find((candidate) => candidate.id === edgeID);
+  const from = edge ? nodeByID(edge.from) : undefined;
+  const to = edge ? nodeByID(edge.to) : undefined;
+  if (!from || !to) {
+    return;
+  }
+  centerOnWorldPoint((from.x + to.x) / 2, (from.y + to.y) / 2);
+}
+
+function centerOnWorldPoint(x: number, y: number): void {
+  const rect = svg.getBoundingClientRect();
+  const scale = clamp(Math.max(transform.scale, 0.72), 0.12, 1.35);
+  transform = {
+    scale,
+    x: rect.width / 2 - x * scale,
+    y: rect.height / 2 - y * scale,
   };
   render();
 }

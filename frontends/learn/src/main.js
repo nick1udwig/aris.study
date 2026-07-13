@@ -1,0 +1,1980 @@
+import { APIError, api, courseMediaURL } from "./api.js";
+import {
+  graphViewerCourseURL,
+  learnerCourseURL,
+  requestedCourseID,
+} from "./dev-navigation.js";
+import {
+  buildWorkScreens,
+  clamp,
+  coverImageSize,
+  courseProgress,
+  dueReviewCount,
+  mediaReferencesForScreen,
+  masteredCount,
+  previousScreenIndex,
+  problemIsCompleted,
+} from "./model.js";
+import { renderInlineRichText, renderRichText } from "./rich-text.js";
+
+const root = document.querySelector("#app");
+if (!(root instanceof HTMLDivElement)) {
+  throw new Error("#app was not found");
+}
+
+const learnerID = resolveLearnerID();
+const state = {
+  view: "dashboard",
+  loading: true,
+  loadError: "",
+  courses: [],
+  profile: null,
+  activeCourse: null,
+  work: null,
+  screens: [],
+  screenIndex: 0,
+  answers: new Map(),
+  evaluations: new Map(),
+  pendingAction: "",
+  courseMessage: "",
+  courseError: "",
+  courseFinished: false,
+  tutorOpen: false,
+  tutorMessages: new Map(),
+  tutorPending: new Set(),
+  reportOpen: false,
+  reportDraft: "",
+  reportPending: false,
+  reportSent: false,
+  reportError: "",
+  debugEnabled: false,
+  graphViewerURL: "",
+  debugOpen: false,
+  debugPending: false,
+  debugData: null,
+  debugError: "",
+  debugReviewPending: "",
+  debugReviewError: "",
+  lookedUp: false,
+  referenceOpen: false,
+  imageViewer: null,
+  imageDrag: null,
+  suppressImageClose: false,
+  screenStartedAt: Date.now(),
+};
+
+root.addEventListener("click", handleClick);
+root.addEventListener("submit", handleSubmit);
+root.addEventListener("input", handleAnswerInput);
+root.addEventListener("change", handleAnswerInput);
+root.addEventListener("pointerdown", handleImagePointerDown);
+root.addEventListener("pointermove", handleImagePointerMove);
+root.addEventListener("pointerup", handleImagePointerEnd);
+root.addEventListener("pointercancel", handleImagePointerCancel);
+document.addEventListener("keydown", (event) => {
+  if (state.imageViewer && (event.key === "Escape" || event.key === "Enter" || event.key === " ")) {
+    event.preventDefault();
+    closeImageViewer();
+    return;
+  }
+  if (event.key !== "Escape") {
+    return;
+  }
+  if (state.debugOpen) {
+    closeDebug();
+  } else if (state.reportOpen && !state.reportPending) {
+    closeReport();
+  } else if (state.tutorOpen) {
+    state.tutorOpen = false;
+    render();
+  }
+});
+
+bootstrap();
+
+async function bootstrap() {
+  render();
+  try {
+    const [courses, profile, runtimeConfig] = await Promise.all([
+      api.courses(),
+      api.learner(learnerID),
+      api.runtimeConfig(),
+    ]);
+    state.courses = Array.isArray(courses) ? courses : [];
+    state.profile = profile;
+    state.debugEnabled = Boolean(runtimeConfig?.debug_ui);
+    state.graphViewerURL = typeof runtimeConfig?.graph_viewer_url === "string"
+      ? runtimeConfig.graph_viewer_url.trim()
+      : "";
+  } catch (error) {
+    state.loadError = errorMessage(error);
+  } finally {
+    state.loading = false;
+    render();
+  }
+  if (!state.loadError) {
+    const courseID = requestedCourseID(window.location.search);
+    if (state.courses.some((course) => course.id === courseID)) {
+      await openCourse(courseID);
+    }
+  }
+}
+
+function render() {
+  if (state.loading) {
+    root.innerHTML = renderBootPage();
+    return;
+  }
+  if (state.loadError) {
+    root.innerHTML = renderLoadError();
+    return;
+  }
+
+  switch (state.view) {
+    case "courses":
+      root.innerHTML = renderCoursesPage();
+      break;
+    case "profile":
+      root.innerHTML = renderProfilePage();
+      break;
+    case "course":
+      root.innerHTML = renderCoursePage();
+      break;
+    default:
+      root.innerHTML = renderDashboard();
+  }
+
+  requestAnimationFrame(() => {
+    const messages = root.querySelectorAll(".tutor-messages");
+    messages.forEach((element) => {
+      element.scrollTop = element.scrollHeight;
+    });
+    if (state.imageViewer) {
+      initializeImageViewer();
+    }
+  });
+}
+
+function renderBootPage() {
+  return `
+    <main class="boot-page" aria-busy="true">
+      <div class="book-mark" aria-hidden="true">A</div>
+      <p class="kicker">Aristutor</p>
+      <h1>Opening your book…</h1>
+      <div class="ink-loader" aria-hidden="true"><span></span><span></span><span></span></div>
+    </main>
+  `;
+}
+
+function renderLoadError() {
+  return `
+    <main class="boot-page error-page">
+      <div class="book-mark" aria-hidden="true">!</div>
+      <p class="kicker">The book would not open</p>
+      <h1>Aristutor is out of reach.</h1>
+      <p class="lede">${escapeHTML(state.loadError)}</p>
+      <p class="fine-print">Start the backend with <code>aristutor serve</code>, then try again.</p>
+      <button class="button primary-button" data-action="reload" type="button">Try again</button>
+    </main>
+  `;
+}
+
+function renderDashboard() {
+  const recent = recentCourses();
+  const profile = state.profile || emptyProfile();
+  const totalMastered = masteredCount(profile);
+  const due = dueReviewCount(profile);
+  const active = recent.length;
+  const xp = experiencePoints(profile);
+
+  return `
+    <div class="site-shell dashboard-shell">
+      <header class="dashboard-masthead">
+        <a class="wordmark" href="/" aria-label="Aristutor dashboard" data-action="dashboard">
+          <span class="wordmark-initial" aria-hidden="true">A</span>
+          <span><strong>Aristutor</strong><small>A quiet place to learn</small></span>
+        </a>
+        <div class="learner-summary">
+          <span class="xp-chip" aria-label="${xp} experience points"><span aria-hidden="true">✦</span>${xp} XP</span>
+          <p class="folio">Learner&nbsp;·&nbsp;${escapeHTML(learnerID)}</p>
+        </div>
+      </header>
+
+      <main class="dashboard-main">
+        <section class="dashboard-intro" aria-labelledby="dashboard-title">
+          <p class="kicker">Your reading desk</p>
+          <h1 id="dashboard-title">Where shall we begin?</h1>
+          <p>Return to a course, find a new subject, review your learner state, or ask the tutor a general question.</p>
+        </section>
+
+        <div class="dashboard-grid">
+          <section class="desk-pane recent-pane" aria-labelledby="recent-title">
+            <div class="pane-heading">
+              <div>
+                <p class="pane-number">I</p>
+                <h2 id="recent-title">Recent courses</h2>
+              </div>
+              ${recent.length ? `<span class="quiet-count">${recent.length} open</span>` : ""}
+            </div>
+            <div class="pane-body course-list compact-course-list">
+              ${recent.length ? recent.slice(0, 3).map(renderRecentCourse).join("") : renderNoRecentCourses()}
+            </div>
+          </section>
+
+          <section class="desk-pane catalog-pane" aria-labelledby="catalog-title">
+            <div class="pane-heading">
+              <div>
+                <p class="pane-number">II</p>
+                <h2 id="catalog-title">Courses</h2>
+              </div>
+              <span class="quiet-count">${state.courses.length} available</span>
+            </div>
+            <div class="pane-body">
+              <p class="pane-copy">Browse the library and begin at the edge of what you already know.</p>
+              <div class="catalog-preview">
+                ${state.courses.slice(0, 3).map((course) => `
+                  <button class="text-row" data-action="open-course" data-course-id="${escapeAttribute(course.id)}" type="button">
+                    <span>${renderInlineRichText(course.title)}</span><span aria-hidden="true">→</span>
+                  </button>
+                `).join("") || `<p class="empty-note">No courses are on the shelf yet.</p>`}
+              </div>
+              <button class="underlined-button" data-action="courses" type="button">View the full course library</button>
+            </div>
+          </section>
+
+          <section class="desk-pane profile-pane" aria-labelledby="profile-title">
+            <div class="pane-heading">
+              <div>
+                <p class="pane-number">III</p>
+                <h2 id="profile-title">Learner state</h2>
+              </div>
+              <span class="status-stamp">Profile</span>
+            </div>
+            <div class="pane-body">
+              <div class="stat-strip" aria-label="Learner summary">
+                ${renderStat(String(xp), "experience points")}
+                ${renderStat(String(totalMastered), "lessons mastered")}
+                ${renderStat(String(active), "courses opened")}
+                ${renderStat(String(due), "reviews due")}
+              </div>
+              <p class="pane-copy">See your verified progress, review schedule, recovery plans, experience, and practice streak.</p>
+              <button class="underlined-button" data-action="profile" type="button">Open learner state</button>
+            </div>
+          </section>
+
+          <section class="desk-pane tutor-pane" aria-labelledby="general-tutor-title">
+            <div class="pane-heading tutor-pane-heading">
+              <div>
+                <p class="pane-number">IV</p>
+                <h2 id="general-tutor-title">Chat with the tutor</h2>
+              </div>
+              <span class="status-stamp">General</span>
+            </div>
+            ${renderTutorChat("general", "inline")}
+          </section>
+        </div>
+      </main>
+      ${renderFooter()}
+    </div>
+  `;
+}
+
+function renderRecentCourse(entry) {
+  const { course, queue } = entry;
+  const progress = courseProgress(course, state.profile);
+  const currentItem = queue.items?.find((item) => !state.profile?.mastery?.[item.node_id]?.is_mastered) || queue.items?.[0];
+  const currentNode = course.nodes?.find((node) => node.id === currentItem?.node_id);
+  const status = progress.mastered === progress.total && progress.total > 0
+    ? "Complete"
+    : currentNode?.title || "Ready to continue";
+  return `
+    <button class="recent-course" data-action="open-course" data-course-id="${escapeAttribute(course.id)}" type="button">
+      <span class="recent-course-main">
+        <strong>${renderInlineRichText(course.title)}</strong>
+        <small>${escapeHTML(status)}</small>
+      </span>
+      <span class="recent-course-progress">
+        ${renderProgress(progress, `${course.title}: ${progress.mastered} of ${progress.total} lessons mastered`)}
+        <small>${progress.percent}%</small>
+      </span>
+      <span class="row-arrow" aria-hidden="true">→</span>
+    </button>
+  `;
+}
+
+function renderNoRecentCourses() {
+  return `
+    <div class="empty-state">
+      <span class="empty-glyph" aria-hidden="true">⌁</span>
+      <div>
+        <strong>Your place is waiting.</strong>
+        <p>Open a course and it will appear here for an easy return.</p>
+      </div>
+      <button class="button small-button" data-action="courses" type="button">Browse courses</button>
+    </div>
+  `;
+}
+
+function renderCoursesPage() {
+  return `
+    <div class="site-shell inner-shell">
+      ${renderInnerHeader("Course library", "Choose a course, then Aristutor will find your next useful lesson.")}
+      <main class="library-main">
+        <div class="section-heading">
+          <p class="kicker">The shelves</p>
+          <h1>Courses</h1>
+          <p>${state.courses.length} ${state.courses.length === 1 ? "course" : "courses"} available</p>
+        </div>
+        <div class="course-library">
+          ${state.courses.map(renderCourseCard).join("") || `
+            <div class="empty-library">
+              <h2>The shelves are empty.</h2>
+              <p>Add a course through the Aristutor backend and it will appear here.</p>
+            </div>
+          `}
+        </div>
+      </main>
+      ${renderFooter()}
+    </div>
+  `;
+}
+
+function renderCourseCard(course, index) {
+  const progress = courseProgress(course, state.profile);
+  const hasQueue = Boolean(state.profile?.queues?.[course.id]);
+  const action = hasQueue ? "Continue course" : "Begin course";
+  const diagnostic = state.profile?.diagnostics?.[course.id];
+  return `
+    <article class="course-card">
+      <div class="course-card-index" aria-hidden="true">${roman(index + 1)}</div>
+      <div class="course-card-copy">
+        <p class="course-card-meta">${escapeHTML(course.source || "Aristutor course")}</p>
+        <h2>${renderInlineRichText(course.title)}</h2>
+        <div class="course-description rich-text">${renderRichText(course.description || "A course in the Aristutor library.")}</div>
+        ${renderProgressSummary(progress)}
+      </div>
+      <div class="course-card-actions">
+        ${diagnostic?.status === "active"
+          ? `<button class="button" data-action="open-course" data-course-id="${escapeAttribute(course.id)}" type="button">Resume placement</button>`
+          : diagnostic?.status !== "completed"
+            ? `<button class="button" data-action="start-diagnostic" data-course-id="${escapeAttribute(course.id)}" type="button">${diagnostic?.status === "cancelled" ? "Restart placement" : "Placement check"}</button>`
+            : ""}
+        <button class="button course-card-action" data-action="open-course" data-course-id="${escapeAttribute(course.id)}" type="button">
+          ${action}<span aria-hidden="true">→</span>
+        </button>
+      </div>
+    </article>
+  `;
+}
+
+function renderProfilePage() {
+  const profile = state.profile || emptyProfile();
+  const mastered = masteredCount(profile);
+  const reviews = Object.keys(profile.reviews || {}).length;
+  const openCourses = Object.keys(profile.queues || {}).length;
+  const fluent = Object.values(profile.mastery || {}).filter((record) => record?.fluent).length;
+  const remediationCases = Object.values(profile.remediations || {});
+  const openRemediations = remediationCases.filter((remediation) => remediation?.status === "open").length;
+  const escalatedRemediations = remediationCases.filter((remediation) => remediation?.status === "escalated").length;
+  return `
+    <div class="site-shell inner-shell">
+      ${renderInnerHeader("Learner state", "A concise view of where you are now.")}
+      <main class="profile-main">
+        <section class="profile-title-block">
+          <p class="kicker">Profile · ${escapeHTML(learnerID)}</p>
+          <h1>Your learning record</h1>
+          <p>These facts come from Aristutor’s event-sourced learner state, including review timing and tracked recovery work.</p>
+        </section>
+        <section class="profile-ledger" aria-label="Current learner statistics">
+          ${renderLedgerRow("Lessons mastered", String(mastered), "Demonstrated mastery across all courses")}
+          ${renderLedgerRow("Courses in progress", String(openCourses), "Courses with a learning queue")}
+          ${renderLedgerRow("Reviews scheduled", String(reviews), "Concepts waiting for spaced retrieval")}
+          ${renderLedgerRow("Fluent skills", String(fluent), "Mastered skills confirmed under a time-aware retrieval check")}
+          ${renderLedgerRow("Recovery plans", String(openRemediations), escalatedRemediations ? `${escalatedRemediations} need a different intervention` : "Prerequisite practice followed by a target retest")}
+          ${renderLedgerRow("Experience points", String(profile.rewards?.experience_points || 0), "Awarded only for verified lesson and review outcomes")}
+          ${renderLedgerRow("Practice streak", String(profile.rewards?.current_streak || 0), `Longest streak: ${profile.rewards?.longest_streak || 0} days`)}
+        </section>
+        ${state.debugEnabled ? renderDebugReviews() : ""}
+        <aside class="margin-note">
+          <span aria-hidden="true">✦</span>
+          <p>Placement mastery is provisional until a later closed-book review confirms it.</p>
+        </aside>
+      </main>
+      ${renderFooter()}
+    </div>
+  `;
+}
+
+function renderDebugReviews() {
+  const reviews = Object.values(state.profile?.reviews || {})
+    .map((review) => {
+      const course = state.courses.find((candidate) => candidate.nodes?.some((node) => node.id === review.node_id));
+      const node = course?.nodes?.find((candidate) => candidate.id === review.node_id);
+      const queue = course ? state.profile?.queues?.[course.id] : null;
+      const queuedItem = queue?.items?.find((item) => item.node_id === review.node_id && (item.type === "review" || item.type === "remedy"));
+      return { review, course, node, queuedItem };
+    })
+    .sort((left, right) => Date.parse(left.review.due_at || "") - Date.parse(right.review.due_at || ""));
+
+  return `
+    <section class="debug-reviews" aria-labelledby="debug-reviews-title">
+      <div class="debug-section-heading">
+        <div>
+          <p class="kicker">Debug mode</p>
+          <h2 id="debug-reviews-title">Scheduled reviews</h2>
+        </div>
+        <span class="debug-badge">Raw state</span>
+      </div>
+      ${state.debugReviewError ? `<p class="report-error" role="alert">${escapeHTML(state.debugReviewError)}</p>` : ""}
+      ${reviews.length ? `
+        <div class="debug-review-list">
+          ${reviews.map(({ review, course, node, queuedItem }) => {
+            const due = Date.parse(review.due_at || "");
+            const isDue = Number.isFinite(due) && due <= Date.now();
+            const key = `${course?.id || "unknown"}:${review.node_id}`;
+            return `
+              <article class="debug-review-row">
+                <div>
+                  <strong>${renderInlineRichText(node?.title || review.node_id || "Unknown review")}</strong>
+                  <small>${escapeHTML(course?.title || "Course not found")} · ${Number.isFinite(due) ? escapeHTML(new Date(due).toLocaleString()) : "No due date"}</small>
+                </div>
+                <div class="debug-review-state">
+                  <span>${isDue ? "Due now" : "Upcoming"}</span>
+                  <span>${queuedItem ? `In queue · ${escapeHTML(queuedItem.type)}` : "Not in queue"}</span>
+                </div>
+                <button
+                  class="button small-button"
+                  data-action="debug-review-now"
+                  data-course-id="${escapeAttribute(course?.id || "")}"
+                  data-node-id="${escapeAttribute(review.node_id || "")}"
+                  type="button"
+                  ${!course || state.debugReviewPending ? "disabled" : ""}
+                >${state.debugReviewPending === key ? "Opening…" : "Review now"}</button>
+              </article>
+            `;
+          }).join("")}
+        </div>
+      ` : `<p class="debug-empty">No reviews are currently scheduled for this learner.</p>`}
+    </section>
+  `;
+}
+
+function renderCoursePage() {
+  const course = state.activeCourse;
+  if (!course) {
+    return renderDashboard();
+  }
+
+  const screen = currentScreen();
+  const onProblem = screen?.kind === "problem";
+  const placementActive = state.work?.item?.type === "diagnostic"
+    || state.profile?.diagnostics?.[course.id]?.status === "active"
+    || state.pendingAction === "start-diagnostic";
+  const tutorDisabled = !screen || onProblem || Boolean(state.pendingAction);
+  const reportDisabled = !screen || state.reportPending;
+
+  return `
+    <div class="course-workspace ${state.tutorOpen ? "tutor-is-open" : ""} ${state.reportOpen ? "report-is-open" : ""} ${state.debugOpen ? "debug-is-open" : ""} ${state.imageViewer ? "image-is-open" : ""}">
+      <header class="course-toolbar" ${state.imageViewer ? "inert" : ""}>
+        <button
+          class="toolbar-button back-button"
+          data-action="${placementActive ? "exit-diagnostic" : "dashboard"}"
+          type="button"
+          aria-label="${placementActive ? "Exit placement and return to the dashboard" : "Back to dashboard"}"
+          ${placementActive && state.pendingAction ? "disabled" : ""}
+        >
+          <span aria-hidden="true">←</span><span>${placementActive ? "Exit placement" : "Dashboard"}</span>
+        </button>
+        <div class="course-toolbar-title">
+          <strong>${renderInlineRichText(course.title)}</strong>
+          <small>${screen && state.work ? `${capitalize(state.work.item?.type || "lesson")} · ${state.screenIndex + 1} of ${state.screens.length}` : "Course"}</small>
+        </div>
+        <div class="toolbar-actions">
+          <span class="xp-chip toolbar-xp" aria-label="${experiencePoints(state.profile)} experience points"><span aria-hidden="true">✦</span>${experiencePoints(state.profile)} XP</span>
+          ${state.graphViewerURL ? `
+            <a
+              class="toolbar-button graph-button"
+              href="${escapeAttribute(graphViewerCourseURL(state.graphViewerURL, window.location.href, learnerID, course.id))}"
+              aria-label="View ${escapeAttribute(course.title || course.id)} as a course graph"
+              title="View course graph"
+            ><span aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M7 7.5 17 5m-9 3.5 3 7m2-1 5-6"/><circle cx="5" cy="8" r="2.5"/><circle cx="18.5" cy="5" r="2.5"/><circle cx="12" cy="18" r="2.5"/></svg></span><span class="toolbar-action-label">Graph</span></a>
+          ` : ""}
+          <button
+            class="toolbar-button report-button"
+            data-action="open-report"
+            type="button"
+            aria-label="Report this page"
+            title="Report a problem with this page"
+            ${reportDisabled ? "disabled" : ""}
+          ><span aria-hidden="true">!</span><span class="toolbar-action-label">Report</span></button>
+          ${state.debugEnabled ? `
+            <button
+              class="toolbar-button debug-button"
+              data-action="open-debug"
+              type="button"
+              aria-label="Open raw page data"
+              title="Open raw page data"
+              ${!screen || state.debugPending ? "disabled" : ""}
+            ><span aria-hidden="true">{ }</span><span class="toolbar-action-label">Debug</span></button>
+          ` : ""}
+          <button
+            class="toolbar-button tutor-button"
+            data-action="open-tutor"
+            type="button"
+            aria-label="Ask the tutor"
+            title="${onProblem ? "Tutor chat is unavailable during problems" : "Ask the tutor"}"
+            ${tutorDisabled ? "disabled" : ""}
+          ><span aria-hidden="true">?</span><span class="toolbar-action-label">Tutor</span></button>
+        </div>
+      </header>
+
+      <main class="course-stage" ${state.imageViewer ? "inert" : ""}>
+        ${renderCourseStage(course, screen)}
+      </main>
+      ${state.tutorOpen && screen && !onProblem ? renderTutorOverlay() : ""}
+      ${state.reportOpen && screen ? renderReportOverlay(screen) : ""}
+      ${state.debugOpen && screen ? renderDebugOverlay() : ""}
+      ${state.imageViewer ? renderImageViewer() : ""}
+    </div>
+  `;
+}
+
+function renderCourseStage(course, screen) {
+  if (state.courseError) {
+    return `
+      <section class="course-message-card error-card">
+        <p class="kicker">A page is missing</p>
+        <h1>We could not open this course.</h1>
+        <p>${escapeHTML(state.courseError)}</p>
+        <div class="message-actions">
+          <button class="button primary-button" data-action="retry-course" type="button">Try again</button>
+          <button class="button" data-action="dashboard" type="button">Return to dashboard</button>
+        </div>
+      </section>
+    `;
+  }
+
+  if (state.courseFinished) {
+    const progress = courseProgress(course, state.profile);
+    const courseComplete = progress.total > 0 && progress.mastered === progress.total;
+    const xp = experiencePoints(state.profile);
+    const escalated = Object.values(state.profile?.remediations || {}).find((remediation) =>
+      remediation?.status === "escalated" && remediation?.target?.course_id === course.id,
+    );
+    if (escalated) {
+      return `
+        <section class="course-message-card error-card">
+          <p class="kicker">Recovery plan paused</p>
+          <h1>This topic needs a different approach.</h1>
+          <p>Two recovery checks did not yet verify the target skill, so Aristutor has stopped repeating the same plan. The result is saved for a tutor or content review.</p>
+          <div class="message-actions">
+            <button class="button primary-button" data-action="dashboard" type="button">Return to dashboard</button>
+            <button class="button" data-action="profile" type="button">View learner state</button>
+          </div>
+        </section>
+      `;
+    }
+    return `
+      <section class="course-message-card completion-card">
+        <div class="completion-mark" aria-hidden="true">✓</div>
+        <p class="kicker">${courseComplete ? "Course complete" : "Place marked"}</p>
+        <h1>${courseComplete ? "Congratulations on completing the course!" : "That lesson is complete."}</h1>
+        <p>${courseComplete
+          ? `You have mastered all ${progress.total} lessons. Your learner state and future review schedule are up to date.`
+          : `Your learner state has been updated. You have mastered ${progress.mastered} of ${progress.total} lessons in this course.`}</p>
+        ${renderProgress(progress, `${progress.mastered} of ${progress.total} lessons mastered`)}
+        <p class="completion-xp"><span aria-hidden="true">✦</span><strong>${xp} XP</strong> total</p>
+        <div class="message-actions">
+          ${courseComplete
+            ? `<button class="button primary-button" data-action="dashboard" type="button">Return to dashboard</button>`
+            : `<button class="button primary-button" data-action="continue-course" type="button">Continue course</button>
+               <button class="button" data-action="dashboard" type="button">Return to dashboard</button>`}
+        </div>
+      </section>
+    `;
+  }
+
+  if (!screen || !state.work) {
+    return `
+      <section class="course-message-card loading-course" aria-busy="true">
+        <div class="book-mark" aria-hidden="true">${escapeHTML((course.title || "A").charAt(0))}</div>
+        <p class="kicker">${renderInlineRichText(course.title)}</p>
+        <h1>${escapeHTML(state.courseMessage || "Finding your place…")}</h1>
+        <p>Aristutor is looking at your learner state and choosing the next useful page.</p>
+        <div class="ink-loader" aria-hidden="true"><span></span><span></span><span></span></div>
+      </section>
+    `;
+  }
+
+  const work = state.work;
+  return `
+    <article class="lesson-paper">
+      <div class="lesson-running-head">
+        <span>${renderInlineRichText(course.title)}</span>
+        <span>${renderInlineRichText(work.node?.title || "Lesson")}</span>
+      </div>
+      <div class="page-progress" aria-hidden="true">
+        <span style="--page-progress: ${Math.round(((state.screenIndex + 1) / state.screens.length) * 100)}%"></span>
+      </div>
+      <div class="lesson-content">
+        ${renderScreen(work, screen)}
+      </div>
+      ${renderLessonNavigation(screen)}
+    </article>
+  `;
+}
+
+function renderScreen(work, screen) {
+  const knowledgePoint = screen.knowledgePoint;
+  const chapterTitle = work.node?.title || "Lesson";
+  const summary = work.node?.summary || "";
+
+  if (screen.kind === "lesson") {
+    return `
+      <section class="reading-page lesson-page" aria-labelledby="page-title">
+        <p class="page-kind"><span aria-hidden="true">§</span> Lesson</p>
+        <h1 id="page-title">${renderInlineRichText(knowledgePoint.title || chapterTitle)}</h1>
+        ${summary ? `<div class="chapter-deck rich-text">${renderRichText(summary)}</div>` : ""}
+        <div class="ornament" aria-hidden="true">⁂</div>
+        <div class="prose">${renderProse(knowledgePoint.exposition)}</div>
+        ${renderScreenMedia(work, screen)}
+      </section>
+    `;
+  }
+
+  if (screen.kind === "example") {
+    return `
+      <section class="reading-page example-page" aria-labelledby="page-title">
+        <p class="page-kind"><span aria-hidden="true">№</span> Worked example</p>
+        <h1 id="page-title">${renderInlineRichText(knowledgePoint.title || chapterTitle)}</h1>
+        <div class="worked-example">
+          <span class="example-number" aria-hidden="true">${String(screen.exampleIndex + 1).padStart(2, "0")}</span>
+          <div class="prose">${renderProse(screen.content)}</div>
+          ${renderScreenMedia(work, screen)}
+        </div>
+      </section>
+    `;
+  }
+
+  return renderProblemScreen(work, screen);
+}
+
+function renderProblemScreen(work, screen) {
+  const problem = screen.problem;
+  const knowledgePoint = screen.knowledgePoint;
+  const key = problemKey(screen);
+  const completed = problemIsCompleted(work.position, knowledgePoint.id, problem.id);
+  const evaluation = state.evaluations.get(key);
+  const answer = state.answers.get(key) || "";
+  const isMultipleChoice = problem.type === "multiple_choice" && Array.isArray(problem.choices);
+  const reviewPractice = work.item?.type === "review" || work.item?.type === "remedy";
+
+  return `
+    <section class="reading-page problem-page" aria-labelledby="page-title">
+      <div class="problem-heading">
+        <p class="page-kind"><span aria-hidden="true">✎</span> Problem ${screen.problemNumber}</p>
+        <span class="closed-book-note">${work.item?.type === "diagnostic" ? "Placement check" : "Closed book"} · tutor paused</span>
+      </div>
+      <h1 id="page-title">${renderInlineRichText(knowledgePoint.title || work.node?.title || "Problem")}</h1>
+      <div class="problem-prompt rich-text">${renderRichText(problem.prompt)}</div>
+      ${renderScreenMedia(work, screen)}
+      <div class="answer-area ${completed ? "is-complete" : ""}">
+        ${isMultipleChoice
+          ? renderChoices(problem, answer, completed)
+          : renderWrittenAnswer(answer, completed)}
+      </div>
+      ${renderDebugProblemSkip(completed)}
+      ${renderEvaluation(evaluation, completed)}
+      ${reviewPractice ? renderReferencePanel(knowledgePoint) : ""}
+    </section>
+  `;
+}
+
+function renderReferencePanel(knowledgePoint) {
+  if (!state.referenceOpen) {
+    return `<button class="underlined-button reference-button" data-action="open-reference" type="button" ${state.pendingAction ? "disabled" : ""}>Use reference (this review will not count as recalled)</button>`;
+  }
+  const examples = [knowledgePoint?.example, ...(Array.isArray(knowledgePoint?.examples) ? knowledgePoint.examples : [])].filter(Boolean);
+  return `
+    <aside class="reference-panel">
+      <p class="kicker">Reference opened · recall credit disabled</p>
+      <div class="prose">${renderProse(knowledgePoint?.exposition || "")}</div>
+      ${examples.map((example) => `<div class="worked-example"><div class="prose">${renderProse(example)}</div></div>`).join("")}
+    </aside>
+  `;
+}
+
+function renderDebugProblemSkip(completed) {
+  if (!state.debugEnabled || completed) {
+    return "";
+  }
+  const pending = state.pendingAction === "debug-skip-problem";
+  return `
+    <div class="debug-problem-skip">
+      <span><b>Debug only</b> · records a correct attempt without calling the model</span>
+      <button class="button small-button" data-action="debug-skip-problem" type="button" ${state.pendingAction ? "disabled" : ""}>
+        ${pending ? "Skipping…" : "Skip as correct"}
+      </button>
+    </div>
+  `;
+}
+
+function renderScreenMedia(work, screen) {
+  const references = mediaReferencesForScreen(work, screen);
+  if (!references.length) {
+    return "";
+  }
+  return `<div class="page-media" aria-label="Page media">${references.map(renderMediaReference).join("")}</div>`;
+}
+
+function renderMediaReference(reference) {
+  const assets = Array.isArray(state.work?.media_assets) ? state.work.media_assets : [];
+  const asset = assets.find((candidate) => candidate.id === reference?.asset_id);
+  if (!asset) {
+    return state.debugEnabled
+      ? `<p class="media-missing">Missing media asset: ${escapeHTML(reference?.asset_id || "unknown")}</p>`
+      : "";
+  }
+  const source = courseMediaURL(state.activeCourse.id, asset.id);
+  const caption = reference?.caption || asset.caption || "";
+  const title = asset.alt || caption || asset.id;
+  const role = reference?.role ? `<span class="media-role">${escapeHTML(reference.role)}</span>` : "";
+  let body = "";
+  switch (asset.kind) {
+    case "image":
+      body = renderZoomableImage(source, asset.alt || caption || asset.id, asset.id);
+      break;
+    case "video": {
+      const poster = asset.poster_asset_id
+        ? ` poster="${escapeAttribute(courseMediaURL(state.activeCourse.id, asset.poster_asset_id))}"`
+        : "";
+      body = `<video src="${escapeAttribute(source)}" controls preload="metadata"${poster}>${escapeHTML(asset.alt || "Video")}</video>`;
+      break;
+    }
+    case "audio":
+      body = `<div class="audio-media"><span aria-hidden="true">◉</span><audio src="${escapeAttribute(source)}" controls preload="metadata">${escapeHTML(asset.alt || "Audio")}</audio></div>`;
+      break;
+    case "interactive":
+      body = `<iframe src="${escapeAttribute(source)}" title="${escapeAttribute(title)}" loading="lazy" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>`;
+      break;
+    default:
+      return "";
+  }
+  const transcript = asset.transcript
+    ? `<details class="media-transcript"><summary>Transcript</summary><div class="rich-text">${renderRichText(asset.transcript)}</div></details>`
+    : "";
+  const fallback = assets.find((candidate) => candidate.id === asset.fallback_asset_id);
+  const fallbackMarkup = fallback?.kind === "image"
+    ? `<details class="media-fallback"><summary>Static alternative</summary>${renderZoomableImage(courseMediaURL(state.activeCourse.id, fallback.id), fallback.alt || fallback.caption || fallback.id, fallback.id)}${fallback.caption ? `<div class="rich-text">${renderRichText(fallback.caption)}</div>` : ""}</details>`
+    : "";
+  return `
+    <figure class="media-figure media-${escapeAttribute(asset.kind)} ${escapeAttribute(reference?.presentation || "")}">
+      ${role}${body}
+      ${caption ? `<figcaption class="rich-text">${renderRichText(caption)}</figcaption>` : ""}
+      ${transcript}
+      ${fallbackMarkup}
+    </figure>
+  `;
+}
+
+function renderZoomableImage(source, alt, assetID) {
+  return `
+    <button
+      class="media-image-trigger"
+      data-action="open-image"
+      data-image-src="${escapeAttribute(source)}"
+      data-image-alt="${escapeAttribute(alt)}"
+      data-asset-id="${escapeAttribute(assetID)}"
+      type="button"
+      aria-label="Open full-screen image: ${escapeAttribute(alt)}"
+    >
+      <img src="${escapeAttribute(source)}" alt="${escapeAttribute(alt)}" loading="lazy" decoding="async" />
+      <span class="media-expand-hint" aria-hidden="true">Expand</span>
+    </button>
+  `;
+}
+
+function renderImageViewer() {
+  const viewer = state.imageViewer;
+  if (!viewer) {
+    return "";
+  }
+  return `
+    <div
+      class="image-viewer"
+      data-action="close-image"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Full-screen image: ${escapeAttribute(viewer.alt)}"
+      tabindex="-1"
+    >
+      <div class="image-viewer-viewport" data-image-pan-viewport>
+        <img
+          class="image-viewer-image"
+          data-image-pan-source
+          src="${escapeAttribute(viewer.src)}"
+          alt="${escapeAttribute(viewer.alt)}"
+          draggable="false"
+        />
+      </div>
+      <button class="image-viewer-close" data-action="close-image" type="button" aria-label="Close full-screen image">×</button>
+      <p class="image-viewer-instructions">Drag to pan · tap or click anywhere to close</p>
+    </div>
+  `;
+}
+
+function renderChoices(problem, answer, completed) {
+  return `
+    <fieldset class="choice-list" ${completed ? "disabled" : ""}>
+      <legend class="sr-only">Choose one answer</legend>
+      ${problem.choices.map((choice) => `
+        <label class="choice ${answer === choice.id ? "is-selected" : ""}">
+          <input
+            type="radio"
+            name="problem-answer"
+            value="${escapeAttribute(choice.id)}"
+            data-answer-input
+            ${answer === choice.id ? "checked" : ""}
+          />
+          <span class="choice-letter" aria-hidden="true">${escapeHTML(choice.id)}</span>
+          <span class="choice-content">${renderInlineRichText(choice.text)}</span>
+        </label>
+      `).join("")}
+    </fieldset>
+  `;
+}
+
+function renderWrittenAnswer(answer, completed) {
+  return `
+    <label class="written-answer">
+      <span>Your answer</span>
+      <textarea
+        rows="6"
+        data-answer-input
+        placeholder="Write in your own words…"
+        ${completed ? "disabled" : ""}
+      >${escapeHTML(answer)}</textarea>
+    </label>
+  `;
+}
+
+function renderEvaluation(evaluation, completed) {
+  if (!evaluation && completed) {
+    return `
+      <aside class="evaluation success-evaluation" role="status">
+        <strong><span aria-hidden="true">✓</span> Answer accepted</strong>
+        <p>This problem is complete. Continue when you are ready.</p>
+      </aside>
+    `;
+  }
+  if (!evaluation) {
+    return `<p class="answer-guidance">The Next button checks your answer. It will stay unavailable until you write or select one.</p>`;
+  }
+  const success = evaluation.satisfactory;
+  return `
+    <aside class="evaluation ${success ? "success-evaluation" : "retry-evaluation"}" role="status">
+      <strong><span aria-hidden="true">${success ? "✓" : "↺"}</span> ${success ? "Satisfactory" : "Try once more"}</strong>
+      ${evaluation.feedback ? `<div class="evaluation-copy rich-text">${renderRichText(evaluation.feedback)}</div>` : ""}
+      ${evaluation.hint ? `<div class="hint rich-text"><b>Consider:</b> ${renderRichText(evaluation.hint)}</div>` : ""}
+    </aside>
+  `;
+}
+
+function renderLessonNavigation(screen) {
+  const atStart = state.screenIndex === 0;
+  const atEnd = state.screenIndex === state.screens.length - 1;
+  const completed = screen.kind === "problem" && problemIsCompleted(
+    state.work?.position,
+    screen.knowledgePoint.id,
+    screen.problem.id,
+  );
+  const answer = screen.kind === "problem" ? (state.answers.get(problemKey(screen)) || "").trim() : "";
+  const nextDisabled = Boolean(state.pendingAction) || (screen.kind === "problem" && !completed && !answer);
+  const itemType = state.work?.item?.type || "lesson";
+  let nextLabel = atEnd
+    ? itemType === "diagnostic" ? "Submit check" : itemType === "lesson" ? "Finish lesson" : itemType === "retest" ? "Finish recovery check" : "Finish review"
+    : "Next";
+  let nextNote = "";
+  if (screen.kind === "problem" && !completed) {
+    nextLabel = "Next";
+    nextNote = "checks answer";
+  }
+
+  return `
+    <nav class="lesson-navigation" aria-label="Lesson pages">
+      <button class="page-button previous-button" data-action="previous-screen" type="button" ${atStart || state.pendingAction ? "disabled" : ""}>
+        <span aria-hidden="true">←</span><span>Previous</span>
+      </button>
+      <div class="page-number" aria-live="polite">
+        <span>${state.screenIndex + 1}</span><i aria-hidden="true"></i><span>${state.screens.length}</span>
+      </div>
+      <button class="page-button next-button" data-action="next-screen" type="button" ${nextDisabled ? "disabled" : ""}>
+        <span class="next-label">${state.pendingAction ? "Working…" : nextLabel}${nextNote ? `<small>${nextNote}</small>` : ""}</span><span aria-hidden="true">→</span>
+      </button>
+    </nav>
+  `;
+}
+
+function renderTutorOverlay() {
+  const context = courseTutorContext();
+  return `
+    <div class="tutor-backdrop" data-action="close-tutor" role="presentation">
+      <aside class="tutor-overlay" role="dialog" aria-modal="true" aria-labelledby="lesson-tutor-title" data-tutor-dialog>
+        <div class="tutor-overlay-heading">
+          <div>
+            <p class="kicker">In the margin</p>
+            <h2 id="lesson-tutor-title">Ask the tutor</h2>
+          </div>
+          <button class="close-button" data-action="close-tutor" type="button" aria-label="Close tutor">×</button>
+        </div>
+        ${renderTutorChat(context, "overlay")}
+      </aside>
+    </div>
+  `;
+}
+
+function renderReportOverlay(screen) {
+  const pageLabel = `${capitalize(screen.kind)} ${state.screenIndex + 1} of ${state.screens.length}`;
+  return `
+    <div class="report-backdrop" data-action="close-report" role="presentation">
+      <aside class="report-dialog" role="dialog" aria-modal="true" aria-labelledby="report-title" data-report-dialog>
+        <div class="report-heading">
+          <div>
+            <p class="kicker">Page report · ${escapeHTML(pageLabel)}</p>
+            <h2 id="report-title">What seems wrong?</h2>
+          </div>
+          <button class="close-button" data-action="close-report" type="button" aria-label="Close report">×</button>
+        </div>
+        ${state.reportSent ? `
+          <div class="report-confirmation" role="status">
+            <span aria-hidden="true">✓</span>
+            <h3>Report recorded.</h3>
+            <p>Thank you. Your note was logged with this page’s course context.</p>
+            <button class="button primary-button" data-action="close-report" type="button">Done</button>
+          </div>
+        ` : `
+          <form class="report-form" data-report-form>
+            <label for="page-report">Describe the ambiguity, mistake, formatting issue, or anything else that made this page difficult to use.</label>
+            <textarea
+              id="page-report"
+              name="message"
+              rows="6"
+              maxlength="4000"
+              placeholder="For example: I can read this problem in two different ways…"
+              ${state.reportPending ? "disabled" : ""}
+              required
+            >${escapeHTML(state.reportDraft)}</textarea>
+            ${state.reportError ? `<p class="report-error" role="alert">${escapeHTML(state.reportError)}</p>` : ""}
+            <div class="report-actions">
+              <button class="button" data-action="close-report" type="button" ${state.reportPending ? "disabled" : ""}>Cancel</button>
+              <button class="button primary-button" type="submit" ${state.reportPending ? "disabled" : ""}>${state.reportPending ? "Sending…" : "Send report"}</button>
+            </div>
+          </form>
+        `}
+      </aside>
+    </div>
+  `;
+}
+
+function renderDebugOverlay() {
+  const raw = state.debugData ? JSON.stringify(state.debugData, null, 2) : "";
+  return `
+    <div class="debug-backdrop" data-action="close-debug" role="presentation">
+      <aside class="debug-dialog" role="dialog" aria-modal="true" aria-labelledby="debug-title" data-debug-dialog>
+        <div class="debug-heading">
+          <div>
+            <p class="kicker">Debug mode · unredacted</p>
+            <h2 id="debug-title">Raw page data</h2>
+          </div>
+          <button class="close-button" data-action="close-debug" type="button" aria-label="Close debug data">×</button>
+        </div>
+        ${state.debugPending ? `<p class="debug-loading" role="status">Loading the source node…</p>` : ""}
+        ${state.debugError ? `<p class="report-error" role="alert">${escapeHTML(state.debugError)}</p>` : ""}
+        ${raw ? `
+          <div class="debug-data-actions">
+            <span>Includes rubrics, sample answers, and correct choices.</span>
+            <button class="button small-button" data-action="copy-debug" type="button">Copy JSON</button>
+          </div>
+          <pre class="debug-json"><code>${escapeHTML(raw)}</code></pre>
+        ` : ""}
+      </aside>
+    </div>
+  `;
+}
+
+function renderTutorChat(context, variant) {
+  const messages = tutorMessages(context);
+  const pending = state.tutorPending.has(context);
+  const isGeneral = context === "general";
+  return `
+    <div class="tutor-chat tutor-chat-${variant}">
+      <div class="tutor-messages" aria-live="polite" aria-relevant="additions">
+        ${messages.map((message) => `
+          <div class="chat-message ${message.role === "learner" ? "learner-message" : "tutor-message"} ${message.error ? "chat-error" : ""}">
+            <span class="message-speaker">${message.role === "learner" ? "You" : message.error ? "Note" : "Tutor"}</span>
+            <div>${renderProse(message.text)}</div>
+          </div>
+        `).join("")}
+        ${pending ? `
+          <div class="chat-message tutor-message thinking-message" role="status">
+            <span class="message-speaker">Tutor</span>
+            <div class="typing-mark" aria-label="Thinking"><span></span><span></span><span></span></div>
+          </div>
+        ` : ""}
+      </div>
+      <form class="tutor-compose" data-tutor-form data-context="${escapeAttribute(context)}">
+        <label class="sr-only" for="tutor-input-${escapeAttribute(safeID(context))}">${isGeneral ? "Ask a general question" : "Ask about this lesson"}</label>
+        <textarea
+          id="tutor-input-${escapeAttribute(safeID(context))}"
+          name="question"
+          rows="2"
+          placeholder="${isGeneral ? "What would you like to understand?" : "Ask about this page…"}"
+          ${pending ? "disabled" : ""}
+          required
+        ></textarea>
+        <button type="submit" ${pending ? "disabled" : ""} aria-label="Send question"><span aria-hidden="true">↑</span></button>
+      </form>
+      <p class="tutor-fine-print">${isGeneral ? "Grounded in the available courses and your learner state." : "For concepts and examples. Tutor help pauses during problems."}</p>
+    </div>
+  `;
+}
+
+function renderInnerHeader(title, subtitle) {
+  return `
+    <header class="inner-header">
+      <button class="toolbar-button back-button" data-action="dashboard" type="button" aria-label="Back to dashboard">
+        <span aria-hidden="true">←</span><span>Dashboard</span>
+      </button>
+      <div class="inner-header-title">
+        <strong>${escapeHTML(title)}</strong>
+        <small>${escapeHTML(subtitle)}</small>
+      </div>
+      <span class="wordmark-initial small-initial" aria-hidden="true">A</span>
+    </header>
+  `;
+}
+
+function renderFooter() {
+  return `
+    <footer class="site-footer">
+      <span>Aristutor</span><span aria-hidden="true">·</span><span>Learn by doing</span>
+    </footer>
+  `;
+}
+
+function renderStat(value, label) {
+  return `<div class="stat"><strong>${escapeHTML(value)}</strong><span>${escapeHTML(label)}</span></div>`;
+}
+
+function renderLedgerRow(label, value, description) {
+  return `
+    <div class="ledger-row">
+      <div><strong>${escapeHTML(label)}</strong><small>${escapeHTML(description)}</small></div>
+      <span>${escapeHTML(value)}</span>
+    </div>
+  `;
+}
+
+function renderProgress(progress, label) {
+  return `
+    <span class="progress-track" role="progressbar" aria-label="${escapeAttribute(label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress.percent}">
+      <span style="--progress: ${progress.percent}%"></span>
+    </span>
+  `;
+}
+
+function renderProgressSummary(progress) {
+  const label = progress.total
+    ? `${progress.mastered} of ${progress.total} lessons mastered`
+    : "Course has no lessons";
+  return `
+    <div class="course-progress-summary">
+      ${renderProgress(progress, label)}
+      <span>${escapeHTML(label)}</span>
+    </div>
+  `;
+}
+
+async function handleClick(event) {
+  const target = event.target;
+  if (!(target instanceof Element)) {
+    return;
+  }
+  const actionElement = target.closest("[data-action]");
+  if (!(actionElement instanceof HTMLElement)) {
+    return;
+  }
+  const action = actionElement.dataset.action;
+
+  if (action === "close-tutor" && target.closest("[data-tutor-dialog]") && !target.closest(".close-button")) {
+    return;
+  }
+  if (action === "close-report" && actionElement.classList.contains("report-backdrop") && target.closest("[data-report-dialog]")) {
+    return;
+  }
+  if (action === "close-debug" && actionElement.classList.contains("debug-backdrop") && target.closest("[data-debug-dialog]")) {
+    return;
+  }
+
+  switch (action) {
+    case "reload":
+      window.location.reload();
+      break;
+    case "dashboard":
+      event.preventDefault();
+      showDashboard();
+      break;
+    case "courses":
+      state.view = "courses";
+      state.tutorOpen = false;
+      renderAndTop();
+      break;
+    case "profile":
+      state.view = "profile";
+      state.tutorOpen = false;
+      renderAndTop();
+      break;
+    case "open-course":
+      await openCourse(actionElement.dataset.courseId || "");
+      break;
+    case "start-diagnostic":
+      await startDiagnostic(actionElement.dataset.courseId || "");
+      break;
+    case "exit-diagnostic":
+      await exitDiagnostic();
+      break;
+    case "retry-course":
+    case "continue-course":
+      await loadCourseWork(true);
+      break;
+    case "previous-screen":
+      await moveToScreen(previousScreenIndex(state.screenIndex, state.screens.length));
+      break;
+    case "next-screen":
+      await handleNextScreen();
+      break;
+    case "open-tutor":
+      state.tutorOpen = true;
+      state.reportOpen = false;
+      state.debugOpen = false;
+      render();
+      requestAnimationFrame(() => root.querySelector(".tutor-overlay textarea")?.focus());
+      break;
+    case "close-tutor":
+      state.tutorOpen = false;
+      render();
+      break;
+    case "open-report":
+      state.tutorOpen = false;
+      state.debugOpen = false;
+      state.reportOpen = true;
+      state.reportDraft = "";
+      state.reportSent = false;
+      state.reportError = "";
+      render();
+      requestAnimationFrame(() => root.querySelector(".report-dialog textarea")?.focus());
+      break;
+    case "close-report":
+      if (!state.reportPending) {
+        closeReport();
+      }
+      break;
+    case "open-debug":
+      await openDebug();
+      break;
+    case "close-debug":
+      closeDebug();
+      break;
+    case "copy-debug":
+      await copyDebugData(actionElement);
+      break;
+    case "debug-review-now":
+      await startDebugReviewNow(actionElement.dataset.courseId || "", actionElement.dataset.nodeId || "");
+      break;
+    case "debug-skip-problem":
+      await debugSkipCurrentProblem();
+      break;
+    case "open-reference":
+      state.lookedUp = true;
+      state.referenceOpen = true;
+      render();
+      break;
+    case "open-image":
+      openImageViewer(actionElement);
+      break;
+    case "close-image":
+      if (state.suppressImageClose) {
+        state.suppressImageClose = false;
+      } else {
+        closeImageViewer();
+      }
+      break;
+  }
+}
+
+function openImageViewer(element) {
+  const src = element.dataset.imageSrc || "";
+  if (!src) {
+    return;
+  }
+  state.tutorOpen = false;
+  state.reportOpen = false;
+  state.debugOpen = false;
+  state.imageViewer = {
+    src,
+    alt: element.dataset.imageAlt || "Instructional image",
+    assetID: element.dataset.assetId || "",
+  };
+  state.imageDrag = null;
+  state.suppressImageClose = false;
+  render();
+}
+
+function closeImageViewer() {
+  const assetID = state.imageViewer?.assetID || "";
+  state.imageViewer = null;
+  state.imageDrag = null;
+  state.suppressImageClose = false;
+  render();
+  requestAnimationFrame(() => {
+    const triggers = [...root.querySelectorAll("[data-action='open-image']")];
+    triggers.find((element) => element.dataset.assetId === assetID)?.focus();
+  });
+}
+
+function initializeImageViewer() {
+  const viewer = root.querySelector(".image-viewer");
+  const viewport = root.querySelector("[data-image-pan-viewport]");
+  const image = root.querySelector("[data-image-pan-source]");
+  if (!(viewer instanceof HTMLElement) || !(viewport instanceof HTMLElement) || !(image instanceof HTMLImageElement)) {
+    return;
+  }
+  viewer.focus({ preventScroll: true });
+  const sizeAndCenter = () => {
+    const size = coverImageSize(image.naturalWidth, image.naturalHeight, viewport.clientWidth, viewport.clientHeight);
+    if (!size.width || !size.height) {
+      return;
+    }
+    image.style.width = `${size.width}px`;
+    image.style.height = `${size.height}px`;
+    viewport.scrollLeft = Math.max(0, (size.width - viewport.clientWidth) / 2);
+    viewport.scrollTop = Math.max(0, (size.height - viewport.clientHeight) / 2);
+  };
+  if (image.complete && image.naturalWidth > 0) {
+    sizeAndCenter();
+  } else {
+    image.addEventListener("load", sizeAndCenter, { once: true });
+  }
+}
+
+function handleImagePointerDown(event) {
+  const target = event.target;
+  if (!(target instanceof Element) || event.button !== 0 || !state.imageViewer) {
+    return;
+  }
+  const viewport = target.closest("[data-image-pan-viewport]");
+  if (!(viewport instanceof HTMLElement)) {
+    return;
+  }
+  event.preventDefault();
+  viewport.setPointerCapture(event.pointerId);
+  viewport.classList.add("is-dragging");
+  state.imageDrag = {
+    pointerID: event.pointerId,
+    viewport,
+    startX: event.clientX,
+    startY: event.clientY,
+    scrollLeft: viewport.scrollLeft,
+    scrollTop: viewport.scrollTop,
+    moved: false,
+  };
+}
+
+function handleImagePointerMove(event) {
+  const drag = state.imageDrag;
+  if (!drag || drag.pointerID !== event.pointerId) {
+    return;
+  }
+  const deltaX = event.clientX - drag.startX;
+  const deltaY = event.clientY - drag.startY;
+  if (Math.hypot(deltaX, deltaY) > 5) {
+    drag.moved = true;
+  }
+  drag.viewport.scrollLeft = drag.scrollLeft - deltaX;
+  drag.viewport.scrollTop = drag.scrollTop - deltaY;
+}
+
+function handleImagePointerEnd(event) {
+  const drag = state.imageDrag;
+  if (!drag || drag.pointerID !== event.pointerId) {
+    return;
+  }
+  drag.viewport.classList.remove("is-dragging");
+  if (drag.viewport.hasPointerCapture(event.pointerId)) {
+    drag.viewport.releasePointerCapture(event.pointerId);
+  }
+  state.imageDrag = null;
+  if (!drag.moved) {
+    closeImageViewer();
+    return;
+  }
+  state.suppressImageClose = true;
+}
+
+function handleImagePointerCancel(event) {
+  const drag = state.imageDrag;
+  if (!drag || drag.pointerID !== event.pointerId) {
+    return;
+  }
+  drag.viewport.classList.remove("is-dragging");
+  state.imageDrag = null;
+  state.suppressImageClose = false;
+}
+
+async function openDebug() {
+  const screen = currentScreen();
+  const work = state.work;
+  const course = state.activeCourse;
+  if (!state.debugEnabled || !screen || !work || !course || state.debugPending) {
+    return;
+  }
+  state.tutorOpen = false;
+  state.reportOpen = false;
+  state.debugOpen = true;
+  state.debugPending = true;
+  state.debugData = null;
+  state.debugError = "";
+  render();
+  try {
+    const response = await api.debugNode(course.id, work.item.node_id);
+    state.debugData = {
+      course_id: course.id,
+      page_kind: screen.kind,
+      screen_index: state.screenIndex,
+      current: {
+        knowledge_point_id: screen.knowledgePoint?.id || "",
+        example_index: screen.kind === "example" ? screen.exampleIndex : null,
+        problem_id: screen.kind === "problem" ? (screen.problem?.id || "") : null,
+      },
+      media_assets: response?.media_assets || [],
+      node: response?.node || null,
+    };
+  } catch (error) {
+    state.debugError = errorMessage(error);
+  } finally {
+    state.debugPending = false;
+    render();
+  }
+}
+
+function closeDebug() {
+  state.debugOpen = false;
+  state.debugPending = false;
+  state.debugData = null;
+  state.debugError = "";
+  render();
+}
+
+async function copyDebugData(button) {
+  if (!state.debugData) {
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(JSON.stringify(state.debugData, null, 2));
+    if (button instanceof HTMLButtonElement) {
+      button.textContent = "Copied";
+    }
+  } catch (error) {
+    state.debugError = errorMessage(error);
+    render();
+  }
+}
+
+async function startDebugReviewNow(courseID, nodeID) {
+  if (!state.debugEnabled || !courseID || !nodeID || state.debugReviewPending) {
+    return;
+  }
+  const key = `${courseID}:${nodeID}`;
+  state.debugReviewPending = key;
+  state.debugReviewError = "";
+  render();
+  try {
+    await api.startDebugReview(learnerID, courseID, nodeID);
+    state.profile = await api.learner(learnerID);
+    state.debugReviewPending = "";
+    await openCourse(courseID);
+  } catch (error) {
+    state.debugReviewError = errorMessage(error);
+  } finally {
+    state.debugReviewPending = "";
+    render();
+  }
+}
+
+async function handleSubmit(event) {
+  const form = event.target;
+  if (!(form instanceof HTMLFormElement)) {
+    return;
+  }
+  if (form.matches("[data-report-form]")) {
+    event.preventDefault();
+    await submitPageReport(form);
+    return;
+  }
+  if (!form.matches("[data-tutor-form]")) {
+    return;
+  }
+  event.preventDefault();
+  const context = form.dataset.context || "general";
+  const formData = new FormData(form);
+  const question = String(formData.get("question") || "").trim();
+  if (!question || state.tutorPending.has(context)) {
+    return;
+  }
+
+  const messages = tutorMessages(context);
+  messages.push({ role: "learner", text: question });
+  state.tutorPending.add(context);
+  render();
+
+  try {
+    let result;
+    if (context === "general") {
+      result = await api.askGeneralTutor(learnerID, question);
+    } else {
+      const work = state.work;
+      if (!work) {
+        throw new Error("The lesson context is no longer open.");
+      }
+      const screen = currentScreen();
+      result = await api.askCourseTutor(learnerID, state.activeCourse.id, {
+        session_id: work.queue.id ? work.queue.session_id : "",
+        queue_id: work.queue.id,
+        node_id: work.item.node_id,
+        knowledge_point_id: screen?.knowledgePoint?.id || "",
+        problem_id: screen?.kind === "problem" ? (screen.problem?.id || "") : "",
+        screen_index: state.screenIndex,
+        question,
+      });
+    }
+    messages.push({ role: "tutor", text: result?.answer || "I could not form an answer." });
+  } catch (error) {
+    messages.push({ role: "tutor", text: errorMessage(error), error: true });
+  } finally {
+    state.tutorPending.delete(context);
+    render();
+    requestAnimationFrame(() => {
+      root.querySelector(`[data-context="${CSS.escape(context)}"] textarea`)?.focus();
+    });
+  }
+}
+
+async function submitPageReport(form) {
+  const message = String(new FormData(form).get("message") || "").trim();
+  const screen = currentScreen();
+  const work = state.work;
+  if (!message || !screen || !work || state.reportPending) {
+    return;
+  }
+  state.reportDraft = message;
+  state.reportPending = true;
+  state.reportError = "";
+  render();
+  try {
+    await api.reportPage(learnerID, state.activeCourse.id, {
+      session_id: work.queue.session_id,
+      queue_id: work.queue.id,
+      node_id: work.item.node_id,
+      knowledge_point_id: screen.knowledgePoint?.id || "",
+      problem_id: screen.kind === "problem" ? (screen.problem?.id || "") : "",
+      screen_index: state.screenIndex,
+      page_kind: screen.kind,
+      message,
+    });
+    state.reportSent = true;
+  } catch (error) {
+    state.reportError = errorMessage(error);
+  } finally {
+    state.reportPending = false;
+    render();
+  }
+}
+
+function closeReport() {
+  state.reportOpen = false;
+  state.reportDraft = "";
+  state.reportPending = false;
+  state.reportSent = false;
+  state.reportError = "";
+  render();
+}
+
+function handleAnswerInput(event) {
+  const target = event.target;
+  if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) || !target.matches("[data-answer-input]")) {
+    return;
+  }
+  const screen = currentScreen();
+  if (!screen || screen.kind !== "problem") {
+    return;
+  }
+  state.answers.set(problemKey(screen), target.value);
+  if (target instanceof HTMLInputElement) {
+    root.querySelectorAll(".choice").forEach((choice) => choice.classList.remove("is-selected"));
+    target.closest(".choice")?.classList.add("is-selected");
+  }
+  const next = root.querySelector("[data-action='next-screen']");
+  if (next instanceof HTMLButtonElement && !state.pendingAction) {
+    next.disabled = !target.value.trim();
+  }
+}
+
+function showDashboard() {
+  setCourseLocation("");
+  state.view = "dashboard";
+  state.tutorOpen = false;
+  state.reportOpen = false;
+  state.debugOpen = false;
+  state.pendingAction = "";
+  renderAndTop();
+  refreshProfile();
+}
+
+async function openCourse(courseID) {
+  const course = state.courses.find((candidate) => candidate.id === courseID);
+  if (!course) {
+    return;
+  }
+  setCourseLocation(course.id);
+  state.activeCourse = course;
+  state.view = "course";
+  state.work = null;
+  state.screens = [];
+  state.courseFinished = false;
+  state.courseError = "";
+  state.tutorOpen = false;
+  state.reportOpen = false;
+  state.debugOpen = false;
+  renderAndTop();
+  await loadCourseWork(true);
+}
+
+async function startDiagnostic(courseID) {
+  const course = state.courses.find((candidate) => candidate.id === courseID);
+  if (!course || state.pendingAction) return;
+  setCourseLocation(course.id);
+  state.activeCourse = course;
+  state.view = "course";
+  state.work = null;
+  state.screens = [];
+  state.courseFinished = false;
+  state.courseError = "";
+  state.courseMessage = "Preparing your placement check…";
+  state.pendingAction = "start-diagnostic";
+  renderAndTop();
+  try {
+    await api.startDiagnostic(learnerID, courseID);
+    state.profile = await api.learner(learnerID);
+    setWork(await api.next(learnerID, courseID));
+  } catch (error) {
+    state.courseError = errorMessage(error);
+  } finally {
+    state.pendingAction = "";
+    render();
+  }
+}
+
+async function exitDiagnostic() {
+  const course = state.activeCourse;
+  if (!course || state.pendingAction) {
+    return;
+  }
+  state.pendingAction = "cancel-diagnostic";
+  render();
+  try {
+    state.profile = await api.cancelDiagnostic(learnerID, course.id);
+    state.pendingAction = "";
+    setCourseLocation("");
+    state.view = "dashboard";
+    state.activeCourse = null;
+    state.work = null;
+    state.screens = [];
+    state.screenIndex = 0;
+    state.courseMessage = "";
+    state.courseError = "";
+    state.courseFinished = false;
+    state.tutorOpen = false;
+    state.reportOpen = false;
+    state.debugOpen = false;
+    renderAndTop();
+  } catch (error) {
+    state.pendingAction = "";
+    state.courseError = errorMessage(error);
+    render();
+  }
+}
+
+async function loadCourseWork(allowGeneration) {
+  const course = state.activeCourse;
+  if (!course || state.pendingAction) {
+    return;
+  }
+  state.pendingAction = "load-course";
+  state.courseError = "";
+  state.courseFinished = false;
+  state.work = null;
+  state.screens = [];
+  state.courseMessage = "Finding your place…";
+  render();
+
+  try {
+    let work;
+    try {
+      work = await api.next(learnerID, course.id);
+    } catch (error) {
+      if (!allowGeneration || !isUnavailableQueue(error)) {
+        throw error;
+      }
+      const progress = courseProgress(course, state.profile);
+      if (progress.total > 0 && progress.mastered === progress.total) {
+        state.courseFinished = true;
+        state.courseMessage = "";
+        return;
+      }
+      state.courseMessage = "Preparing your next lesson…";
+      render();
+      await api.generateQueue(learnerID, course.id);
+      work = await api.next(learnerID, course.id);
+    }
+    setWork(work);
+  } catch (error) {
+    state.courseError = errorMessage(error);
+  } finally {
+    state.pendingAction = "";
+    render();
+  }
+}
+
+function setWork(work) {
+  state.work = work;
+  state.screens = buildWorkScreens(work?.node, { retrievalOnly: work?.item?.type !== "lesson" });
+  state.screenIndex = state.screens.length
+    ? clamp(Number(work?.position?.screen_index || 0), 0, state.screens.length - 1)
+    : 0;
+  state.answers = new Map();
+  state.evaluations = new Map();
+  state.courseFinished = false;
+  state.courseError = "";
+  state.reportOpen = false;
+  state.debugOpen = false;
+  state.lookedUp = false;
+  state.referenceOpen = false;
+  state.screenStartedAt = Date.now();
+}
+
+async function moveToScreen(nextIndex) {
+  if (!state.work || state.pendingAction || nextIndex < 0 || nextIndex >= state.screens.length) {
+    return;
+  }
+  state.pendingAction = "save-progress";
+  render();
+  try {
+    await api.progress(learnerID, state.activeCourse.id, {
+      session_id: state.work.queue.session_id,
+      queue_id: state.work.queue.id,
+      node_id: state.work.item.node_id,
+      screen_index: nextIndex,
+    });
+    state.screenIndex = nextIndex;
+    state.screenStartedAt = Date.now();
+    state.reportOpen = false;
+    state.debugOpen = false;
+    if (currentScreen()?.kind === "problem") {
+      state.tutorOpen = false;
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } catch (error) {
+    state.courseError = errorMessage(error);
+  } finally {
+    state.pendingAction = "";
+    render();
+  }
+}
+
+async function handleNextScreen() {
+  const screen = currentScreen();
+  if (!screen || !state.work || state.pendingAction) {
+    return;
+  }
+
+  if (screen.kind === "problem") {
+    const completed = problemIsCompleted(
+      state.work.position,
+      screen.knowledgePoint.id,
+      screen.problem.id,
+    );
+    if (!completed) {
+      await submitCurrentAnswer(screen);
+      return;
+    }
+  }
+
+  if (state.screenIndex === state.screens.length - 1) {
+    await finishCurrentWork();
+    return;
+  }
+  await moveToScreen(state.screenIndex + 1);
+}
+
+async function submitCurrentAnswer(screen) {
+  const answer = (state.answers.get(problemKey(screen)) || "").trim();
+  if (!answer || state.pendingAction) {
+    return;
+  }
+  state.pendingAction = "submit-answer";
+  render();
+  try {
+    const work = state.work;
+    const evaluation = await api.answer(learnerID, state.activeCourse.id, {
+      session_id: work.queue.session_id,
+      queue_id: work.queue.id,
+      node_id: work.item.node_id,
+      knowledge_point_id: screen.knowledgePoint.id,
+      problem_id: screen.problem.id,
+      answer,
+      duration_ms: Math.max(1, Date.now() - state.screenStartedAt),
+    });
+    state.evaluations.set(problemKey(screen), evaluation);
+    if (evaluation?.satisfactory) {
+      markProblemCompleted(work, screen);
+    }
+  } catch (error) {
+    state.evaluations.set(problemKey(screen), {
+      satisfactory: false,
+      feedback: errorMessage(error),
+    });
+  } finally {
+    state.screenStartedAt = Date.now();
+    state.pendingAction = "";
+    render();
+  }
+}
+
+async function debugSkipCurrentProblem() {
+  const screen = currentScreen();
+  const work = state.work;
+  if (!state.debugEnabled || !work || screen?.kind !== "problem" || state.pendingAction) {
+    return;
+  }
+  state.pendingAction = "debug-skip-problem";
+  render();
+  try {
+    const evaluation = await api.debugSkipProblem(learnerID, state.activeCourse.id, {
+      session_id: work.queue.session_id,
+      queue_id: work.queue.id,
+      node_id: work.item.node_id,
+      knowledge_point_id: screen.knowledgePoint.id,
+      problem_id: screen.problem.id,
+    });
+    state.evaluations.set(problemKey(screen), evaluation);
+    markProblemCompleted(work, screen);
+    state.pendingAction = "";
+    if (state.screenIndex === state.screens.length - 1) {
+      await finishCurrentWork();
+    } else {
+      await moveToScreen(state.screenIndex + 1);
+    }
+  } catch (error) {
+    state.evaluations.set(problemKey(screen), {
+      satisfactory: false,
+      feedback: errorMessage(error),
+    });
+  } finally {
+    if (state.pendingAction === "debug-skip-problem") {
+      state.pendingAction = "";
+    }
+    render();
+  }
+}
+
+function markProblemCompleted(work, screen) {
+  if (problemIsCompleted(work.position, screen.knowledgePoint.id, screen.problem.id)) {
+    return;
+  }
+  if (!Array.isArray(work.position.completed_problems)) {
+    work.position.completed_problems = [];
+  }
+  work.position.completed_problems.push({
+    knowledge_point_id: screen.knowledgePoint.id,
+    problem_id: screen.problem.id,
+  });
+}
+
+async function finishCurrentWork() {
+  const work = state.work;
+  if (!work || state.pendingAction) {
+    return;
+  }
+  state.pendingAction = "finish-work";
+  render();
+  try {
+    const total = state.screens.filter((screen) => screen.kind === "problem").length;
+    const correct = state.screens.filter((screen) =>
+      screen.kind === "problem" &&
+      problemIsCompleted(work.position, screen.knowledgePoint.id, screen.problem.id),
+    ).length;
+    state.profile = await api.finish(learnerID, state.activeCourse.id, {
+      session_id: work.queue.session_id,
+      item: work.item,
+      correct,
+      total,
+      looked_up: state.lookedUp,
+    });
+
+    try {
+      const nextWork = await api.next(learnerID, state.activeCourse.id);
+      setWork(nextWork);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (error) {
+      if (!isUnavailableQueue(error)) {
+        throw error;
+      }
+      state.work = null;
+      state.screens = [];
+      state.courseFinished = true;
+    }
+  } catch (error) {
+    state.courseError = errorMessage(error);
+  } finally {
+    state.pendingAction = "";
+    render();
+  }
+}
+
+async function refreshProfile() {
+  try {
+    state.profile = await api.learner(learnerID);
+    if (state.view === "dashboard" || state.view === "profile" || state.view === "courses") {
+      render();
+    }
+  } catch {
+    // The current screen remains usable; foreground actions surface their errors.
+  }
+}
+
+function recentCourses() {
+  const queues = state.profile?.queues || {};
+  return Object.entries(queues)
+    .map(([courseID, queue]) => ({
+      course: state.courses.find((course) => course.id === courseID),
+      queue,
+    }))
+    .filter((entry) => entry.course)
+    .sort((left, right) => Date.parse(right.queue?.created_at || "") - Date.parse(left.queue?.created_at || ""));
+}
+
+function tutorMessages(context) {
+  if (!state.tutorMessages.has(context)) {
+    const text = context === "general"
+      ? "Ask me about the available courses, your learning path, or a concept you want to understand."
+      : "What would you like clarified on this lesson page? I can explain the idea or give another small example.";
+    state.tutorMessages.set(context, [{ role: "tutor", text }]);
+  }
+  return state.tutorMessages.get(context);
+}
+
+function courseTutorContext() {
+  return state.work ? `course:${state.activeCourse?.id}:${state.work.item?.node_id}` : "course";
+}
+
+function currentScreen() {
+  return state.screens[state.screenIndex] || null;
+}
+
+function problemKey(screen) {
+  return `${screen.knowledgePoint.id}:${screen.problem.id}`;
+}
+
+function isUnavailableQueue(error) {
+  const message = errorMessage(error).toLowerCase();
+  return message.includes("no queue") || message.includes("no actionable remaining items");
+}
+
+function errorMessage(error) {
+  if (error instanceof APIError || error instanceof Error) {
+    return error.message;
+  }
+  return "An unexpected error occurred.";
+}
+
+function resolveLearnerID() {
+  const queryValue = new URLSearchParams(window.location.search).get("learner");
+  let stored = "";
+  try {
+    stored = window.localStorage.getItem("aristutor.learner-id") || "";
+  } catch {
+    // Storage may be disabled; the stable fallback below is enough.
+  }
+  const raw = queryValue || stored || "learner";
+  const normalized = raw.trim().replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "learner";
+  try {
+    window.localStorage.setItem("aristutor.learner-id", normalized);
+  } catch {
+    // See above.
+  }
+  return normalized;
+}
+
+function setCourseLocation(courseID) {
+  const href = learnerCourseURL(window.location.href, learnerID, courseID);
+  window.history.replaceState(null, "", href);
+}
+
+function renderAndTop() {
+  render();
+  window.scrollTo({ top: 0, behavior: "auto" });
+}
+
+function emptyProfile() {
+  return { learner_id: learnerID, mastery: {}, reviews: {}, queues: {}, remediations: {}, rewards: {}, metadata: {} };
+}
+
+function experiencePoints(profile) {
+  const value = Number(profile?.rewards?.experience_points);
+  return Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+}
+
+function renderProse(value) {
+  const rendered = renderRichText(value);
+  if (!rendered) {
+    return "<p>There is no text on this page yet.</p>";
+  }
+  return rendered;
+}
+
+function escapeHTML(value) {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+function escapeAttribute(value) {
+  return escapeHTML(value);
+}
+
+function capitalize(value) {
+  const text = String(value || "");
+  return text ? text.charAt(0).toUpperCase() + text.slice(1) : "";
+}
+
+function safeID(value) {
+  return String(value).replace(/[^a-zA-Z0-9_-]/g, "-");
+}
+
+function roman(value) {
+  const numerals = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+  return numerals[value - 1] || String(value);
+}

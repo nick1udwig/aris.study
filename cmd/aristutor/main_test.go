@@ -1,0 +1,222 @@
+package main
+
+import (
+	"encoding/json"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"aristutor/pkg/aristutor"
+)
+
+func TestBuildWorkScreensMatchesFrontendRetrievalMode(t *testing.T) {
+	node := aristutor.LessonNode{KnowledgePoints: []aristutor.KnowledgePoint{{
+		ID: "kp", Exposition: "lesson", Example: "example one", Examples: []string{"example two"},
+		Problems: []aristutor.Problem{{ID: "one"}, {ID: "two"}},
+	}}}
+	lesson := buildWorkScreens(node, false)
+	if len(lesson) != 5 || lesson[0].kind != workScreenLesson || lesson[1].kind != workScreenExample || lesson[2].kind != workScreenExample {
+		t.Fatalf("lesson screens = %+v", lesson)
+	}
+	retrieval := buildWorkScreens(node, true)
+	if len(retrieval) != 2 {
+		t.Fatalf("retrieval screens = %+v, want two problems", retrieval)
+	}
+	for _, screen := range retrieval {
+		if screen.kind != workScreenProblem {
+			t.Fatalf("retrieval exposed %s screen", screen.kind)
+		}
+	}
+}
+
+func TestFinishWorkItemReportsReferenceUse(t *testing.T) {
+	original := http.DefaultClient
+	defer func() { http.DefaultClient = original }()
+	var payload map[string]any
+	http.DefaultClient = &http.Client{Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
+		data, err := io.ReadAll(request.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := json.Unmarshal(data, &payload); err != nil {
+			t.Fatal(err)
+		}
+		profile := []byte(`{"learner_id":"learner","mastery":{},"reviews":{},"queues":{},"rewards":{}}`)
+		return &http.Response{StatusCode: http.StatusOK, Status: "200 OK", Body: io.NopCloser(strings.NewReader(string(profile))), Header: make(http.Header)}, nil
+	})}
+	if _, _, err := finishWorkItemWithLookup("http://example.test", "learner", "course", "session", aristutor.QueueItem{Type: aristutor.QueueReview, NodeID: "node"}, 1, 1, true); err != nil {
+		t.Fatal(err)
+	}
+	if lookedUp, ok := payload["looked_up"].(bool); !ok || !lookedUp {
+		t.Fatalf("finish payload = %+v, want looked_up=true", payload)
+	}
+}
+
+func TestFrontendParityCommandsReachTheirLearnerRoutes(t *testing.T) {
+	original := http.DefaultClient
+	defer func() { http.DefaultClient = original }()
+	seen := map[string]bool{}
+	http.DefaultClient = &http.Client{Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
+		key := request.Method + " " + request.URL.RequestURI()
+		seen[key] = true
+		body := `{}`
+		switch {
+		case request.URL.Path == "/catalog":
+			body = `[]`
+		case strings.HasSuffix(request.URL.Path, "/diagnostic"), strings.HasSuffix(request.URL.Path, "/debug-review"):
+			body = `{"id":"queue","course_id":"course","session_id":"session","items":[],"agent_trace":{}}`
+		case strings.HasSuffix(request.URL.Path, "/debug-skip-problem"):
+			body = `{"satisfactory":true,"evaluator":"debug-skip"}`
+		case request.URL.Path == "/learners/learner/ask":
+			body = `{"answer":"grounded","tutor":"test"}`
+		case strings.HasSuffix(request.URL.Path, "/report"):
+			body = `{"id":"report_1","status":"reported"}`
+		case request.URL.Path == "/debug/node":
+			body = `{"course_id":"course","node":{"id":"node","title":"Node","knowledge_points":[]}}`
+		case strings.Contains(request.URL.Path, "/media/"):
+			body = "media bytes"
+		}
+		return &http.Response{StatusCode: http.StatusOK, Status: "200 OK", Body: io.NopCloser(strings.NewReader(body)), Header: make(http.Header)}, nil
+	})}
+	api := "http://cli.test"
+	out := filepath.Join(t.TempDir(), "asset.bin")
+	commands := []func() error{
+		func() error { return runtimeConfig([]string{"--api", api}) },
+		func() error { return catalog([]string{"--api", api}) },
+		func() error { return startDiagnostic([]string{"learner", "course", "--max", "3", "--api", api}) },
+		func() error {
+			return updateProgress([]string{"learner", "course", "--queue", "queue", "--node", "node", "--screen", "2", "--api", api})
+		},
+		func() error {
+			return debugSkipProblem([]string{"learner", "course", "--queue", "queue", "--node", "node", "--kp", "kp", "--problem", "problem", "--api", api})
+		},
+		func() error { return askGeneral([]string{"learner", "--question", "Where next?", "--api", api}) },
+		func() error {
+			return reportPage([]string{"learner", "course", "--node", "node", "--kind", "lesson", "--message", "A report", "--api", api})
+		},
+		func() error { return debugNode([]string{"course", "node", "--api", api}) },
+		func() error { return startDebugReview([]string{"learner", "course", "node", "--api", api}) },
+		func() error { return fetchMedia([]string{"course", "asset", "--out", out, "--api", api}) },
+	}
+	for index, command := range commands {
+		if err := command(); err != nil {
+			t.Fatalf("command %d: %v", index, err)
+		}
+	}
+	for _, route := range []string{
+		"GET /runtime-config", "GET /catalog",
+		"POST /learners/learner/courses/course/diagnostic",
+		"POST /learners/learner/courses/course/progress",
+		"POST /learners/learner/courses/course/debug-skip-problem",
+		"POST /learners/learner/ask",
+		"POST /learners/learner/courses/course/report",
+		"GET /debug/node?course=course&node=node",
+		"POST /learners/learner/courses/course/debug-review",
+		"GET /courses/course/media/asset",
+	} {
+		if !seen[route] {
+			t.Errorf("route %q was not called; saw %+v", route, seen)
+		}
+	}
+}
+
+func TestEmbeddedLearnerTrajectoryRunsThroughProductionHandler(t *testing.T) {
+	courseRoot := t.TempDir()
+	acquisition, review := false, true
+	course := aristutor.Course{
+		ID: "tiny", Title: "Tiny course",
+		Nodes: []aristutor.LessonNode{{
+			ID: "root", Title: "Root", KnowledgePoints: []aristutor.KnowledgePoint{{
+				ID: "root-kp", Title: "Root concept", Exposition: "Read", Example: "Example",
+				Problems: []aristutor.Problem{
+					{
+						ID: "root-mc", Type: aristutor.ProblemMultipleChoice, Prompt: "Choose B",
+						Choices: []aristutor.Choice{{ID: "A", Text: "No"}, {ID: "B", Text: "Yes"}}, CorrectAnswer: "B", ReservedForReview: &acquisition,
+					},
+					{
+						ID: "root-review", Type: aristutor.ProblemMultipleChoice, Prompt: "Choose B after a delay",
+						Choices: []aristutor.Choice{{ID: "A", Text: "No"}, {ID: "B", Text: "Yes"}}, CorrectAnswer: "B", ReservedForReview: &review,
+					},
+				},
+			}},
+		}},
+		Edges: []aristutor.Edge{},
+	}
+	data, err := json.Marshal(course)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(courseRoot, "tiny.json"), data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	handler, err := startTrajectoryHandler(t.TempDir(), courseRoot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	trajectory := learnerTrajectory{
+		Version: 1, Name: "tiny run", LearnerID: "learner", CourseID: "tiny",
+		Steps: []learnerTrajectoryStep{
+			{Action: "runtime_config"}, {Action: "catalog"}, {Action: "create_learner"},
+			{Action: "generate_queue", MaxItems: 1}, {Action: "complete_next"},
+			{Action: "assert_profile", MinMastered: 1},
+		},
+	}
+	runner := learnerTrajectoryRunner{api: "embedded://test", handler: handler, trajectory: trajectory}
+	report, err := runner.run(false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !report.Passed || len(report.Steps) != len(trajectory.Steps) || report.Profile == nil {
+		t.Fatalf("trajectory report = %+v", report)
+	}
+}
+
+func TestCurrentTrajectoryReportSelectsTheReportedProblemScreen(t *testing.T) {
+	work := aristutor.WorkItem{
+		Queue: aristutor.LessonQueue{ID: "queue", SessionID: "session"},
+		Item:  aristutor.QueueItem{Type: aristutor.QueueLesson, NodeID: "node"},
+		Node: aristutor.LessonNode{ID: "node", KnowledgePoints: []aristutor.KnowledgePoint{{
+			ID: "kp", Exposition: "lesson", Example: "example",
+			Problems: []aristutor.Problem{{ID: "problem", Type: aristutor.ProblemWritten}},
+		}}},
+	}
+	report := currentTrajectoryReport(work, learnerTrajectoryStep{PageKind: "problem", Message: "broken"})
+	if report.ScreenIndex != 2 || report.KnowledgePointID != "kp" || report.ProblemID != "problem" || report.PageKind != "problem" {
+		t.Fatalf("problem report = %+v", report)
+	}
+}
+
+func TestCheckedInLearnerTrajectoriesValidate(t *testing.T) {
+	directory := filepath.Join("..", "..", "trajectories", "learners")
+	entries, err := os.ReadDir(directory)
+	if err != nil {
+		t.Fatal(err)
+	}
+	count := 0
+	for _, entry := range entries {
+		if entry.IsDir() || filepath.Ext(entry.Name()) != ".json" {
+			continue
+		}
+		trajectory, err := loadLearnerTrajectory(filepath.Join(directory, entry.Name()))
+		if err != nil {
+			t.Errorf("%s: %v", entry.Name(), err)
+			continue
+		}
+		if err := trajectory.validate(); err != nil {
+			t.Errorf("%s: %v", entry.Name(), err)
+		}
+		count++
+	}
+	if count < 9 {
+		t.Fatalf("validated %d trajectories, want at least nine", count)
+	}
+}
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (function roundTripFunc) RoundTrip(request *http.Request) (*http.Response, error) {
+	return function(request)
+}

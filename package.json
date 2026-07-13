@@ -6,10 +6,13 @@
     "frontends/*"
   ],
   "scripts": {
-    "dev": "npm run dev:view-graph",
+    "dev": "npm run dev:learn",
+    "dev:learn": "npm run dev --workspace @aristutor/learn",
     "dev:view-graph": "npm run dev --workspace @aristutor/view-graph",
     "build": "npm run build --workspaces --if-present",
+    "build:learn": "npm run build --workspace @aristutor/learn",
     "build:view-graph": "npm run build --workspace @aristutor/view-graph",
+    "serve:learn": "npm run serve --workspace @aristutor/learn",
     "serve:view-graph": "npm run serve --workspace @aristutor/view-graph"
   }
 }
