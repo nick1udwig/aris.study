@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "name": "Weak learner: failed prerequisite retrieval requires relearning",
+  "description": "A weak learner opens remediation, fails retrieval of a previously mastered key prerequisite, receives an instructional remediation lesson for that prerequisite, and only then recovers on the target retest.",
+  "learner_id": "trajectory-weak-tmaw-remedy-relearning",
+  "course_id": "the-math-academy-way",
+  "steps": [
+    {"id": "create", "action": "create_learner"},
+    {"id": "known-frontier", "action": "assert_frontier", "frontier_includes": ["tutoring-challenge"]},
+    {"id": "plan", "action": "generate_queue", "max_items": 5},
+    {"id": "first-target-failure", "action": "complete_until", "node_id": "individualized-talent-development", "wrong_attempts": 4, "max_work_items": 10, "duration_ms": 9500, "expected_work_type": "lesson"},
+    {"id": "second-target-failure", "action": "complete_until", "node_id": "individualized-talent-development", "wrong_attempts": 4, "max_work_items": 10, "duration_ms": 10500, "expected_work_type": "lesson"},
+    {"id": "case-open", "action": "assert_profile", "remediation_target": "individualized-talent-development", "remediation_status": "open", "remediation_prerequisite_count": 1},
+    {"id": "fail-prerequisite-retrieval", "action": "complete_next", "wrong_attempts": 4, "duration_ms": 9000, "expected_work_type": "remedy", "expected_node_id": "tutoring-challenge", "expected_remediation": true},
+    {"id": "case-still-open", "action": "assert_profile", "remediation_target": "individualized-talent-development", "remediation_status": "open", "remediation_prerequisite_count": 1},
+    {"id": "relearn-prerequisite", "action": "complete_next", "duration_ms": 7800, "expected_work_type": "lesson", "expected_node_id": "tutoring-challenge", "expected_remediation": true},
+    {"id": "target-retest", "action": "complete_next", "duration_ms": 6900, "expected_work_type": "retest", "expected_node_id": "individualized-talent-development", "expected_remediation": true},
+    {"id": "recovered", "action": "assert_profile", "remediation_target": "individualized-talent-development", "remediation_status": "recovered", "remediation_prerequisite_count": 1, "min_mastered": 2},
+    {"id": "events", "action": "assert_events", "event_types": ["lesson_failed", "remediation_started", "review_completed", "lesson_completed"]},
+    {"id": "analytics", "action": "assert_analytics", "min_rows": 8, "min_exposures": 1}
+  ]
+}

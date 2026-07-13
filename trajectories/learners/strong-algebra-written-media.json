@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "name": "Strong learner: written algebra with visual notation",
+  "description": "A strong learner follows the known algebra frontier through written-only assessment, encounters a node-scoped visual asset, reports a problem page, and retrieves the new notation in review.",
+  "learner_id": "trajectory-strong-algebra-media",
+  "course_id": "boyden-first-book-algebra-notation",
+  "steps": [
+    {"id": "debug-enabled", "action": "runtime_config"},
+    {"id": "catalog", "action": "catalog"},
+    {"id": "create", "action": "create_learner"},
+    {"id": "known-frontier", "action": "assert_frontier", "frontier_includes": ["variables-as-numbers", "directed-number-notation"]},
+    {"id": "plan", "action": "generate_queue", "max_items": 2},
+    {"id": "clarify", "action": "ask_course", "question": "Restate the notation principle on this page without discussing an assessment answer."},
+    {"id": "problem-report", "action": "report_current", "page_kind": "problem", "message": "Trajectory report: verify that this written prompt matches the notation explained on the preceding pages."},
+    {"id": "reach-visual-coefficients", "action": "complete_until", "node_id": "coefficient-notation", "max_work_items": 8, "duration_ms": 2400, "expected_work_type": "lesson", "expected_node_id": "coefficient-notation", "expected_media_asset": "coefficient-five-copies"},
+    {"id": "fetch-visual", "action": "fetch_media", "asset_id": "coefficient-five-copies"},
+    {"id": "written-mastery", "action": "assert_profile", "min_mastered": 2, "review_node_id": "coefficient-notation"},
+    {"id": "force-review", "action": "debug_review", "node_id": "coefficient-notation"},
+    {"id": "closed-book-review", "action": "complete_next", "duration_ms": 1900, "expected_work_type": "review", "expected_node_id": "coefficient-notation"},
+    {"id": "analytics", "action": "assert_analytics", "min_rows": 4, "min_exposures": 1},
+    {"id": "signals", "action": "assert_signals", "signal_kinds": ["tutor_chat", "reported_error"]},
+    {"id": "events", "action": "assert_events", "event_types": ["problem_answered", "lesson_completed", "review_completed", "tutor_asked", "page_reported"]}
+  ]
+}

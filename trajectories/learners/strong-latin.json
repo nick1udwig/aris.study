@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "name": "Strong learner: Latin placement and retrieval",
+  "description": "A strong learner places into the course, uses both tutoring modes, reports content, masters new work, and completes closed-book and debug-assisted reviews.",
+  "learner_id": "trajectory-strong-latin",
+  "course_id": "dooge-latin-beginners-early",
+  "steps": [
+    {"id": "debug-enabled", "action": "runtime_config"},
+    {"id": "browse-catalog", "action": "catalog"},
+    {"id": "create", "action": "create_learner"},
+    {"id": "known-frontier", "action": "assert_frontier", "frontier_includes": ["latin-alphabet"]},
+    {"id": "plan", "action": "generate_queue", "max_items": 4},
+    {"id": "placement", "action": "start_diagnostic", "max_questions": 3},
+    {"id": "ace-placement", "action": "complete_next", "repeat": 3, "duration_ms": 1800},
+    {"id": "placement-complete", "action": "assert_profile", "diagnostic_status": "completed", "min_mastered": 1},
+    {"id": "general-tutor", "action": "ask_general", "question": "What should I focus on next in this Latin course?"},
+    {"id": "course-tutor", "action": "ask_course", "question": "Can you restate the main idea of this lesson without discussing a problem answer?"},
+    {"id": "report-lesson", "action": "report_current", "page_kind": "lesson", "message": "Trajectory report: verify that this lesson explanation is clear and correctly versioned."},
+    {"id": "inspect-raw-node", "action": "debug_node", "node_id": "$last_work"},
+    {"id": "master-lesson", "action": "complete_next", "duration_ms": 1700},
+    {"id": "mastery-recorded", "action": "assert_profile", "min_mastered": 1, "review_node_id": "$last_completed"},
+    {"id": "force-reference-review", "action": "debug_review", "node_id": "$last_completed"},
+    {"id": "use-reference", "action": "complete_next", "looked_up": true, "duration_ms": 3200},
+    {"id": "force-closed-review", "action": "debug_review", "node_id": "$last_completed"},
+    {"id": "closed-review", "action": "complete_next", "duration_ms": 1400},
+    {"id": "analytics", "action": "assert_analytics", "min_rows": 1, "min_exposures": 1},
+    {"id": "content-signals", "action": "assert_signals", "signal_kinds": ["tutor_chat", "reported_error"]},
+    {"id": "feedback-events", "action": "assert_events", "event_types": ["diagnostic_started", "diagnostic_answered", "problem_answered", "work_progressed", "tutor_asked", "page_reported", "review_completed"]}
+  ]
+}
