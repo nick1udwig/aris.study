@@ -4,14 +4,12 @@ Aristutor courses are graph-backed curricula. A course graph should encode what
 the learner must understand, what must come first, and what practice proves
 usable knowledge.
 
-## Current TMAW Seed
+## Runtime Course Graphs
 
-The built-in `tmaw` course in `pkg/aristutor/seed.go` was hand-authored from
-`the-math-academy-way.md`. It is intentionally compact, but it is not yet the
-product of a repeatable ingestion pipeline.
-
-Future course creation should use the project skill at
-`skills/course-graph-builder`.
+Aristutor has no built-in production seed. Runtime courses are discovered from
+JSON beneath `course-graphs/`; the compact Go graph in `seed_test.go` exists
+only as a test fixture. Create and revise production courses with the project
+skill at `skills/course-graph-builder`.
 
 ## Use The Skill
 
@@ -19,17 +17,35 @@ Ask Codex to use the skill explicitly:
 
 ```text
 Use $course-graph-builder to convert <source> into an Aristutor course graph.
-Output JSON suitable for `aristutor add-course`.
+Output JSON beneath `course-graphs/` and validate it with Aristutor.
 ```
 
-For built-in courses, ask for Go seed output instead:
+Images, video, audio, and self-contained interactive artifacts live beside the
+course JSON, are declared in `media_assets`, and are referenced from the exact
+lesson, worked example, or problem that uses them. Follow the skill's schema
+for accessible alternatives, static fallbacks, and path confinement.
 
-```text
-Use $course-graph-builder to revise pkg/aristutor/seed.go from <source>.
-Preserve existing helpers and run the graph quality audit.
-```
+The skill maintains a representation ledger and creates diagrams, plots,
+images, or interactions whenever a taught relationship can be meaningfully
+visualized. It also restructures dense prose with Markdown tables, lists,
+fenced code, and KaTeX when those forms are easier to inspect. Repository
+sources use the skill's dedicated guided-tour workflow: pinned GitHub line
+links where available, a focused architecture overview, important data flows,
+small code excerpts, and developer-oriented comprehension tasks.
 
 ## Quality Standard
+
+Every course starts with one brief lesson tagged `course-orientation`. It
+motivates a concrete destination and shows one representative case before
+introducing implementation detail. Keep it first in the node array and free of
+incoming prerequisite edges; the queue prioritizes the tag without a fake
+ordering dependency. The orientation is still a real lesson with examples and
+both acquisition and reserved-review problems.
+
+Prerequisite lessons receive the same treatment as every other lesson. Do not
+front-load a glossary: split terms, representations, or procedures whenever a
+learner could master or remediate them independently, and give each resulting
+target its own worked examples and complete problem bank.
 
 Two checks are mandatory:
 
@@ -47,30 +63,41 @@ chapter outline would include.
 1. Build a source map from the textbook, chapter, notes, or primary source.
 2. Draft small nodes and knowledge points.
 3. Audit hidden prerequisites before writing final problems.
-4. Write at least one application problem per knowledge point.
-5. Add prerequisite, association, and encompassing edges.
+4. Write at least six nonredundant application problems per assessable knowledge point: keep four available for initial learning and mark at least two additional fresh cases `reserved_for_review: true` for spaced review, remediation, and retests.
+5. Add prerequisite, association, and encompassing edges. Use qualified `inter_course_edges` when an endpoint belongs to another course; unrelated courses may remain disconnected.
 6. Run the skill's quality rubric.
 7. Load the course through Aristutor and run tests.
 
-For JSON courses:
+For course JSON:
 
 ```sh
-go run ./cmd/aristutor add-course --file course.json
+python3 skills/course-graph-builder/scripts/audit_course_graph.py course.json \
+  --min-problems 6 --min-review-problems 2 --strict
+go run ./cmd/aristutor validate-course --file course.json
+go run ./cmd/aristutor validate-catalog --courses course-graphs
 go test ./...
 ```
 
-For built-in Go seed edits:
+Every problem must include `reserved_for_review: false` or
+`reserved_for_review: true`, and every knowledge point must contain both. The
+loader rejects omitted flags, one-sided banks, unknown course fields, and the
+former `questions` assessment format. Migrate older authored banks with:
 
 ```sh
-gofmt -w pkg/aristutor/seed.go
-go test ./...
+python3 skills/course-graph-builder/scripts/migrate_problem_partitions.py \
+  course-graphs --include '*-sol-u*.json'
 ```
+
+The script preserves problem IDs and content and reports banks that still need
+genuine authoring to reach the 4+2 quality target.
 
 ## Review Questions For A New Graph
 
 - Which root nodes are assumed background rather than taught content?
 - What is the first point where a diligent beginner would be confused?
 - Which problems are still recall-only?
+- Which problem cases are withheld from initial learning for delayed retrieval?
+- Which concepts could be visualized more clearly, and where is the documented reason when no visual was created?
 - Which distractors represent real misconceptions?
 - Which encompassing edges grant too much review credit?
 - Which nodes are too broad to remediate after failure?

@@ -3,4 +3,14 @@
 node_modules/
 dist/
 *.swp
-**/__pycache__
+
+# Local source material used while authoring course graphs
+/course-sources/
+
+# Superseded TMAW drafts are preserved under historical-course-graphs/
+/course-graphs/tmaw/skill-generated.json
+/course-graphs/tmaw/skill-generated-v[2-5].json
+
+# Python caches
+**/__pycache__/
+*.py[cod]
