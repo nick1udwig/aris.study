@@ -1,0 +1,22 @@
+{
+  "name": "Clarification and wrong-answer redirects",
+  "course_id": "the-math-academy-way",
+  "learner_id": "comparison-learner",
+  "steps": [
+    {
+      "id": "clarify-scalability",
+      "action": "ask",
+      "node_id": "tutoring-challenge",
+      "screen_index": 0,
+      "text": "Why does cost belong in this lesson if the result is about achievement?"
+    },
+    {
+      "id": "grade-threshold-misreading",
+      "action": "answer",
+      "node_id": "tutoring-challenge",
+      "knowledge_point_id": "tutoring-challenge-core",
+      "problem_id": "tutoring-challenge-core-1",
+      "text": "The critic is right because one standard deviation is less than two."
+    }
+  ]
+}

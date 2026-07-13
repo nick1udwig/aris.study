@@ -1,0 +1,232 @@
+# Learner state, review, and queue policy
+
+## Storage decision
+
+SQLite is the right choice for the current single-process application. It gives
+us transactions, indexes, constraints, migrations, and realistic SQL behavior
+without adding an operational service. It should not remain the primary store
+once Aristutor is a horizontally scaled, multi-tenant SaaS application. Move to
+PostgreSQL before multiple application instances or background workers can
+write the same learner concurrently.
+
+The service depends on the `Repository` interface, and all SQLite-specific DDL,
+pragmas, and queries live in `pkg/aristutor/sqlite_store.go`. Course graphs stay
+file-backed. A later PostgreSQL repository can own user data while delegating
+course graph reads to the existing file store.
+
+The current schema intentionally uses application-generated text IDs,
+normalized relationships, explicit indexes, and no SQLite autoincrement IDs.
+During the PostgreSQL migration:
+
+- convert RFC 3339 text timestamps to `TIMESTAMPTZ`;
+- convert integer booleans to `BOOLEAN` and JSON text to `JSONB`;
+- replace `?` placeholders and SQLite pragmas in the repository implementation;
+- add account, organization, and tenant foreign keys before importing SaaS
+  users, then enforce tenant isolation (preferably with row-level security);
+- replace the in-process queue-fill guard with a durable job plus a row or
+  advisory lock; and
+- define retention and deletion policies for chats, free-form answers, and
+  reports because they can contain personal information.
+
+## SQLite layout
+
+The default database is `.aristutor/aristutor.db`. The current schema contains:
+
+- `events`: immutable audit events used to explain and replay state;
+- `learners`, `mastery_records`, `review_records`, `lesson_queues`,
+  `queue_items`, and `learner_notes`: the current learner projection;
+- `sessions`: session seeds and course context;
+- `problem_attempts`: answers and outcomes, indexed by content and outcome;
+- `tutor_chats`: learner/tutor exchanges with nullable course, node,
+  knowledge-point, and problem context;
+- `content_reports`: learner-reported content errors with a triage status,
+  resolution note, and resolution time; and
+- `content_quality_signals`: a view that presents chats and reports through one
+  query shape.
+
+An event and every projection it affects are written in one transaction. New
+installs never create `events.jsonl`. On first open, an existing
+`.aristutor/events.jsonl` is imported only when the SQL event table is empty;
+the original file is retained as a backup.
+
+Every problem attempt, contextual tutor chat, and page report is stamped with a
+SHA-256 fingerprint of the content the learner actually saw. A `content_served`
+event records the node, knowledge-point, and problem fingerprints when the work
+response is produced. Reports retain that served snapshot; assessed answers and
+tutor requests require a reload if the current content no longer matches it, so
+an outcome can never be evaluated against one version and attributed to another.
+Legacy rows use an
+empty stored fingerprint and appear as `legacy` through the API. Never aggregate
+different fingerprints into the same performance row: doing so would mix the
+content before and after an edit. Referenced image, audio, video, and interactive
+asset bytes (including poster and fallback assets) participate in the
+fingerprint, so replacing a file in place also starts a new version.
+
+The operational surfaces are:
+
+- `GET /analytics/content` or `aristutor content-analytics`, with optional
+  course, node, knowledge-point, problem, version, exposure, and limit filters;
+- `GET /analytics/signals` or `aristutor content-signals` for contextual tutor
+  chats and learner reports; and
+- `PATCH /content-reports/{id}` or `aristutor content-report` to move a report
+  through `open`, `investigating`, `resolved`, or `dismissed`. Closing a report
+  requires a resolution note and emits an immutable status-change event.
+  Closed reports must be reopened before another investigation begins.
+
+The learner report endpoint returns its `report_...` ID as a receipt; that same
+ID is used by the triage endpoint and appears in the signal feed.
+
+The aggregate computes exposures, attempts, distinct learners, first-attempt
+and eventual success, attempts per exposure, answer duration, hint rate, tutor
+help, and report counts. It flags unresolved reports and sufficiently exposed
+content with low first-pass success, low eventual success, excessive retries,
+or high tutor demand. A successful content edit produces a new fingerprint, so
+the new row can be compared directly with the version it replaced.
+
+Useful direct SQL queries include:
+
+```sql
+-- Problems producing the most learner signals.
+SELECT course_id, problem_id, content_version, kind, COUNT(*) AS signals
+FROM content_quality_signals
+WHERE problem_id <> ''
+GROUP BY course_id, problem_id, content_version, kind
+ORDER BY signals DESC;
+
+-- Open reports with enough context to reproduce the page.
+SELECT created_at, learner_id, course_id, node_id, knowledge_point_id,
+       problem_id, screen_index, message
+FROM content_reports
+WHERE status = 'open'
+ORDER BY created_at DESC;
+
+-- Outcome rate by problem. Exclude debug skips from content statistics.
+SELECT course_id, problem_id, content_version,
+       COUNT(*) AS attempts,
+       AVG(CASE WHEN satisfactory = 1 THEN 1.0 ELSE 0.0 END) AS success_rate
+FROM problem_attempts
+WHERE evaluator <> 'debug-skip'
+GROUP BY course_id, problem_id, content_version
+HAVING COUNT(*) >= 5
+ORDER BY success_rate ASC;
+```
+
+## Review scheduling
+
+The scheduler is an explainable approximation inspired by *The Math Academy
+Way*, not an implementation of Math Academy's proprietary FIRe algorithm.
+Its rules are deterministic and do not call an LLM:
+
+1. Passing a lesson schedules the first retrieval at roughly one day. A
+   barely-passing score receives a somewhat shorter delay than a perfect score.
+2. A successful, unassisted review expands the previous interval. Higher review
+   performance modestly increases both the growth factor and the learner-topic
+   ease estimate.
+3. A failed review or one completed after looking up the answer records a lapse,
+   contracts the retained interval, and schedules a 45-minute recovery attempt.
+4. Passing that immediate recovery restores the memory but does not count as a
+   fully spaced repetition. The next genuinely spaced success resumes interval
+   growth.
+5. An encompassing topic sends weighted implicit review credit to mastered
+   component topics, including qualified targets in another loaded course.
+   Credit is discounted by how early it arrives relative to the component
+   topic's interval. Full encompassing practice near the due time can count as
+   a successful repetition.
+6. Intervals are capped at five years. The stored review record exposes due
+   time, interval hours, explicit and effective repetitions, implicit credit,
+   ease, lapses, last score, and whether reference material was used.
+
+Queue completion derives attempt efficiency and the trailing run of
+satisfactory answers from the ordered `problem_attempts` rows. This prevents
+"eventually got every problem right" from looking identical to first-try
+success. A learner who makes mistakes and then establishes a short correct
+streak can pass with a conservative next interval; a learner who ends without
+that recovery records a lapse. Debug skips are labeled `debug-skip` so they can
+be excluded from aggregate content statistics.
+
+This captures the TMAW principles that useful retrieval should occur after some
+forgetting, successful spaced retrieval should permit longer future delays,
+lookup and failure are evidence for shorter delays, and advanced work can
+provide discounted implicit practice. It does not yet estimate global topic
+difficulty across learners; PostgreSQL-scale outcome data is the right place to
+add that calibration.
+
+## Queue lifecycle
+
+The learner never has to wait for queue population by a model:
+
+1. If no actionable item exists, the backend synchronously creates a local
+   queue. A normal frontier bootstrap is one item; a due-review backlog is
+   compressed into at most five locally selected tasks.
+2. With no learning history, it uses the recorded seed to choose randomly among
+   valid frontier lessons (or a due review when no lesson exists).
+3. Open remediation cases take priority over ordinary due work. The backend
+   queues retrieval for mastered key prerequisites and instruction for an
+   unmastered prerequisite that is on the current frontier. It does not unlock
+   the failed target's closed-book `retest` item until every prerequisite step
+   has succeeded.
+4. With due work, the deterministic selector first considers the complete due
+   set for the active course. It greedily chooses the subset with the highest
+   urgency-weighted coverage per estimated problem cost. Direct retrieval
+   covers its own node; encompassing edges let one due synthesis task—or one
+   eligible frontier lesson—cover several due nodes. Relative overdue time and
+   lapse count raise urgency, so a badly overdue topic can beat weak compression.
+   Prerequisite edges do not grant review credit; they only determine whether a
+   candidate lesson is actually on the known frontier.
+5. With no due work, it scores frontier lessons for cross-course encompassing
+   credit and conceptual distance from the five most recently studied nodes.
+   Similarity uses graph adjacency plus shared title, tag, summary, and
+   knowledge-point terms. This is the non-interference rule: avoid teaching
+   closely related new concepts in immediate succession when a dissimilar
+   valid alternative exists.
+6. Once the local head exists, queue replenishment runs in the background. It
+   appends non-duplicate planner items to the same queue up to five actionable
+   items. The same deterministic optimizer inserts uncovered due work before
+   model-planned additions, and redundant planned reviews are discarded.
+7. Fetching work or finishing an item triggers replenishment whenever one or
+   zero actionable items remain. At zero, the local selector restores the
+   local floor before model-backed work begins.
+8. A failed lesson or remediation retest closes that queue-scoped attempt.
+   Before more work is served, the backend rotates to a fresh queue ID. This
+   prevents completed-problem markers and attempt statistics from leaking into
+   the retry, and prevents a failed node from being permanently excluded by
+   continuous replenishment of its old queue. If the failure opened an active
+   remediation case, its prerequisite or retest work interrupts unrelated
+   planner backlog immediately.
+9. A per-process in-flight guard prevents duplicate planner calls for the same
+   learner and course. A SQL `planning_revision` compare-and-swap also discards
+   a model result if mastery, review, or queue state changed while it was
+   running, so a slow planner cannot overwrite a newer local queue. PostgreSQL
+   deployment should replace the process guard with a durable job claim so
+   multiple server instances do not perform redundant work.
+
+The queue populator defaults to `gpt-5.6-sol` at `xhigh` reasoning effort. Its
+output is still constrained to the current knowledge frontier and due reviews,
+validated by the backend, de-duplicated, and recorded with its trace. The LLM
+does not decide mastery or review timing.
+
+## Remediation lifecycle
+
+Two failures localized to the same node and knowledge point open one durable
+`RemediationCase`. The case records its trigger, qualified target, authored key
+prerequisites, completed steps, target-retest attempts, timestamps, and one of
+three states: `open`, `recovered`, or `escalated`. Qualified prerequisite
+references allow a case to span courses in a connected curriculum graph; each
+course queue materializes the steps belonging to that course.
+
+Successful prerequisite lessons or unassisted reviews close their steps. A
+successful target retest marks the case recovered and clears the target's
+failure counter. A failed target retest keeps the case open once; the second
+failed retest marks it escalated so the system stops recycling an ineffective
+plan and exposes the need for human or content intervention. Remediation state
+and each queue item's case ID persist in SQLite and are visible on the learner
+profile, while the causal failures, reviews, completions, and case opening
+remain in the event log.
+
+Explicit queue items remain scoped to the selected course in this MVP. The
+catalog graph already uses qualified cross-course endpoints for frontier gates
+and implicit review credit, and catalog validation permits multiple disconnected
+subject components. A future learner-wide queue will need qualified learner
+state and content-attempt keys before it can safely assign explicit tasks from
+several courses in one queue; the current projection still keys mastery and
+reviews by globally unique node ID.
