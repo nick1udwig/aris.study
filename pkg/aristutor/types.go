@@ -5,31 +5,35 @@ import "time"
 type ID string
 
 type Course struct {
-	ID          ID           `json:"id"`
-	Title       string       `json:"title"`
-	Description string       `json:"description,omitempty"`
-	Source      string       `json:"source,omitempty"`
-	Nodes       []LessonNode `json:"nodes"`
-	Edges       []Edge       `json:"edges"`
+	ID               ID                `json:"id"`
+	Title            string            `json:"title"`
+	Description      string            `json:"description,omitempty"`
+	Source           string            `json:"source,omitempty"`
+	MediaAssets      []MediaAsset      `json:"media_assets,omitempty"`
+	Nodes            []LessonNode      `json:"nodes"`
+	Edges            []Edge            `json:"edges"`
+	InterCourseEdges []InterCourseEdge `json:"inter_course_edges,omitempty"`
 }
 
 type LessonNode struct {
 	ID              ID               `json:"id"`
 	Title           string           `json:"title"`
 	Summary         string           `json:"summary,omitempty"`
+	Media           []MediaReference `json:"media,omitempty"`
 	KnowledgePoints []KnowledgePoint `json:"knowledge_points"`
 	Tags            []string         `json:"tags,omitempty"`
 }
 
 type KnowledgePoint struct {
-	ID               ID        `json:"id"`
-	Title            string    `json:"title"`
-	Exposition       string    `json:"exposition"`
-	Example          string    `json:"example"`
-	Examples         []string  `json:"examples,omitempty"`
-	Questions        []string  `json:"questions,omitempty"`
-	Problems         []Problem `json:"problems,omitempty"`
-	KeyPrerequisites []ID      `json:"key_prerequisites,omitempty"`
+	ID               ID               `json:"id"`
+	Title            string           `json:"title"`
+	Exposition       string           `json:"exposition"`
+	Example          string           `json:"example"`
+	Examples         []string         `json:"examples,omitempty"`
+	Problems         []Problem        `json:"problems,omitempty"`
+	Media            []MediaReference `json:"media,omitempty"`
+	ExampleMedia     []ExampleMedia   `json:"example_media,omitempty"`
+	KeyPrerequisites []ID             `json:"key_prerequisites,omitempty"`
 }
 
 type ProblemType string
@@ -40,13 +44,49 @@ const (
 )
 
 type Problem struct {
-	ID            ID          `json:"id"`
-	Type          ProblemType `json:"type"`
-	Prompt        string      `json:"prompt"`
-	Choices       []Choice    `json:"choices,omitempty"`
-	CorrectAnswer string      `json:"correct_answer,omitempty"`
-	Rubric        string      `json:"rubric,omitempty"`
-	SampleAnswer  string      `json:"sample_answer,omitempty"`
+	ID                ID               `json:"id"`
+	Type              ProblemType      `json:"type"`
+	Prompt            string           `json:"prompt"`
+	Choices           []Choice         `json:"choices,omitempty"`
+	CorrectAnswer     string           `json:"correct_answer,omitempty"`
+	Rubric            string           `json:"rubric,omitempty"`
+	SampleAnswer      string           `json:"sample_answer,omitempty"`
+	Media             []MediaReference `json:"media,omitempty"`
+	ReservedForReview *bool            `json:"reserved_for_review"`
+}
+
+type MediaKind string
+
+const (
+	MediaImage       MediaKind = "image"
+	MediaVideo       MediaKind = "video"
+	MediaAudio       MediaKind = "audio"
+	MediaInteractive MediaKind = "interactive"
+)
+
+type MediaAsset struct {
+	ID              ID             `json:"id"`
+	Kind            MediaKind      `json:"kind"`
+	Src             string         `json:"src"`
+	MIMEType        string         `json:"mime_type,omitempty"`
+	Alt             string         `json:"alt,omitempty"`
+	Caption         string         `json:"caption,omitempty"`
+	PosterAssetID   ID             `json:"poster_asset_id,omitempty"`
+	FallbackAssetID ID             `json:"fallback_asset_id,omitempty"`
+	Transcript      string         `json:"transcript,omitempty"`
+	Metadata        map[string]any `json:"metadata,omitempty"`
+}
+
+type MediaReference struct {
+	AssetID      ID     `json:"asset_id"`
+	Role         string `json:"role,omitempty"`
+	Caption      string `json:"caption,omitempty"`
+	Presentation string `json:"presentation,omitempty"`
+}
+
+type ExampleMedia struct {
+	ExampleIndex int              `json:"example_index"`
+	Media        []MediaReference `json:"media"`
 }
 
 type Choice struct {
@@ -70,15 +110,38 @@ type Edge struct {
 	Metadata map[string]any `json:"metadata,omitempty"`
 }
 
+// NodeRef names a node without assuming that node IDs alone are sufficient to
+// identify content across a catalog. Learner projections currently use bare
+// node IDs, so the loaded catalog also enforces catalog-wide node-ID
+// uniqueness until those projections are migrated to qualified keys.
+type NodeRef struct {
+	CourseID ID `json:"course_id"`
+	NodeID   ID `json:"node_id"`
+}
+
+// InterCourseEdge is declared by exactly one of its endpoint courses and is
+// assembled with ordinary course edges into the runtime curriculum graph.
+// Courses may remain disconnected when their subjects have no justified link.
+type InterCourseEdge struct {
+	From     NodeRef        `json:"from"`
+	To       NodeRef        `json:"to"`
+	Kind     EdgeKind       `json:"kind"`
+	Weight   float64        `json:"weight,omitempty"`
+	Metadata map[string]any `json:"metadata,omitempty"`
+}
+
 type LearnerProfile struct {
-	LearnerID   ID                   `json:"learner_id"`
-	Interests   []string             `json:"interests,omitempty"`
-	Constraints []string             `json:"constraints,omitempty"`
-	Mastery     map[ID]MasteryRecord `json:"mastery"`
-	Reviews     map[ID]ReviewRecord  `json:"reviews"`
-	Queues      map[ID]LessonQueue   `json:"queues"`
-	Notes       map[ID][]LearnerNote `json:"notes,omitempty"`
-	Metadata    map[string]any       `json:"metadata,omitempty"`
+	LearnerID    ID                      `json:"learner_id"`
+	Interests    []string                `json:"interests,omitempty"`
+	Constraints  []string                `json:"constraints,omitempty"`
+	Mastery      map[ID]MasteryRecord    `json:"mastery"`
+	Reviews      map[ID]ReviewRecord     `json:"reviews"`
+	Queues       map[ID]LessonQueue      `json:"queues"`
+	Notes        map[ID][]LearnerNote    `json:"notes,omitempty"`
+	Diagnostics  map[ID]DiagnosticRecord `json:"diagnostics,omitempty"`
+	Remediations map[ID]RemediationCase  `json:"remediations,omitempty"`
+	Rewards      RewardState             `json:"rewards"`
+	Metadata     map[string]any          `json:"metadata,omitempty"`
 }
 
 type Session struct {
@@ -90,18 +153,74 @@ type Session struct {
 }
 
 type MasteryRecord struct {
-	IsMastered  bool       `json:"is_mastered"`
-	UpdatedAt   time.Time  `json:"updated_at"`
-	Attempts    int        `json:"attempts,omitempty"`
-	Correct     int        `json:"correct,omitempty"`
-	LastFailure *time.Time `json:"last_failure,omitempty"`
+	IsMastered        bool       `json:"is_mastered"`
+	UpdatedAt         time.Time  `json:"updated_at"`
+	Attempts          int        `json:"attempts,omitempty"`
+	Correct           int        `json:"correct,omitempty"`
+	LastFailure       *time.Time `json:"last_failure,omitempty"`
+	AverageDurationMS int64      `json:"average_duration_ms,omitempty"`
+	TimedAttempts     int        `json:"timed_attempts,omitempty"`
+	Fluent            bool       `json:"fluent,omitempty"`
+	Confidence        float64    `json:"confidence,omitempty"`
+	Provisional       bool       `json:"provisional,omitempty"`
+}
+
+type DiagnosticRecord struct {
+	CourseID          ID          `json:"course_id"`
+	Status            string      `json:"status"`
+	StartedAt         time.Time   `json:"started_at"`
+	CompletedAt       time.Time   `json:"completed_at,omitempty"`
+	QuestionsAnswered int         `json:"questions_answered"`
+	MaxQuestions      int         `json:"max_questions"`
+	Tested            map[ID]bool `json:"tested,omitempty"`
+	Passed            map[ID]bool `json:"passed,omitempty"`
+}
+
+type RemediationStatus string
+
+const (
+	RemediationOpen      RemediationStatus = "open"
+	RemediationRecovered RemediationStatus = "recovered"
+	RemediationEscalated RemediationStatus = "escalated"
+)
+
+// RemediationCase is the durable feedback loop created after repeated,
+// localized failure. Prerequisites can live in other courses; their qualified
+// references let one remediation plan span a connected curriculum graph.
+type RemediationCase struct {
+	ID                     ID                `json:"id"`
+	Target                 NodeRef           `json:"target"`
+	KnowledgePointID       ID                `json:"knowledge_point_id,omitempty"`
+	Status                 RemediationStatus `json:"status"`
+	TriggerReason          string            `json:"trigger_reason,omitempty"`
+	TriggerFailureCount    int               `json:"trigger_failure_count"`
+	Prerequisites          []NodeRef         `json:"prerequisites,omitempty"`
+	CompletedPrerequisites map[string]bool   `json:"completed_prerequisites,omitempty"`
+	RetestAttempts         int               `json:"retest_attempts,omitempty"`
+	LastOutcome            string            `json:"last_outcome,omitempty"`
+	TriggeredAt            time.Time         `json:"triggered_at"`
+	UpdatedAt              time.Time         `json:"updated_at"`
+	CompletedAt            time.Time         `json:"completed_at,omitempty"`
+}
+
+type RewardState struct {
+	ExperiencePoints int    `json:"experience_points"`
+	CurrentStreak    int    `json:"current_streak"`
+	LongestStreak    int    `json:"longest_streak"`
+	LastPracticeDate string `json:"last_practice_date,omitempty"`
 }
 
 type ReviewRecord struct {
 	NodeID          ID        `json:"node_id"`
 	DueAt           time.Time `json:"due_at"`
 	SuccessfulReps  int       `json:"successful_reps"`
+	EffectiveReps   float64   `json:"effective_reps,omitempty"`
 	ImplicitReps    float64   `json:"implicit_reps,omitempty"`
+	IntervalHours   float64   `json:"interval_hours,omitempty"`
+	EaseFactor      float64   `json:"ease_factor,omitempty"`
+	Lapses          int       `json:"lapses,omitempty"`
+	LastScore       float64   `json:"last_score,omitempty"`
+	LastLookedUp    bool      `json:"last_looked_up,omitempty"`
 	LastReviewedAt  time.Time `json:"last_reviewed_at,omitempty"`
 	LastScheduledAt time.Time `json:"last_scheduled_at,omitempty"`
 }
@@ -123,19 +242,23 @@ type LessonQueue struct {
 }
 
 type QueueItem struct {
-	Type      QueueItemType `json:"type"`
-	NodeID    ID            `json:"node_id"`
-	Reason    string        `json:"reason"`
-	ReviewOf  []ID          `json:"review_of,omitempty"`
-	AgentRank int           `json:"agent_rank,omitempty"`
+	Type          QueueItemType `json:"type"`
+	NodeID        ID            `json:"node_id"`
+	Reason        string        `json:"reason"`
+	ReviewOf      []ID          `json:"review_of,omitempty"`
+	RemediationID ID            `json:"remediation_id,omitempty"`
+	AgentRank     int           `json:"agent_rank,omitempty"`
+	DebugForce    bool          `json:"debug_force,omitempty"`
 }
 
 type QueueItemType string
 
 const (
-	QueueLesson QueueItemType = "lesson"
-	QueueReview QueueItemType = "review"
-	QueueRemedy QueueItemType = "remedy"
+	QueueLesson     QueueItemType = "lesson"
+	QueueReview     QueueItemType = "review"
+	QueueRemedy     QueueItemType = "remedy"
+	QueueRetest     QueueItemType = "retest"
+	QueueDiagnostic QueueItemType = "diagnostic"
 )
 
 type AgentTrace struct {
@@ -150,16 +273,23 @@ type AgentTrace struct {
 type EventType string
 
 const (
-	EventLearnerCreated  EventType = "learner_created"
-	EventSessionStarted  EventType = "session_started"
-	EventQueuePlanned    EventType = "queue_planned"
-	EventWorkProgressed  EventType = "work_progressed"
-	EventProblemAnswered EventType = "problem_answered"
-	EventTutorAsked      EventType = "tutor_asked"
-	EventLessonCompleted EventType = "lesson_completed"
-	EventLessonFailed    EventType = "lesson_failed"
-	EventReviewCompleted EventType = "review_completed"
-	EventNoteAdded       EventType = "note_added"
+	EventLearnerCreated             EventType = "learner_created"
+	EventSessionStarted             EventType = "session_started"
+	EventQueuePlanned               EventType = "queue_planned"
+	EventContentServed              EventType = "content_served"
+	EventWorkProgressed             EventType = "work_progressed"
+	EventProblemAnswered            EventType = "problem_answered"
+	EventTutorAsked                 EventType = "tutor_asked"
+	EventPageReported               EventType = "page_reported"
+	EventLessonCompleted            EventType = "lesson_completed"
+	EventLessonFailed               EventType = "lesson_failed"
+	EventReviewCompleted            EventType = "review_completed"
+	EventDiagnosticStarted          EventType = "diagnostic_started"
+	EventDiagnosticAnswered         EventType = "diagnostic_answered"
+	EventDiagnosticCancelled        EventType = "diagnostic_cancelled"
+	EventRemediationStarted         EventType = "remediation_started"
+	EventContentReportStatusChanged EventType = "content_report_status_changed"
+	EventNoteAdded                  EventType = "note_added"
 )
 
 type Event struct {
@@ -174,13 +304,20 @@ type Event struct {
 }
 
 type LessonCompletedPayload struct {
-	Correct int `json:"correct"`
-	Total   int `json:"total"`
+	Correct              int   `json:"correct"`
+	Total                int   `json:"total"`
+	Attempts             int   `json:"attempts,omitempty"`
+	Mistakes             int   `json:"mistakes,omitempty"`
+	TrailingSatisfactory int   `json:"trailing_satisfactory,omitempty"`
+	AverageDurationMS    int64 `json:"average_duration_ms,omitempty"`
+	TimedAttempts        int   `json:"timed_attempts,omitempty"`
+	RemediationID        ID    `json:"remediation_id,omitempty"`
 }
 
 type LessonFailedPayload struct {
 	KnowledgePointID ID     `json:"knowledge_point_id,omitempty"`
 	Reason           string `json:"reason,omitempty"`
+	RemediationID    ID     `json:"remediation_id,omitempty"`
 }
 
 type ProblemAnsweredPayload struct {
@@ -192,6 +329,8 @@ type ProblemAnsweredPayload struct {
 	Feedback         string `json:"feedback,omitempty"`
 	Hint             string `json:"hint,omitempty"`
 	Evaluator        string `json:"evaluator,omitempty"`
+	DurationMS       int64  `json:"duration_ms,omitempty"`
+	ContentVersion   string `json:"content_version,omitempty"`
 }
 
 type WorkProgressPayload struct {
@@ -199,17 +338,84 @@ type WorkProgressPayload struct {
 	ScreenIndex int `json:"screen_index"`
 }
 
+type ContentServedPayload struct {
+	QueueID  ID                `json:"queue_id"`
+	Versions map[string]string `json:"versions"`
+}
+
 type TutorAskedPayload struct {
-	Question    string `json:"question"`
-	Answer      string `json:"answer"`
-	ScreenIndex int    `json:"screen_index,omitempty"`
-	Tutor       string `json:"tutor,omitempty"`
+	QueueID          ID     `json:"queue_id,omitempty"`
+	KnowledgePointID ID     `json:"knowledge_point_id,omitempty"`
+	ProblemID        ID     `json:"problem_id,omitempty"`
+	Question         string `json:"question"`
+	Answer           string `json:"answer"`
+	ScreenIndex      int    `json:"screen_index,omitempty"`
+	Tutor            string `json:"tutor,omitempty"`
+	ContentVersion   string `json:"content_version,omitempty"`
 }
 
 type ReviewCompletedPayload struct {
-	Correct  int  `json:"correct"`
-	Total    int  `json:"total"`
-	LookedUp bool `json:"looked_up,omitempty"`
+	Correct                 int   `json:"correct"`
+	Total                   int   `json:"total"`
+	Attempts                int   `json:"attempts,omitempty"`
+	Mistakes                int   `json:"mistakes,omitempty"`
+	TrailingSatisfactory    int   `json:"trailing_satisfactory,omitempty"`
+	LookedUp                bool  `json:"looked_up,omitempty"`
+	AverageDurationMS       int64 `json:"average_duration_ms,omitempty"`
+	TimedAttempts           int   `json:"timed_attempts,omitempty"`
+	AutomaticityThresholdMS int64 `json:"automaticity_threshold_ms,omitempty"`
+	RemediationID           ID    `json:"remediation_id,omitempty"`
+}
+
+type RemediationStartedPayload struct {
+	CaseID              ID        `json:"case_id"`
+	Target              NodeRef   `json:"target"`
+	KnowledgePointID    ID        `json:"knowledge_point_id,omitempty"`
+	TriggerReason       string    `json:"trigger_reason,omitempty"`
+	TriggerFailureCount int       `json:"trigger_failure_count"`
+	Prerequisites       []NodeRef `json:"prerequisites,omitempty"`
+}
+
+type ContentReportStatusChangedPayload struct {
+	ReportID   ID     `json:"report_id"`
+	Status     string `json:"status"`
+	Resolution string `json:"resolution,omitempty"`
+}
+
+type DiagnosticStartedPayload struct {
+	MaxQuestions int `json:"max_questions"`
+}
+
+type DiagnosticAnsweredPayload struct {
+	Passed            bool  `json:"passed"`
+	AverageDurationMS int64 `json:"average_duration_ms,omitempty"`
+	TimedAttempts     int   `json:"timed_attempts,omitempty"`
+	Complete          bool  `json:"complete,omitempty"`
+}
+
+type ProblemAttemptStats struct {
+	Attempts             int                               `json:"attempts"`
+	Satisfactory         int                               `json:"satisfactory"`
+	Mistakes             int                               `json:"mistakes"`
+	TrailingSatisfactory int                               `json:"trailing_satisfactory"`
+	CompletedProblems    int                               `json:"completed_problems"`
+	DurationMS           int64                             `json:"duration_ms"`
+	TimedAttempts        int                               `json:"timed_attempts"`
+	ByKnowledgePoint     map[ID]KnowledgePointAttemptStats `json:"by_knowledge_point,omitempty"`
+}
+
+type KnowledgePointAttemptStats struct {
+	Attempts          int `json:"attempts"`
+	Satisfactory      int `json:"satisfactory"`
+	Mistakes          int `json:"mistakes"`
+	CompletedProblems int `json:"completed_problems"`
+}
+
+func (s ProblemAttemptStats) AverageDurationMS() int64 {
+	if s.TimedAttempts == 0 {
+		return 0
+	}
+	return s.DurationMS / int64(s.TimedAttempts)
 }
 
 type NoteAddedPayload struct {
@@ -218,10 +424,12 @@ type NoteAddedPayload struct {
 }
 
 type WorkItem struct {
-	Queue    LessonQueue  `json:"queue"`
-	Item     QueueItem    `json:"item"`
-	Node     LessonNode   `json:"node"`
-	Position WorkPosition `json:"position"`
+	Queue           LessonQueue       `json:"queue"`
+	Item            QueueItem         `json:"item"`
+	Node            LessonNode        `json:"node"`
+	MediaAssets     []MediaAsset      `json:"media_assets,omitempty"`
+	ContentVersions map[string]string `json:"content_versions,omitempty"`
+	Position        WorkPosition      `json:"position"`
 }
 
 type WorkPosition struct {
@@ -254,6 +462,14 @@ type AnswerSubmission struct {
 	KnowledgePointID ID     `json:"knowledge_point_id"`
 	ProblemID        ID     `json:"problem_id"`
 	Answer           string `json:"answer"`
+	DurationMS       int64  `json:"duration_ms,omitempty"`
+}
+
+type FinishEvidence struct {
+	Correct               int  `json:"correct,omitempty"`
+	Total                 int  `json:"total,omitempty"`
+	LookedUp              bool `json:"looked_up,omitempty"`
+	RequireStoredEvidence bool `json:"-"`
 }
 
 type AnswerEvaluation struct {
@@ -265,13 +481,15 @@ type AnswerEvaluation struct {
 }
 
 type TutorQuestion struct {
-	LearnerID   ID     `json:"learner_id,omitempty"`
-	CourseID    ID     `json:"course_id,omitempty"`
-	SessionID   ID     `json:"session_id,omitempty"`
-	QueueID     ID     `json:"queue_id,omitempty"`
-	NodeID      ID     `json:"node_id,omitempty"`
-	ScreenIndex int    `json:"screen_index,omitempty"`
-	Question    string `json:"question"`
+	LearnerID        ID     `json:"learner_id,omitempty"`
+	CourseID         ID     `json:"course_id,omitempty"`
+	SessionID        ID     `json:"session_id,omitempty"`
+	QueueID          ID     `json:"queue_id,omitempty"`
+	NodeID           ID     `json:"node_id,omitempty"`
+	KnowledgePointID ID     `json:"knowledge_point_id,omitempty"`
+	ProblemID        ID     `json:"problem_id,omitempty"`
+	ScreenIndex      int    `json:"screen_index,omitempty"`
+	Question         string `json:"question"`
 }
 
 type TutorAnswer struct {
@@ -280,15 +498,109 @@ type TutorAnswer struct {
 	AgentTrace AgentTrace `json:"agent_trace,omitempty"`
 }
 
+type PageReport struct {
+	LearnerID        ID     `json:"learner_id,omitempty"`
+	CourseID         ID     `json:"course_id,omitempty"`
+	SessionID        ID     `json:"session_id,omitempty"`
+	QueueID          ID     `json:"queue_id,omitempty"`
+	NodeID           ID     `json:"node_id"`
+	KnowledgePointID ID     `json:"knowledge_point_id,omitempty"`
+	ProblemID        ID     `json:"problem_id,omitempty"`
+	ScreenIndex      int    `json:"screen_index"`
+	PageKind         string `json:"page_kind"`
+	Message          string `json:"message"`
+	ContentVersion   string `json:"content_version,omitempty"`
+}
+
+type ContentSignalKind string
+
+const (
+	ContentSignalTutorChat    ContentSignalKind = "tutor_chat"
+	ContentSignalProblemError ContentSignalKind = "reported_error"
+)
+
+// ContentSignal is a query-oriented view of learner messages that may reveal
+// confusing or incorrect course content. Response is populated for tutor chats.
+type ContentSignal struct {
+	ID               ID                `json:"id"`
+	Kind             ContentSignalKind `json:"kind"`
+	LearnerID        ID                `json:"learner_id"`
+	CourseID         ID                `json:"course_id,omitempty"`
+	SessionID        ID                `json:"session_id,omitempty"`
+	QueueID          ID                `json:"queue_id,omitempty"`
+	NodeID           ID                `json:"node_id,omitempty"`
+	KnowledgePointID ID                `json:"knowledge_point_id,omitempty"`
+	ProblemID        ID                `json:"problem_id,omitempty"`
+	ScreenIndex      int               `json:"screen_index,omitempty"`
+	PageKind         string            `json:"page_kind,omitempty"`
+	Message          string            `json:"message"`
+	Response         string            `json:"response,omitempty"`
+	Provider         string            `json:"provider,omitempty"`
+	Status           string            `json:"status,omitempty"`
+	ContentVersion   string            `json:"content_version,omitempty"`
+	Resolution       string            `json:"resolution,omitempty"`
+	ResolvedAt       time.Time         `json:"resolved_at,omitempty"`
+	At               time.Time         `json:"at"`
+}
+
+type ContentSignalFilter struct {
+	Kind             ContentSignalKind
+	CourseID         ID
+	NodeID           ID
+	KnowledgePointID ID
+	ProblemID        ID
+	Status           string
+	ContentVersion   string
+	Limit            int
+}
+
+type ContentAnalyticsFilter struct {
+	CourseID         ID
+	NodeID           ID
+	KnowledgePointID ID
+	ProblemID        ID
+	ContentVersion   string
+	MinExposures     int
+	Limit            int
+}
+
+// ContentMetric keeps each immutable content version separate, so a revision
+// can be compared with the material it replaced instead of mixing both into a
+// misleading lifetime average.
+type ContentMetric struct {
+	CourseID                ID        `json:"course_id"`
+	NodeID                  ID        `json:"node_id,omitempty"`
+	KnowledgePointID        ID        `json:"knowledge_point_id,omitempty"`
+	ProblemID               ID        `json:"problem_id,omitempty"`
+	ContentVersion          string    `json:"content_version"`
+	Learners                int       `json:"learners"`
+	Exposures               int       `json:"exposures"`
+	Attempts                int       `json:"attempts"`
+	FirstAttemptSuccessRate float64   `json:"first_attempt_success_rate"`
+	EventualSuccessRate     float64   `json:"eventual_success_rate"`
+	AverageAttempts         float64   `json:"average_attempts_per_exposure"`
+	AverageDurationMS       int64     `json:"average_duration_ms,omitempty"`
+	HintRate                float64   `json:"hint_rate"`
+	TutorChats              int       `json:"tutor_chats"`
+	Reports                 int       `json:"reports"`
+	OpenReports             int       `json:"open_reports"`
+	NeedsReview             bool      `json:"needs_review"`
+	ReviewReasons           []string  `json:"review_reasons,omitempty"`
+	FirstSeenAt             time.Time `json:"first_seen_at,omitempty"`
+	LastSeenAt              time.Time `json:"last_seen_at,omitempty"`
+}
+
 type jsonMap map[string]any
 
 func NewLearnerProfile(id ID) LearnerProfile {
 	return LearnerProfile{
-		LearnerID: id,
-		Mastery:   map[ID]MasteryRecord{},
-		Reviews:   map[ID]ReviewRecord{},
-		Queues:    map[ID]LessonQueue{},
-		Notes:     map[ID][]LearnerNote{},
-		Metadata:  map[string]any{},
+		LearnerID:    id,
+		Mastery:      map[ID]MasteryRecord{},
+		Reviews:      map[ID]ReviewRecord{},
+		Queues:       map[ID]LessonQueue{},
+		Notes:        map[ID][]LearnerNote{},
+		Diagnostics:  map[ID]DiagnosticRecord{},
+		Remediations: map[ID]RemediationCase{},
+		Metadata:     map[string]any{},
 	}
 }

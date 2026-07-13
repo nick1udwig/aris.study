@@ -3,7 +3,9 @@ package aristutor
 import (
 	"errors"
 	"fmt"
+	"path/filepath"
 	"sort"
+	"strings"
 	"time"
 )
 
@@ -18,6 +20,13 @@ type Graph struct {
 }
 
 func NewGraph(course Course) (*Graph, error) {
+	if course.ID == "" {
+		return nil, errors.New("course id is required")
+	}
+	mediaAssets, err := validateMediaAssets(course.MediaAssets)
+	if err != nil {
+		return nil, err
+	}
 	g := &Graph{
 		Course:         course,
 		Nodes:          map[ID]LessonNode{},
@@ -36,6 +45,30 @@ func NewGraph(course Course) (*Graph, error) {
 		}
 		if len(node.KnowledgePoints) == 0 {
 			return nil, fmt.Errorf("node %q has no knowledge points", node.ID)
+		}
+		if err := validateMediaReferences(node.Media, mediaAssets, fmt.Sprintf("node %q", node.ID)); err != nil {
+			return nil, err
+		}
+		for _, knowledgePoint := range node.KnowledgePoints {
+			if err := validateProblemPartition(knowledgePoint); err != nil {
+				return nil, fmt.Errorf("node %q: %w", node.ID, err)
+			}
+			if err := validateMediaReferences(knowledgePoint.Media, mediaAssets, fmt.Sprintf("knowledge point %q", knowledgePoint.ID)); err != nil {
+				return nil, err
+			}
+			for _, attachment := range knowledgePoint.ExampleMedia {
+				if attachment.ExampleIndex < 0 || attachment.ExampleIndex >= len(normalizeExamples(knowledgePoint)) {
+					return nil, fmt.Errorf("knowledge point %q example_media index %d is out of range", knowledgePoint.ID, attachment.ExampleIndex)
+				}
+				if err := validateMediaReferences(attachment.Media, mediaAssets, fmt.Sprintf("knowledge point %q example %d", knowledgePoint.ID, attachment.ExampleIndex)); err != nil {
+					return nil, err
+				}
+			}
+			for _, problem := range knowledgePoint.Problems {
+				if err := validateMediaReferences(problem.Media, mediaAssets, fmt.Sprintf("problem %q", problem.ID)); err != nil {
+					return nil, err
+				}
+			}
 		}
 		g.Nodes[node.ID] = node
 		g.Prerequisites[node.ID] = map[ID]Edge{}
@@ -68,7 +101,147 @@ func NewGraph(course Course) (*Graph, error) {
 			return nil, fmt.Errorf("edge %q -> %q has unknown kind %q", edge.From, edge.To, edge.Kind)
 		}
 	}
+	if err := validateInterCourseEdgeDeclarations(course, g.Nodes); err != nil {
+		return nil, err
+	}
 	return g, nil
+}
+
+func validateProblemPartition(knowledgePoint KnowledgePoint) error {
+	if len(knowledgePoint.Problems) < 2 {
+		return fmt.Errorf("knowledge point %q needs at least two problems for acquisition and review partitions", knowledgePoint.ID)
+	}
+	acquisition, review := 0, 0
+	problemIDs := map[ID]bool{}
+	for _, problem := range knowledgePoint.Problems {
+		if problem.ID == "" {
+			return fmt.Errorf("knowledge point %q contains problem with empty id", knowledgePoint.ID)
+		}
+		if problemIDs[problem.ID] {
+			return fmt.Errorf("knowledge point %q contains duplicate problem id %q", knowledgePoint.ID, problem.ID)
+		}
+		problemIDs[problem.ID] = true
+		if problem.ReservedForReview == nil {
+			return fmt.Errorf("problem %q must explicitly set reserved_for_review", problem.ID)
+		}
+		if *problem.ReservedForReview {
+			review++
+		} else {
+			acquisition++
+		}
+	}
+	if acquisition == 0 || review == 0 {
+		return fmt.Errorf(
+			"knowledge point %q must contain both acquisition and review problems (got %d acquisition, %d review)",
+			knowledgePoint.ID, acquisition, review,
+		)
+	}
+	return nil
+}
+
+func validateInterCourseEdgeDeclarations(course Course, nodes map[ID]LessonNode) error {
+	seen := map[string]bool{}
+	for index, edge := range course.InterCourseEdges {
+		location := fmt.Sprintf("inter_course_edges[%d]", index)
+		if edge.From.CourseID == "" || edge.From.NodeID == "" || edge.To.CourseID == "" || edge.To.NodeID == "" {
+			return fmt.Errorf("%s must use non-empty course_id and node_id endpoints", location)
+		}
+		if edge.From.CourseID == edge.To.CourseID {
+			return fmt.Errorf("%s must connect different courses", location)
+		}
+		if edge.From.CourseID != course.ID && edge.To.CourseID != course.ID {
+			return fmt.Errorf("%s must include a node from declaring course %q", location, course.ID)
+		}
+		if edge.From.CourseID == course.ID {
+			if _, ok := nodes[edge.From.NodeID]; !ok {
+				return fmt.Errorf("%s references missing local from node %q", location, edge.From.NodeID)
+			}
+		}
+		if edge.To.CourseID == course.ID {
+			if _, ok := nodes[edge.To.NodeID]; !ok {
+				return fmt.Errorf("%s references missing local to node %q", location, edge.To.NodeID)
+			}
+		}
+		switch edge.Kind {
+		case EdgePrerequisite, EdgeAssociation, EdgeEncompassing:
+		default:
+			return fmt.Errorf("%s has unknown kind %q", location, edge.Kind)
+		}
+		if edge.Weight < 0 || (edge.Kind == EdgeEncompassing && edge.Weight > 1) {
+			return fmt.Errorf("%s has invalid weight %g", location, edge.Weight)
+		}
+		key := curriculumEdgeKey(curriculumEdge{From: edge.From, To: edge.To, Kind: edge.Kind})
+		if seen[key] {
+			return fmt.Errorf("%s duplicates an earlier inter-course edge", location)
+		}
+		seen[key] = true
+	}
+	return nil
+}
+
+func validateMediaAssets(assets []MediaAsset) (map[ID]MediaAsset, error) {
+	result := make(map[ID]MediaAsset, len(assets))
+	for _, asset := range assets {
+		if asset.ID == "" {
+			return nil, errors.New("course contains media asset with empty id")
+		}
+		if _, exists := result[asset.ID]; exists {
+			return nil, fmt.Errorf("course contains duplicate media asset id %q", asset.ID)
+		}
+		if !safeCourseID(asset.ID) {
+			return nil, fmt.Errorf("media asset id %q must be a portable path-safe id", asset.ID)
+		}
+		switch asset.Kind {
+		case MediaImage, MediaVideo, MediaAudio, MediaInteractive:
+		default:
+			return nil, fmt.Errorf("media asset %q has unknown kind %q", asset.ID, asset.Kind)
+		}
+		source := strings.TrimSpace(asset.Src)
+		clean := filepath.Clean(filepath.FromSlash(source))
+		if source == "" || strings.ContainsAny(source, `\:`) || filepath.IsAbs(clean) || clean == ".." || strings.HasPrefix(clean, ".."+string(filepath.Separator)) || strings.Contains(source, "://") {
+			return nil, fmt.Errorf("media asset %q src must be a relative path beside the course graph", asset.ID)
+		}
+		result[asset.ID] = asset
+	}
+	for _, asset := range assets {
+		if asset.PosterAssetID != "" {
+			if asset.PosterAssetID == asset.ID {
+				return nil, fmt.Errorf("media asset %q cannot use itself as its poster", asset.ID)
+			}
+			poster, ok := result[asset.PosterAssetID]
+			if !ok {
+				return nil, fmt.Errorf("media asset %q references missing poster asset %q", asset.ID, asset.PosterAssetID)
+			}
+			if poster.Kind != MediaImage {
+				return nil, fmt.Errorf("media asset %q poster %q must be an image", asset.ID, asset.PosterAssetID)
+			}
+		}
+		if asset.FallbackAssetID != "" {
+			if asset.FallbackAssetID == asset.ID {
+				return nil, fmt.Errorf("media asset %q cannot use itself as its fallback", asset.ID)
+			}
+			fallback, ok := result[asset.FallbackAssetID]
+			if !ok {
+				return nil, fmt.Errorf("media asset %q references missing fallback asset %q", asset.ID, asset.FallbackAssetID)
+			}
+			if fallback.Kind != MediaImage {
+				return nil, fmt.Errorf("media asset %q fallback %q must be an image", asset.ID, asset.FallbackAssetID)
+			}
+		}
+	}
+	return result, nil
+}
+
+func validateMediaReferences(references []MediaReference, assets map[ID]MediaAsset, owner string) error {
+	for _, reference := range references {
+		if reference.AssetID == "" {
+			return fmt.Errorf("%s contains media reference with empty asset_id", owner)
+		}
+		if _, ok := assets[reference.AssetID]; !ok {
+			return fmt.Errorf("%s references missing media asset %q", owner, reference.AssetID)
+		}
+	}
+	return nil
 }
 
 func (g *Graph) ValidateQueue(queue LessonQueue, profile LearnerProfile, now timeProvider) error {
@@ -83,8 +256,16 @@ func (g *Graph) ValidateQueue(queue LessonQueue, profile LearnerProfile, now tim
 		}
 		switch item.Type {
 		case QueueLesson:
+			if isUnresolvedRemediationTarget(profile, queue.CourseID, item.NodeID) {
+				return fmt.Errorf("lesson %q is blocked by an unresolved remediation case and must be completed through its retest", item.NodeID)
+			}
 			if !frontier[item.NodeID] {
 				return fmt.Errorf("lesson %q is not on the knowledge frontier", item.NodeID)
+			}
+			if item.RemediationID != "" {
+				if err := validateRemediationQueueReference(profile, queue.CourseID, item); err != nil {
+					return err
+				}
 			}
 		case QueueReview:
 			if !due[item.NodeID] {
@@ -92,11 +273,62 @@ func (g *Graph) ValidateQueue(queue LessonQueue, profile LearnerProfile, now tim
 			}
 		case QueueRemedy:
 			// Remediation may target a key prerequisite that is not due yet.
+			if item.RemediationID != "" {
+				if err := validateRemediationQueueReference(profile, queue.CourseID, item); err != nil {
+					return err
+				}
+			}
+		case QueueRetest:
+			if err := validateRemediationQueueReference(profile, queue.CourseID, item); err != nil {
+				return err
+			}
+		case QueueDiagnostic:
+			// Placement deliberately samples beyond the learner's current frontier.
 		default:
 			return fmt.Errorf("queue item %q has unknown type %q", item.NodeID, item.Type)
 		}
 	}
 	return nil
+}
+
+func isUnresolvedRemediationTarget(profile LearnerProfile, courseID, nodeID ID) bool {
+	for _, remediation := range profile.Remediations {
+		if remediation.Status != RemediationRecovered && remediation.Target.CourseID == courseID && remediation.Target.NodeID == nodeID {
+			return true
+		}
+	}
+	return false
+}
+
+func validateRemediationQueueReference(profile LearnerProfile, courseID ID, item QueueItem) error {
+	if item.RemediationID == "" {
+		return fmt.Errorf("%s %q is missing remediation_id", item.Type, item.NodeID)
+	}
+	remediation, ok := profile.Remediations[item.RemediationID]
+	if !ok {
+		return fmt.Errorf("queue references unknown remediation case %q", item.RemediationID)
+	}
+	if remediation.Status != RemediationOpen {
+		return fmt.Errorf("queue references remediation case %q with status %q", item.RemediationID, remediation.Status)
+	}
+	if item.Type == QueueRetest {
+		if remediation.Target.CourseID != courseID || remediation.Target.NodeID != item.NodeID {
+			return fmt.Errorf("retest %q is not the target of remediation case %q", item.NodeID, item.RemediationID)
+		}
+		if !remediationPrerequisitesComplete(remediation) {
+			return fmt.Errorf("retest %q is blocked on incomplete remediation prerequisites", item.NodeID)
+		}
+		return nil
+	}
+	for _, prerequisite := range remediation.Prerequisites {
+		if prerequisite.CourseID == courseID && prerequisite.NodeID == item.NodeID {
+			if remediation.CompletedPrerequisites[nodeRefKey(prerequisite)] {
+				return fmt.Errorf("remediation prerequisite %q is already complete", item.NodeID)
+			}
+			return nil
+		}
+	}
+	return fmt.Errorf("queue item %q is not a prerequisite in remediation case %q", item.NodeID, item.RemediationID)
 }
 
 func (g *Graph) KnowledgeFrontier(profile LearnerProfile) []ID {

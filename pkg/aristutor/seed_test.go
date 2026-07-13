@@ -2,10 +2,8 @@ package aristutor
 
 import "fmt"
 
-func BuiltinCourses() []Course {
-	return []Course{MathAcademyWayCourse()}
-}
-
+// MathAcademyWayCourse is the legacy hand-authored test fixture. Runtime
+// courses are discovered from the configured course-graphs directory.
 func MathAcademyWayCourse() Course {
 	return Course{
 		ID:          "tmaw",
@@ -188,15 +186,17 @@ func lesson(id, title, summary string, points []KnowledgePoint, tags ...string) 
 }
 
 func kp(id, title, exposition, example string, questions []string, prereqs ...string) KnowledgePoint {
-	out := KnowledgePoint{ID: ID(id), Title: title, Exposition: exposition, Example: example, Questions: questions}
+	out := KnowledgePoint{ID: ID(id), Title: title, Exposition: exposition, Example: example}
 	for i, question := range questions {
 		out.Problems = append(out.Problems, Problem{
-			ID:     ID(fmt.Sprintf("%s-q%d", id, i+1)),
-			Type:   ProblemWritten,
-			Prompt: question,
-			Rubric: "A satisfactory answer should directly answer the prompt using the knowledge point's exposition and example.",
+			ID:                ID(fmt.Sprintf("%s-q%d", id, i+1)),
+			Type:              ProblemWritten,
+			Prompt:            question,
+			Rubric:            "A satisfactory answer should directly answer the prompt using the knowledge point's exposition and example.",
+			ReservedForReview: testProblemReservation(false),
 		})
 	}
+	out.Problems = addTestReviewProblems(out.ID, out.Problems)
 	for _, prereq := range prereqs {
 		out.KeyPrerequisites = append(out.KeyPrerequisites, ID(prereq))
 	}
@@ -204,8 +204,33 @@ func kp(id, title, exposition, example string, questions []string, prereqs ...st
 }
 
 func withProblems(kp KnowledgePoint, problems []Problem) KnowledgePoint {
-	kp.Problems = problems
+	for index := range problems {
+		problems[index].ReservedForReview = testProblemReservation(false)
+	}
+	kp.Problems = addTestReviewProblems(kp.ID, problems)
 	return kp
+}
+
+func addTestReviewProblems(knowledgePointID ID, problems []Problem) []Problem {
+	if len(problems) == 0 {
+		return problems
+	}
+	reviewCount := len(problems)
+	if reviewCount > 2 {
+		reviewCount = 2
+	}
+	originalCount := len(problems)
+	for index := originalCount - reviewCount; index < originalCount; index++ {
+		review := problems[index]
+		review.ID = ID(fmt.Sprintf("%s-review-%d", knowledgePointID, index-(originalCount-reviewCount)+1))
+		review.ReservedForReview = testProblemReservation(true)
+		problems = append(problems, review)
+	}
+	return problems
+}
+
+func testProblemReservation(value bool) *bool {
+	return &value
 }
 
 func pre(from, to string) Edge {

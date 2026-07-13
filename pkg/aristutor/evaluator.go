@@ -35,13 +35,14 @@ func EvaluateMultipleChoice(problem Problem, answer string) AnswerEvaluation {
 		return result
 	}
 	result.Feedback = "Not quite. Choose the option that best matches the lesson."
-	result.Hint = "Review the exposition and worked example, then answer with the choice id."
+	result.Hint = socraticRetryHint
 	return result
 }
 
 type CodexAppServerEvaluator struct {
 	Bin    string
 	Model  string
+	Effort string
 	CWD    string
 	Logger Logger
 }
@@ -57,9 +58,14 @@ func (e CodexAppServerEvaluator) EvaluateAnswer(ctx context.Context, req AnswerE
 	}
 	model := e.Model
 	if model == "" {
-		model = "gpt-5.4"
+		model = DefaultTutorModel
 	}
-	e.Logger.Debugf("answer evaluator: starting codex app-server model=%s prompt_bytes=%d", model, len(prompt))
+	effort := e.Effort
+	if strings.TrimSpace(effort) == "" {
+		effort = DefaultTutorEffort
+	}
+	effort = normalizedCodexEffort(effort)
+	e.Logger.Debugf("answer evaluator: starting codex app-server model=%s effort=%s prompt_bytes=%d", model, effort, len(prompt))
 	client := NewCodexAppServerClient(bin, e.CWD)
 	if err := client.Start(ctx); err != nil {
 		return AnswerEvaluation{}, err
@@ -72,7 +78,10 @@ func (e CodexAppServerEvaluator) EvaluateAnswer(ctx context.Context, req AnswerE
 	if err != nil {
 		return AnswerEvaluation{}, err
 	}
-	raw, err := client.StartTurnAndCollect(ctx, threadID, prompt)
+	raw, err := client.StartTurnAndCollect(ctx, threadID, prompt, CodexTurnOptions{
+		Effort:       effort,
+		OutputSchema: answerEvaluationOutputSchema(),
+	})
 	if err != nil {
 		return AnswerEvaluation{}, err
 	}
@@ -80,6 +89,7 @@ func (e CodexAppServerEvaluator) EvaluateAnswer(ctx context.Context, req AnswerE
 	if err != nil {
 		return AnswerEvaluation{}, err
 	}
+	eval = finalizeAnswerEvaluation(eval, req.Problem)
 	eval.Evaluator = "codex-app-server"
 	eval.AgentTrace = AgentTrace{
 		Provider: "codex-app-server",
@@ -90,6 +100,19 @@ func (e CodexAppServerEvaluator) EvaluateAnswer(ctx context.Context, req AnswerE
 	}
 	e.Logger.Debugf("answer evaluator: completed thread=%s satisfactory=%t raw_bytes=%d", threadID, eval.Satisfactory, len(raw))
 	return eval, nil
+}
+
+func answerEvaluationOutputSchema() map[string]any {
+	return map[string]any{
+		"type":                 "object",
+		"additionalProperties": false,
+		"properties": map[string]any{
+			"satisfactory": map[string]any{"type": "boolean"},
+			"feedback":     map[string]any{"type": "string"},
+			"hint":         map[string]any{"type": "string"},
+		},
+		"required": []string{"satisfactory", "feedback", "hint"},
+	}
 }
 
 func BuildAnswerEvaluationPrompt(req AnswerEvaluationRequest) (string, error) {
@@ -110,11 +133,13 @@ func BuildAnswerEvaluationPrompt(req AnswerEvaluationRequest) (string, error) {
 			"example":    req.KnowledgePoint.Example,
 		},
 		"problem": map[string]any{
-			"id":            req.Problem.ID,
-			"type":          req.Problem.Type,
-			"prompt":        req.Problem.Prompt,
-			"rubric":        req.Problem.Rubric,
-			"sample_answer": req.Problem.SampleAnswer,
+			"id":             req.Problem.ID,
+			"type":           req.Problem.Type,
+			"prompt":         req.Problem.Prompt,
+			"choices":        req.Problem.Choices,
+			"correct_answer": req.Problem.CorrectAnswer,
+			"rubric":         req.Problem.Rubric,
+			"sample_answer":  req.Problem.SampleAnswer,
 		},
 		"answer": req.Answer,
 		"learner": map[string]any{
@@ -135,7 +160,11 @@ Return only JSON:
   "hint": "optional next-step hint if unsatisfactory"
 }
 
-Grade for conceptual sufficiency, not polish. Accept concise answers when they show the core idea. Do not reveal a full model answer when unsatisfactory; give a hint that helps the learner retry.
+Grade for conceptual sufficiency, not polish. Accept concise answers when they show the core idea. Treat the rubric and sample answer as calibration, not as the only permitted wording or method.
+
+Before grading, check whether the problem admits more than one reasonable interpretation. If the learner's answer is correct under any interpretation supported by the prompt's actual wording and lesson context, mark it satisfactory and briefly acknowledge that interpretation. Do not penalize a learner for missing intent that the prompt never states. If the answer is not defensible under any reasonable interpretation, mark it unsatisfactory and redirect productively.
+
+For an unsatisfactory answer, feedback may identify the unmet criterion at a high level, but it must not supply the missing fact, expression, choice, repaired statement, or model answer. The hint must contain only one or two Socratic questions. Never explain "here's what it means," complete a step for the learner, or embed the answer in a leading question; ask what a detail tells them or what they should check next.
 
 Context:
 %s
@@ -162,6 +191,171 @@ func parseAnswerEvaluation(raw string) (AnswerEvaluation, error) {
 	}
 	return decoded, nil
 }
+
+func finalizeAnswerEvaluation(evaluation AnswerEvaluation, problem Problem) AnswerEvaluation {
+	evaluation.Feedback = strings.TrimSpace(evaluation.Feedback)
+	evaluation.Hint = strings.TrimSpace(evaluation.Hint)
+	if evaluation.Satisfactory {
+		evaluation.Hint = ""
+		return evaluation
+	}
+	evaluation.Feedback = socraticRetryFeedback
+	if !validSocraticHint(evaluation.Hint, problem) {
+		evaluation.Hint = socraticRetryHint
+	}
+	return evaluation
+}
+
+func validSocraticHint(hint string, problem Problem) bool {
+	hint = strings.TrimSpace(hint)
+	if hint == "" || !strings.HasSuffix(hint, "?") {
+		return false
+	}
+	remaining := hint
+	questionCount := 0
+	for {
+		end := strings.IndexRune(remaining, '?')
+		if end < 0 {
+			break
+		}
+		question := strings.TrimSpace(remaining[:end])
+		if question == "" || strings.ContainsAny(question, ".!") {
+			return false
+		}
+		questionCount++
+		remaining = strings.TrimSpace(remaining[end+1:])
+	}
+	if questionCount < 1 || questionCount > 2 || remaining != "" {
+		return false
+	}
+	lower := strings.ToLower(hint)
+	for _, leading := range []string{
+		"isn't the answer",
+		"is the answer",
+		"wouldn't the answer",
+		"shouldn't you write",
+		"couldn't you just",
+		"the correct answer",
+	} {
+		if strings.Contains(lower, leading) {
+			return false
+		}
+	}
+	return !hintLeaksCalibrationAnswer(hint, problem)
+}
+
+func hintLeaksCalibrationAnswer(hint string, problem Problem) bool {
+	hintNormalized := normalizedWords(hint)
+	promptNormalized := normalizedWords(problem.Prompt)
+	calibration := strings.TrimSpace(problem.SampleAnswer + " " + problem.Rubric + " " + correctChoiceText(problem))
+	calibrationNormalized := normalizedWords(calibration)
+	if hintNormalized == "" {
+		return false
+	}
+	correctAnswer := strings.ToLower(strings.TrimSpace(problem.CorrectAnswer))
+	if correctAnswer != "" {
+		lowerHint := strings.ToLower(hint)
+		for _, prefix := range []string{"choice ", "option ", "answer "} {
+			if strings.Contains(lowerHint, prefix+correctAnswer) {
+				return true
+			}
+		}
+	}
+	if calibrationNormalized == "" {
+		return false
+	}
+	for _, phrase := range wordNGrams(calibrationNormalized, 3) {
+		if strings.Contains(hintNormalized, phrase) && !strings.Contains(promptNormalized, phrase) {
+			return true
+		}
+	}
+	for _, token := range strings.Fields(calibrationNormalized) {
+		if len(token) < 2 || !containsDigit(token) {
+			continue
+		}
+		if strings.Contains(hintNormalized, token) && !strings.Contains(promptNormalized, token) {
+			return true
+		}
+	}
+	answerWords := normalizedWords(problem.SampleAnswer + " " + correctChoiceText(problem))
+	for _, token := range strings.Fields(answerWords) {
+		if len(token) < 5 || socraticCalibrationStopWord(token) {
+			continue
+		}
+		if hasNormalizedWord(hintNormalized, token) && !hasNormalizedWord(promptNormalized, token) {
+			return true
+		}
+	}
+	return false
+}
+
+func hasNormalizedWord(value, word string) bool {
+	for _, candidate := range strings.Fields(value) {
+		if candidate == word {
+			return true
+		}
+	}
+	return false
+}
+
+func socraticCalibrationStopWord(word string) bool {
+	switch word {
+	case "answer", "because", "could", "explain", "learner", "response", "should", "state", "their", "there", "these", "using", "which", "would", "write":
+		return true
+	default:
+		return false
+	}
+}
+
+func correctChoiceText(problem Problem) string {
+	for _, choice := range problem.Choices {
+		if normalizeAnswer(choice.ID) == normalizeAnswer(problem.CorrectAnswer) {
+			return choice.Text
+		}
+	}
+	return ""
+}
+
+func normalizedWords(value string) string {
+	var result strings.Builder
+	lastSpace := true
+	for _, char := range strings.ToLower(value) {
+		if (char >= 'a' && char <= 'z') || (char >= '0' && char <= '9') {
+			result.WriteRune(char)
+			lastSpace = false
+			continue
+		}
+		if !lastSpace {
+			result.WriteByte(' ')
+			lastSpace = true
+		}
+	}
+	return strings.TrimSpace(result.String())
+}
+
+func wordNGrams(value string, size int) []string {
+	words := strings.Fields(value)
+	if size < 1 || len(words) < size {
+		return nil
+	}
+	phrases := make([]string, 0, len(words)-size+1)
+	for index := 0; index+size <= len(words); index++ {
+		phrases = append(phrases, strings.Join(words[index:index+size], " "))
+	}
+	return phrases
+}
+
+func containsDigit(value string) bool {
+	for _, char := range value {
+		if char >= '0' && char <= '9' {
+			return true
+		}
+	}
+	return false
+}
+
+const socraticRetryFeedback = "Your response does not yet establish everything the prompt asks for."
+const socraticRetryHint = "What is the prompt asking you to establish? Which detail from the lesson could you use to test your current reasoning?"
 
 func normalizeAnswer(answer string) string {
 	return strings.ToUpper(strings.TrimSpace(answer))

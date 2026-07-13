@@ -1,0 +1,275 @@
+package aristutor
+
+import (
+	"context"
+	"path/filepath"
+	"testing"
+	"time"
+)
+
+type countingPlanner struct {
+	calls int
+	items []QueueItem
+}
+
+func TestQueuePlannerDefaultsUseSolutionModelAtXHighEffort(t *testing.T) {
+	if DefaultQueuePlannerModel != "gpt-5.6-sol" || DefaultQueuePlannerEffort != "xhigh" {
+		t.Fatalf("queue planner defaults = %s/%s, want gpt-5.6-sol/xhigh", DefaultQueuePlannerModel, DefaultQueuePlannerEffort)
+	}
+}
+
+func (p *countingPlanner) PlanQueue(_ context.Context, req PlanRequest) (LessonQueue, error) {
+	p.calls++
+	return LessonQueue{
+		CourseID:  req.Course.ID,
+		SessionID: req.SessionID,
+		Seed:      req.Seed,
+		CreatedAt: req.RequestedAt,
+		Items:     p.items,
+	}, nil
+}
+
+func TestNextWorkItemBootstrapsWithoutCallingPlanner(t *testing.T) {
+	store := newTestStore(t)
+	planner := &countingPlanner{items: []QueueItem{{Type: QueueLesson, NodeID: "direct-instruction"}}}
+	service := NewService(store, planner)
+	if _, err := service.CreateLearner("learner"); err != nil {
+		t.Fatalf("CreateLearner() error = %v", err)
+	}
+	work, err := service.NextWorkItem("learner", "tmaw")
+	if err != nil {
+		t.Fatalf("NextWorkItem() error = %v", err)
+	}
+	if planner.calls != 0 {
+		t.Fatalf("planner calls = %d, want zero for synchronous queue floor", planner.calls)
+	}
+	if work.Queue.AgentTrace.Provider != "local-queue-selector" || len(work.Queue.Items) != 1 {
+		t.Fatalf("bootstrap queue = %+v, want one local item", work.Queue)
+	}
+}
+
+func TestQueueCreationUsesEfficientReviewSubsetBeforePlanner(t *testing.T) {
+	now := time.Date(2026, 7, 10, 12, 0, 0, 0, time.UTC)
+	course := curriculumTestCourse("review-course", "component-a", "component-b", "synthesis")
+	course.Edges = []Edge{
+		{From: "component-a", To: "synthesis", Kind: EdgePrerequisite},
+		{From: "component-b", To: "synthesis", Kind: EdgePrerequisite},
+		{From: "synthesis", To: "component-a", Kind: EdgeEncompassing, Weight: 1},
+		{From: "synthesis", To: "component-b", Kind: EdgeEncompassing, Weight: 1},
+	}
+	courseRoot := t.TempDir()
+	writeTestCourse(t, filepath.Join(courseRoot, "review-course.json"), course)
+	store := NewStoreWithCourseRoot(t.TempDir(), courseRoot)
+	planner := &countingPlanner{}
+	service := NewService(store, planner)
+	service.Clock = fixedTestClock{at: now}
+	if _, err := service.CreateLearner("learner"); err != nil {
+		t.Fatalf("CreateLearner() error = %v", err)
+	}
+	for _, nodeID := range []ID{"component-a", "component-b", "synthesis"} {
+		event, err := NewEvent(EventLessonCompleted, "learner", course.ID, "session", nodeID, LessonCompletedPayload{Correct: 1, Total: 1})
+		if err != nil {
+			t.Fatalf("NewEvent() error = %v", err)
+		}
+		event.At = now.Add(-48 * time.Hour)
+		if err := store.AppendEvent(event); err != nil {
+			t.Fatalf("AppendEvent() error = %v", err)
+		}
+	}
+	queue, err := service.PlanQueue(context.Background(), PlanQueueOptions{
+		LearnerID: "learner",
+		CourseID:  course.ID,
+		Seed:      5,
+		MaxItems:  1,
+	})
+	if err != nil {
+		t.Fatalf("PlanQueue() error = %v", err)
+	}
+	if planner.calls != 0 {
+		t.Fatalf("planner calls = %d, want zero when optimized review fills the queue budget", planner.calls)
+	}
+	if len(queue.Items) != 1 || queue.Items[0].NodeID != "synthesis" || len(queue.Items[0].ReviewOf) != 3 {
+		t.Fatalf("planned review queue = %+v, want one synthesis task covering all due nodes", queue.Items)
+	}
+}
+
+type fixedTestClock struct {
+	at time.Time
+}
+
+func (clock fixedTestClock) Now() time.Time { return clock.at }
+
+func TestLocalQueueSelectionAvoidsRecentlyStudiedSimilarConcept(t *testing.T) {
+	course := Course{
+		ID: "course",
+		Nodes: []LessonNode{
+			{ID: "fraction-addition", Title: "Adding Fractions", Tags: []string{"fractions", "arithmetic"}, KnowledgePoints: []KnowledgePoint{queueSelectorTestPoint("kp-a")}},
+			{ID: "fraction-subtraction", Title: "Subtracting Fractions", Tags: []string{"fractions", "arithmetic"}, KnowledgePoints: []KnowledgePoint{queueSelectorTestPoint("kp-b")}},
+			{ID: "angle-measure", Title: "Measuring Angles", Tags: []string{"geometry", "angles"}, KnowledgePoints: []KnowledgePoint{queueSelectorTestPoint("kp-c")}},
+		},
+		Edges: []Edge{{From: "fraction-addition", To: "fraction-subtraction", Kind: EdgeAssociation}},
+	}
+	graph, err := NewGraph(course)
+	if err != nil {
+		t.Fatalf("NewGraph() error = %v", err)
+	}
+	profile := NewLearnerProfile("learner")
+	profile.Mastery["fraction-addition"] = MasteryRecord{
+		IsMastered: true,
+		Attempts:   1,
+		UpdatedAt:  time.Date(2026, 7, 1, 12, 0, 0, 0, time.UTC),
+	}
+	item, err := selectLocalQueueItem(course, graph, profile, time.Date(2026, 7, 1, 13, 0, 0, 0, time.UTC), 1)
+	if err != nil {
+		t.Fatalf("selectLocalQueueItem() error = %v", err)
+	}
+	if item.NodeID != "angle-measure" {
+		t.Fatalf("selected %s, want dissimilar angle-measure", item.NodeID)
+	}
+}
+
+func TestLocalQueueSelectionPresentsCourseOrientationBeforeKnownFrontier(t *testing.T) {
+	course := Course{
+		ID: "course",
+		Nodes: []LessonNode{
+			{ID: "already-known", Title: "Known", KnowledgePoints: []KnowledgePoint{queueSelectorTestPoint("known-kp")}},
+			{ID: "course-welcome", Title: "Welcome", Tags: []string{"course-orientation"}, KnowledgePoints: []KnowledgePoint{queueSelectorTestPoint("welcome-kp")}},
+			{ID: "other-frontier", Title: "Other", KnowledgePoints: []KnowledgePoint{queueSelectorTestPoint("other-kp")}},
+		},
+	}
+	graph, err := NewGraph(course)
+	if err != nil {
+		t.Fatalf("NewGraph() error = %v", err)
+	}
+	profile := NewLearnerProfile("learner")
+	profile.Mastery["already-known"] = MasteryRecord{
+		IsMastered: true,
+		Attempts:   1,
+		UpdatedAt:  time.Date(2026, 7, 1, 12, 0, 0, 0, time.UTC),
+	}
+	item, err := selectLocalQueueItem(
+		course,
+		graph,
+		profile,
+		time.Date(2026, 7, 1, 13, 0, 0, 0, time.UTC),
+		99,
+	)
+	if err != nil {
+		t.Fatalf("selectLocalQueueItem() error = %v", err)
+	}
+	if item.NodeID != "course-welcome" {
+		t.Fatalf("selected %s, want course-welcome before other frontier work", item.NodeID)
+	}
+	if item.Reason != "Course opening: present the motivating orientation before other frontier lessons." {
+		t.Fatalf("orientation reason = %q", item.Reason)
+	}
+}
+
+func queueSelectorTestPoint(id ID) KnowledgePoint {
+	return KnowledgePoint{
+		ID: id, Title: string(id), Exposition: "Explanation", Example: "Worked example",
+		Problems: []Problem{
+			{ID: id + "-acquisition", Type: ProblemWritten, Prompt: "Solve the acquisition case.", ReservedForReview: testProblemReservation(false)},
+			{ID: id + "-review", Type: ProblemWritten, Prompt: "Solve the delayed case.", ReservedForReview: testProblemReservation(true)},
+		},
+	}
+}
+
+func TestReplenishQueueAppendsToExistingQueue(t *testing.T) {
+	store := newTestStore(t)
+	planner := &sequencePlanner{items: [][]QueueItem{
+		{{Type: QueueLesson, NodeID: "active-learning", Reason: "initial"}},
+		{{Type: QueueLesson, NodeID: "direct-instruction", Reason: "dissimilar addition"}},
+	}}
+	service := NewService(store, planner)
+	if _, err := service.CreateLearner("learner"); err != nil {
+		t.Fatalf("CreateLearner() error = %v", err)
+	}
+	initial, err := service.PlanQueue(context.Background(), PlanQueueOptions{
+		LearnerID: "learner",
+		CourseID:  "tmaw",
+		Seed:      9,
+		MaxItems:  1,
+	})
+	if err != nil {
+		t.Fatalf("PlanQueue() error = %v", err)
+	}
+	replenished, err := service.ReplenishQueue(context.Background(), PlanQueueOptions{
+		LearnerID: "learner",
+		CourseID:  "tmaw",
+		MaxItems:  2,
+	})
+	if err != nil {
+		t.Fatalf("ReplenishQueue() error = %v", err)
+	}
+	if replenished.ID != initial.ID {
+		t.Fatalf("queue id = %s, want existing %s", replenished.ID, initial.ID)
+	}
+	if len(replenished.Items) != 2 || replenished.Items[0].NodeID != "active-learning" || replenished.Items[1].NodeID != "direct-instruction" {
+		t.Fatalf("replenished items = %+v", replenished.Items)
+	}
+}
+
+func TestStaleReplenishmentCannotOverwriteQueueAfterCompletion(t *testing.T) {
+	store := newTestStore(t)
+	planner := &blockingComplementPlanner{
+		started: make(chan struct{}, 1),
+		release: make(chan struct{}),
+	}
+	service := NewService(store, planner)
+	if _, err := service.CreateLearner("learner"); err != nil {
+		t.Fatalf("CreateLearner() error = %v", err)
+	}
+	oldQueue, err := service.EnsureQueueFloor("learner", "tmaw")
+	if err != nil {
+		t.Fatalf("EnsureQueueFloor() error = %v", err)
+	}
+	type replenishResult struct {
+		queue LessonQueue
+		err   error
+	}
+	result := make(chan replenishResult, 1)
+	go func() {
+		queue, err := service.ReplenishQueue(context.Background(), PlanQueueOptions{
+			LearnerID: "learner",
+			CourseID:  "tmaw",
+			MaxItems:  5,
+		})
+		result <- replenishResult{queue: queue, err: err}
+	}()
+	select {
+	case <-planner.started:
+	case <-time.After(time.Second):
+		close(planner.release)
+		t.Fatal("planner did not start")
+	}
+	if _, err := service.FinishQueueItem("learner", "tmaw", oldQueue.SessionID, oldQueue.Items[0], 1, 1); err != nil {
+		close(planner.release)
+		t.Fatalf("FinishQueueItem() error = %v", err)
+	}
+	newQueue, err := service.EnsureQueueFloor("learner", "tmaw")
+	if err != nil {
+		close(planner.release)
+		t.Fatalf("replacement EnsureQueueFloor() error = %v", err)
+	}
+	if newQueue.ID == oldQueue.ID {
+		close(planner.release)
+		t.Fatalf("replacement queue id = old id %s", oldQueue.ID)
+	}
+	close(planner.release)
+	select {
+	case outcome := <-result:
+		if outcome.err != nil {
+			t.Fatalf("ReplenishQueue() error = %v", outcome.err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("replenishment did not finish")
+	}
+	recent, err := service.RecentQueue("learner", "tmaw")
+	if err != nil {
+		t.Fatalf("RecentQueue() error = %v", err)
+	}
+	if recent.ID != newQueue.ID {
+		t.Fatalf("recent queue = %s, want replacement %s; stale planner overwrote it", recent.ID, newQueue.ID)
+	}
+}

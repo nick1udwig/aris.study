@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 )
 
@@ -12,15 +13,17 @@ type Planner interface {
 }
 
 type PlanRequest struct {
-	Course      Course         `json:"course"`
-	Learner     LearnerProfile `json:"learner"`
-	SessionID   ID             `json:"session_id"`
-	Seed        int64          `json:"seed"`
-	Frontier    []ID           `json:"frontier"`
-	DueReviews  []ID           `json:"due_reviews"`
-	MaxItems    int            `json:"max_items"`
-	TutorRules  []string       `json:"tutor_rules"`
-	RequestedAt time.Time      `json:"requested_at"`
+	Course          Course         `json:"course"`
+	Learner         LearnerProfile `json:"learner"`
+	SessionID       ID             `json:"session_id"`
+	Seed            int64          `json:"seed"`
+	Frontier        []ID           `json:"frontier"`
+	DueReviews      []ID           `json:"due_reviews"`
+	RecentlyStudied []ID           `json:"recently_studied"`
+	ExcludeNodes    []ID           `json:"exclude_nodes"`
+	MaxItems        int            `json:"max_items"`
+	TutorRules      []string       `json:"tutor_rules"`
+	RequestedAt     time.Time      `json:"requested_at"`
 }
 
 func DefaultTutorRules() []string {
@@ -29,7 +32,9 @@ func DefaultTutorRules() []string {
 		"Prefer short exposition, then worked example, then active questions for every knowledge point.",
 		"Use retrieval practice for reviews; reference material is a last resort.",
 		"Interleave review topics and avoid back-to-back highly similar new lessons when alternatives exist.",
+		"Apply non-interference: prefer new material dissimilar to recently studied concepts when the frontier offers alternatives.",
 		"Use encompassing edges to compress due reviews when one task practices several topics.",
+		"Treat due_reviews as the uncovered remainder after deterministic review optimization; do not duplicate review coverage already represented by queued items.",
 		"Trigger remedial review of key prerequisites when repeated failure localizes to a knowledge point.",
 		"Keep cognitive load low by choosing bite-size lessons with mastered prerequisites.",
 	}
@@ -43,6 +48,14 @@ func LearnerForPlanner(profile LearnerProfile) LearnerProfile {
 		queue.AgentTrace.Raw = ""
 		profile.Queues[id] = queue
 	}
+	metadata := make(map[string]any, len(profile.Metadata))
+	for key, value := range profile.Metadata {
+		if strings.HasPrefix(key, "served_content\x00") {
+			continue
+		}
+		metadata[key] = value
+	}
+	profile.Metadata = metadata
 	return profile
 }
 
@@ -64,7 +77,9 @@ Select the next lesson queue for the learner. Return only JSON matching this sha
 Hard constraints:
 - Use the provided seed for any nondeterministic tie-breaks.
 - New lessons must come from frontier unless the learner explicitly changed course or hit a wall.
-- Prefer due reviews when they cannot be compressed by a frontier lesson.
+- Prefer due reviews when they cannot be compressed by a frontier lesson. The provided due_reviews list is the uncovered remainder after backend optimization.
+- Avoid conceptually similar new lessons in close succession when a dissimilar frontier option exists.
+- Do not return nodes listed in exclude_nodes; they are already on the active queue.
 - Never mark mastery. The backend updates learner state only from logged learner actions.
 
 Planning context:
@@ -73,24 +88,27 @@ Planning context:
 }
 
 type plannerPromptPayload struct {
-	Course      plannerCourse  `json:"course"`
-	Learner     plannerLearner `json:"learner"`
-	SessionID   ID             `json:"session_id"`
-	Seed        int64          `json:"seed"`
-	Frontier    []ID           `json:"frontier"`
-	DueReviews  []ID           `json:"due_reviews"`
-	MaxItems    int            `json:"max_items"`
-	TutorRules  []string       `json:"tutor_rules"`
-	RequestedAt time.Time      `json:"requested_at"`
+	Course          plannerCourse  `json:"course"`
+	Learner         plannerLearner `json:"learner"`
+	SessionID       ID             `json:"session_id"`
+	Seed            int64          `json:"seed"`
+	Frontier        []ID           `json:"frontier"`
+	DueReviews      []ID           `json:"due_reviews"`
+	RecentlyStudied []ID           `json:"recently_studied"`
+	ExcludeNodes    []ID           `json:"exclude_nodes"`
+	MaxItems        int            `json:"max_items"`
+	TutorRules      []string       `json:"tutor_rules"`
+	RequestedAt     time.Time      `json:"requested_at"`
 }
 
 type plannerCourse struct {
-	ID          ID            `json:"id"`
-	Title       string        `json:"title"`
-	Description string        `json:"description,omitempty"`
-	Source      string        `json:"source,omitempty"`
-	Nodes       []plannerNode `json:"nodes"`
-	Edges       []Edge        `json:"edges"`
+	ID               ID                `json:"id"`
+	Title            string            `json:"title"`
+	Description      string            `json:"description,omitempty"`
+	Source           string            `json:"source,omitempty"`
+	Nodes            []plannerNode     `json:"nodes"`
+	Edges            []Edge            `json:"edges"`
+	InterCourseEdges []InterCourseEdge `json:"inter_course_edges,omitempty"`
 }
 
 type plannerNode struct {
@@ -122,25 +140,28 @@ type plannerQueueSummary struct {
 
 func plannerPayload(req PlanRequest) plannerPromptPayload {
 	return plannerPromptPayload{
-		Course:      plannerCourseFrom(req.Course),
-		Learner:     plannerLearnerFrom(req.Learner),
-		SessionID:   req.SessionID,
-		Seed:        req.Seed,
-		Frontier:    nonNilIDs(req.Frontier),
-		DueReviews:  nonNilIDs(req.DueReviews),
-		MaxItems:    req.MaxItems,
-		TutorRules:  req.TutorRules,
-		RequestedAt: req.RequestedAt,
+		Course:          plannerCourseFrom(req.Course),
+		Learner:         plannerLearnerFrom(req.Learner),
+		SessionID:       req.SessionID,
+		Seed:            req.Seed,
+		Frontier:        nonNilIDs(req.Frontier),
+		DueReviews:      nonNilIDs(req.DueReviews),
+		RecentlyStudied: nonNilIDs(req.RecentlyStudied),
+		ExcludeNodes:    nonNilIDs(req.ExcludeNodes),
+		MaxItems:        req.MaxItems,
+		TutorRules:      req.TutorRules,
+		RequestedAt:     req.RequestedAt,
 	}
 }
 
 func plannerCourseFrom(course Course) plannerCourse {
 	out := plannerCourse{
-		ID:          course.ID,
-		Title:       course.Title,
-		Description: course.Description,
-		Source:      course.Source,
-		Edges:       course.Edges,
+		ID:               course.ID,
+		Title:            course.Title,
+		Description:      course.Description,
+		Source:           course.Source,
+		Edges:            course.Edges,
+		InterCourseEdges: course.InterCourseEdges,
 	}
 	for _, node := range course.Nodes {
 		brief := plannerNode{
