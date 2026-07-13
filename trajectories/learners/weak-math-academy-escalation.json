@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "name": "Weak learner: remediation escalation",
+  "description": "A persistently struggling learner opens remediation, retrieves the prerequisite, and fails both target retests so the durable case escalates.",
+  "learner_id": "trajectory-weak-tmaw-escalation",
+  "course_id": "the-math-academy-way",
+  "steps": [
+    {"id": "create", "action": "create_learner"},
+    {"id": "known-frontier", "action": "assert_frontier", "frontier_includes": ["tutoring-challenge"]},
+    {"id": "first-target-failure", "action": "complete_until", "node_id": "individualized-talent-development", "wrong_attempts": 4, "max_work_items": 10, "duration_ms": 11000},
+    {"id": "second-target-failure", "action": "complete_until", "node_id": "individualized-talent-development", "wrong_attempts": 4, "max_work_items": 10, "duration_ms": 12000},
+    {"id": "remediation-opened", "action": "assert_profile", "remediation_target": "individualized-talent-development", "remediation_status": "open"},
+    {"id": "retrieve-prerequisite", "action": "complete_next", "duration_ms": 8500},
+    {"id": "first-retest-failure", "action": "complete_next", "wrong_attempts": 4, "duration_ms": 10500},
+    {"id": "second-retest-failure", "action": "complete_next", "wrong_attempts": 4, "duration_ms": 12500},
+    {"id": "case-escalated", "action": "assert_profile", "remediation_target": "individualized-talent-development", "remediation_status": "escalated"},
+    {"id": "events", "action": "assert_events", "event_types": ["lesson_failed", "remediation_started", "review_completed"]}
+  ]
+}
