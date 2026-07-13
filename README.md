@@ -8,6 +8,8 @@ The current implementation focuses on:
 - event-sourced learner state
 - knowledge-frontier computation
 - spaced-review bookkeeping with implicit encompassing credit
+- deterministic urgency/cost review-set compression across due graph nodes
+- qualified inter-course prerequisite, association, and encompassing edges
 - a Codex app-server planner boundary for lesson-queue decisions
 - a CLI and graph viewer for exercising and debugging backend data
 
@@ -20,7 +22,23 @@ their dependencies once from the repository root:
 npm install
 ```
 
-The graph viewer is available through named root commands:
+The learner app is served directly by the backend at `http://127.0.0.1:8080`.
+For frontend development with hot reload, automatic Go recompilation, and
+backend restart, run:
+
+```sh
+go run ./cmd/aristutor dev-serve --addr 127.0.0.1:8080 --debug-ui
+```
+
+Open `http://127.0.0.1:5173`. Vite hot-reloads frontend edits and proxies API
+calls to the backend; the supervisor recompiles and restarts the backend when
+Go files, `go.mod`, `go.sum`, or course graph JSON change. All normal `serve`
+flags, including a custom `--courses` directory, are forwarded and watched.
+The course toolbar links directly to the active course in the graph viewer at
+`http://127.0.0.1:5174`; its **Back to course** button restores that course in
+the learner app.
+
+The graph viewer remains available through named root commands:
 
 ```sh
 npm run dev:view-graph
@@ -31,53 +49,137 @@ npm run serve:view-graph
 `npm run build` builds every frontend workspace. See `frontends/README.md` for
 the application layout and conventions for adding another frontend.
 
+Lesson, example, problem, evaluation, and tutor text support sanitized
+GitHub-flavored Markdown. Use `$...$` for inline TeX, `$$...$$` on their own
+lines for display equations, and fenced Markdown blocks for code. Page reports
+from the learner toolbar are persisted with their course, node, knowledge-point,
+problem, queue, and screen context and are also logged at `ERROR` level.
+
+Course graphs may declare image, video, audio, and sandboxed interactive files
+stored beside the graph and attach them to lessons, worked examples, or
+problems. The schema and accessibility rules are documented in the course graph
+builder reference.
+
 ## Run
 
 ```sh
-go run ./cmd/aristutor serve --addr 127.0.0.1:8080
+go run ./cmd/aristutor serve --addr 127.0.0.1:8080 --courses course-graphs
 ```
 
-The backend uses `codex app-server` for queue planning. If the local sandbox
-cannot write Codex state under `~/.codex`, run the server with the necessary
-local permissions.
+By default `serve` also serves the learner frontend source from
+`frontends/learn`. Pass `--web-dir ''` to run an API-only backend, or
+`--web-dir frontends/learn/dist` after `npm run build:learn` to serve the
+optimized build.
+
+The backend uses `codex app-server` for queue planning, tutoring, and written
+answer evaluation. Queue population uses `--model gpt-5.6-sol --effort xhigh`
+by default. Tutor chat and written-answer evaluation use
+`--tutor-model gpt-5.6-sol --tutor-effort medium` by default. If the local
+sandbox cannot write Codex state under `~/.codex`, run the server with the
+necessary local permissions.
+
+Pass `--debug-ui` only for local course debugging. It enables the raw-page
+popover (including hidden answers and rubrics), adds scheduled-review timing,
+queue state, and **Review now** controls to the learner-state page, and adds a
+**Skip as correct** action to problem pages. The skip records a code-only debug
+attempt and advances without calling a model. It also starts the development
+graph viewer and adds the course-toolbar round trip described above. These
+routes return 404 when debug mode is off.
 
 ## CLI
 
 ```sh
 go run ./cmd/aristutor courses
-go run ./cmd/aristutor export-course tmaw --out course-graphs/tmaw/builtin-baseline.json
-go run ./cmd/aristutor validate-course --file course-graphs/tmaw/skill-generated-v2.json
-go run ./cmd/aristutor compare-courses course-graphs/tmaw/builtin-baseline.json course-graphs/tmaw/skill-generated-v2.json
+go run ./cmd/aristutor export-course the-math-academy-way --out /tmp/the-math-academy-way.json
+go run ./cmd/aristutor validate-course --file course-graphs/tmaw/skill-generated-sol-u-v0.json
 go run ./cmd/aristutor create-learner ada
-go run ./cmd/aristutor frontier ada tmaw
-go run ./cmd/aristutor generate-queue ada tmaw --seed 42 --max 3
-go run ./cmd/aristutor complete ada tmaw active-learning --correct 2 --total 2
+go run ./cmd/aristutor frontier ada the-math-academy-way
+go run ./cmd/aristutor generate-queue ada the-math-academy-way --seed 42 --max 3
 go run ./cmd/aristutor status ada
 go run ./cmd/aristutor events ada
+go run ./cmd/aristutor help
 ```
+
+The debugging CLI mirrors the learner frontend routes. In addition to the
+interactive `work` command, it exposes `runtime-config`, `catalog`,
+`diagnostic`, `progress`, `answer`, `finish`, `ask`, `ask-general`,
+`report-page`, `media`, `debug-node`, `debug-review`, and
+`debug-skip-problem`. Interactive reviews and remediation are problem-only;
+`ref` opens the source material and records `looked_up`, `report` files a
+contextual content report, and `debug-skip` uses the same debug-only endpoint
+as the browser. Run the backend with `--debug-ui` for the `debug-*` operations.
+
+Compare tutor behavior across models with a fixed, non-mutating trajectory:
+
+```sh
+go run ./cmd/aristutor tutor-harness \
+  --trajectory docs/tutor-trajectory.example.json \
+  --models gpt-5.6-sol,gpt-5.5 \
+  --effort medium \
+  --out /tmp/tutor-comparison.html
+```
+
+See `docs/tutor-harness.md` for the trajectory format and report contents.
+
+Exercise the complete learner workflow without starting a model or binding a
+server port:
+
+```sh
+go run ./cmd/aristutor learner-trajectory \
+  --file trajectories/learners/strong-latin.json \
+  --json-out /tmp/strong-latin-report.json
+```
+
+Nine checked-in strong, medium, and weak scenarios drive the production HTTP
+handler and SQLite projection across Latin, algebra, LLVM, compiler design,
+Aristutor internals, and the Math Academy Way. They cover successful and failed
+placement, written-only grading, multi-point lessons, contextual problem
+reports, media, reference-assisted and closed-book review, prerequisite
+relearning, direct retest, recovery, and escalation. See
+[`docs/learner-trajectories.md`](docs/learner-trajectories.md) for the format,
+live-server mode, and all supported actions.
 
 Use `--api http://host:port` on endpoint-backed commands when the backend is
 not running on `http://127.0.0.1:8080`.
 
-## Course Seed
+## Course Graphs
 
-The built-in `tmaw` course is a graphified, paraphrased course derived from
-`the-math-academy-way.md`. It encodes small lessons, knowledge points, directed
-prerequisites, associations, and encompassing edges for review compression.
+There are no built-in or pre-installed courses. On every read, the backend
+recursively discovers and validates the course JSON under `course-graphs/` (or
+the directory passed with `serve --courses`). The learner course library is a
+projection of those files.
+
+Generated `*-sol-u-v0.json` files are the published graphs in a directory. If
+one or more are present, comparison iterations in that same directory are not
+loaded. Source-map sidecars and the legacy `builtin-baseline.json` artifact are
+never catalog entries. Duplicate course IDs fail loading with both source paths
+in the error instead of silently overriding one graph.
 
 Course graph authoring is documented in `docs/course-graph-authoring.md`. The
 project skill at `skills/course-graph-builder` defines the repeatable workflow
 for converting textbooks, notes, and other course resources into Aristutor
 course graphs.
 
-The first ingestion comparison artifacts live under `course-graphs/tmaw`:
-`builtin-baseline.json` is exported from the built-in Go seed,
-`skill-generated.json` is the first pass generated from
-`the-math-academy-way.md`, and `skill-generated-v2.json` is a second pass after
-tightening the problem-quality rules.
+Older ingestion comparison artifacts can live under
+`historical-course-graphs/`; that directory is not part of runtime discovery.
 
 ## State Model
 
-Learner profiles are projections over `.aristutor/events.jsonl`. The log is the
-source of truth so a learner state at a point in time can be reconstructed for
-debugging.
+Learner data lives in `.aristutor/aristutor.db`. SQLite stores the immutable
+event log together with transactional, normalized projections for mastery,
+review schedules, queues, notes, sessions, problem attempts, tutor chats, and
+content reports. Repeated localized failures create tracked remediation cases
+whose prerequisite work and target retest are prioritized by the deterministic
+queue selector. A failed lesson or retest closes its queue-scoped attempt so a
+retry cannot inherit completed problems or cumulative scoring evidence; open
+remediation interrupts unrelated queued work. If an old
+`.aristutor/events.jsonl` exists and the SQL event table is empty, it is
+imported automatically and left untouched as a backup.
+
+The `content_quality_signals` SQL view unifies tutor chats and reported errors,
+and attempts, chats, and reports carry content-version fingerprints for clean
+before/after comparisons. `content-analytics`, `content-signals`, and
+`content-report` expose aggregate quality flags and the report triage lifecycle.
+Review timing, remediation, the non-LLM queue floor, asynchronous replenishment,
+analytics, and the PostgreSQL migration boundary are documented in
+[`docs/learner-state.md`](docs/learner-state.md).
