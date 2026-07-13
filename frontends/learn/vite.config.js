@@ -1,0 +1,30 @@
+import { defineConfig } from "vite";
+
+const backend = process.env.ARISTUTOR_API || "http://127.0.0.1:8080";
+
+export default defineConfig({
+  server: {
+    proxy: {
+      "/catalog": backend,
+      "/courses": backend,
+      "/learners": backend,
+      "/events": backend,
+      "/healthz": backend,
+      "/runtime-config": backend,
+      "/debug": backend,
+      "/vendor": backend,
+    },
+  },
+  preview: {
+    proxy: {
+      "/catalog": backend,
+      "/courses": backend,
+      "/learners": backend,
+      "/events": backend,
+      "/healthz": backend,
+      "/runtime-config": backend,
+      "/debug": backend,
+      "/vendor": backend,
+    },
+  },
+});

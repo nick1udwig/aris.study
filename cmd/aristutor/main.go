@@ -5,14 +5,18 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"sort"
 	"strings"
+	"syscall"
 	"time"
 
 	"aristutor/pkg/aristutor"
@@ -33,13 +37,22 @@ func run(args []string) error {
 		return nil
 	}
 	switch args[0] {
+	case "help", "-h", "--help":
+		printUsage()
+		return nil
 	case "serve":
 		return serve(args[1:])
+	case "dev-serve":
+		return devServe(args[1:])
 	case "version":
 		fmt.Println("aristutor 0.1.0")
 		return nil
 	case "codex-smoke":
 		return codexSmoke()
+	case "runtime-config":
+		return runtimeConfig(args[1:])
+	case "catalog":
+		return catalog(args[1:])
 	case "courses":
 		return courses(args[1:])
 	case "course":
@@ -53,8 +66,14 @@ func run(args []string) error {
 		return exportCourse(args[1:])
 	case "validate-course":
 		return validateCourse(args[1:])
+	case "validate-catalog":
+		return validateCatalog(args[1:])
 	case "compare-courses":
 		return compareCourses(args[1:])
+	case "tutor-harness":
+		return tutorHarness(args[1:])
+	case "learner-trajectory", "trajectory":
+		return learnerTrajectoryCommand(args[1:])
 	case "create-learner":
 		if len(args) < 2 {
 			return fmt.Errorf("usage: aristutor create-learner <learner-id>")
@@ -87,10 +106,26 @@ func run(args []string) error {
 		return recent(args[3:], args[1], args[2])
 	case "next":
 		return next(args[1:])
+	case "diagnostic", "start-diagnostic":
+		return startDiagnostic(args[1:])
+	case "progress":
+		return updateProgress(args[1:])
 	case "answer":
 		return answer(args[1:])
+	case "debug-skip", "debug-skip-problem":
+		return debugSkipProblem(args[1:])
 	case "ask":
 		return ask(args[1:])
+	case "ask-general":
+		return askGeneral(args[1:])
+	case "report", "report-page":
+		return reportPage(args[1:])
+	case "debug-node":
+		return debugNode(args[1:])
+	case "debug-review", "start-debug-review":
+		return startDebugReview(args[1:])
+	case "media":
+		return fetchMedia(args[1:])
 	case "finish":
 		return finish(args[1:])
 	case "work":
@@ -110,9 +145,84 @@ func run(args []string) error {
 			return getJSON(args[1:], "/events")
 		}
 		return getJSON(args[2:], "/learners/"+args[1]+"/events")
+	case "content-analytics":
+		return contentAnalytics(args[1:])
+	case "content-signals":
+		return contentSignals(args[1:])
+	case "content-report":
+		return changeContentReport(args[1:])
 	default:
 		printUsage()
 		return fmt.Errorf("unknown command %q", args[0])
+	}
+}
+
+func contentAnalytics(args []string) error {
+	fs := flag.NewFlagSet("content-analytics", flag.ExitOnError)
+	api := fs.String("api", defaultAPI, "backend API base URL")
+	course := fs.String("course", "", "course id")
+	node := fs.String("node", "", "node id")
+	kp := fs.String("kp", "", "knowledge point id")
+	problem := fs.String("problem", "", "problem id")
+	version := fs.String("version", "", "content version fingerprint")
+	minExposures := fs.Int("min-exposures", 0, "minimum learner exposures")
+	limit := fs.Int("limit", 200, "maximum rows")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	values := url.Values{}
+	setQueryValue(values, "course", *course)
+	setQueryValue(values, "node", *node)
+	setQueryValue(values, "knowledge_point", *kp)
+	setQueryValue(values, "problem", *problem)
+	setQueryValue(values, "content_version", *version)
+	values.Set("min_exposures", fmt.Sprint(*minExposures))
+	values.Set("limit", fmt.Sprint(*limit))
+	return requestJSON(http.MethodGet, *api, "/analytics/content?"+values.Encode(), nil)
+}
+
+func contentSignals(args []string) error {
+	fs := flag.NewFlagSet("content-signals", flag.ExitOnError)
+	api := fs.String("api", defaultAPI, "backend API base URL")
+	kind := fs.String("kind", "", "tutor_chat or reported_error")
+	course := fs.String("course", "", "course id")
+	status := fs.String("status", "", "report status")
+	version := fs.String("version", "", "content version fingerprint")
+	limit := fs.Int("limit", 100, "maximum rows")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	values := url.Values{}
+	setQueryValue(values, "kind", *kind)
+	setQueryValue(values, "course", *course)
+	setQueryValue(values, "status", *status)
+	setQueryValue(values, "content_version", *version)
+	values.Set("limit", fmt.Sprint(*limit))
+	return requestJSON(http.MethodGet, *api, "/analytics/signals?"+values.Encode(), nil)
+}
+
+func changeContentReport(args []string) error {
+	if len(args) < 1 {
+		return errors.New("usage: aristutor content-report <report-id> --status resolved --resolution text")
+	}
+	reportID := args[0]
+	fs := flag.NewFlagSet("content-report", flag.ExitOnError)
+	api := fs.String("api", defaultAPI, "backend API base URL")
+	status := fs.String("status", "", "open, investigating, resolved, or dismissed")
+	resolution := fs.String("resolution", "", "resolution note")
+	if err := fs.Parse(args[1:]); err != nil {
+		return err
+	}
+	body, err := json.Marshal(map[string]string{"status": *status, "resolution": *resolution})
+	if err != nil {
+		return err
+	}
+	return requestJSON(http.MethodPatch, *api, "/content-reports/"+url.PathEscape(reportID), body)
+}
+
+func setQueryValue(values url.Values, name, value string) {
+	if strings.TrimSpace(value) != "" {
+		values.Set(name, value)
 	}
 }
 
@@ -120,9 +230,16 @@ func serve(args []string) error {
 	fs := flag.NewFlagSet("serve", flag.ExitOnError)
 	addr := fs.String("addr", "127.0.0.1:8080", "HTTP listen address")
 	data := fs.String("data", ".aristutor", "data directory")
+	coursesDir := fs.String("courses", "course-graphs", "course graph directory")
 	codexBin := fs.String("codex-bin", "codex", "codex executable")
-	model := fs.String("model", "gpt-5.4", "Codex model")
+	model := fs.String("model", aristutor.DefaultQueuePlannerModel, "Codex model for queue population")
+	effort := fs.String("effort", aristutor.DefaultQueuePlannerEffort, "Codex reasoning effort for queue population")
+	tutorModel := fs.String("tutor-model", aristutor.DefaultTutorModel, "Codex model for tutor chat and written-answer evaluation")
+	tutorEffort := fs.String("tutor-effort", aristutor.DefaultTutorEffort, "Codex reasoning effort for tutor chat and written-answer evaluation")
 	logLevel := fs.String("log-level", "info", "log level: debug, info, warn, error")
+	debugUI := fs.Bool("debug-ui", false, "enable learner-facing debug tools and raw course data")
+	graphViewer := fs.Bool("graph-viewer", false, "run the development course graph viewer")
+	webDir := fs.String("web-dir", "frontends/learn", "learner frontend directory; empty disables web serving")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -131,15 +248,113 @@ func serve(args []string) error {
 		return err
 	}
 	logger := aristutor.NewLogger(level, os.Stderr)
-	store := aristutor.NewStore(*data)
-	planner := aristutor.CodexAppServerPlanner{Bin: *codexBin, Model: *model, Logger: logger}
+	store := aristutor.NewStoreWithCourseRoot(*data, *coursesDir)
+	planner := aristutor.CodexAppServerPlanner{Bin: *codexBin, Model: *model, Effort: *effort, Logger: logger}
 	service := aristutor.NewService(store, planner)
-	service.Evaluator = aristutor.CodexAppServerEvaluator{Bin: *codexBin, Model: *model, Logger: logger}
-	service.Tutor = aristutor.CodexAppServerTutor{Bin: *codexBin, Model: *model, Logger: logger}
+	service.Evaluator = aristutor.CodexAppServerEvaluator{Bin: *codexBin, Model: *tutorModel, Effort: *tutorEffort, Logger: logger}
+	service.Tutor = aristutor.CodexAppServerTutor{Bin: *codexBin, Model: *tutorModel, Effort: *tutorEffort, Logger: logger}
 	service.Logger = logger
-	logger.Infof("aristutor backend listening addr=http://%s data=%s log_level=%s", *addr, *data, *logLevel)
-	logger.Infof("planner: codex app-server bin=%s model=%s", *codexBin, *model)
-	return aristutor.RunHTTP(context.Background(), *addr, service)
+	service.DebugUI = *debugUI
+	if *debugUI || *graphViewer {
+		backendURL := "http://" + *addr
+		viewer, viewerDone, err := startDevelopmentGraphViewer(backendURL)
+		if err != nil {
+			return err
+		}
+		defer stopDevelopmentProcess(viewer, viewerDone)
+		service.GraphViewerURL = developmentGraphViewerURL
+		logger.Infof("graph viewer: %s (backend %s)", developmentGraphViewerURL, backendURL)
+	}
+	logger.Infof("aristutor backend listening addr=http://%s data=%s courses=%s log_level=%s", *addr, *data, *coursesDir, *logLevel)
+	logger.Infof("codex app-server bin=%s planner_model=%s planner_effort=%s tutor_evaluator_model=%s tutor_evaluator_effort=%s", *codexBin, *model, *effort, *tutorModel, *tutorEffort)
+	logger.Infof("debug UI enabled=%t", *debugUI)
+	if *webDir != "" {
+		logger.Infof("frontend: http://%s directory=%s", *addr, *webDir)
+	}
+	ctx, stopSignals := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stopSignals()
+	return aristutor.RunHTTP(ctx, *addr, service, *webDir)
+}
+
+func tutorHarness(args []string) error {
+	fs := flag.NewFlagSet("tutor-harness", flag.ExitOnError)
+	trajectoryPath := fs.String("trajectory", "", "trajectory JSON file")
+	modelsValue := fs.String("models", aristutor.DefaultTutorModel, "comma-separated Codex models")
+	effort := fs.String("effort", aristutor.DefaultTutorEffort, "Codex reasoning effort")
+	coursesDir := fs.String("courses", "course-graphs", "course graph directory")
+	codexBin := fs.String("codex-bin", "codex", "codex executable")
+	cwd := fs.String("cwd", "", "working directory for Codex app-server")
+	out := fs.String("out", "tutor-comparison.html", "self-contained HTML report")
+	jsonOut := fs.String("json-out", "", "machine-readable report; defaults beside HTML")
+	timeout := fs.Duration("timeout", 30*time.Minute, "overall harness timeout")
+	validateOnly := fs.Bool("validate-only", false, "validate trajectory and course references without calling a model")
+	logLevel := fs.String("log-level", "info", "log level: debug, info, warn, error")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if strings.TrimSpace(*trajectoryPath) == "" {
+		return errors.New("usage: aristutor tutor-harness --trajectory trajectory.json --models model-a,model-b")
+	}
+	level, err := aristutor.ParseLogLevel(*logLevel)
+	if err != nil {
+		return err
+	}
+	logger := aristutor.NewLogger(level, os.Stderr)
+	trajectory, err := aristutor.LoadTutorTrajectory(*trajectoryPath)
+	if err != nil {
+		return fmt.Errorf("load tutor trajectory: %w", err)
+	}
+	store := aristutor.NewStoreWithCourseRoot(".aristutor", *coursesDir)
+	courses, err := store.LoadCourses()
+	if err != nil {
+		return err
+	}
+	course, ok := courses[trajectory.CourseID]
+	if !ok {
+		return fmt.Errorf("course %q not found beneath %s", trajectory.CourseID, *coursesDir)
+	}
+	if *validateOnly {
+		if err := trajectory.Validate(course); err != nil {
+			return err
+		}
+		fmt.Printf("valid tutor trajectory: %s (%d steps)\n", trajectory.Name, len(trajectory.Steps))
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), *timeout)
+	defer cancel()
+	report, err := aristutor.RunTutorHarness(ctx, aristutor.TutorHarnessConfig{
+		Bin:        *codexBin,
+		Models:     strings.Split(*modelsValue, ","),
+		Effort:     *effort,
+		CWD:        *cwd,
+		Course:     course,
+		Trajectory: trajectory,
+		Logger:     logger,
+	})
+	if err != nil {
+		return err
+	}
+	htmlReport, err := aristutor.RenderTutorHarnessHTML(report)
+	if err != nil {
+		return err
+	}
+	jsonReport, err := aristutor.MarshalTutorHarnessReport(report)
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(*out, htmlReport, 0o644); err != nil {
+		return err
+	}
+	resolvedJSONOut := strings.TrimSpace(*jsonOut)
+	if resolvedJSONOut == "" {
+		extension := filepath.Ext(*out)
+		resolvedJSONOut = strings.TrimSuffix(*out, extension) + ".json"
+	}
+	if err := os.WriteFile(resolvedJSONOut, append(jsonReport, '\n'), 0o644); err != nil {
+		return err
+	}
+	fmt.Printf("wrote tutor comparison %s\nwrote raw report %s\n", *out, resolvedJSONOut)
+	return nil
 }
 
 func codexSmoke() error {
@@ -181,11 +396,12 @@ func exportCourse(args []string) error {
 	courseID := aristutor.ID(args[0])
 	fs := flag.NewFlagSet("export-course", flag.ExitOnError)
 	dataDir := fs.String("data", ".aristutor", "data directory for local JSON courses")
+	coursesDir := fs.String("courses", "course-graphs", "course graph directory")
 	out := fs.String("out", "", "output file; stdout when omitted")
 	if err := fs.Parse(args[1:]); err != nil {
 		return err
 	}
-	store := aristutor.NewStore(*dataDir)
+	store := aristutor.NewStoreWithCourseRoot(*dataDir, *coursesDir)
 	courses, err := store.LoadCourses()
 	if err != nil {
 		return err
@@ -214,6 +430,26 @@ func validateCourse(args []string) error {
 	return nil
 }
 
+func validateCatalog(args []string) error {
+	fs := flag.NewFlagSet("validate-catalog", flag.ExitOnError)
+	coursesDir := fs.String("courses", "course-graphs", "course graph directory")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	courses, err := aristutor.LoadCourseCatalog(*coursesDir)
+	if err != nil {
+		return err
+	}
+	nodes, internalEdges, interCourseEdges := 0, 0, 0
+	for _, course := range courses {
+		nodes += len(course.Nodes)
+		internalEdges += len(course.Edges)
+		interCourseEdges += len(course.InterCourseEdges)
+	}
+	fmt.Printf("valid course catalog: %d course(s), %d node(s), %d internal edge(s), %d inter-course edge(s)\n", len(courses), nodes, internalEdges, interCourseEdges)
+	return nil
+}
+
 func compareCourses(args []string) error {
 	if len(args) < 2 {
 		return fmt.Errorf("usage: aristutor compare-courses <baseline.json> <candidate.json>")
@@ -233,6 +469,8 @@ func compareCourses(args []string) error {
 	printIDDiff("nodes only in candidate", nodeIDs(right), nodeIDs(left))
 	printEdgeDiff("edges only in baseline", left.Edges, right.Edges)
 	printEdgeDiff("edges only in candidate", right.Edges, left.Edges)
+	printInterCourseEdgeDiff("inter-course edges only in baseline", left.InterCourseEdges, right.InterCourseEdges)
+	printInterCourseEdgeDiff("inter-course edges only in candidate", right.InterCourseEdges, left.InterCourseEdges)
 	return nil
 }
 
@@ -280,8 +518,8 @@ func printCourseStats(label string, course aristutor.Course) {
 	for _, edge := range course.Edges {
 		edgeCounts[edge.Kind]++
 	}
-	fmt.Printf("%s: %s %q nodes=%d knowledge_points=%d problems=%d edges=%d roots=%s\n",
-		label, course.ID, course.Title, len(course.Nodes), knowledgePoints, problems, len(course.Edges), joinIDs(graph.Roots()))
+	fmt.Printf("%s: %s %q nodes=%d knowledge_points=%d problems=%d edges=%d inter_course_edges=%d roots=%s\n",
+		label, course.ID, course.Title, len(course.Nodes), knowledgePoints, problems, len(course.Edges), len(course.InterCourseEdges), joinIDs(graph.Roots()))
 	fmt.Printf("  problem_types: multiple_choice=%d written=%d other=%d\n",
 		problemTypes[aristutor.ProblemMultipleChoice], problemTypes[aristutor.ProblemWritten], problems-problemTypes[aristutor.ProblemMultipleChoice]-problemTypes[aristutor.ProblemWritten])
 	fmt.Printf("  edge_types: prerequisite=%d association=%d encompassing=%d other=%d\n",
@@ -338,6 +576,33 @@ func edgeKey(edge aristutor.Edge) string {
 	return fmt.Sprintf("%s -> %s [%s]", edge.From, edge.To, edge.Kind)
 }
 
+func printInterCourseEdgeDiff(label string, left, right []aristutor.InterCourseEdge) {
+	rightSet := map[string]bool{}
+	for _, edge := range right {
+		rightSet[interCourseEdgeKey(edge)] = true
+	}
+	var out []string
+	for _, edge := range left {
+		key := interCourseEdgeKey(edge)
+		if !rightSet[key] {
+			out = append(out, key)
+		}
+	}
+	sort.Strings(out)
+	if len(out) == 0 {
+		fmt.Printf("%s: (none)\n", label)
+		return
+	}
+	fmt.Printf("%s:\n", label)
+	for _, edge := range out {
+		fmt.Printf("  %s\n", edge)
+	}
+}
+
+func interCourseEdgeKey(edge aristutor.InterCourseEdge) string {
+	return fmt.Sprintf("%s/%s -> %s/%s [%s]", edge.From.CourseID, edge.From.NodeID, edge.To.CourseID, edge.To.NodeID, edge.Kind)
+}
+
 func courses(args []string) error {
 	fs := flag.NewFlagSet("courses", flag.ExitOnError)
 	api := fs.String("api", defaultAPI, "backend API base URL")
@@ -387,6 +652,25 @@ func status(args []string, learnerID string) error {
 func printProfile(profile aristutor.LearnerProfile) {
 	fmt.Printf("learner: %s\n", profile.LearnerID)
 	fmt.Printf("mastered: %s\n", joinIDs(masteredIDs(profile)))
+	fmt.Printf("rewards: xp=%d streak=%d longest=%d", profile.Rewards.ExperiencePoints, profile.Rewards.CurrentStreak, profile.Rewards.LongestStreak)
+	if profile.Rewards.LastPracticeDate != "" {
+		fmt.Printf(" last_practice=%s", profile.Rewards.LastPracticeDate)
+	}
+	fmt.Println()
+	if len(profile.Diagnostics) > 0 {
+		fmt.Println("diagnostics:")
+		courseIDs := make([]string, 0, len(profile.Diagnostics))
+		for courseID := range profile.Diagnostics {
+			courseIDs = append(courseIDs, string(courseID))
+		}
+		sort.Strings(courseIDs)
+		for _, courseID := range courseIDs {
+			diagnostic := profile.Diagnostics[aristutor.ID(courseID)]
+			fmt.Printf("  %s status=%s answered=%d/%d tested=%d passed=%d\n",
+				courseID, diagnostic.Status, diagnostic.QuestionsAnswered, diagnostic.MaxQuestions,
+				len(diagnostic.Tested), trueCount(diagnostic.Passed))
+		}
+	}
 	inProgress := inProgressRecords(profile)
 	if len(inProgress) > 0 {
 		fmt.Println("in_progress:")
@@ -422,6 +706,36 @@ func printProfile(profile aristutor.LearnerProfile) {
 			fmt.Printf("  %s session=%s seed=%d items=%d planner=%s\n", id, q.SessionID, q.Seed, len(q.Items), q.AgentTrace.Provider)
 		}
 	}
+	if len(profile.Remediations) > 0 {
+		fmt.Println("remediations:")
+		var ids []string
+		for id := range profile.Remediations {
+			ids = append(ids, string(id))
+		}
+		sort.Strings(ids)
+		for _, id := range ids {
+			remediation := profile.Remediations[aristutor.ID(id)]
+			completed := 0
+			for _, done := range remediation.CompletedPrerequisites {
+				if done {
+					completed++
+				}
+			}
+			fmt.Printf("  %s status=%s target=%s/%s prerequisites=%d/%d retests=%d outcome=%q\n",
+				id, remediation.Status, remediation.Target.CourseID, remediation.Target.NodeID,
+				completed, len(remediation.Prerequisites), remediation.RetestAttempts, remediation.LastOutcome)
+		}
+	}
+}
+
+func trueCount(values map[aristutor.ID]bool) int {
+	count := 0
+	for _, value := range values {
+		if value {
+			count++
+		}
+	}
+	return count
 }
 
 func generateQueue(args []string) error {
@@ -503,6 +817,7 @@ func answer(args []string) error {
 	problemID := fs.String("problem", "", "problem id")
 	answerText := fs.String("answer", "", "answer text, or '-' to read stdin")
 	sessionID := fs.String("session", "", "session id")
+	durationMS := fs.Int64("duration-ms", 0, "time spent on the problem in milliseconds")
 	raw := fs.Bool("json", false, "print raw JSON")
 	if err := fs.Parse(args[2:]); err != nil {
 		return err
@@ -528,6 +843,7 @@ func answer(args []string) error {
 		KnowledgePointID: aristutor.ID(*kpID),
 		ProblemID:        aristutor.ID(*problemID),
 		Answer:           answer,
+		DurationMS:       *durationMS,
 	}
 	evaluation, data, err := submitAnswer(*api, learnerID, courseID, submission)
 	if err != nil {
@@ -593,21 +909,22 @@ func ask(args []string) error {
 
 func finish(args []string) error {
 	if len(args) < 3 {
-		return fmt.Errorf("usage: aristutor finish <learner-id> <course-id> <node-id> [--type lesson|review|remedy] --correct N --total N")
+		return fmt.Errorf("usage: aristutor finish <learner-id> <course-id> <node-id> [--type lesson|review|remedy|retest] --correct N --total N")
 	}
 	learnerID, courseID, nodeID := args[0], args[1], args[2]
 	fs := flag.NewFlagSet("finish", flag.ExitOnError)
 	api := fs.String("api", defaultAPI, "backend API base URL")
-	itemType := fs.String("type", string(aristutor.QueueLesson), "queue item type: lesson, review, remedy")
+	itemType := fs.String("type", string(aristutor.QueueLesson), "queue item type: lesson, review, remedy, retest")
 	correct := fs.Int("correct", 1, "correct answers")
 	total := fs.Int("total", 1, "total answers")
 	sessionID := fs.String("session", "", "session id")
+	lookedUp := fs.Bool("looked-up", false, "learner used reference material")
 	raw := fs.Bool("json", false, "print raw JSON")
 	if err := fs.Parse(args[3:]); err != nil {
 		return err
 	}
 	item := aristutor.QueueItem{Type: aristutor.QueueItemType(*itemType), NodeID: aristutor.ID(nodeID)}
-	profile, data, err := finishWorkItem(*api, learnerID, courseID, aristutor.ID(*sessionID), item, *correct, *total)
+	profile, data, err := finishWorkItemWithLookup(*api, learnerID, courseID, aristutor.ID(*sessionID), item, *correct, *total, *lookedUp)
 	if err != nil {
 		return err
 	}
@@ -927,11 +1244,16 @@ func submitAnswer(api, learnerID, courseID string, submission aristutor.AnswerSu
 }
 
 func finishWorkItem(api, learnerID, courseID string, sessionID aristutor.ID, item aristutor.QueueItem, correct, total int) (aristutor.LearnerProfile, []byte, error) {
+	return finishWorkItemWithLookup(api, learnerID, courseID, sessionID, item, correct, total, false)
+}
+
+func finishWorkItemWithLookup(api, learnerID, courseID string, sessionID aristutor.ID, item aristutor.QueueItem, correct, total int, lookedUp bool) (aristutor.LearnerProfile, []byte, error) {
 	body, err := json.Marshal(map[string]any{
 		"session_id": sessionID,
 		"item":       item,
 		"correct":    correct,
 		"total":      total,
+		"looked_up":  lookedUp,
 	})
 	if err != nil {
 		return aristutor.LearnerProfile{}, nil, err
@@ -997,18 +1319,20 @@ type workScreenKind string
 
 const (
 	workScreenLesson  workScreenKind = "lesson"
+	workScreenExample workScreenKind = "example"
 	workScreenProblem workScreenKind = "problem"
 )
 
 type workScreen struct {
 	kind          workScreenKind
 	kpIndex       int
+	exampleIndex  int
 	problemIndex  int
 	problemNumber int
 }
 
 func runWorkItem(api, learnerID, courseID string, work aristutor.WorkItem, reader *bufio.Reader) error {
-	screens := buildWorkScreens(work.Node)
+	screens := buildWorkScreens(work.Node, work.Item.Type != aristutor.QueueLesson)
 	if len(screens) == 0 {
 		profile, _, err := finishWorkItem(api, learnerID, courseID, work.Queue.SessionID, work.Item, 0, 0)
 		if err != nil {
@@ -1023,6 +1347,8 @@ func runWorkItem(api, learnerID, courseID string, work aristutor.WorkItem, reade
 		screenIndex = 0
 	}
 	totalProblems := countProblemScreens(screens)
+	lookedUp := false
+	screenStartedAt := time.Now()
 	for {
 		screen := screens[screenIndex]
 		printWorkScreen(work, screenIndex, len(screens), screen)
@@ -1034,7 +1360,7 @@ func runWorkItem(api, learnerID, courseID string, work aristutor.WorkItem, reade
 		command := strings.TrimSpace(input)
 		switch command {
 		case "", "help":
-			printWorkHelp(screen.kind)
+			printWorkHelp(screen.kind, work.Item.Type)
 		case "q", "quit", "exit", ":quit":
 			fmt.Println("saved position; exiting work")
 			return nil
@@ -1047,6 +1373,7 @@ func runWorkItem(api, learnerID, courseID string, work aristutor.WorkItem, reade
 			if err := saveWorkScreen(api, learnerID, courseID, work, screenIndex); err != nil {
 				return err
 			}
+			screenStartedAt = time.Now()
 		case "n", "next":
 			if screen.kind == workScreenProblem && !workProblemCompleted(work, screen) {
 				fmt.Println("answer this problem satisfactorily before moving on")
@@ -1054,12 +1381,13 @@ func runWorkItem(api, learnerID, courseID string, work aristutor.WorkItem, reade
 			}
 			nextIndex := screenIndex + 1
 			if nextIndex >= len(screens) {
-				return finishCurrentWorkItem(api, learnerID, courseID, work, totalProblems)
+				return finishCurrentWorkItemWithLookup(api, learnerID, courseID, work, totalProblems, lookedUp)
 			}
 			screenIndex = nextIndex
 			if err := saveWorkScreen(api, learnerID, courseID, work, screenIndex); err != nil {
 				return err
 			}
+			screenStartedAt = time.Now()
 		case "a", "?", "ask":
 			if screen.kind == workScreenProblem {
 				fmt.Println("ask is only available on lesson screens; go back to the lesson screen for clarification")
@@ -1068,6 +1396,46 @@ func runWorkItem(api, learnerID, courseID string, work aristutor.WorkItem, reade
 			if err := runTutorAsk(api, learnerID, courseID, work, screenIndex, reader); err != nil {
 				return err
 			}
+		case "ref", "reference":
+			if screen.kind != workScreenProblem || (work.Item.Type != aristutor.QueueReview && work.Item.Type != aristutor.QueueRemedy) {
+				fmt.Println("reference is available on review and remediation problem screens")
+				continue
+			}
+			lookedUp = true
+			printWorkReference(work.Node.KnowledgePoints[screen.kpIndex])
+		case "r", "report":
+			if err := runWorkReport(api, learnerID, courseID, work, screenIndex, screen, reader); err != nil {
+				return err
+			}
+		case "skip", "debug-skip":
+			if screen.kind != workScreenProblem {
+				fmt.Println("debug skip is only available on problem screens")
+				continue
+			}
+			if workProblemCompleted(work, screen) {
+				fmt.Println("problem is already complete")
+				continue
+			}
+			kp := work.Node.KnowledgePoints[screen.kpIndex]
+			problem := kp.Problems[screen.problemIndex]
+			evaluation, err := submitDebugSkip(api, learnerID, courseID, aristutor.AnswerSubmission{
+				SessionID: work.Queue.SessionID, QueueID: work.Queue.ID, NodeID: work.Item.NodeID,
+				KnowledgePointID: kp.ID, ProblemID: problem.ID, DurationMS: maxDurationMS(screenStartedAt),
+			})
+			if err != nil {
+				return err
+			}
+			printEvaluation(evaluation)
+			markWorkProblemCompleted(&work, kp.ID, problem.ID)
+			nextIndex := screenIndex + 1
+			if nextIndex >= len(screens) {
+				return finishCurrentWorkItemWithLookup(api, learnerID, courseID, work, totalProblems, lookedUp)
+			}
+			screenIndex = nextIndex
+			if err := saveWorkScreen(api, learnerID, courseID, work, screenIndex); err != nil {
+				return err
+			}
+			screenStartedAt = time.Now()
 		default:
 			if screen.kind != workScreenProblem {
 				fmt.Println("use next, back, ask, or quit")
@@ -1082,6 +1450,7 @@ func runWorkItem(api, learnerID, courseID string, work aristutor.WorkItem, reade
 				KnowledgePointID: kp.ID,
 				ProblemID:        problem.ID,
 				Answer:           input,
+				DurationMS:       maxDurationMS(screenStartedAt),
 			})
 			if err != nil {
 				return err
@@ -1093,27 +1462,28 @@ func runWorkItem(api, learnerID, courseID string, work aristutor.WorkItem, reade
 			markWorkProblemCompleted(&work, kp.ID, problem.ID)
 			nextIndex := screenIndex + 1
 			if nextIndex >= len(screens) {
-				return finishCurrentWorkItem(api, learnerID, courseID, work, totalProblems)
+				return finishCurrentWorkItemWithLookup(api, learnerID, courseID, work, totalProblems, lookedUp)
 			}
 			screenIndex = nextIndex
 			if err := saveWorkScreen(api, learnerID, courseID, work, screenIndex); err != nil {
 				return err
 			}
+			screenStartedAt = time.Now()
 		}
 	}
 }
 
 func runWorkOne(api, learnerID, courseID string, work aristutor.WorkItem, answerText string) error {
-	screens := buildWorkScreens(work.Node)
+	screens := buildWorkScreens(work.Node, work.Item.Type != aristutor.QueueLesson)
 	if len(screens) == 0 {
 		return finishCurrentWorkItem(api, learnerID, courseID, work, 0)
 	}
 	screenIndex := currentScreenIndex(work, len(screens))
 	screen := screens[screenIndex]
 	totalProblems := countProblemScreens(screens)
-	if screen.kind == workScreenLesson {
+	if screen.kind != workScreenProblem {
 		if strings.TrimSpace(answerText) != "" {
-			return fmt.Errorf("current work screen is a lesson; call work-one without an answer, then answer on the next problem screen")
+			return fmt.Errorf("current work screen is a lesson or example; call work-one without an answer, then answer on the next problem screen")
 		}
 		printWorkOneScreen(work, screenIndex, len(screens), screen)
 		nextIndex := screenIndex + 1
@@ -1159,7 +1529,7 @@ func runWorkOne(api, learnerID, courseID string, work aristutor.WorkItem, answer
 }
 
 func runWorkOneQuestion(api, learnerID, courseID string, work aristutor.WorkItem, questionText string) error {
-	screens := buildWorkScreens(work.Node)
+	screens := buildWorkScreens(work.Node, work.Item.Type != aristutor.QueueLesson)
 	screenIndex := 0
 	if len(screens) > 0 {
 		screenIndex = currentScreenIndex(work, len(screens))
@@ -1189,17 +1559,39 @@ func currentScreenIndex(work aristutor.WorkItem, screenCount int) int {
 	return screenIndex
 }
 
-func buildWorkScreens(node aristutor.LessonNode) []workScreen {
+func buildWorkScreens(node aristutor.LessonNode, retrievalOnly bool) []workScreen {
 	var screens []workScreen
 	problemNumber := 0
 	for kpIndex, kp := range node.KnowledgePoints {
-		screens = append(screens, workScreen{kind: workScreenLesson, kpIndex: kpIndex})
+		if !retrievalOnly {
+			screens = append(screens, workScreen{kind: workScreenLesson, kpIndex: kpIndex})
+			for exampleIndex := range workExamples(kp) {
+				screens = append(screens, workScreen{kind: workScreenExample, kpIndex: kpIndex, exampleIndex: exampleIndex})
+			}
+		}
 		for problemIndex := range kp.Problems {
 			problemNumber++
 			screens = append(screens, workScreen{kind: workScreenProblem, kpIndex: kpIndex, problemIndex: problemIndex, problemNumber: problemNumber})
 		}
 	}
 	return screens
+}
+
+func workExamples(kp aristutor.KnowledgePoint) []string {
+	candidates := make([]string, 0, 1+len(kp.Examples))
+	candidates = append(candidates, kp.Example)
+	candidates = append(candidates, kp.Examples...)
+	seen := map[string]bool{}
+	var examples []string
+	for _, candidate := range candidates {
+		candidate = strings.TrimSpace(candidate)
+		if candidate == "" || seen[candidate] {
+			continue
+		}
+		seen[candidate] = true
+		examples = append(examples, candidate)
+	}
+	return examples
 }
 
 func countProblemScreens(screens []workScreen) int {
@@ -1249,16 +1641,26 @@ func printWorkScreen(work aristutor.WorkItem, index, total int, screen workScree
 	kp := work.Node.KnowledgePoints[screen.kpIndex]
 	switch screen.kind {
 	case workScreenLesson:
-		fmt.Printf("\n%s\n\n%s\n\nExample:\n%s\n", kp.Title, kp.Exposition, kp.Example)
-		fmt.Println("\nCommands: n/next, b/back, a/?/ask, q/quit")
+		fmt.Printf("\n%s\n\n%s\n", kp.Title, kp.Exposition)
+		printWorkMedia(work, screen)
+		fmt.Println("\nCommands: n/next, b/back, a/?/ask, r/report, q/quit")
+	case workScreenExample:
+		fmt.Printf("\n%s\n\nWorked example:\n%s\n", kp.Title, workExamples(kp)[screen.exampleIndex])
+		printWorkMedia(work, screen)
+		fmt.Println("\nCommands: n/next, b/back, a/?/ask, r/report, q/quit")
 	case workScreenProblem:
 		fmt.Printf("\n%s\n\n", kp.Title)
 		printProblem(screen.problemNumber, kp.Problems[screen.problemIndex])
+		printWorkMedia(work, screen)
 		if workProblemCompleted(work, screen) {
-			fmt.Println("\nCompleted. Commands: n/next, b/back, q/quit")
+			fmt.Println("\nCompleted. Commands: n/next, b/back, r/report, q/quit")
 			return
 		}
-		fmt.Println("\nEnter an answer, or use: b/back, q/quit")
+		if work.Item.Type == aristutor.QueueReview || work.Item.Type == aristutor.QueueRemedy {
+			fmt.Println("\nEnter an answer, or use: ref/reference, skip/debug-skip, r/report, b/back, q/quit")
+			return
+		}
+		fmt.Println("\nEnter an answer, or use: skip/debug-skip, r/report, b/back, q/quit")
 	}
 }
 
@@ -1271,22 +1673,87 @@ func printWorkOneScreen(work aristutor.WorkItem, index, total int, screen workSc
 	kp := work.Node.KnowledgePoints[screen.kpIndex]
 	switch screen.kind {
 	case workScreenLesson:
-		fmt.Printf("\n%s\n\n%s\n\nExample:\n%s\n", kp.Title, kp.Exposition, kp.Example)
+		fmt.Printf("\n%s\n\n%s\n", kp.Title, kp.Exposition)
+		printWorkMedia(work, screen)
+	case workScreenExample:
+		fmt.Printf("\n%s\n\nWorked example:\n%s\n", kp.Title, workExamples(kp)[screen.exampleIndex])
+		printWorkMedia(work, screen)
 	case workScreenProblem:
 		fmt.Printf("\n%s\n\n", kp.Title)
 		printProblem(screen.problemNumber, kp.Problems[screen.problemIndex])
+		printWorkMedia(work, screen)
 		if workProblemCompleted(work, screen) {
 			fmt.Println("\nCompleted.")
 		}
 	}
 }
 
-func printWorkHelp(kind workScreenKind) {
+func printWorkHelp(kind workScreenKind, itemType aristutor.QueueItemType) {
 	if kind == workScreenProblem {
-		fmt.Println("Enter an answer to submit it. Commands: n/next if completed, b/back, q/quit. Ask is only available on lesson screens.")
+		reference := ""
+		if itemType == aristutor.QueueReview || itemType == aristutor.QueueRemedy {
+			reference = " ref/reference opens the source material and disables recall credit;"
+		}
+		fmt.Printf("Enter an answer to submit it. Commands:%s skip/debug-skip (debug servers), r/report, n/next if completed, b/back, q/quit. Tutor is paused on problem screens.\n", reference)
 		return
 	}
-	fmt.Println("Commands: n/next advances, b/back returns to the previous screen, a/?/ask queries the tutor, q/quit exits and saves position.")
+	fmt.Println("Commands: n/next advances, b/back returns to the previous screen, a/?/ask queries the tutor, r/report reports content, q/quit exits and saves position.")
+}
+
+func printWorkMedia(work aristutor.WorkItem, screen workScreen) {
+	for _, reference := range workScreenMedia(work, screen) {
+		label := string(reference.AssetID)
+		kind := "unknown"
+		caption := reference.Caption
+		for _, asset := range work.MediaAssets {
+			if asset.ID != reference.AssetID {
+				continue
+			}
+			kind = string(asset.Kind)
+			if caption == "" {
+				caption = asset.Caption
+			}
+			if caption == "" {
+				caption = asset.Alt
+			}
+			break
+		}
+		if caption != "" {
+			label += " — " + caption
+		}
+		fmt.Printf("\nMedia [%s]: %s\n  /courses/%s/media/%s\n", kind, label, work.Queue.CourseID, reference.AssetID)
+	}
+}
+
+func workScreenMedia(work aristutor.WorkItem, screen workScreen) []aristutor.MediaReference {
+	kp := work.Node.KnowledgePoints[screen.kpIndex]
+	switch screen.kind {
+	case workScreenLesson:
+		var references []aristutor.MediaReference
+		if screen.kpIndex == 0 {
+			references = append(references, work.Node.Media...)
+		}
+		return append(references, kp.Media...)
+	case workScreenExample:
+		var references []aristutor.MediaReference
+		for _, group := range kp.ExampleMedia {
+			if group.ExampleIndex == screen.exampleIndex {
+				references = append(references, group.Media...)
+			}
+		}
+		return references
+	case workScreenProblem:
+		return kp.Problems[screen.problemIndex].Media
+	default:
+		return nil
+	}
+}
+
+func printWorkReference(kp aristutor.KnowledgePoint) {
+	fmt.Printf("\nReference opened; this review will not count as recalled.\n\n%s\n", kp.Exposition)
+	for index, example := range workExamples(kp) {
+		fmt.Printf("\nWorked example %d:\n%s\n", index+1, example)
+	}
 }
 
 func saveWorkScreen(api, learnerID, courseID string, work aristutor.WorkItem, screenIndex int) error {
@@ -1322,8 +1789,73 @@ func runTutorAsk(api, learnerID, courseID string, work aristutor.WorkItem, scree
 	return nil
 }
 
+func runWorkReport(api, learnerID, courseID string, work aristutor.WorkItem, screenIndex int, screen workScreen, reader *bufio.Reader) error {
+	fmt.Print("report> ")
+	message, err := readAnswer(reader)
+	if err != nil {
+		return err
+	}
+	if strings.TrimSpace(message) == "" {
+		fmt.Println("empty report")
+		return nil
+	}
+	kp := work.Node.KnowledgePoints[screen.kpIndex]
+	report := aristutor.PageReport{
+		SessionID: work.Queue.SessionID, QueueID: work.Queue.ID, NodeID: work.Item.NodeID,
+		KnowledgePointID: kp.ID, ScreenIndex: screenIndex, PageKind: string(screen.kind), Message: message,
+	}
+	if screen.kind == workScreenProblem {
+		report.ProblemID = kp.Problems[screen.problemIndex].ID
+	}
+	body, err := json.Marshal(report)
+	if err != nil {
+		return err
+	}
+	data, err := requestBytes(http.MethodPost, api, learnerCoursePath(learnerID, courseID, "report"), body)
+	if err != nil {
+		return err
+	}
+	var receipt struct {
+		ID     string `json:"id"`
+		Status string `json:"status"`
+	}
+	if err := json.Unmarshal(data, &receipt); err != nil {
+		return err
+	}
+	fmt.Printf("report %s: %s\n", receipt.ID, receipt.Status)
+	return nil
+}
+
+func submitDebugSkip(api, learnerID, courseID string, submission aristutor.AnswerSubmission) (aristutor.AnswerEvaluation, error) {
+	body, err := json.Marshal(submission)
+	if err != nil {
+		return aristutor.AnswerEvaluation{}, err
+	}
+	data, err := requestBytes(http.MethodPost, api, learnerCoursePath(learnerID, courseID, "debug-skip-problem"), body)
+	if err != nil {
+		return aristutor.AnswerEvaluation{}, err
+	}
+	var evaluation aristutor.AnswerEvaluation
+	if err := json.Unmarshal(data, &evaluation); err != nil {
+		return aristutor.AnswerEvaluation{}, err
+	}
+	return evaluation, nil
+}
+
+func maxDurationMS(startedAt time.Time) int64 {
+	duration := time.Since(startedAt).Milliseconds()
+	if duration < 1 {
+		return 1
+	}
+	return duration
+}
+
 func finishCurrentWorkItem(api, learnerID, courseID string, work aristutor.WorkItem, totalProblems int) error {
-	profile, _, err := finishWorkItem(api, learnerID, courseID, work.Queue.SessionID, work.Item, totalProblems, totalProblems)
+	return finishCurrentWorkItemWithLookup(api, learnerID, courseID, work, totalProblems, false)
+}
+
+func finishCurrentWorkItemWithLookup(api, learnerID, courseID string, work aristutor.WorkItem, totalProblems int, lookedUp bool) error {
+	profile, _, err := finishWorkItemWithLookup(api, learnerID, courseID, work.Queue.SessionID, work.Item, totalProblems, totalProblems, lookedUp)
 	if err != nil {
 		return err
 	}
@@ -1409,15 +1941,22 @@ func printUsage() {
 
 backend:
   serve                 run backend HTTP server with Codex app-server planner
+  dev-serve             run learner/graph dev UIs and restart on Go/course changes
   codex-smoke           start codex app-server over stdio and initialize it
+  runtime-config        show learner frontend runtime flags
 
 course:
-  courses               list courses
-  course <id>           show a course graph
-  add-course --file f   add a JSON course
+  catalog               show the learner-facing course catalog
+  courses               list full debug course graphs
+  course <id>           show a full course graph
+  media <course> <asset> [--out file|-]
+  add-course --file f
   export-course <id> --out f
   validate-course --file f
+  validate-catalog --courses dir
   compare-courses baseline.json candidate.json
+  tutor-harness --trajectory f --models model-a,model-b --out report.html
+  learner-trajectory --file f [--api URL] [--json-out report.json]
 
 learner:
   create-learner <id>   create/log a learner
@@ -1426,16 +1965,28 @@ learner:
   work <id> <course>    progress through the next queue item interactively
   work-one <id> <course> [answer]
   work-one-question <id> <course> <question>
+  ask-general <id> --question text
   events [id]           show action log
+
+content operations:
+  report-page <id> <course> --node id --kind lesson|example|problem --message text
+  content-analytics [--course id] [--min-exposures N]
+  content-signals [--kind reported_error] [--status open]
+  content-report <id> --status resolved --resolution text
 
 debug/workflow:
   frontier <id> <course>
   reviews <id> <course>
   generate-queue <id> <course> [--seed N] [--max N]
+  diagnostic <id> <course> [--max N]
   next <id> <course>
-  answer <id> <course> --node id --kp id --problem id --answer text [--queue id]
+  progress <id> <course> --queue id --node id --screen N
+  answer <id> <course> --node id --kp id --problem id --answer text [--duration-ms N]
+  debug-skip-problem <id> <course> --queue id --node id --kp id --problem id
   ask <id> <course> --node id --question text [--screen N]
-  finish <id> <course> <node> [--type lesson] --correct N --total N
+  finish <id> <course> <node> [--type lesson] --correct N --total N [--looked-up]
+  debug-node <course> <node>
+  debug-review <id> <course> <node>
   complete <id> <course> <node> --correct N --total N
   fail <id> <course> <node> [--kp id]
   review <id> <course> <node> --correct N --total N [--looked-up]

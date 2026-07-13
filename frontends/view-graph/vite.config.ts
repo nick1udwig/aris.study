@@ -14,9 +14,20 @@ interface FileEntry {
 
 const repositoryRoot = fileURLToPath(new URL("../..", import.meta.url));
 const ignoredDirs = new Set([".git", ".aristutor", "dist", "node_modules"]);
+const backend = process.env.ARISTUTOR_API || "http://127.0.0.1:8080";
 
 export default defineConfig({
   plugins: [repoFileServer(repositoryRoot)],
+  server: {
+    proxy: {
+      "/courses": backend,
+    },
+  },
+  preview: {
+    proxy: {
+      "/courses": backend,
+    },
+  },
 });
 
 function repoFileServer(root: string): Plugin {
