@@ -5,7 +5,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"mime"
 	"net/http"
+	"os"
+	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -13,14 +18,45 @@ import (
 const defaultShutdownTimeout = 5 * time.Second
 
 func NewHTTPHandler(service Service) http.Handler {
+	return newHTTPHandler(service, "")
+}
+
+func NewHTTPHandlerWithFrontend(service Service, frontendDir string) http.Handler {
+	return newHTTPHandler(service, frontendDir)
+}
+
+func newHTTPHandler(service Service, frontendDir string) http.Handler {
 	mux := http.NewServeMux()
 	api := httpAPI{service: service}
 	mux.HandleFunc("/healthz", api.health)
+	mux.HandleFunc("/runtime-config", api.runtimeConfig)
+	mux.HandleFunc("/debug/node", api.debugNode)
+	mux.HandleFunc("/catalog", api.catalog)
 	mux.HandleFunc("/courses", api.courses)
 	mux.HandleFunc("/courses/", api.course)
 	mux.HandleFunc("/learners/", api.learners)
 	mux.HandleFunc("/events", api.events)
+	mux.HandleFunc("/analytics/content", api.contentAnalytics)
+	mux.HandleFunc("/analytics/signals", api.contentSignals)
+	mux.HandleFunc("/content-reports/", api.contentReport)
+	if strings.TrimSpace(frontendDir) != "" {
+		registerFrontendVendor(mux, frontendDir)
+		mux.Handle("/", http.FileServer(http.Dir(frontendDir)))
+	}
 	return api.logRequests(mux)
+}
+
+func registerFrontendVendor(mux *http.ServeMux, frontendDir string) {
+	packageDir := filepath.Clean(frontendDir)
+	if filepath.Base(packageDir) == "dist" {
+		packageDir = filepath.Dir(packageDir)
+	}
+	nodeModules := filepath.Clean(filepath.Join(packageDir, "..", "..", "node_modules"))
+	for _, packageName := range []string{"dompurify", "katex", "marked", "marked-katex-extension"} {
+		urlPrefix := "/vendor/" + packageName + "/"
+		root := filepath.Join(nodeModules, packageName)
+		mux.Handle(urlPrefix, http.StripPrefix(urlPrefix, http.FileServer(http.Dir(root))))
+	}
 }
 
 type httpAPI struct {
@@ -29,6 +65,64 @@ type httpAPI struct {
 
 func (api httpAPI) health(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+}
+
+func (api httpAPI) runtimeConfig(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	config := map[string]any{"debug_ui": api.service.DebugUI}
+	if graphViewerURL := strings.TrimSpace(api.service.GraphViewerURL); graphViewerURL != "" {
+		config["graph_viewer_url"] = graphViewerURL
+	}
+	writeJSON(w, http.StatusOK, config)
+}
+
+func (api httpAPI) debugNode(w http.ResponseWriter, r *http.Request) {
+	if !api.service.DebugUI {
+		http.NotFound(w, r)
+		return
+	}
+	if r.Method != http.MethodGet {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	courseID := ID(strings.TrimSpace(r.URL.Query().Get("course")))
+	nodeID := ID(strings.TrimSpace(r.URL.Query().Get("node")))
+	if courseID == "" || nodeID == "" {
+		writeError(w, errors.New("course and node are required"))
+		return
+	}
+	course, err := api.service.Course(courseID)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	graph, err := NewGraph(course)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	node, ok := graph.Nodes[nodeID]
+	if !ok {
+		writeError(w, fmt.Errorf("node %q not found", nodeID))
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"course_id": courseID, "media_assets": course.MediaAssets, "node": node})
+}
+
+func (api httpAPI) catalog(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	courses, err := api.service.CourseCatalog()
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, courses)
 }
 
 func (api httpAPI) courses(w http.ResponseWriter, r *http.Request) {
@@ -57,11 +151,20 @@ func (api httpAPI) courses(w http.ResponseWriter, r *http.Request) {
 }
 
 func (api httpAPI) course(w http.ResponseWriter, r *http.Request) {
-	id := ID(strings.TrimPrefix(r.URL.Path, "/courses/"))
-	if id == "" {
+	parts := splitPath(strings.TrimPrefix(r.URL.Path, "/courses/"))
+	if len(parts) == 0 {
 		writeError(w, errors.New("course id is required"))
 		return
 	}
+	if len(parts) == 3 && parts[1] == "media" {
+		api.courseMedia(w, r, ID(parts[0]), ID(parts[2]))
+		return
+	}
+	if len(parts) != 1 {
+		http.NotFound(w, r)
+		return
+	}
+	id := ID(parts[0])
 	if r.Method != http.MethodGet {
 		w.WriteHeader(http.StatusMethodNotAllowed)
 		return
@@ -72,6 +175,43 @@ func (api httpAPI) course(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, course)
+}
+
+func (api httpAPI) courseMedia(w http.ResponseWriter, r *http.Request, courseID, assetID ID) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	resolved, err := api.service.CourseMediaAsset(courseID, assetID)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	file, err := os.Open(resolved.Path)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	defer file.Close()
+	info, err := file.Stat()
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	if resolved.Asset.MIMEType != "" {
+		if mediaType, _, err := mime.ParseMediaType(resolved.Asset.MIMEType); err == nil {
+			w.Header().Set("Content-Type", mediaType)
+		}
+	} else if mediaType := mime.TypeByExtension(filepath.Ext(resolved.Path)); mediaType != "" {
+		w.Header().Set("Content-Type", mediaType)
+	}
+	w.Header().Set("Cache-Control", "public, max-age=3600")
+	w.Header().Set("Content-Disposition", "inline")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	if resolved.Asset.Kind == MediaInteractive {
+		w.Header().Set("Content-Security-Policy", "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; connect-src 'none'")
+	}
+	http.ServeContent(w, r, filepath.Base(resolved.Path), info.ModTime(), file)
 }
 
 func (api httpAPI) learners(w http.ResponseWriter, r *http.Request) {
@@ -85,8 +225,15 @@ func (api httpAPI) learners(w http.ResponseWriter, r *http.Request) {
 		api.learner(w, r, learnerID)
 		return
 	}
-	if len(parts) == 2 && parts[1] == "events" {
-		api.learnerEvents(w, r, learnerID)
+	if len(parts) == 2 {
+		switch parts[1] {
+		case "events":
+			api.learnerEvents(w, r, learnerID)
+		case "ask":
+			api.generalAsk(w, r, learnerID)
+		default:
+			writeError(w, fmt.Errorf("unknown learner route %q", r.URL.Path))
+		}
 		return
 	}
 	if len(parts) < 3 || parts[1] != "courses" {
@@ -110,8 +257,16 @@ func (api httpAPI) learners(w http.ResponseWriter, r *http.Request) {
 			api.progress(w, r, learnerID, courseID)
 		case "answer":
 			api.answer(w, r, learnerID, courseID)
+		case "debug-skip-problem":
+			api.debugSkipProblem(w, r, learnerID, courseID)
 		case "ask":
 			api.ask(w, r, learnerID, courseID)
+		case "report":
+			api.report(w, r, learnerID, courseID)
+		case "debug-review":
+			api.debugReview(w, r, learnerID, courseID)
+		case "diagnostic":
+			api.diagnostic(w, r, learnerID, courseID)
 		case "finish":
 			api.finish(w, r, learnerID, courseID)
 		case "complete":
@@ -247,7 +402,10 @@ func (api httpAPI) next(w http.ResponseWriter, r *http.Request, learnerID, cours
 		writeError(w, err)
 		return
 	}
+	item.Node = learnerFacingNode(item.Node)
+	item.Queue.AgentTrace = AgentTrace{}
 	writeJSON(w, http.StatusOK, item)
+	api.replenishQueueIfLowAsync(learnerID, courseID)
 }
 
 func (api httpAPI) progress(w http.ResponseWriter, r *http.Request, learnerID, courseID ID) {
@@ -286,6 +444,31 @@ func (api httpAPI) answer(w http.ResponseWriter, r *http.Request, learnerID, cou
 		writeError(w, err)
 		return
 	}
+	result.AgentTrace = AgentTrace{}
+	writeJSON(w, http.StatusOK, result)
+}
+
+func (api httpAPI) debugSkipProblem(w http.ResponseWriter, r *http.Request, learnerID, courseID ID) {
+	if !api.service.DebugUI {
+		http.NotFound(w, r)
+		return
+	}
+	if r.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	var submission AnswerSubmission
+	if err := readJSON(r, &submission); err != nil {
+		writeError(w, err)
+		return
+	}
+	submission.LearnerID = learnerID
+	submission.CourseID = courseID
+	result, err := api.service.DebugSkipProblem(submission)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
 	writeJSON(w, http.StatusOK, result)
 }
 
@@ -306,7 +489,94 @@ func (api httpAPI) ask(w http.ResponseWriter, r *http.Request, learnerID, course
 		writeError(w, err)
 		return
 	}
+	answer.AgentTrace = AgentTrace{}
 	writeJSON(w, http.StatusOK, answer)
+}
+
+func (api httpAPI) generalAsk(w http.ResponseWriter, r *http.Request, learnerID ID) {
+	if r.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	var question TutorQuestion
+	if err := readJSON(r, &question); err != nil {
+		writeError(w, err)
+		return
+	}
+	question.LearnerID = learnerID
+	question.CourseID = ""
+	question.SessionID = ""
+	question.QueueID = ""
+	question.NodeID = ""
+	question.KnowledgePointID = ""
+	question.ProblemID = ""
+	question.ScreenIndex = 0
+	answer, err := api.service.AskGeneralTutor(r.Context(), question)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	answer.AgentTrace = AgentTrace{}
+	writeJSON(w, http.StatusOK, answer)
+}
+
+func learnerFacingNode(node LessonNode) LessonNode {
+	node.KnowledgePoints = append([]KnowledgePoint(nil), node.KnowledgePoints...)
+	for knowledgePointIndex := range node.KnowledgePoints {
+		node.KnowledgePoints[knowledgePointIndex].Problems = append([]Problem(nil), node.KnowledgePoints[knowledgePointIndex].Problems...)
+		for problemIndex := range node.KnowledgePoints[knowledgePointIndex].Problems {
+			problem := &node.KnowledgePoints[knowledgePointIndex].Problems[problemIndex]
+			problem.CorrectAnswer = ""
+			problem.Rubric = ""
+			problem.SampleAnswer = ""
+		}
+	}
+	return node
+}
+
+func (api httpAPI) report(w http.ResponseWriter, r *http.Request, learnerID, courseID ID) {
+	if r.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	var report PageReport
+	if err := readJSON(r, &report); err != nil {
+		writeError(w, err)
+		return
+	}
+	report.LearnerID = learnerID
+	report.CourseID = courseID
+	reportID, err := api.service.ReportPageWithID(report)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusAccepted, map[string]string{"id": string(reportID), "status": "reported"})
+}
+
+func (api httpAPI) debugReview(w http.ResponseWriter, r *http.Request, learnerID, courseID ID) {
+	if !api.service.DebugUI {
+		http.NotFound(w, r)
+		return
+	}
+	if r.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	var payload struct {
+		NodeID ID `json:"node_id"`
+	}
+	if err := readJSON(r, &payload); err != nil {
+		writeError(w, err)
+		return
+	}
+	queue, err := api.service.StartDebugReviewNow(learnerID, courseID, payload.NodeID)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	queue.AgentTrace = AgentTrace{}
+	writeJSON(w, http.StatusCreated, queue)
 }
 
 func (api httpAPI) finish(w http.ResponseWriter, r *http.Request, learnerID, courseID ID) {
@@ -319,39 +589,77 @@ func (api httpAPI) finish(w http.ResponseWriter, r *http.Request, learnerID, cou
 		Item      QueueItem `json:"item"`
 		Correct   int       `json:"correct"`
 		Total     int       `json:"total"`
+		LookedUp  bool      `json:"looked_up,omitempty"`
 	}
 	if err := readJSON(r, &payload); err != nil {
 		writeError(w, err)
 		return
 	}
-	profile, err := api.service.FinishQueueItem(learnerID, courseID, payload.SessionID, payload.Item, payload.Correct, payload.Total)
+	profile, err := api.service.FinishQueueItemWithEvidence(learnerID, courseID, payload.SessionID, payload.Item, FinishEvidence{Correct: payload.Correct, Total: payload.Total, LookedUp: payload.LookedUp, RequireStoredEvidence: true})
 	if err != nil {
 		writeError(w, err)
 		return
 	}
+	if remaining, remainingErr := api.service.QueueRemaining(learnerID, courseID); remainingErr != nil {
+		api.service.Logger.Warnf("queue floor check failed learner=%s course=%s error=%v", learnerID, courseID, remainingErr)
+	} else if remaining == 0 {
+		if _, floorErr := api.service.EnsureQueueFloor(learnerID, courseID); floorErr != nil {
+			api.service.Logger.Warnf("local queue floor failed learner=%s course=%s error=%v", learnerID, courseID, floorErr)
+		}
+	}
 	writeJSON(w, http.StatusOK, profile)
-	api.generateQueueIfNeededAsync(learnerID, courseID)
+	api.replenishQueueIfLowAsync(learnerID, courseID)
 }
 
-func (api httpAPI) generateQueueIfNeededAsync(learnerID, courseID ID) {
-	needed, err := api.service.QueueNeedsGeneration(learnerID, courseID)
+func (api httpAPI) diagnostic(w http.ResponseWriter, r *http.Request, learnerID, courseID ID) {
+	if r.Method == http.MethodDelete {
+		profile, err := api.service.CancelDiagnostic(learnerID, courseID)
+		if err != nil {
+			writeError(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, profile)
+		return
+	}
+	if r.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	var payload struct {
+		MaxQuestions int `json:"max_questions,omitempty"`
+	}
+	if err := readJSON(r, &payload); err != nil {
+		writeError(w, err)
+		return
+	}
+	queue, err := api.service.StartDiagnostic(learnerID, courseID, payload.MaxQuestions)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, queue)
+}
+
+func (api httpAPI) replenishQueueIfLowAsync(learnerID, courseID ID) {
+	needed, err := api.service.QueueNeedsReplenishment(learnerID, courseID)
 	if err != nil {
 		api.service.Logger.Warnf("background queue check failed learner=%s course=%s error=%v", learnerID, courseID, err)
 		return
 	}
-	if !needed {
+	if !needed || !api.service.BeginQueueReplenishment(learnerID, courseID) {
 		return
 	}
-	api.service.Logger.Debugf("background queue generation scheduled learner=%s course=%s", learnerID, courseID)
+	api.service.Logger.Debugf("background queue replenishment scheduled learner=%s course=%s", learnerID, courseID)
 	go func() {
+		defer api.service.EndQueueReplenishment(learnerID, courseID)
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 		defer cancel()
-		_, err := api.service.PlanQueue(ctx, PlanQueueOptions{LearnerID: learnerID, CourseID: courseID, MaxItems: 5})
+		_, err := api.service.ReplenishQueue(ctx, PlanQueueOptions{LearnerID: learnerID, CourseID: courseID, MaxItems: 5})
 		if err != nil {
-			api.service.Logger.Warnf("background queue generation failed learner=%s course=%s error=%v", learnerID, courseID, err)
+			api.service.Logger.Warnf("background queue replenishment failed learner=%s course=%s error=%v", learnerID, courseID, err)
 			return
 		}
-		api.service.Logger.Debugf("background queue generation completed learner=%s course=%s", learnerID, courseID)
+		api.service.Logger.Debugf("background queue replenishment completed learner=%s course=%s", learnerID, courseID)
 	}()
 }
 
@@ -370,7 +678,8 @@ func (api httpAPI) complete(w http.ResponseWriter, r *http.Request, learnerID, c
 		writeError(w, err)
 		return
 	}
-	profile, err := api.service.RecordLessonCompleted(learnerID, courseID, payload.SessionID, payload.NodeID, payload.Correct, payload.Total)
+	profile, err := api.service.FinishQueueItemWithEvidence(learnerID, courseID, payload.SessionID,
+		QueueItem{Type: QueueLesson, NodeID: payload.NodeID}, FinishEvidence{Correct: payload.Correct, Total: payload.Total, RequireStoredEvidence: true})
 	if err != nil {
 		writeError(w, err)
 		return
@@ -417,7 +726,8 @@ func (api httpAPI) review(w http.ResponseWriter, r *http.Request, learnerID, cou
 		writeError(w, err)
 		return
 	}
-	profile, err := api.service.RecordReviewCompleted(learnerID, courseID, payload.SessionID, payload.NodeID, payload.Correct, payload.Total, payload.LookedUp)
+	profile, err := api.service.FinishQueueItemWithEvidence(learnerID, courseID, payload.SessionID,
+		QueueItem{Type: QueueReview, NodeID: payload.NodeID}, FinishEvidence{Correct: payload.Correct, Total: payload.Total, LookedUp: payload.LookedUp, RequireStoredEvidence: true})
 	if err != nil {
 		writeError(w, err)
 		return
@@ -438,6 +748,93 @@ func (api httpAPI) events(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, events)
 }
 
+func (api httpAPI) contentAnalytics(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	minExposures, err := queryInt(r, "min_exposures")
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	limit, err := queryInt(r, "limit")
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	metrics, err := api.service.ContentAnalytics(ContentAnalyticsFilter{
+		CourseID: ID(r.URL.Query().Get("course")), NodeID: ID(r.URL.Query().Get("node")),
+		KnowledgePointID: ID(r.URL.Query().Get("knowledge_point")), ProblemID: ID(r.URL.Query().Get("problem")),
+		ContentVersion: r.URL.Query().Get("content_version"), MinExposures: minExposures, Limit: limit,
+	})
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"metrics": metrics})
+}
+
+func (api httpAPI) contentSignals(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	limit, err := queryInt(r, "limit")
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	signals, err := api.service.ContentSignals(ContentSignalFilter{
+		Kind: ContentSignalKind(r.URL.Query().Get("kind")), CourseID: ID(r.URL.Query().Get("course")),
+		NodeID: ID(r.URL.Query().Get("node")), KnowledgePointID: ID(r.URL.Query().Get("knowledge_point")),
+		ProblemID: ID(r.URL.Query().Get("problem")), Status: r.URL.Query().Get("status"),
+		ContentVersion: r.URL.Query().Get("content_version"), Limit: limit,
+	})
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"signals": signals})
+}
+
+func (api httpAPI) contentReport(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPatch {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	parts := splitPath(strings.TrimPrefix(r.URL.Path, "/content-reports/"))
+	if len(parts) != 1 {
+		writeError(w, errors.New("content report id is required"))
+		return
+	}
+	var payload struct {
+		Status     string `json:"status"`
+		Resolution string `json:"resolution,omitempty"`
+	}
+	if err := readJSON(r, &payload); err != nil {
+		writeError(w, err)
+		return
+	}
+	if err := api.service.ChangeContentReportStatus(ID(parts[0]), payload.Status, payload.Resolution); err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"id": parts[0], "status": strings.ToLower(strings.TrimSpace(payload.Status))})
+}
+
+func queryInt(r *http.Request, name string) (int, error) {
+	raw := strings.TrimSpace(r.URL.Query().Get(name))
+	if raw == "" {
+		return 0, nil
+	}
+	value, err := strconv.Atoi(raw)
+	if err != nil {
+		return 0, fmt.Errorf("%s must be an integer", name)
+	}
+	return value, nil
+}
+
 func (api httpAPI) learnerEvents(w http.ResponseWriter, r *http.Request, learnerID ID) {
 	if r.Method != http.MethodGet {
 		w.WriteHeader(http.StatusMethodNotAllowed)
@@ -451,8 +848,12 @@ func (api httpAPI) learnerEvents(w http.ResponseWriter, r *http.Request, learner
 	writeJSON(w, http.StatusOK, events)
 }
 
-func RunHTTP(ctx context.Context, addr string, service Service) error {
-	server := &http.Server{Addr: addr, Handler: NewHTTPHandler(service)}
+func RunHTTP(ctx context.Context, addr string, service Service, frontendDirs ...string) error {
+	handler := NewHTTPHandler(service)
+	if len(frontendDirs) > 0 && strings.TrimSpace(frontendDirs[0]) != "" {
+		handler = NewHTTPHandlerWithFrontend(service, frontendDirs[0])
+	}
+	server := &http.Server{Addr: addr, Handler: handler}
 	errc := make(chan error, 1)
 	go func() {
 		err := server.ListenAndServe()
@@ -477,7 +878,18 @@ func readJSON(r *http.Request, out any) error {
 	defer r.Body.Close()
 	decoder := json.NewDecoder(r.Body)
 	decoder.UseNumber()
-	return decoder.Decode(out)
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(out); err != nil {
+		return err
+	}
+	var trailing any
+	if err := decoder.Decode(&trailing); err != io.EOF {
+		if err == nil {
+			return errors.New("request body contains trailing JSON values")
+		}
+		return err
+	}
+	return nil
 }
 
 func writeJSON(w http.ResponseWriter, status int, value any) {

@@ -16,9 +16,15 @@ import (
 type CodexAppServerPlanner struct {
 	Bin    string
 	Model  string
+	Effort string
 	CWD    string
 	Logger Logger
 }
+
+const (
+	DefaultQueuePlannerModel  = "gpt-5.6-sol"
+	DefaultQueuePlannerEffort = "xhigh"
+)
 
 func (p CodexAppServerPlanner) PlanQueue(ctx context.Context, req PlanRequest) (LessonQueue, error) {
 	prompt, err := BuildPlannerPrompt(req)
@@ -31,9 +37,14 @@ func (p CodexAppServerPlanner) PlanQueue(ctx context.Context, req PlanRequest) (
 	}
 	model := p.Model
 	if model == "" {
-		model = "gpt-5.4"
+		model = DefaultQueuePlannerModel
 	}
-	p.Logger.Debugf("planner: starting codex app-server model=%s prompt_bytes=%d frontier=%v due_reviews=%v", model, len(prompt), req.Frontier, req.DueReviews)
+	effort := p.Effort
+	if strings.TrimSpace(effort) == "" {
+		effort = DefaultQueuePlannerEffort
+	}
+	effort = normalizedCodexEffort(effort)
+	p.Logger.Debugf("planner: starting codex app-server model=%s effort=%s prompt_bytes=%d frontier=%v due_reviews=%v", model, effort, len(prompt), req.Frontier, req.DueReviews)
 	client := NewCodexAppServerClient(bin, p.CWD)
 	if err := client.Start(ctx); err != nil {
 		return LessonQueue{}, err
@@ -46,7 +57,10 @@ func (p CodexAppServerPlanner) PlanQueue(ctx context.Context, req PlanRequest) (
 	if err != nil {
 		return LessonQueue{}, err
 	}
-	raw, err := client.StartTurnAndCollect(ctx, threadID, prompt)
+	raw, err := client.StartTurnAndCollect(ctx, threadID, prompt, CodexTurnOptions{
+		Effort:       effort,
+		OutputSchema: plannerOutputSchema(req.MaxItems),
+	})
 	if err != nil {
 		return LessonQueue{}, err
 	}
@@ -81,6 +95,11 @@ type CodexAppServerClient struct {
 	stderr bytes.Buffer
 	nextID int
 	mu     sync.Mutex
+}
+
+type CodexTurnOptions struct {
+	Effort       string
+	OutputSchema any
 }
 
 func NewCodexAppServerClient(bin, cwd string) *CodexAppServerClient {
@@ -135,7 +154,17 @@ func (c *CodexAppServerClient) Initialize(ctx context.Context) error {
 }
 
 func (c *CodexAppServerClient) StartThread(ctx context.Context, model string) (string, error) {
-	result, err := c.call(ctx, "thread/start", map[string]any{"model": model})
+	params := map[string]any{
+		"model":          model,
+		"ephemeral":      true,
+		"approvalPolicy": "never",
+		"sandbox":        "read-only",
+		"environments":   []any{},
+	}
+	if c.cwd != "" {
+		params["cwd"] = c.cwd
+	}
+	result, err := c.call(ctx, "thread/start", params)
 	if err != nil {
 		return "", err
 	}
@@ -153,21 +182,33 @@ func (c *CodexAppServerClient) StartThread(ctx context.Context, model string) (s
 	return decoded.Thread.ID, nil
 }
 
-func (c *CodexAppServerClient) StartTurnAndCollect(ctx context.Context, threadID, prompt string) (string, error) {
+func (c *CodexAppServerClient) StartTurnAndCollect(ctx context.Context, threadID, prompt string, opts CodexTurnOptions) (string, error) {
 	id := c.next()
+	params := map[string]any{
+		"threadId": threadID,
+		"input": []map[string]string{
+			{"type": "text", "text": prompt},
+		},
+		"effort": normalizedCodexEffort(opts.Effort),
+	}
+	if opts.OutputSchema != nil {
+		params["outputSchema"] = opts.OutputSchema
+	}
 	if err := c.send(map[string]any{
 		"method": "turn/start",
 		"id":     id,
-		"params": map[string]any{
-			"threadId": threadID,
-			"input": []map[string]string{
-				{"type": "text", "text": prompt},
-			},
-		},
+		"params": params,
 	}); err != nil {
 		return "", err
 	}
-	var b strings.Builder
+	return c.collectTurn(ctx, id)
+}
+
+func (c *CodexAppServerClient) collectTurn(ctx context.Context, requestID int) (string, error) {
+	var deltas strings.Builder
+	var completedMessage string
+	var finalMessage string
+	var turnError string
 	for c.stdout.Scan() {
 		select {
 		case <-ctx.Done():
@@ -181,7 +222,7 @@ func (c *CodexAppServerClient) StartTurnAndCollect(ctx context.Context, threadID
 		if rawID, ok := msg["id"]; ok {
 			var responseID int
 			_ = json.Unmarshal(rawID, &responseID)
-			if responseID == id {
+			if responseID == requestID {
 				if rawErr, ok := msg["error"]; ok {
 					return "", fmt.Errorf("codex app-server turn/start error: %s", string(rawErr))
 				}
@@ -197,16 +238,141 @@ func (c *CodexAppServerClient) StartTurnAndCollect(ctx context.Context, threadID
 				Delta string `json:"delta"`
 			}
 			if err := json.Unmarshal(msg["params"], &params); err == nil {
-				b.WriteString(params.Delta)
+				deltas.WriteString(params.Delta)
+			}
+		case "item/completed":
+			message, phase := completedAgentMessage(msg["params"])
+			if message != "" {
+				completedMessage = message
+				if phase == "final_answer" {
+					finalMessage = message
+				}
+			}
+		case "error":
+			if message := appServerErrorMessage(msg["params"]); message != "" {
+				turnError = message
 			}
 		case "turn/completed":
-			return b.String(), nil
+			status, message, items := completedTurn(msg["params"])
+			if message != "" {
+				turnError = message
+			}
+			for _, item := range items {
+				if item.Text == "" {
+					continue
+				}
+				completedMessage = item.Text
+				if item.Phase == "final_answer" {
+					finalMessage = item.Text
+				}
+			}
+			if status != "completed" {
+				if turnError == "" {
+					turnError = fmt.Sprintf("turn ended with status %q", status)
+				}
+				return "", fmt.Errorf("codex app-server turn failed: %s", turnError)
+			}
+			if finalMessage != "" {
+				return finalMessage, nil
+			}
+			if completedMessage != "" {
+				return completedMessage, nil
+			}
+			return deltas.String(), nil
 		}
 	}
 	if err := c.stdout.Err(); err != nil {
 		return "", err
 	}
 	return "", fmt.Errorf("codex app-server stream ended before turn/completed: %s", strings.TrimSpace(c.stderr.String()))
+}
+
+type completedTurnItem struct {
+	Type  string `json:"type"`
+	Text  string `json:"text"`
+	Phase string `json:"phase"`
+}
+
+func completedAgentMessage(raw json.RawMessage) (string, string) {
+	var params struct {
+		Item completedTurnItem `json:"item"`
+	}
+	if err := json.Unmarshal(raw, &params); err != nil || params.Item.Type != "agentMessage" {
+		return "", ""
+	}
+	return params.Item.Text, params.Item.Phase
+}
+
+func completedTurn(raw json.RawMessage) (string, string, []completedTurnItem) {
+	var params struct {
+		Turn struct {
+			Status string `json:"status"`
+			Error  *struct {
+				Message string `json:"message"`
+			} `json:"error"`
+			Items []completedTurnItem `json:"items"`
+		} `json:"turn"`
+	}
+	if err := json.Unmarshal(raw, &params); err != nil {
+		return "", fmt.Sprintf("invalid turn/completed payload: %v", err), nil
+	}
+	message := ""
+	if params.Turn.Error != nil {
+		message = params.Turn.Error.Message
+	}
+	return params.Turn.Status, message, params.Turn.Items
+}
+
+func appServerErrorMessage(raw json.RawMessage) string {
+	var params struct {
+		Error struct {
+			Message string `json:"message"`
+		} `json:"error"`
+	}
+	if err := json.Unmarshal(raw, &params); err != nil {
+		return ""
+	}
+	return params.Error.Message
+}
+
+func normalizedCodexEffort(effort string) string {
+	effort = strings.ToLower(strings.TrimSpace(effort))
+	switch effort {
+	case "", "max":
+		return "xhigh"
+	default:
+		return effort
+	}
+}
+
+func plannerOutputSchema(maxItems int) map[string]any {
+	items := map[string]any{
+		"type":     "array",
+		"minItems": 1,
+		"items": map[string]any{
+			"type":                 "object",
+			"additionalProperties": false,
+			"properties": map[string]any{
+				"type":      map[string]any{"type": "string", "enum": []string{string(QueueLesson), string(QueueReview), string(QueueRemedy)}},
+				"node_id":   map[string]any{"type": "string"},
+				"reason":    map[string]any{"type": "string"},
+				"review_of": map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
+			},
+			"required": []string{"type", "node_id", "reason", "review_of"},
+		},
+	}
+	if maxItems > 0 {
+		items["maxItems"] = maxItems
+	}
+	return map[string]any{
+		"type":                 "object",
+		"additionalProperties": false,
+		"properties": map[string]any{
+			"items":     items,
+			"rationale": map[string]any{"type": "string"},
+		},
+		"required": []string{"items", "rationale"},
+	}
 }
 
 func (c *CodexAppServerClient) call(ctx context.Context, method string, params any) (json.RawMessage, error) {

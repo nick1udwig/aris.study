@@ -21,6 +21,72 @@ func TestMathAcademyWayCourseIsValid(t *testing.T) {
 	}
 }
 
+func TestGraphValidatesCourseMediaReferences(t *testing.T) {
+	course := MathAcademyWayCourse()
+	course.MediaAssets = []MediaAsset{{
+		ID:   "rate-diagram",
+		Kind: MediaImage,
+		Src:  "assets/rate-diagram.svg",
+		Alt:  "A rate diagram.",
+	}}
+	course.Nodes[0].KnowledgePoints[0].Problems[0].Media = []MediaReference{{AssetID: "rate-diagram"}}
+	if _, err := NewGraph(course); err != nil {
+		t.Fatalf("NewGraph() valid media error = %v", err)
+	}
+
+	course.Nodes[0].KnowledgePoints[0].Problems[0].Media[0].AssetID = "missing"
+	if _, err := NewGraph(course); err == nil || !strings.Contains(err.Error(), "missing media asset") {
+		t.Fatalf("NewGraph() missing media error = %v", err)
+	}
+}
+
+func TestGraphRejectsUnsafeMediaPathsAndExampleIndices(t *testing.T) {
+	course := MathAcademyWayCourse()
+	course.MediaAssets = []MediaAsset{{ID: "unsafe-image", Kind: MediaImage, Src: "../answer.svg"}}
+	if _, err := NewGraph(course); err == nil || !strings.Contains(err.Error(), "relative path") {
+		t.Fatalf("NewGraph() unsafe media path error = %v", err)
+	}
+
+	course.MediaAssets[0].Src = "assets/answer.svg"
+	course.Nodes[0].KnowledgePoints[0].ExampleMedia = []ExampleMedia{{
+		ExampleIndex: 99,
+		Media:        []MediaReference{{AssetID: "unsafe-image"}},
+	}}
+	if _, err := NewGraph(course); err == nil || !strings.Contains(err.Error(), "out of range") {
+		t.Fatalf("NewGraph() example media index error = %v", err)
+	}
+}
+
+func TestGraphValidatesStaticMediaFallback(t *testing.T) {
+	course := MathAcademyWayCourse()
+	course.MediaAssets = []MediaAsset{
+		{ID: "static-plot", Kind: MediaImage, Src: "assets/plot.svg"},
+		{ID: "interactive-plot", Kind: MediaInteractive, Src: "assets/plot.html", FallbackAssetID: "static-plot"},
+	}
+	if _, err := NewGraph(course); err != nil {
+		t.Fatalf("NewGraph() valid fallback error = %v", err)
+	}
+	course.MediaAssets[1].FallbackAssetID = "missing"
+	if _, err := NewGraph(course); err == nil || !strings.Contains(err.Error(), "missing fallback") {
+		t.Fatalf("NewGraph() missing fallback error = %v", err)
+	}
+}
+
+func TestLearnerWorkItemIncludesOnlyCurrentNodeMediaDependencies(t *testing.T) {
+	course := MathAcademyWayCourse()
+	course.MediaAssets = []MediaAsset{
+		{ID: "current-static", Kind: MediaImage, Src: "assets/current.svg"},
+		{ID: "current-interactive", Kind: MediaInteractive, Src: "assets/current.html", FallbackAssetID: "current-static"},
+		{ID: "other-node", Kind: MediaImage, Src: "assets/other.svg"},
+	}
+	node := course.Nodes[0]
+	node.Media = []MediaReference{{AssetID: "current-interactive"}}
+	assets := mediaAssetsForNode(course, node)
+	if len(assets) != 2 || assets[0].ID != "current-static" || assets[1].ID != "current-interactive" {
+		t.Fatalf("mediaAssetsForNode() = %+v, want current asset and static fallback only", assets)
+	}
+}
+
 func TestKnowledgeFrontierProgressesFromRoots(t *testing.T) {
 	course := MathAcademyWayCourse()
 	graph, err := NewGraph(course)
@@ -108,7 +174,7 @@ func TestFailedLessonDoesNotCreateSpacedReviewForUnmasteredNode(t *testing.T) {
 }
 
 func TestServicePlanQueueLogsSessionSeedAndQueue(t *testing.T) {
-	store := NewStore(t.TempDir())
+	store := newTestStore(t)
 	planner := stubPlanner{items: []QueueItem{{Type: QueueLesson, NodeID: "active-learning", Reason: "root frontier"}}}
 	service := NewService(store, planner)
 	if _, err := service.CreateLearner("learner"); err != nil {
@@ -150,10 +216,13 @@ func TestMultipleChoiceEvaluationUsesCode(t *testing.T) {
 	if wrong.Satisfactory {
 		t.Fatalf("wrong evaluation = %+v, want unsatisfactory result", wrong)
 	}
+	if wrong.Hint != socraticRetryHint {
+		t.Fatalf("wrong hint = %q, want Socratic retry questions", wrong.Hint)
+	}
 }
 
 func TestSubmitAnswerLogsProblemAttempt(t *testing.T) {
-	store := NewStore(t.TempDir())
+	store := newTestStore(t)
 	service := NewService(store, stubPlanner{})
 	if _, err := service.CreateLearner("learner"); err != nil {
 		t.Fatalf("CreateLearner() error = %v", err)
@@ -194,7 +263,7 @@ func TestSubmitAnswerLogsProblemAttempt(t *testing.T) {
 }
 
 func TestNextWorkItemSanitizesProblemAnswers(t *testing.T) {
-	store := NewStore(t.TempDir())
+	store := newTestStore(t)
 	planner := stubPlanner{items: []QueueItem{{Type: QueueLesson, NodeID: "active-learning", Reason: "root frontier"}}}
 	service := NewService(store, planner)
 	if _, err := service.CreateLearner("learner"); err != nil {
@@ -220,7 +289,7 @@ func TestNextWorkItemSanitizesProblemAnswers(t *testing.T) {
 }
 
 func TestWorkProgressIsReplayedIntoNextWorkItem(t *testing.T) {
-	store := NewStore(t.TempDir())
+	store := newTestStore(t)
 	planner := stubPlanner{items: []QueueItem{{Type: QueueLesson, NodeID: "active-learning", Reason: "root frontier"}}}
 	service := NewService(store, planner)
 	if _, err := service.CreateLearner("learner"); err != nil {
@@ -253,7 +322,7 @@ func TestWorkProgressIsReplayedIntoNextWorkItem(t *testing.T) {
 }
 
 func TestCompletedProblemIsReplayedIntoNextWorkItem(t *testing.T) {
-	store := NewStore(t.TempDir())
+	store := newTestStore(t)
 	planner := stubPlanner{items: []QueueItem{{Type: QueueLesson, NodeID: "active-learning", Reason: "root frontier"}}}
 	service := NewService(store, planner)
 	if _, err := service.CreateLearner("learner"); err != nil {
@@ -290,6 +359,7 @@ func TestCompletedProblemIsReplayedIntoNextWorkItem(t *testing.T) {
 
 func TestCompletedProblemsAreQueueScoped(t *testing.T) {
 	profile := NewLearnerProfile("learner")
+	profile.Metadata[servedContentMetadataKey("tmaw", "queue", "active-learning", "node")] = "do not include this served-content fingerprint"
 	setCompletedProblem(&profile, "tmaw", "queue-a", "active-learning", "active-learning-core", "active-learning-core-mc1")
 	oldQueuePosition := workPositionFrom(profile, "tmaw", "queue-a", "active-learning")
 	if !hasCompletedProblem(oldQueuePosition.CompletedProblems, "active-learning-core", "active-learning-core-mc1") {
@@ -302,7 +372,7 @@ func TestCompletedProblemsAreQueueScoped(t *testing.T) {
 }
 
 func TestFinishClearsWorkProgressAndExhaustsQueue(t *testing.T) {
-	store := NewStore(t.TempDir())
+	store := newTestStore(t)
 	planner := stubPlanner{items: []QueueItem{{Type: QueueLesson, NodeID: "active-learning", Reason: "root frontier"}}}
 	service := NewService(store, planner)
 	if _, err := service.CreateLearner("learner"); err != nil {
@@ -339,7 +409,7 @@ func TestFinishClearsWorkProgressAndExhaustsQueue(t *testing.T) {
 }
 
 func TestAskTutorLogsQuestion(t *testing.T) {
-	store := NewStore(t.TempDir())
+	store := newTestStore(t)
 	tutor := &stubTutor{answer: "Use the lesson's example and try a smaller case."}
 	service := NewService(store, stubPlanner{})
 	service.Tutor = tutor
@@ -373,7 +443,7 @@ func TestAskTutorLogsQuestion(t *testing.T) {
 }
 
 func TestAskTutorRejectsProblemScreen(t *testing.T) {
-	store := NewStore(t.TempDir())
+	store := newTestStore(t)
 	tutor := &stubTutor{answer: "should not be called"}
 	service := NewService(store, stubPlanner{})
 	service.Tutor = tutor
@@ -385,7 +455,7 @@ func TestAskTutorRejectsProblemScreen(t *testing.T) {
 		CourseID:    "tmaw",
 		SessionID:   "session",
 		NodeID:      "active-learning",
-		ScreenIndex: 1,
+		ScreenIndex: 2,
 		Question:    "Which choice should I pick?",
 	})
 	if err == nil {
@@ -400,7 +470,7 @@ func TestAskTutorRejectsProblemScreen(t *testing.T) {
 }
 
 func TestAskTutorRequiresNode(t *testing.T) {
-	store := NewStore(t.TempDir())
+	store := newTestStore(t)
 	tutor := &stubTutor{answer: "should not be called"}
 	service := NewService(store, stubPlanner{})
 	service.Tutor = tutor
@@ -424,7 +494,7 @@ func TestAskTutorRequiresNode(t *testing.T) {
 }
 
 func TestAskTutorUsesStoredProblemScreen(t *testing.T) {
-	store := NewStore(t.TempDir())
+	store := newTestStore(t)
 	tutor := &stubTutor{answer: "should not be called"}
 	service := NewService(store, stubPlanner{})
 	service.Tutor = tutor
@@ -437,7 +507,7 @@ func TestAskTutorUsesStoredProblemScreen(t *testing.T) {
 		SessionID:   "session",
 		QueueID:     "queue",
 		NodeID:      "active-learning",
-		ScreenIndex: 1,
+		ScreenIndex: 2,
 	}); err != nil {
 		t.Fatalf("RecordWorkProgress() error = %v", err)
 	}
@@ -461,6 +531,60 @@ func TestAskTutorUsesStoredProblemScreen(t *testing.T) {
 	}
 }
 
+func TestAskTutorAllowsExampleScreen(t *testing.T) {
+	store := newTestStore(t)
+	tutor := &stubTutor{answer: "The example applies the lesson idea to retrieval."}
+	service := NewService(store, stubPlanner{})
+	service.Tutor = tutor
+	if _, err := service.CreateLearner("learner"); err != nil {
+		t.Fatalf("CreateLearner() error = %v", err)
+	}
+	answer, err := service.AskTutor(context.Background(), TutorQuestion{
+		LearnerID:   "learner",
+		CourseID:    "tmaw",
+		NodeID:      "active-learning",
+		ScreenIndex: 1,
+		Question:    "How does this example use retrieval?",
+	})
+	if err != nil {
+		t.Fatalf("AskTutor() error = %v", err)
+	}
+	if answer.Answer != tutor.answer || tutor.calls != 1 {
+		t.Fatalf("AskTutor() = %+v calls=%d, want example answer and one call", answer, tutor.calls)
+	}
+}
+
+func TestAskGeneralTutorUsesCourseCatalogAndLogsQuestion(t *testing.T) {
+	store := newTestStore(t)
+	tutor := &stubTutor{answer: "Start with one of the two frontier lessons."}
+	service := NewService(store, stubPlanner{})
+	service.Tutor = tutor
+	if _, err := service.CreateLearner("learner"); err != nil {
+		t.Fatalf("CreateLearner() error = %v", err)
+	}
+	answer, err := service.AskGeneralTutor(context.Background(), TutorQuestion{
+		LearnerID: "learner",
+		Question:  "Where should I begin?",
+	})
+	if err != nil {
+		t.Fatalf("AskGeneralTutor() error = %v", err)
+	}
+	if answer.Answer != tutor.answer {
+		t.Fatalf("answer = %q, want %q", answer.Answer, tutor.answer)
+	}
+	if len(tutor.last.Courses) == 0 || tutor.last.Course.ID != "" || tutor.last.Node.ID != "" {
+		t.Fatalf("general tutor request = %+v, want catalog without lesson context", tutor.last)
+	}
+	events, err := store.EventsForLearner("learner")
+	if err != nil {
+		t.Fatalf("EventsForLearner() error = %v", err)
+	}
+	last := events[len(events)-1]
+	if last.Type != EventTutorAsked || last.CourseID != "" || last.NodeID != "" {
+		t.Fatalf("last event = %+v, want general tutor event", last)
+	}
+}
+
 func TestTutorPromptOmitsProblems(t *testing.T) {
 	course := MathAcademyWayCourse()
 	prompt, err := BuildTutorPrompt(TutorRequest{
@@ -475,6 +599,25 @@ func TestTutorPromptOmitsProblems(t *testing.T) {
 	for _, forbidden := range []string{"\"problems\"", "\"questions\"", "Which activity best demonstrates active learning?", "\"correct_answer\"", "\"sample_answer\""} {
 		if strings.Contains(prompt, forbidden) {
 			t.Fatalf("tutor prompt should omit assessment content, found %q", forbidden)
+		}
+	}
+}
+
+func TestGeneralTutorPromptOmitsAssessmentContent(t *testing.T) {
+	prompt, err := BuildTutorPrompt(TutorRequest{
+		Courses:  []Course{MathAcademyWayCourse()},
+		Learner:  NewLearnerProfile("learner"),
+		Question: TutorQuestion{Question: "Where should I begin?"},
+	})
+	if err != nil {
+		t.Fatalf("BuildTutorPrompt() error = %v", err)
+	}
+	if !strings.Contains(prompt, "course catalog") {
+		t.Fatal("general tutor prompt should identify the course catalog scope")
+	}
+	for _, forbidden := range []string{"\"problems\"", "\"questions\"", "Which activity best demonstrates active learning?", "\"correct_answer\"", "\"sample_answer\""} {
+		if strings.Contains(prompt, forbidden) {
+			t.Fatalf("general tutor prompt should omit assessment content, found %q", forbidden)
 		}
 	}
 }
@@ -505,7 +648,7 @@ func TestLearnerForPlannerStripsRecursiveTrace(t *testing.T) {
 	if err != nil {
 		t.Fatalf("BuildPlannerPrompt() error = %v", err)
 	}
-	for _, forbidden := range []string{"do not include this previous prompt", "do not include this previous raw response"} {
+	for _, forbidden := range []string{"do not include this previous prompt", "do not include this previous raw response", "do not include this served-content fingerprint"} {
 		if strings.Contains(prompt, forbidden) {
 			t.Fatalf("planner prompt includes recursive trace %q", forbidden)
 		}

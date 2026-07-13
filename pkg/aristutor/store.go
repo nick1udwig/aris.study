@@ -1,58 +1,92 @@
 package aristutor
 
 import (
-	"bufio"
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 )
 
+const defaultCourseRoot = "course-graphs"
+
 type Store struct {
-	Root string
+	Root       string
+	CourseRoot string
+	state      *storeState
+}
+
+// ResolvedMediaAsset ties a course-level media declaration to the confined
+// file it names beside the canonical course graph.
+type ResolvedMediaAsset struct {
+	Asset MediaAsset
+	Path  string
 }
 
 func NewStore(root string) Store {
+	return NewStoreWithCourseRoot(root, defaultCourseRoot)
+}
+
+func NewStoreWithCourseRoot(root, courseRoot string) Store {
 	if root == "" {
 		root = ".aristutor"
 	}
-	return Store{Root: root}
+	if courseRoot == "" {
+		courseRoot = defaultCourseRoot
+	}
+	return Store{Root: root, CourseRoot: courseRoot, state: &storeState{}}
 }
 
 func (s Store) Ensure() error {
-	for _, dir := range []string{s.Root, s.courseDir()} {
+	for _, dir := range []string{s.Root, s.CourseRoot} {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			return err
 		}
 	}
-	return nil
+	return s.ensureDatabase()
 }
 
 func (s Store) LoadCourses() (map[ID]Course, error) {
-	courses := map[ID]Course{}
-	for _, course := range BuiltinCourses() {
-		courses[course.ID] = course
-	}
 	if err := s.Ensure(); err != nil {
 		return nil, err
 	}
-	entries, err := os.ReadDir(s.courseDir())
+	return loadCoursesFromRoot(s.CourseRoot)
+}
+
+func loadCoursesFromRoot(courseRoot string) (map[ID]Course, error) {
+	courses := map[ID]Course{}
+	paths, err := discoverCourseFiles(courseRoot)
 	if err != nil {
 		return nil, err
 	}
-	for _, entry := range entries {
-		if entry.IsDir() || filepath.Ext(entry.Name()) != ".json" {
-			continue
-		}
-		course, err := LoadCourseFile(filepath.Join(s.courseDir(), entry.Name()))
+	origins := map[ID]string{}
+	for _, path := range paths {
+		course, err := LoadCourseFile(path)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("load course graph %s: %w", path, err)
+		}
+		if previous, ok := origins[course.ID]; ok {
+			return nil, fmt.Errorf("duplicate course id %q in %s and %s", course.ID, previous, path)
 		}
 		courses[course.ID] = course
+		origins[course.ID] = path
+	}
+	if _, err := NewCurriculumGraph(courses); err != nil {
+		return nil, fmt.Errorf("validate curriculum catalog: %w", err)
 	}
 	return courses, nil
+}
+
+// LoadCourseCatalog validates every canonical course beneath a root together,
+// including catalog-wide node identity, inter-course endpoints, and global
+// prerequisite cycles, without opening learner storage.
+func LoadCourseCatalog(courseRoot string) (map[ID]Course, error) {
+	return loadCoursesFromRoot(courseRoot)
 }
 
 func (s Store) SaveCourse(course Course) error {
@@ -65,12 +99,175 @@ func (s Store) SaveCourse(course Course) error {
 	if err := s.Ensure(); err != nil {
 		return err
 	}
-	path := filepath.Join(s.courseDir(), fmt.Sprintf("%s.json", course.ID))
+	if !safeCourseID(course.ID) {
+		return fmt.Errorf("course id %q is not safe for a file name", course.ID)
+	}
+	catalog, err := loadCoursesFromRoot(s.CourseRoot)
+	if err != nil {
+		return err
+	}
+	catalog[course.ID] = course
+	if _, err := NewCurriculumGraph(catalog); err != nil {
+		return fmt.Errorf("validate curriculum catalog: %w", err)
+	}
+	path := filepath.Join(s.CourseRoot, fmt.Sprintf("%s.json", course.ID))
+	paths, err := discoverCourseFiles(s.CourseRoot)
+	if err != nil {
+		return err
+	}
+	for _, candidate := range paths {
+		existing, err := LoadCourseFile(candidate)
+		if err != nil {
+			return fmt.Errorf("load course graph %s: %w", candidate, err)
+		}
+		if existing.ID == course.ID {
+			path = candidate
+			break
+		}
+	}
+	if err := validateCourseMediaFiles(path, course); err != nil {
+		return err
+	}
 	data, err := json.MarshalIndent(course, "", "  ")
 	if err != nil {
 		return err
 	}
 	return os.WriteFile(path, append(data, '\n'), 0o644)
+}
+
+func (s Store) ResolveMediaAsset(courseID, assetID ID) (ResolvedMediaAsset, error) {
+	if courseID == "" || assetID == "" {
+		return ResolvedMediaAsset{}, errors.New("course id and media asset id are required")
+	}
+	paths, err := discoverCourseFiles(s.CourseRoot)
+	if err != nil {
+		return ResolvedMediaAsset{}, err
+	}
+	for _, graphPath := range paths {
+		course, err := LoadCourseFile(graphPath)
+		if err != nil {
+			return ResolvedMediaAsset{}, fmt.Errorf("load course graph %s: %w", graphPath, err)
+		}
+		if course.ID != courseID {
+			continue
+		}
+		for _, asset := range course.MediaAssets {
+			if asset.ID != assetID {
+				continue
+			}
+			path, err := confinedCourseAssetPath(graphPath, asset.Src)
+			if err != nil {
+				return ResolvedMediaAsset{}, fmt.Errorf("resolve media asset %q: %w", assetID, err)
+			}
+			info, err := os.Stat(path)
+			if err != nil {
+				return ResolvedMediaAsset{}, fmt.Errorf("open media asset %q: %w", assetID, err)
+			}
+			if !info.Mode().IsRegular() {
+				return ResolvedMediaAsset{}, fmt.Errorf("media asset %q is not a regular file", assetID)
+			}
+			return ResolvedMediaAsset{Asset: asset, Path: path}, nil
+		}
+		return ResolvedMediaAsset{}, fmt.Errorf("media asset %q not found in course %q", assetID, courseID)
+	}
+	return ResolvedMediaAsset{}, fmt.Errorf("course %q not found", courseID)
+}
+
+func confinedCourseAssetPath(graphPath, source string) (string, error) {
+	base, err := filepath.Abs(filepath.Dir(graphPath))
+	if err != nil {
+		return "", err
+	}
+	candidate, err := filepath.Abs(filepath.Join(base, filepath.FromSlash(source)))
+	if err != nil {
+		return "", err
+	}
+	if !pathWithin(base, candidate) {
+		return "", errors.New("asset path escapes the course graph directory")
+	}
+
+	realBase, err := filepath.EvalSymlinks(base)
+	if err != nil {
+		return "", err
+	}
+	realCandidate, err := filepath.EvalSymlinks(candidate)
+	if err != nil {
+		return "", err
+	}
+	if !pathWithin(realBase, realCandidate) {
+		return "", errors.New("asset symlink escapes the course graph directory")
+	}
+	return realCandidate, nil
+}
+
+func pathWithin(base, candidate string) bool {
+	relative, err := filepath.Rel(base, candidate)
+	return err == nil && relative != ".." && !strings.HasPrefix(relative, ".."+string(filepath.Separator))
+}
+
+func discoverCourseFiles(root string) ([]string, error) {
+	byDirectory := map[string][]string{}
+	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		if entry.IsDir() {
+			if path != root && strings.HasPrefix(entry.Name(), ".") {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		name := strings.ToLower(entry.Name())
+		if filepath.Ext(name) != ".json" || isCourseArtifactFile(name) {
+			return nil
+		}
+		directory := filepath.Dir(path)
+		byDirectory[directory] = append(byDirectory[directory], path)
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	var selected []string
+	for _, candidates := range byDirectory {
+		sort.Strings(candidates)
+		var canonical []string
+		for _, path := range candidates {
+			if isCanonicalCourseFile(filepath.Base(path)) {
+				canonical = append(canonical, path)
+			}
+		}
+		if len(canonical) > 0 {
+			selected = append(selected, canonical...)
+			continue
+		}
+		selected = append(selected, candidates...)
+	}
+	sort.Strings(selected)
+	return selected, nil
+}
+
+func isCourseArtifactFile(name string) bool {
+	return strings.HasSuffix(name, ".source-map.json") || name == "builtin-baseline.json"
+}
+
+func isCanonicalCourseFile(name string) bool {
+	name = strings.ToLower(name)
+	return strings.HasSuffix(strings.TrimSuffix(name, ".json"), "-sol-u-v0")
+}
+
+func safeCourseID(id ID) bool {
+	if id == "" {
+		return false
+	}
+	for _, char := range id {
+		if (char >= 'a' && char <= 'z') || (char >= 'A' && char <= 'Z') || (char >= '0' && char <= '9') || char == '-' || char == '_' || char == '.' {
+			continue
+		}
+		return false
+	}
+	return id != "." && id != ".."
 }
 
 func LoadCourseFile(path string) (Course, error) {
@@ -79,97 +276,42 @@ func LoadCourseFile(path string) (Course, error) {
 		return Course{}, err
 	}
 	var course Course
-	if err := json.Unmarshal(data, &course); err != nil {
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&course); err != nil {
 		return Course{}, err
 	}
+	var trailing any
+	if err := decoder.Decode(&trailing); err != io.EOF {
+		if err == nil {
+			return Course{}, errors.New("course JSON contains trailing values")
+		}
+		return Course{}, fmt.Errorf("decode trailing course JSON: %w", err)
+	}
 	if _, err := NewGraph(course); err != nil {
+		return Course{}, err
+	}
+	if err := validateCourseMediaFiles(path, course); err != nil {
 		return Course{}, err
 	}
 	return course, nil
 }
 
-func (s Store) AppendEvent(event Event) error {
-	if err := s.Ensure(); err != nil {
-		return err
-	}
-	file, err := os.OpenFile(s.eventLogPath(), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
-	if err != nil {
-		return err
-	}
-	defer file.Close()
-	data, err := json.Marshal(event)
-	if err != nil {
-		return err
-	}
-	if _, err := file.Write(append(data, '\n')); err != nil {
-		return err
+func validateCourseMediaFiles(graphPath string, course Course) error {
+	for _, asset := range course.MediaAssets {
+		assetPath, err := confinedCourseAssetPath(graphPath, asset.Src)
+		if err != nil {
+			return fmt.Errorf("media asset %q: %w", asset.ID, err)
+		}
+		info, err := os.Stat(assetPath)
+		if err != nil {
+			return fmt.Errorf("media asset %q: %w", asset.ID, err)
+		}
+		if !info.Mode().IsRegular() {
+			return fmt.Errorf("media asset %q is not a regular file", asset.ID)
+		}
 	}
 	return nil
-}
-
-func (s Store) LoadEvents() ([]Event, error) {
-	if err := s.Ensure(); err != nil {
-		return nil, err
-	}
-	file, err := os.Open(s.eventLogPath())
-	if errors.Is(err, os.ErrNotExist) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	defer file.Close()
-	scanner := bufio.NewScanner(file)
-	scanner.Buffer(make([]byte, 0, 64*1024), 8*1024*1024)
-	var events []Event
-	for scanner.Scan() {
-		line := scanner.Bytes()
-		if len(line) == 0 {
-			continue
-		}
-		var event Event
-		if err := json.Unmarshal(line, &event); err != nil {
-			return nil, err
-		}
-		events = append(events, event)
-	}
-	if err := scanner.Err(); err != nil {
-		return nil, err
-	}
-	sort.SliceStable(events, func(i, j int) bool {
-		return events[i].At.Before(events[j].At)
-	})
-	return events, nil
-}
-
-func (s Store) Learner(learnerID ID) (LearnerProfile, error) {
-	courses, err := s.LoadCourses()
-	if err != nil {
-		return LearnerProfile{}, err
-	}
-	events, err := s.LoadEvents()
-	if err != nil {
-		return LearnerProfile{}, err
-	}
-	return ReplayLearner(learnerID, courses, events)
-}
-
-func (s Store) EventsForLearner(learnerID ID) ([]Event, error) {
-	events, err := s.LoadEvents()
-	if err != nil {
-		return nil, err
-	}
-	var filtered []Event
-	for _, event := range events {
-		if event.LearnerID == learnerID {
-			filtered = append(filtered, event)
-		}
-	}
-	return filtered, nil
-}
-
-func (s Store) courseDir() string {
-	return filepath.Join(s.Root, "courses")
 }
 
 func (s Store) eventLogPath() string {
