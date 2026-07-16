@@ -67,6 +67,90 @@ func TestGraphRequiresExplicitAcquisitionAndReviewPartitions(t *testing.T) {
 	}
 }
 
+func TestNonAssessableCourseOrientationMayOmitExamplesAndProblems(t *testing.T) {
+	orientation := LessonNode{
+		ID:      "course-motivation",
+		Title:   "Why this course matters",
+		Summary: "See the useful destination before learning its details.",
+		Tags:    []string{courseOrientationTag},
+		KnowledgePoints: []KnowledgePoint{{
+			ID:         "course-motivation-overview",
+			Title:      "A useful destination",
+			Exposition: "This course builds a practical capability and connects it to the learner's broader goals.",
+		}},
+	}
+	course := Course{ID: "motivation-course", Nodes: []LessonNode{orientation}}
+	if _, err := NewGraph(course); err != nil {
+		t.Fatalf("NewGraph() non-assessable orientation error = %v", err)
+	}
+
+	course.Nodes[0].Tags = nil
+	if _, err := NewGraph(course); err == nil || !strings.Contains(err.Error(), "needs at least two problems") {
+		t.Fatalf("NewGraph() ordinary unassessed lesson error = %v, want partition requirement", err)
+	}
+}
+
+func TestNonAssessableCourseOrientationCompletesWithoutPracticeOrReview(t *testing.T) {
+	course := MathAcademyWayCourse()
+	orientation := LessonNode{
+		ID:      "course-motivation",
+		Title:   "Why learning design matters",
+		Summary: "Connect the course to more effective teaching and learning.",
+		Tags:    []string{courseOrientationTag},
+		KnowledgePoints: []KnowledgePoint{{
+			ID:         "course-motivation-overview",
+			Title:      "The destination",
+			Exposition: "Learning design turns evidence about memory and practice into courses that help people build durable, usable skills.",
+		}},
+	}
+	course.Nodes = append([]LessonNode{orientation}, course.Nodes...)
+	courseRoot := t.TempDir()
+	writeTestCourse(t, filepath.Join(courseRoot, "course.json"), course)
+	service := NewService(NewStoreWithCourseRoot(t.TempDir(), courseRoot), stubPlanner{})
+	if _, err := service.CreateLearner("learner"); err != nil {
+		t.Fatal(err)
+	}
+
+	work, err := service.NextWorkItem("learner", course.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if work.Item.NodeID != orientation.ID {
+		t.Fatalf("first work item = %s, want motivation node %s", work.Item.NodeID, orientation.ID)
+	}
+	profile, err := service.FinishQueueItemWithEvidence(
+		"learner",
+		course.ID,
+		work.Queue.SessionID,
+		work.Item,
+		FinishEvidence{RequireStoredEvidence: true},
+	)
+	if err != nil {
+		t.Fatalf("FinishQueueItemWithEvidence() motivation error = %v", err)
+	}
+	if !profile.Mastery[orientation.ID].IsMastered {
+		t.Fatal("reading the motivation node did not complete it")
+	}
+	if _, scheduled := profile.Reviews[orientation.ID]; scheduled {
+		t.Fatal("non-assessable motivation node was scheduled for review")
+	}
+	if profile.Rewards.ExperiencePoints != 0 {
+		t.Fatalf("motivation reading awarded %d practice XP, want 0", profile.Rewards.ExperiencePoints)
+	}
+
+	graph, err := NewGraph(course)
+	if err != nil {
+		t.Fatal(err)
+	}
+	diagnosticItem, err := selectDiagnosticQueueItem(graph, NewLearnerProfile("new-learner"), DiagnosticRecord{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diagnosticItem.NodeID == orientation.ID {
+		t.Fatal("placement diagnostic selected a non-assessable motivation node")
+	}
+}
+
 func TestLessonAnswerCannotUseReservedReviewProblem(t *testing.T) {
 	course := MathAcademyWayCourse()
 	for nodeIndex := range course.Nodes {

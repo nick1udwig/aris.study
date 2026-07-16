@@ -46,12 +46,15 @@ func NewGraph(course Course) (*Graph, error) {
 		if len(node.KnowledgePoints) == 0 {
 			return nil, fmt.Errorf("node %q has no knowledge points", node.ID)
 		}
+		nonAssessableOrientation := isNonAssessableCourseOrientation(node)
 		if err := validateMediaReferences(node.Media, mediaAssets, fmt.Sprintf("node %q", node.ID)); err != nil {
 			return nil, err
 		}
 		for _, knowledgePoint := range node.KnowledgePoints {
-			if err := validateProblemPartition(knowledgePoint); err != nil {
-				return nil, fmt.Errorf("node %q: %w", node.ID, err)
+			if !nonAssessableOrientation {
+				if err := validateProblemPartition(knowledgePoint); err != nil {
+					return nil, fmt.Errorf("node %q: %w", node.ID, err)
+				}
 			}
 			if err := validateMediaReferences(knowledgePoint.Media, mediaAssets, fmt.Sprintf("knowledge point %q", knowledgePoint.ID)); err != nil {
 				return nil, err
@@ -105,6 +108,29 @@ func NewGraph(course Course) (*Graph, error) {
 		return nil, err
 	}
 	return g, nil
+}
+
+// A course orientation may be a short, non-assessable motivation page. It is
+// still represented by a knowledge point so the existing lesson renderer has
+// a title and exposition, but it does not need artificial examples or recall
+// questions merely to fit an assessment-shaped schema.
+func isNonAssessableCourseOrientation(node LessonNode) bool {
+	isOrientation := false
+	for _, tag := range node.Tags {
+		if tag == courseOrientationTag {
+			isOrientation = true
+			break
+		}
+	}
+	if !isOrientation {
+		return false
+	}
+	for _, knowledgePoint := range node.KnowledgePoints {
+		if len(knowledgePoint.Problems) > 0 {
+			return false
+		}
+	}
+	return true
 }
 
 func validateProblemPartition(knowledgePoint KnowledgePoint) error {

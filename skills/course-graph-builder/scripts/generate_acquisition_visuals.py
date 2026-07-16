@@ -34,6 +34,7 @@ COURSES = {
     "algebra": REPO / "course-graphs/math/boyden-first-book-algebra-notation-sol-u-v0.json",
     "tiny": REPO / "course-graphs/the-super-tiny-compiler/the-super-tiny-compiler-sol-u-v0.json",
     "tmaw": REPO / "course-graphs/tmaw/skill-generated-sol-u-v0.json",
+    "postgresql": REPO / "course-graphs/postgresql-tutorial/postgresql-tutorial-sol-u-v0.json",
 }
 
 PAPER = "#f8f6ef"
@@ -896,6 +897,249 @@ VISUALS += [
             ["Frontend action or rendering", "CLI parity + browser", "pre-release suite"],
         ],
         callout="Select the smallest tool that observes the failing invariant; expand only after the defect is reproduced.",
+    ),
+]
+
+
+# PostgreSQL Part I tutorial: diagrams are reserved for relationships whose
+# spatial or staged structure is harder to infer from SQL text alone.
+VISUALS += [
+    V(
+        "postgresql", "postgresql-tutorial-destination", "postgresql-course-destination-map",
+        "Turn stored records into the answer actually requested",
+        "Each stage preserves the question while narrowing the source rows and output fields",
+        "Trace the shelf question through row selection and result construction.",
+        "A four-stage flow starts with three book records, keeps shelf A records, keeps records with available copies above zero, and returns only the titles River Map and Seed Atlas.",
+        "Use the attached destination map to trace the shelf question before reading the worked result.",
+        "flow",
+        items=[
+            {"label": "Three stored book records", "state": "blue", "note": "title, available, shelf"},
+            {"label": "Keep shelf A", "state": "frontier", "note": "River Map + Seed Atlas"},
+            {"label": "Keep available > 0", "state": "frontier", "note": "both remaining rows qualify"},
+            {"label": "Return requested titles", "state": "mastered", "note": "River Map; Seed Atlas"},
+        ],
+        edge_labels=["shelf filter", "available > 0", "title only"],
+        callout="A trustworthy result keeps the rows and fields required by the question—no fewer and no extras.",
+    ),
+    V(
+        "postgresql", "postgresql-client-server-session", "postgresql-client-server-map",
+        "A database request crosses a client–server boundary",
+        "The client starts the conversation; the server process reads server-owned storage and returns rows",
+        "Follow Nia's query from laptop-a to db-host and back, keeping each file on its actual host.",
+        "A five-stage flow shows a desktop client on laptop-a sending a query over the network to a connection process on db-host, that process reading server-side database files, and result rows returning to the client.",
+        "Use the attached client–server map to locate every process and file in the worked request.",
+        "flow",
+        items=[
+            {"label": "Client on laptop-a", "state": "blue", "note": "starts the session"},
+            {"label": "Query crosses network", "state": "frontier"},
+            {"label": "Connection process on db-host", "state": "mastered", "note": "executes the query"},
+            {"label": "Database files on db-host", "state": "mastered", "note": "server-owned storage"},
+            {"label": "Rows return to client", "state": "blue"},
+        ],
+        edge_labels=["request", "accepted", "reads", "response"],
+        callout="Client and server roles remain distinct even when both programs happen to run on the same host.",
+    ),
+    V(
+        "postgresql", "postgresql-storage-hierarchy", "postgresql-storage-hierarchy-map",
+        "PostgreSQL storage forms a containment hierarchy",
+        "One server-managed cluster contains databases, tables, rows, and typed field values",
+        "Follow the lab-postgres path down to the course_id value BIO.",
+        "A five-stage containment flow runs from server instance lab-postgres to database courses, table enrollments, row 17 BIO, and the course_id cell BIO.",
+        "Use the attached containment map to locate the worked row and its individual values.",
+        "flow",
+        items=[
+            {"label": "Server instance lab-postgres", "state": "blue", "note": "manages one cluster"},
+            {"label": "Database courses", "state": "frontier"},
+            {"label": "Table enrollments", "state": "frontier", "note": "student_id, course_id"},
+            {"label": "Row (17, BIO)", "state": "mastered"},
+            {"label": "course_id value BIO", "state": "mastered"},
+        ],
+        edge_labels=["contains", "contains", "contains", "field value"],
+        callout="Sibling database billing is in the same cluster but outside this row's containment path.",
+    ),
+    V(
+        "postgresql", "postgresql-inner-join", "postgresql-inner-join-pairing-map",
+        "An inner join keeps only connected row pairs",
+        "Equal customer IDs connect orders to customers; an unconnected order produces no output row",
+        "Trace the two equality connectors and identify why O3 is absent from the result.",
+        "Three order cards appear on the left and two customer cards on the right. O1 customer C2 connects to Bea C2, O2 customer C1 connects to Ivo C1, and O3 customer C9 is unconnected and marked unmatched.",
+        "Use the attached pairing map to enumerate the worked inner-join result.",
+        "graph",
+        nodes=[
+            {"id": "o1", "label": "Order O1", "x": 225, "y": 210, "shape": "box", "w": 190, "state": "blue", "note": "customer C2"},
+            {"id": "o2", "label": "Order O2", "x": 225, "y": 390, "shape": "box", "w": 190, "state": "blue", "note": "customer C1"},
+            {"id": "o3", "label": "Order O3", "x": 225, "y": 570, "shape": "box", "w": 190, "state": "danger", "note": "customer C9; unmatched"},
+            {"id": "c2", "label": "Customer Bea", "x": 940, "y": 210, "shape": "box", "w": 220, "state": "mastered", "note": "ID C2"},
+            {"id": "c1", "label": "Customer Ivo", "x": 940, "y": 390, "shape": "box", "w": 220, "state": "mastered", "note": "ID C1"},
+        ],
+        edges=[("o1", "c2", "C2 = C2"), ("o2", "c1", "C1 = C1")],
+        callout="Output pairs: (O1, Bea) and (O2, Ivo). O3 has no equality connector, so the inner join omits it.",
+    ),
+    V(
+        "postgresql", "postgresql-outer-join", "postgresql-outer-join-preservation-map",
+        "Outer joins choose which unmatched rows to preserve",
+        "Matches always survive; LEFT, RIGHT, and FULL add different null-extended rows",
+        "Compare the four join guarantees before predicting the worked request/response output.",
+        "A matrix compares inner, left, right, and full joins. It shows that every join keeps matched pairs, left keeps unmatched left rows with null right fields, right keeps unmatched right rows with null left fields, and full keeps both unmatched sides.",
+        "Use the attached preservation matrix to determine which unmatched row appears in the worked left join.",
+        "matrix",
+        headers=["Join form", "Unmatched left row", "Unmatched right row", "Matched pair"],
+        rows=[
+            ["INNER", "omit", "omit", "keep"],
+            ["LEFT", "keep + null right", "omit", "keep"],
+            ["RIGHT", "omit", "keep + null left", "keep"],
+            ["FULL", "keep + null right", "keep + null left", "keep"],
+        ],
+        callout="For requests LEFT JOIN responses, unmatched request R2 survives with null response fields.",
+    ),
+    V(
+        "postgresql", "postgresql-aggregate-filter-stages", "postgresql-aggregate-stage-map",
+        "Row filtering and group filtering occur at different stages",
+        "WHERE changes the rows that form groups; HAVING tests completed aggregate results",
+        "Track the four pass/fail rows through WHERE, grouping, counting, and HAVING.",
+        "A five-stage flow starts with four rows, removes the failed A row in WHERE, forms groups A and B, computes counts A equals 2 and B equals 1, then retains only A under HAVING count at least 2.",
+        "Use the attached stage map to reproduce every intermediate set in the worked aggregate.",
+        "flow",
+        items=[
+            {"label": "Four source rows", "state": "blue", "note": "A yes; A no; A yes; B yes"},
+            {"label": "WHERE passed = yes", "state": "frontier", "note": "remove A no"},
+            {"label": "GROUP BY label", "note": "A rows together; B row alone"},
+            {"label": "Compute count(*)", "state": "frontier", "note": "A = 2; B = 1"},
+            {"label": "HAVING count >= 2", "state": "mastered", "note": "keep A only"},
+        ],
+        edge_labels=["row filter", "form groups", "reduce", "group filter"],
+        callout="Moving the pass/fail condition to HAVING would be too late: it belongs to individual rows before grouping.",
+    ),
+    V(
+        "postgresql", "postgresql-foreign-key", "postgresql-foreign-key-map",
+        "A foreign key must land on an existing parent key",
+        "Connected child references are valid; an unconnected value is an orphan and is rejected",
+        "Trace C2 to the parent set, then locate the missing endpoint for C9.",
+        "Parent category keys C1 and C2 appear above two child items. Item I7 with category C2 connects to parent C2 and is accepted. Item I8 with category C9 points to a missing parent and is rejected as an orphan.",
+        "Use the attached reference map to audit both inserts in the worked example.",
+        "graph",
+        nodes=[
+            {"id": "c1", "label": "Parent key C1", "x": 825, "y": 185, "shape": "box", "w": 220, "state": "mastered"},
+            {"id": "c2", "label": "Parent key C2", "x": 825, "y": 360, "shape": "box", "w": 220, "state": "mastered"},
+            {"id": "i7", "label": "Child item I7", "x": 260, "y": 360, "shape": "box", "w": 220, "state": "blue", "note": "category C2"},
+            {"id": "i8", "label": "Child item I8", "x": 260, "y": 545, "shape": "box", "w": 220, "state": "danger", "note": "category C9"},
+            {"id": "missing", "label": "No parent C9", "x": 825, "y": 545, "shape": "box", "w": 220, "state": "danger"},
+        ],
+        edges=[("i7", "c2", "valid reference"), ("i8", "missing", "rejected orphan")],
+        callout="The constraint checks the referenced value, not merely whether both tables exist.",
+    ),
+    V(
+        "postgresql", "postgresql-transaction-atomicity", "postgresql-transaction-atomicity-map",
+        "One transaction admits only complete final states",
+        "A two-write inventory move either changes both warehouses or leaves both unchanged",
+        "Compare the allowed commit and rollback states with the forbidden partial outcomes.",
+        "Three panels show a committed inventory transfer with both writes, a rollback with neither write, and forbidden partial states where only one warehouse changes.",
+        "Use the attached atomicity lanes to classify every possible final state in the worked transfer.",
+        "panels",
+        panels=[
+            {"title": "Allowed: COMMIT", "state": "good", "lines": ["A decreases by 6", "B increases by 6", "total stock preserved"]},
+            {"title": "Allowed: ROLLBACK", "state": "blue", "lines": ["A remains unchanged", "B remains unchanged", "earlier complete state preserved"]},
+            {"title": "Forbidden: partial", "state": "bad", "lines": ["A changes but B does not", "or B changes but A does not", "transaction boundary prevents both"]},
+        ],
+    ),
+    V(
+        "postgresql", "postgresql-transaction-visibility", "postgresql-transaction-visibility-map",
+        "Readers switch between complete transaction states",
+        "Another session cannot observe the transfer halfway between its debit and credit",
+        "Read Session A and Session B across the open-transaction and completion boundaries.",
+        "Three timeline panels show the old committed inventory pair, Session A's private in-progress debit and credit, and the new committed pair. Session B sees the old pair while A is open and the new pair only after completion.",
+        "Use the attached visibility timeline to determine what Session B can observe in the worked transfer.",
+        "panels",
+        panels=[
+            {"title": "Before BEGIN", "state": "blue", "lines": ["old X and Y values committed", "Session B reads the old complete pair"]},
+            {"title": "Session A is open", "state": "warn", "lines": ["subtract 30 from X", "add 30 to Y", "Session B still reads the old pair"]},
+            {"title": "After completion", "state": "good", "lines": ["both changes become visible", "Session B reads the new complete pair", "no debit-only observation"]},
+        ],
+    ),
+    V(
+        "postgresql", "postgresql-savepoints", "postgresql-savepoint-rollback-map",
+        "A savepoint rollback preserves earlier work",
+        "Work before the marker survives; the mistaken branch disappears; a corrected branch continues to commit",
+        "Trace account values through the savepoint, partial rollback, corrected credit, and final commit.",
+        "A seven-stage transaction flow begins at A100 B50 C30, debits A to 75, marks a savepoint, mistakenly credits B to 75, rolls back to restore B50 while retaining A75, credits C to 55, and commits A75 B50 C55.",
+        "Use the attached rollback map to trace the worked account values at every stage.",
+        "flow",
+        items=[
+            {"label": "BEGIN", "state": "blue", "note": "A100 B50 C30"},
+            {"label": "Debit A", "note": "A75 B50 C30"},
+            {"label": "SAVEPOINT s", "state": "frontier", "note": "marker after debit"},
+            {"label": "Wrong credit B", "state": "danger", "note": "A75 B75 C30"},
+            {"label": "ROLLBACK TO s", "state": "frontier", "note": "A75 B50 C30"},
+            {"label": "Correct credit C", "note": "A75 B50 C55"},
+            {"label": "COMMIT", "state": "mastered", "note": "retain corrected path"},
+        ],
+        edge_labels=["debit", "mark", "mistake", "erase later work", "continue", "finish"],
+        callout="ROLLBACK TO s does not undo the debit to A because that write occurred before the savepoint.",
+    ),
+    V(
+        "postgresql", "postgresql-window-partitions", "postgresql-window-partition-map",
+        "Window partitions share a value without collapsing rows",
+        "Each employee row remains visible while reading the average computed over its department peers",
+        "Group the three rows into department lanes and attach the appropriate average to each row.",
+        "Two panels show department A with Lia 10 and Mo 20 sharing average 15, and department B with Nia 9 receiving average 9. All three employee rows remain distinct.",
+        "Use the attached partition lanes to calculate and attach the averages in the worked query.",
+        "panels",
+        panels=[
+            {"title": "Partition A", "state": "good", "lines": ["Lia salary 10 → avg 15", "Mo salary 20 → avg 15", "two rows remain separate"]},
+            {"title": "Partition B", "state": "blue", "lines": ["Nia salary 9 → avg 9", "one-row partition", "one output row remains"]},
+        ],
+    ),
+    V(
+        "postgresql", "postgresql-window-frame", "postgresql-window-frame-map",
+        "A default running frame advances by peer groups",
+        "Tied ORDER BY values share one endpoint, so both 5 rows receive the same cumulative sum",
+        "Move the frame endpoint across 2, the tied 5 peers, and 9.",
+        "A matrix lists ordered values 2, 5, 5, and 9. Their default frames are 2; 2 plus both 5 peers; the same peer frame; and all rows, producing running sums 2, 12, 12, and 21.",
+        "Use the attached peer-frame matrix to reproduce the worked running sums.",
+        "matrix",
+        headers=["Current row", "Rows inside default frame", "Running sum", "Reason"],
+        rows=[
+            ["2", "2", "2", "first ORDER BY value"],
+            ["first 5", "2, 5, 5", "12", "both 5 peers included"],
+            ["second 5", "2, 5, 5", "12", "same peer endpoint"],
+            ["9", "2, 5, 5, 9", "21", "endpoint advances to 9"],
+        ],
+        callout="The frame endpoint follows ORDER BY peers, not the physical position of one tied row.",
+    ),
+    V(
+        "postgresql", "postgresql-window-phase", "postgresql-window-phase-map",
+        "Window calculations follow source filtering",
+        "WHERE removes source rows first; an outer query can filter the completed window results later",
+        "Trace values 5, 9, and 12 through the inner WHERE and window total.",
+        "A five-stage flow starts with rows A5 B9 C12, applies WHERE value at least 9 to keep B9 and C12, computes window sum 21 across those rows, attaches 21 to both rows, and optionally filters that output in an outer query.",
+        "Use the attached phase map to reproduce the worked virtual table and window result.",
+        "flow",
+        items=[
+            {"label": "Source rows A5 B9 C12", "state": "blue"},
+            {"label": "Inner WHERE value >= 9", "state": "frontier", "note": "keep B9 and C12"},
+            {"label": "Window sum(value)", "note": "sees only 9 and 12"},
+            {"label": "Attach total 21", "state": "mastered", "note": "B21 and C21 remain rows"},
+            {"label": "Optional outer WHERE", "state": "frontier", "note": "can test completed window output"},
+        ],
+        edge_labels=["row filter", "virtual table", "calculate", "later stage"],
+        callout="A same-level WHERE cannot test a window result because that WHERE stage has already happened.",
+    ),
+    V(
+        "postgresql", "postgresql-inheritance", "postgresql-inheritance-structure-map",
+        "A child table extends the complete parent row shape",
+        "vehicles inherits both assets columns, then adds its own plate column",
+        "Follow each parent field into the child shape and append the child-specific field.",
+        "A four-stage flow shows parent assets with asset_id and value, the INHERITS relationship, inherited child fields asset_id and value, and the added vehicles field plate, yielding a three-field child row.",
+        "Use the attached inheritance map to construct the complete vehicles row shape in the worked example.",
+        "flow",
+        items=[
+            {"label": "Parent assets", "state": "blue", "note": "asset_id int; value real"},
+            {"label": "vehicles INHERITS assets", "state": "frontier"},
+            {"label": "Inherited child fields", "note": "asset_id; value"},
+            {"label": "Add plate text", "state": "mastered", "note": "vehicles row: asset_id, value, plate"},
+        ],
+        edge_labels=["declare", "copy parent shape", "extend"],
+        callout="The child declaration names only plate because the two shared fields arrive through inheritance.",
     ),
 ]
 
@@ -2304,19 +2548,21 @@ def update_graphs(visuals: Iterable[Visual]) -> dict[str, int]:
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--assets-only", action="store_true", help="regenerate SVG files without modifying course JSON")
+    parser.add_argument("--course", choices=sorted(COURSES), help="generate only one registered course")
     return parser.parse_args()
 
 
 def main() -> int:
     args = parse_args()
-    if not VISUALS:
+    visuals = [visual for visual in VISUALS if not args.course or visual.course == args.course]
+    if not visuals:
         raise SystemExit("No acquisition visual specifications were registered")
-    keys = [(visual.course, visual.asset_id) for visual in VISUALS]
+    keys = [(visual.course, visual.asset_id) for visual in visuals]
     if len(keys) != len(set(keys)):
         raise SystemExit("Duplicate course/asset ID in visual specifications")
-    write_assets(VISUALS)
-    counts = {} if args.assets_only else update_graphs(VISUALS)
-    print(json.dumps({"visuals": len(VISUALS), "courses": counts, "assets_only": args.assets_only}, indent=2))
+    write_assets(visuals)
+    counts = {} if args.assets_only else update_graphs(visuals)
+    print(json.dumps({"visuals": len(visuals), "courses": counts, "assets_only": args.assets_only}, indent=2))
     return 0
 
 

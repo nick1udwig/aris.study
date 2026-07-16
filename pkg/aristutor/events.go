@@ -275,6 +275,12 @@ func applyCompletion(profile *LearnerProfile, courses map[ID]Course, courseID, n
 		profile.Mastery[nodeID] = record
 		clearFailureCounters(profile, nodeID)
 		markRemediationSuccess(profile, courseID, nodeID, at, payload.RemediationID)
+		if catalogNodeIsNonAssessableOrientation(courses, courseID, nodeID) {
+			// Reading the motivation page completes it, but it is not verified
+			// practice and should never enter the spaced-review schedule.
+			delete(profile.Reviews, nodeID)
+			return
+		}
 		scheduleInitialReview(profile, nodeID, at, reviewPerformanceScore(payload.Correct, payload.Total, payload.Attempts))
 		applyImplicitReview(profile, courses, courseID, nodeID, at)
 		awardVerifiedPractice(profile, at, 10+qualityBonus(reviewPerformanceScore(payload.Correct, payload.Total, payload.Attempts)))
@@ -546,6 +552,9 @@ func applyImplicitReview(profile *LearnerProfile, courses map[ID]Course, courseI
 		return
 	}
 	for encompassed, weight := range graph.EncompassedClosure(nodeID) {
+		if catalogNodeIsNonAssessableOrientation(courses, courseID, encompassed) {
+			continue
+		}
 		record, ok := profile.Mastery[encompassed]
 		if !ok || !record.IsMastered {
 			continue
@@ -554,6 +563,19 @@ func applyImplicitReview(profile *LearnerProfile, courses map[ID]Course, courseI
 		applyImplicitReviewCredit(&review, encompassed, at, weight)
 		profile.Reviews[encompassed] = review
 	}
+}
+
+func catalogNodeIsNonAssessableOrientation(courses map[ID]Course, courseID, nodeID ID) bool {
+	course, ok := courses[courseID]
+	if !ok {
+		return false
+	}
+	for _, node := range course.Nodes {
+		if node.ID == nodeID {
+			return isNonAssessableCourseOrientation(node)
+		}
+	}
+	return false
 }
 
 func scheduleReviewAt(profile *LearnerProfile, nodeID ID, dueAt, scheduledAt time.Time) {
