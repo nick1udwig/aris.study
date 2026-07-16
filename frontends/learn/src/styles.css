@@ -20,6 +20,9 @@
   --success-soft: #dce2d3;
   --warning: #714126;
   --warning-soft: #ead8c3;
+  --code-background: #f1e5cf;
+  --code-ink: #302a23;
+  --code-border: #b9aa91;
   --shadow: rgba(69, 52, 30, 0.16);
   --shadow-deep: rgba(51, 37, 19, 0.24);
   --serif: Georgia, "Times New Roman", Times, serif;
@@ -46,6 +49,9 @@
     --success-soft: #343a31;
     --warning: #dcc2a3;
     --warning-soft: #42372c;
+    --code-background: #1b1a18;
+    --code-ink: #eee7dc;
+    --code-border: #625e57;
     --shadow: rgba(0, 0, 0, 0.28);
     --shadow-deep: rgba(0, 0, 0, 0.45);
   }
@@ -56,16 +62,20 @@
 }
 
 html {
-  min-width: 320px;
+  max-width: 100%;
   min-height: 100%;
+  overflow-x: hidden;
+  overflow-x: clip;
   background: var(--page);
 }
 
 body {
-  min-width: 320px;
+  max-width: 100%;
   min-height: 100vh;
   min-height: 100dvh;
   margin: 0;
+  overflow-x: hidden;
+  overflow-x: clip;
   background:
     radial-gradient(circle at 16% 8%, color-mix(in srgb, var(--paper) 38%, transparent) 0 1px, transparent 1.5px) 0 0 / 9px 11px,
     radial-gradient(circle at 81% 71%, color-mix(in srgb, var(--ink) 8%, transparent) 0 0.7px, transparent 1px) 0 0 / 13px 15px,
@@ -169,9 +179,9 @@ code {
   margin: 1.2em 0;
   overflow-x: auto;
   padding: 1rem;
-  border: 1px solid var(--ink);
-  background: var(--ink);
-  color: var(--paper-raised);
+  border: 1px solid var(--code-border);
+  background: var(--code-background);
+  color: var(--code-ink);
   font-size: 0.82em;
   line-height: 1.55;
   tab-size: 2;
@@ -242,6 +252,13 @@ code {
 .choice-content .katex {
   color: inherit;
   font-size: 1.04em;
+}
+
+.rich-text,
+.prose,
+.choice-content {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .sr-only {
@@ -1069,11 +1086,17 @@ code {
 }
 
 .course-library {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   border-top: 1px solid var(--ink);
 }
 
 .course-card {
   display: grid;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   grid-template-columns: 60px minmax(0, 1fr) auto;
   gap: 1.5rem;
   align-items: center;
@@ -1093,7 +1116,9 @@ code {
 }
 
 .course-card-copy {
+  min-width: 0;
   max-width: 760px;
+  overflow-wrap: anywhere;
 }
 
 .course-card-meta {
@@ -1138,10 +1163,15 @@ code {
 
 .course-card-actions {
   display: flex;
+  min-width: 0;
   flex-wrap: wrap;
   gap: .65rem;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: flex-start;
+}
+
+.course-card-actions > .button {
+  overflow-wrap: anywhere;
 }
 
 .reference-button {
@@ -2610,15 +2640,59 @@ body:has(.image-viewer) {
   }
 
   .course-card {
+    grid-template-areas:
+      "index copy"
+      ". actions";
     grid-template-columns: 32px minmax(0, 1fr);
     gap: 0.8rem;
     padding: 1.6rem 0;
   }
 
-  .course-card-action {
-    grid-column: 2;
-    justify-self: start;
+  .course-card-index {
+    grid-area: index;
+  }
+
+  .course-card-copy {
+    grid-area: copy;
+  }
+
+  .course-card-actions {
+    grid-area: actions;
+    width: 100%;
+    max-width: 100%;
+    justify-self: stretch;
+    justify-content: flex-start;
     margin-top: 0.4rem;
+  }
+
+  .course-card-actions > .button {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .course-card-meta {
+    display: -webkit-box;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    letter-spacing: 0.11em;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .small-button,
+  .underlined-button,
+  .close-button,
+  .tutor-compose button {
+    min-height: 44px;
+  }
+
+  .close-button,
+  .tutor-compose button {
+    width: 44px;
+  }
+
+  .tutor-compose {
+    grid-template-columns: minmax(0, 1fr) 44px;
   }
 
   .course-progress-summary {
@@ -2841,12 +2915,20 @@ body:has(.image-viewer) {
     grid-template-columns: 24px minmax(0, 1fr);
   }
 
+  .course-card-actions .button {
+    width: 100%;
+  }
+
   .small-initial {
     display: none;
   }
 
   .inner-header {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+  }
+
+  .inner-header .back-button span:last-child {
+    display: none;
   }
 
   .lesson-content {

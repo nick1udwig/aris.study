@@ -1,0 +1,4 @@
+interface:
+  display_name: "Agent-First Course Graph Builder (Claude)"
+  short_description: "Teach first, then cite every claim to the materials"
+  default_prompt: "Use $agent-first-course-graph-builder-claude to design and draft the course as its teacher before opening the provided materials, then ground every taught claim in those materials with sidecar citations and emit validated Aristutor JSON."

@@ -1,5 +1,10 @@
 import { APIError, api, courseMediaURL } from "./api.js";
 import {
+  clearStoredAnswers,
+  readStoredAnswers,
+  writeStoredAnswer,
+} from "./answer-storage.js";
+import {
   graphViewerCourseURL,
   learnerCourseURL,
   requestedCourseID,
@@ -1518,7 +1523,9 @@ function handleAnswerInput(event) {
   if (!screen || screen.kind !== "problem") {
     return;
   }
-  state.answers.set(problemKey(screen), target.value);
+  const key = problemKey(screen);
+  state.answers.set(key, target.value);
+  writeStoredAnswer(browserStorage(), answerStorageScope(state.work), key, target.value);
   if (target instanceof HTMLInputElement) {
     root.querySelectorAll(".choice").forEach((choice) => choice.classList.remove("is-selected"));
     target.closest(".choice")?.classList.add("is-selected");
@@ -1661,7 +1668,15 @@ function setWork(work) {
   state.screenIndex = state.screens.length
     ? clamp(Number(work?.position?.screen_index || 0), 0, state.screens.length - 1)
     : 0;
-  state.answers = new Map();
+  const problemKeys = new Set(
+    state.screens
+      .filter((screen) => screen.kind === "problem")
+      .map(problemKey),
+  );
+  state.answers = new Map(
+    [...readStoredAnswers(browserStorage(), answerStorageScope(work))]
+      .filter(([key]) => problemKeys.has(key)),
+  );
   state.evaluations = new Map();
   state.courseFinished = false;
   state.courseError = "";
@@ -1830,6 +1845,7 @@ async function finishCurrentWork() {
       total,
       looked_up: state.lookedUp,
     });
+    clearStoredAnswers(browserStorage(), answerStorageScope(work));
 
     try {
       const nextWork = await api.next(learnerID, state.activeCourse.id);
@@ -1893,6 +1909,26 @@ function currentScreen() {
 
 function problemKey(screen) {
   return `${screen.knowledgePoint.id}:${screen.problem.id}`;
+}
+
+function answerStorageScope(work) {
+  return {
+    learnerID,
+    courseID: state.activeCourse?.id || "",
+    sessionID: work?.queue?.session_id || "",
+    queueID: work?.queue?.id || "",
+    nodeID: work?.item?.node_id || "",
+    itemType: work?.item?.type || "",
+    remediationID: work?.item?.remediation_id || "",
+  };
+}
+
+function browserStorage() {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
 }
 
 function isUnavailableQueue(error) {

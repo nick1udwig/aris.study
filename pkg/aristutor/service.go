@@ -847,7 +847,8 @@ func learnerWorkItem(course Course, queue LessonQueue, item QueueItem, node Less
 
 // problemsForQueueItem keeps acquisition and placement work separate from the
 // fresh cases authored for delayed retrieval. Course validation guarantees
-// that every problem has an explicit partition and that both partitions exist.
+// that every assessable knowledge point has both explicit partitions; a
+// non-assessable course orientation simply has no problems to project.
 func problemsForQueueItem(node LessonNode, item QueueItem) LessonNode {
 	node.KnowledgePoints = append([]KnowledgePoint(nil), node.KnowledgePoints...)
 	useReviewReserve := item.Type == QueueReview || item.Type == QueueRemedy || item.Type == QueueRetest
@@ -1081,7 +1082,10 @@ func selectDiagnosticQueueItem(graph *Graph, learner LearnerProfile, diagnostic 
 		return best
 	}
 	maxDepth, lower, upper := 0, -1, int(^uint(0)>>1)
-	for id := range graph.Nodes {
+	for id, node := range graph.Nodes {
+		if isNonAssessableCourseOrientation(node) {
+			continue
+		}
 		d := depth(id)
 		if d > maxDepth {
 			maxDepth = d
@@ -1103,7 +1107,10 @@ func selectDiagnosticQueueItem(graph *Graph, learner LearnerProfile, diagnostic 
 		target = maxDepth / 2
 	}
 	ids := make([]ID, 0, len(graph.Nodes))
-	for id := range graph.Nodes {
+	for id, node := range graph.Nodes {
+		if isNonAssessableCourseOrientation(node) {
+			continue
+		}
 		ids = append(ids, id)
 	}
 	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
@@ -1640,9 +1647,6 @@ func (s Service) FinishQueueItemWithEvidence(learnerID, courseID, sessionID ID, 
 			return LearnerProfile{}, err
 		}
 	}
-	if evidence.RequireStoredEvidence && stats.Attempts == 0 {
-		return LearnerProfile{}, errors.New("cannot finish work without stored problem attempts")
-	}
 	course, err := s.Course(courseID)
 	if err != nil {
 		return LearnerProfile{}, err
@@ -1660,6 +1664,9 @@ func (s Service) FinishQueueItemWithEvidence(learnerID, courseID, sessionID ID, 
 		workNode = diagnosticNode(workNode)
 	}
 	expected := problemCount(workNode)
+	if evidence.RequireStoredEvidence && stats.Attempts == 0 && !isNonAssessableCourseOrientation(node) {
+		return LearnerProfile{}, errors.New("cannot finish work without stored problem attempts")
+	}
 	if stats.Attempts > 0 {
 		correct, total = stats.CompletedProblems, expected
 	}
