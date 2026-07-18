@@ -30,10 +30,11 @@ func projectWorkspaceEvent(tx *sql.Tx, event Event) error {
 		}
 		submission := payload.Submission
 		if _, err := tx.Exec(`INSERT INTO activity_stage_submissions(id, event_id, attempt_id,
-			stage_id, response, artifact_revision_id, dialogue_id, assistance_cost, submitted_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, submission.ID, event.ID, submission.AttemptID,
+			stage_id, response, artifact_revision_id, dialogue_id, assistance_cost, duration_ms, submitted_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, submission.ID, event.ID, submission.AttemptID,
 			submission.StageID, submission.Response, submission.ArtifactRevisionID,
-			submission.DialogueID, submission.AssistanceCost, formatSQLTime(submission.SubmittedAt)); err != nil {
+			submission.DialogueID, submission.AssistanceCost, submission.DurationMS,
+			formatSQLTime(submission.SubmittedAt)); err != nil {
 			return err
 		}
 		result, err := tx.Exec(`UPDATE activity_attempts SET current_stage_index = ?,
@@ -148,8 +149,9 @@ func projectWorkspaceEvent(tx *sql.Tx, event Event) error {
 			status = AssessmentReview
 		}
 		result, err := tx.Exec(`UPDATE assessment_jobs SET status = ?, result_json = ?,
-			completed_at = ? WHERE id = ? AND status = 'running'`, status, string(resultJSON),
-			formatSQLTime(event.At), payload.JobID)
+			completed_at = ?, lease_expires_at = '' WHERE id = ? AND status = 'running'
+			AND worker_id = ? AND attempt_count = ?`, status, string(resultJSON),
+			formatSQLTime(event.At), payload.JobID, payload.WorkerID, payload.AttemptCount)
 		if err != nil {
 			return err
 		}
@@ -163,8 +165,22 @@ func projectWorkspaceEvent(tx *sql.Tx, event Event) error {
 			return err
 		}
 		result, err := tx.Exec(`UPDATE assessment_jobs SET status = 'failed', error = ?,
-			completed_at = ? WHERE id = ? AND status = 'running'`, payload.Error,
-			formatSQLTime(event.At), payload.JobID)
+			completed_at = ?, lease_expires_at = '' WHERE id = ? AND status = 'running'
+			AND worker_id = ? AND attempt_count = ?`, payload.Error,
+			formatSQLTime(event.At), payload.JobID, payload.WorkerID, payload.AttemptCount)
+		if err != nil {
+			return err
+		}
+		return requireOneRow(result, "running assessment job", payload.JobID)
+	case EventAssessmentRetryScheduled:
+		var payload AssessmentRetryScheduledPayload
+		if err := decodePayload(event.Payload, &payload); err != nil {
+			return err
+		}
+		result, err := tx.Exec(`UPDATE assessment_jobs SET status = 'queued', worker_id = '',
+			error = ?, available_at = ?, lease_expires_at = '' WHERE id = ? AND status = 'running'
+			AND worker_id = ? AND attempt_count = ?`, payload.Error, formatSQLTime(payload.AvailableAt),
+			payload.JobID, payload.WorkerID, payload.AttemptCount)
 		if err != nil {
 			return err
 		}

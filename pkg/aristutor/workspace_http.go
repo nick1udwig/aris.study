@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"time"
 )
 
 func (api httpAPI) works(w http.ResponseWriter, r *http.Request) {
@@ -402,6 +403,11 @@ func learnerFacingAttempt(attempt ActivityAttempt) ActivityAttempt {
 
 func (api httpAPI) learnerFacingAssessment(job AssessmentJob) AssessmentJob {
 	job.Rubric = StructuredRubric{}
+	// Worker identities and lease deadlines are queue-control details, not part
+	// of the learner contract. Keeping them out of responses also prevents a
+	// client from treating a transient claim as durable assessment state.
+	job.WorkerID = ""
+	job.LeaseExpiresAt = time.Time{}
 	attempt, err := api.service.Store.ActivityAttempt(job.AttemptID)
 	if err == nil && attempt.Definition.Kind == ActivityStudio && job.Kind == "blind" {
 		submissions, submissionErr := api.service.Store.StageSubmissions(attempt.ID)

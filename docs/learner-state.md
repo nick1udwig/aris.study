@@ -9,10 +9,12 @@ once Aristutor is a horizontally scaled, multi-tenant SaaS application. Move to
 PostgreSQL before multiple application instances or background workers can
 write the same learner concurrently.
 
-The service depends on the `Repository` interface, and all SQLite-specific DDL,
-pragmas, and queries live in `pkg/aristutor/sqlite_store.go`. Course graphs stay
-file-backed. A later PostgreSQL repository can own user data while delegating
-course graph reads to the existing file store.
+The service composes `ContentRepository` and `LearnerRepository` through
+`RepositorySet`, and all SQLite-specific DDL, pragmas, and queries remain in
+the store implementation. Course graphs can stay file-backed while a
+PostgreSQL adapter owns learner data. The required transaction, tenancy,
+leased-job, fencing, and cutover contract is frozen in
+[`architecture/0003-postgresql-and-durable-jobs.md`](architecture/0003-postgresql-and-durable-jobs.md).
 
 The current schema intentionally uses application-generated text IDs,
 normalized relationships, explicit indexes, and no SQLite autoincrement IDs.
@@ -45,6 +47,9 @@ The default database is `.aristutor/aristutor.db`. The current schema contains:
   observations used to distinguish coached from independent work;
 - `idempotency_records`: durable mutation request hashes and replayable
   responses, scoped to an authenticated principal and route;
+- generic activity attempts, stage submissions with foreground duration,
+  immutable artifact revisions, dialogues, reading annotations, and assessment
+  jobs shared by Studio and Great Works;
 - `content_reports`: learner-reported content errors with a triage status,
   resolution note, and resolution time; and
 - `content_quality_signals`: a view that presents chats and reports through one
@@ -67,6 +72,12 @@ different fingerprints into the same performance row: doing so would mix the
 content before and after an edit. Referenced image, audio, video, and interactive
 asset bytes (including poster and fallback assets) participate in the
 fingerprint, so replacing a file in place also starts a new version.
+
+Assessment jobs use five-minute leases and an incrementing attempt count as a
+fencing token. Expired running work is reclaimed; transient failures receive
+two delayed retries; and a third failure becomes terminal for adjudication. A
+late worker cannot commit a result after reclamation because projection updates
+compare both worker ID and attempt count.
 
 The operational surfaces are:
 

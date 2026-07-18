@@ -423,14 +423,23 @@ func (s Service) studyMinutesSince(learnerID ID, since time.Time) (int, error) {
 	}
 	var milliseconds int64
 	for _, event := range events {
-		if event.Type != EventProblemAnswered || event.At.Before(since) {
+		if event.At.Before(since) {
 			continue
 		}
-		var payload ProblemAnsweredPayload
-		if err := decodePayload(event.Payload, &payload); err != nil {
-			return 0, err
+		switch event.Type {
+		case EventProblemAnswered:
+			var payload ProblemAnsweredPayload
+			if err := decodePayload(event.Payload, &payload); err != nil {
+				return 0, err
+			}
+			milliseconds += payload.DurationMS
+		case EventActivityStageSubmitted:
+			var payload ActivityStageSubmittedPayload
+			if err := decodePayload(event.Payload, &payload); err != nil {
+				return 0, err
+			}
+			milliseconds += payload.Submission.DurationMS
 		}
-		milliseconds += payload.DurationMS
 	}
 	if milliseconds <= 0 {
 		return 0, nil

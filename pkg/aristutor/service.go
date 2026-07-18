@@ -32,25 +32,13 @@ type Service struct {
 	contentVersions  *contentVersionCache
 }
 
-// Repository is the persistence boundary used by the service. The current
-// implementation combines file-backed course graphs with SQLite learner data;
-// a PostgreSQL implementation can replace the user-data side without changing
-// queue, review, tutor, or HTTP behavior.
-type Repository interface {
+// ContentRepository owns immutable authored material. It may remain backed by
+// the release manifest and local files when learner data moves to PostgreSQL.
+type ContentRepository interface {
 	LoadCourses() (map[ID]Course, error)
 	ResolveMediaAsset(courseID, assetID ID) (ResolvedMediaAsset, error)
 	CourseReleaseID(courseID ID) (ID, error)
 	SaveCourse(course Course) error
-	AppendEvent(event Event) error
-	AppendEventIfPlanningVersion(event Event, expected int64) (bool, error)
-	Learner(learnerID ID) (LearnerProfile, error)
-	LearnerWithPlanningVersion(learnerID ID) (LearnerProfile, int64, error)
-	ProblemAttemptStats(learnerID, courseID, sessionID, queueID, nodeID ID) (ProblemAttemptStats, error)
-	ProblemAttemptStatsForMode(learnerID, courseID, sessionID, queueID, nodeID ID, practiceMode string) (ProblemAttemptStats, error)
-	ProblemAttemptStatsExcludingMode(learnerID, courseID, sessionID, queueID, nodeID ID, practiceMode string) (ProblemAttemptStats, error)
-	AssistanceForAttempt(learnerID, courseID, sessionID, queueID, nodeID ID) ([]AssistanceEvent, error)
-	ProblemAttemptCount(learnerID, courseID, queueID, nodeID, knowledgePointID, problemID ID) (int, error)
-	EvidenceObservations(filter EvidenceFilter) ([]EvidenceObservation, error)
 	PublishWork(publication WorkPublication) error
 	Works() ([]Work, error)
 	Work(id ID) (Work, error)
@@ -67,6 +55,25 @@ type Repository interface {
 	ReadingGuide(id ID, version string) (ReadingGuide, error)
 	ReadingGuideByActivity(id ID, version string) (ReadingGuide, error)
 	ReadingGuides() ([]ReadingGuide, error)
+	PublishCalibrationCase(calibration AssessmentCalibrationCase) error
+	CalibrationCase(id ID) (AssessmentCalibrationCase, error)
+	CalibrationCases() ([]AssessmentCalibrationCase, error)
+}
+
+// LearnerRepository is the horizontally scalable data boundary. Its methods
+// require transactional event/projection writes and durable compare-and-set or
+// lease behavior, but do not depend on SQLite-specific syntax.
+type LearnerRepository interface {
+	AppendEvent(event Event) error
+	AppendEventIfPlanningVersion(event Event, expected int64) (bool, error)
+	Learner(learnerID ID) (LearnerProfile, error)
+	LearnerWithPlanningVersion(learnerID ID) (LearnerProfile, int64, error)
+	ProblemAttemptStats(learnerID, courseID, sessionID, queueID, nodeID ID) (ProblemAttemptStats, error)
+	ProblemAttemptStatsForMode(learnerID, courseID, sessionID, queueID, nodeID ID, practiceMode string) (ProblemAttemptStats, error)
+	ProblemAttemptStatsExcludingMode(learnerID, courseID, sessionID, queueID, nodeID ID, practiceMode string) (ProblemAttemptStats, error)
+	AssistanceForAttempt(learnerID, courseID, sessionID, queueID, nodeID ID) ([]AssistanceEvent, error)
+	ProblemAttemptCount(learnerID, courseID, queueID, nodeID, knowledgePointID, problemID ID) (int, error)
+	EvidenceObservations(filter EvidenceFilter) ([]EvidenceObservation, error)
 	ReadingAnnotations(learnerID, attemptID ID) ([]ReadingAnnotation, error)
 	ActivityAttempt(id ID) (ActivityAttempt, error)
 	ActivityAttempts(learnerID ID) ([]ActivityAttempt, error)
@@ -78,9 +85,6 @@ type Repository interface {
 	AssessmentJob(id ID) (AssessmentJob, error)
 	AssessmentJobs(learnerID ID) ([]AssessmentJob, error)
 	ClaimNextAssessmentJob(workerID string, at time.Time) (AssessmentJob, bool, error)
-	PublishCalibrationCase(calibration AssessmentCalibrationCase) error
-	CalibrationCase(id ID) (AssessmentCalibrationCase, error)
-	CalibrationCases() ([]AssessmentCalibrationCase, error)
 	RecordCalibrationRun(run AssessmentCalibrationRun) error
 	CalibrationRuns(assessor string) ([]AssessmentCalibrationRun, error)
 	ContentAnalytics(filter ContentAnalyticsFilter) ([]ContentMetric, error)
@@ -90,6 +94,23 @@ type Repository interface {
 	ReleaseIdempotency(scope, key, requestHash string) error
 	LoadEvents() ([]Event, error)
 	EventsForLearner(learnerID ID) ([]Event, error)
+}
+
+// Repository composes immutable content with learner state. RepositorySet lets
+// deployments keep release files while substituting a PostgreSQL-backed
+// LearnerRepository without changing the learning service.
+type Repository interface {
+	ContentRepository
+	LearnerRepository
+}
+
+type RepositorySet struct {
+	ContentRepository
+	LearnerRepository
+}
+
+func NewRepositorySet(content ContentRepository, learners LearnerRepository) RepositorySet {
+	return RepositorySet{ContentRepository: content, LearnerRepository: learners}
 }
 
 type queueCoordinator struct {

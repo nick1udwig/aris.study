@@ -90,6 +90,7 @@ const state = {
   activeAnnotations: [],
   workspacePending: "",
   workspaceError: "",
+  workspaceStageStartedAt: Date.now(),
   productPending: "",
   productError: "",
   alternativesOpen: false,
@@ -2095,6 +2096,7 @@ async function openActivityAttempt(attemptID) {
       state.activeAttempt,
       (assessmentResponse?.assessments || []).filter((item) => item.attempt_id === attemptID),
     );
+    state.workspaceStageStartedAt = Date.now();
   } catch (error) {
     state.workspaceError = errorMessage(error);
   } finally {
@@ -2112,13 +2114,14 @@ async function submitWorkspaceResponse(form) {
   const assistanceCost = Number(data.get("assistance_cost") || 0);
   const selectedSegments = data.getAll("citation_segment").map(String);
   const citations = selectedPacketCitations(state.activePacket, selectedSegments);
+  const durationMS = Math.max(0, Math.min(14_400_000, Date.now() - state.workspaceStageStartedAt));
   state.workspacePending = "submit-stage";
   state.workspaceError = "";
   render();
   try {
     const isStudioIntervention = attempt.definition?.kind === "studio" && ["coach", "reflect"].includes(stage.kind);
     if (isStudioIntervention) {
-      const result = await api.studioIntervention(learnerID, attempt.id, { message: response });
+      const result = await api.studioIntervention(learnerID, attempt.id, { message: response, duration_ms: durationMS });
       state.activeAttempt = result.attempt;
       state.activeDialogue = result.dialogue;
       state.studioGuidance = result.guidance;
@@ -2127,6 +2130,7 @@ async function submitWorkspaceResponse(form) {
         state.activeAttempt,
         ...state.activityAttempts.filter((item) => item.id !== state.activeAttempt.id),
       ];
+      state.workspaceStageStartedAt = Date.now();
       return;
     }
     let artifactRevisionID = "";
@@ -2176,6 +2180,7 @@ async function submitWorkspaceResponse(form) {
       artifact_revision_id: artifactRevisionID,
       dialogue_id: dialogueID,
       assistance_cost: assistanceCost,
+      duration_ms: durationMS,
     });
     if (attempt.definition?.kind === "studio" && stage.kind === "revise") {
       state.activeAssessment = await api.queueAssessment(learnerID, {
@@ -2214,6 +2219,7 @@ async function submitWorkspaceResponse(form) {
       state.activeAttempt,
       ...state.activityAttempts.filter((item) => item.id !== state.activeAttempt.id),
     ];
+    state.workspaceStageStartedAt = Date.now();
   } catch (error) {
     state.workspaceError = errorMessage(error);
   } finally {
@@ -2351,12 +2357,14 @@ async function advanceAssessedStage() {
       stage_id: stage.id,
       artifact_revision_id: revision.id,
       assistance_cost: 0,
+      duration_ms: Math.max(0, Math.min(14_400_000, Date.now() - state.workspaceStageStartedAt)),
     });
     state.activePacket = await loadActivityPacket(state.activeAttempt);
     state.activityAttempts = [
       state.activeAttempt,
       ...state.activityAttempts.filter((item) => item.id !== state.activeAttempt.id),
     ];
+    state.workspaceStageStartedAt = Date.now();
   } catch (error) {
     state.workspaceError = errorMessage(error);
   } finally {
