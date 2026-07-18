@@ -117,6 +117,8 @@ func applyImplicitReviewCredit(review *ReviewRecord, nodeID ID, at time.Time, we
 	if review.IntervalHours <= 0 {
 		review.IntervalHours = initialReviewIntervalHours
 	}
+	previousInterval := review.IntervalHours
+	previousDueAt := review.DueAt
 	elapsedHours := review.IntervalHours
 	if !review.LastReviewedAt.IsZero() {
 		elapsedHours = math.Max(0, at.Sub(review.LastReviewedAt).Hours())
@@ -127,7 +129,8 @@ func applyImplicitReviewCredit(review *ReviewRecord, nodeID ID, at time.Time, we
 	credit := clampFloat(weight, 0, 1) * readiness
 	review.ImplicitReps += credit
 	review.EffectiveReps += credit
-	if weight >= 1 && readiness >= 0.8 {
+	fullReview := reviewCoverageComplete(weight) && readiness >= 0.8
+	if fullReview {
 		review.SuccessfulReps++
 	}
 	review.IntervalHours = clampFloat(
@@ -135,9 +138,23 @@ func applyImplicitReviewCredit(review *ReviewRecord, nodeID ID, at time.Time, we
 		6,
 		maximumReviewIntervalHours,
 	)
-	review.LastReviewedAt = at
 	review.LastScheduledAt = at
-	review.DueAt = addHours(at, review.IntervalHours)
+	if fullReview {
+		review.LastReviewedAt = at
+		review.DueAt = addHours(at, review.IntervalHours)
+		return
+	}
+	// Fractional encompassing practice earns proportional interval credit, but
+	// it does not restart a full interval from the incidental-practice time.
+	// Keep the original review anchor and extend only by the interval gained.
+	if previousDueAt.IsZero() {
+		if review.LastReviewedAt.IsZero() {
+			previousDueAt = at
+		} else {
+			previousDueAt = addHours(review.LastReviewedAt, previousInterval)
+		}
+	}
+	review.DueAt = addHours(previousDueAt, review.IntervalHours-previousInterval)
 }
 
 func addHours(at time.Time, hours float64) time.Time {

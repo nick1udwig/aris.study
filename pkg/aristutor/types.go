@@ -131,17 +131,19 @@ type InterCourseEdge struct {
 }
 
 type LearnerProfile struct {
-	LearnerID    ID                      `json:"learner_id"`
-	Interests    []string                `json:"interests,omitempty"`
-	Constraints  []string                `json:"constraints,omitempty"`
-	Mastery      map[ID]MasteryRecord    `json:"mastery"`
-	Reviews      map[ID]ReviewRecord     `json:"reviews"`
-	Queues       map[ID]LessonQueue      `json:"queues"`
-	Notes        map[ID][]LearnerNote    `json:"notes,omitempty"`
-	Diagnostics  map[ID]DiagnosticRecord `json:"diagnostics,omitempty"`
-	Remediations map[ID]RemediationCase  `json:"remediations,omitempty"`
-	Rewards      RewardState             `json:"rewards"`
-	Metadata     map[string]any          `json:"metadata,omitempty"`
+	LearnerID          ID                      `json:"learner_id"`
+	Interests          []string                `json:"interests,omitempty"`
+	Constraints        []string                `json:"constraints,omitempty"`
+	Mastery            map[ID]MasteryRecord    `json:"mastery"`
+	Reviews            map[ID]ReviewRecord     `json:"reviews"`
+	Queues             map[ID]LessonQueue      `json:"queues"`
+	Notes              map[ID][]LearnerNote    `json:"notes,omitempty"`
+	Diagnostics        map[ID]DiagnosticRecord `json:"diagnostics,omitempty"`
+	Remediations       map[ID]RemediationCase  `json:"remediations,omitempty"`
+	LessonBets         map[ID]LessonBet        `json:"lesson_bets,omitempty"`
+	ProblemCompletions []ProblemCompletion     `json:"problem_completions,omitempty"`
+	Rewards            RewardState             `json:"rewards"`
+	Metadata           map[string]any          `json:"metadata,omitempty"`
 }
 
 type Session struct {
@@ -278,6 +280,7 @@ const (
 	EventQueuePlanned               EventType = "queue_planned"
 	EventContentServed              EventType = "content_served"
 	EventWorkProgressed             EventType = "work_progressed"
+	EventLessonBetStarted           EventType = "lesson_bet_started"
 	EventProblemAnswered            EventType = "problem_answered"
 	EventTutorAsked                 EventType = "tutor_asked"
 	EventPageReported               EventType = "page_reported"
@@ -331,7 +334,10 @@ type ProblemAnsweredPayload struct {
 	Evaluator        string `json:"evaluator,omitempty"`
 	DurationMS       int64  `json:"duration_ms,omitempty"`
 	ContentVersion   string `json:"content_version,omitempty"`
+	PracticeMode     string `json:"practice_mode,omitempty"`
 }
+
+const PracticeModeLessonBet = "lesson_bet"
 
 type WorkProgressPayload struct {
 	QueueID     ID  `json:"queue_id"`
@@ -430,6 +436,8 @@ type WorkItem struct {
 	MediaAssets     []MediaAsset      `json:"media_assets,omitempty"`
 	ContentVersions map[string]string `json:"content_versions,omitempty"`
 	Position        WorkPosition      `json:"position"`
+	LessonBet       *LessonBet        `json:"lesson_bet,omitempty"`
+	CanBet          bool              `json:"can_bet,omitempty"`
 }
 
 type WorkPosition struct {
@@ -442,6 +450,45 @@ type WorkPosition struct {
 type CompletedProblem struct {
 	KnowledgePointID ID `json:"knowledge_point_id"`
 	ProblemID        ID `json:"problem_id"`
+}
+
+// LessonBet is the durable, queue-scoped acceleration check for a lesson. The
+// saved return screen is deliberately separate from challenge navigation so a
+// failed check can restore the learner's exact reading position.
+type LessonBet struct {
+	QueueID           ID                 `json:"queue_id"`
+	NodeID            ID                 `json:"node_id"`
+	ReturnScreenIndex int                `json:"return_screen_index"`
+	SelectedProblems  []CompletedProblem `json:"selected_problems"`
+	StartedAt         time.Time          `json:"started_at"`
+}
+
+type LessonBetStartedPayload struct {
+	QueueID           ID                 `json:"queue_id"`
+	ReturnScreenIndex int                `json:"return_screen_index"`
+	SelectedProblems  []CompletedProblem `json:"selected_problems"`
+}
+
+type StartLessonBetRequest struct {
+	LearnerID   ID  `json:"learner_id,omitempty"`
+	CourseID    ID  `json:"course_id,omitempty"`
+	SessionID   ID  `json:"session_id,omitempty"`
+	QueueID     ID  `json:"queue_id"`
+	NodeID      ID  `json:"node_id"`
+	ScreenIndex int `json:"screen_index"`
+}
+
+// ProblemCompletion records durable, learner-level problem coverage. Queue
+// completion remains separately scoped in WorkPosition so retry attempts do
+// not inherit mastery credit from an earlier queue.
+type ProblemCompletion struct {
+	CourseID         ID        `json:"course_id"`
+	NodeID           ID        `json:"node_id"`
+	KnowledgePointID ID        `json:"knowledge_point_id"`
+	ProblemID        ID        `json:"problem_id"`
+	FirstCompletedAt time.Time `json:"first_completed_at"`
+	LastCompletedAt  time.Time `json:"last_completed_at"`
+	CompletionCount  int       `json:"completion_count"`
 }
 
 type WorkProgressUpdate struct {
@@ -473,11 +520,12 @@ type FinishEvidence struct {
 }
 
 type AnswerEvaluation struct {
-	Satisfactory bool       `json:"satisfactory"`
-	Feedback     string     `json:"feedback,omitempty"`
-	Hint         string     `json:"hint,omitempty"`
-	Evaluator    string     `json:"evaluator"`
-	AgentTrace   AgentTrace `json:"agent_trace,omitempty"`
+	Satisfactory    bool       `json:"satisfactory"`
+	Feedback        string     `json:"feedback,omitempty"`
+	Hint            string     `json:"hint,omitempty"`
+	Evaluator       string     `json:"evaluator"`
+	LessonBetFailed bool       `json:"lesson_bet_failed,omitempty"`
+	AgentTrace      AgentTrace `json:"agent_trace,omitempty"`
 }
 
 type TutorQuestion struct {
@@ -601,6 +649,7 @@ func NewLearnerProfile(id ID) LearnerProfile {
 		Notes:        map[ID][]LearnerNote{},
 		Diagnostics:  map[ID]DiagnosticRecord{},
 		Remediations: map[ID]RemediationCase{},
+		LessonBets:   map[ID]LessonBet{},
 		Metadata:     map[string]any{},
 	}
 }

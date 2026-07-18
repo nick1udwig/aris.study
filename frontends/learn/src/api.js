@@ -65,6 +65,11 @@ export const api = {
       method: "POST",
       body: JSON.stringify(update),
     }),
+  startLessonBet: (learnerID, courseID, requestBody) =>
+    request(`/learners/${segment(learnerID)}/courses/${segment(courseID)}/bet`, {
+      method: "POST",
+      body: JSON.stringify(requestBody),
+    }),
   answer: (learnerID, courseID, submission) =>
     request(`/learners/${segment(learnerID)}/courses/${segment(courseID)}/answer`, {
       method: "POST",

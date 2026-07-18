@@ -9,7 +9,10 @@ import (
 	"time"
 )
 
-const courseOrientationTag = "course-orientation"
+const (
+	courseOrientationTag         = "course-orientation"
+	completeReviewCoverageWeight = 1 - 0.000001
+)
 
 type localQueueCandidate struct {
 	item  QueueItem
@@ -245,11 +248,15 @@ func dueCoverage(curriculum *CurriculumGraph, candidate ID, due map[ID]bool) map
 		coverage[candidate] = 1
 	}
 	for nodeID, weight := range curriculum.EncompassedClosure(candidate) {
-		if due[nodeID] && weight > 0 {
+		if due[nodeID] && reviewCoverageComplete(weight) {
 			coverage[nodeID] = weight
 		}
 	}
 	return coverage
+}
+
+func reviewCoverageComplete(weight float64) bool {
+	return weight >= completeReviewCoverageWeight
 }
 
 func reviewUrgency(review ReviewRecord, now time.Time) float64 {
@@ -376,7 +383,7 @@ func appendEfficientReviewItems(course Course, graph *Graph, curriculum *Curricu
 	covered := map[ID]bool{}
 	for _, item := range items {
 		for _, reviewID := range due {
-			if curriculum.coverageWeight(item.NodeID, reviewID) > 0 {
+			if reviewCoverageComplete(curriculum.coverageWeight(item.NodeID, reviewID)) {
 				covered[reviewID] = true
 			}
 		}
@@ -420,7 +427,7 @@ func uncoveredReviewIDs(curriculum *CurriculumGraph, due []ID, items []QueueItem
 	for _, reviewID := range due {
 		covered := false
 		for _, item := range items {
-			if curriculum.coverageWeight(item.NodeID, reviewID) > 0 {
+			if reviewCoverageComplete(curriculum.coverageWeight(item.NodeID, reviewID)) {
 				covered = true
 				break
 			}
@@ -438,7 +445,7 @@ func mergeQueueItems(fixed, planned []QueueItem, limit int, curriculum *Curricul
 	covered := map[ID]bool{}
 	markCoverage := func(item QueueItem) {
 		for _, reviewID := range due {
-			if curriculum.coverageWeight(item.NodeID, reviewID) > 0 {
+			if reviewCoverageComplete(curriculum.coverageWeight(item.NodeID, reviewID)) {
 				covered[reviewID] = true
 			}
 		}
@@ -454,7 +461,7 @@ func mergeQueueItems(fixed, planned []QueueItem, limit int, curriculum *Curricul
 		if item.Type == QueueReview {
 			marginal := false
 			for _, reviewID := range due {
-				if !covered[reviewID] && curriculum.coverageWeight(item.NodeID, reviewID) > 0 {
+				if !covered[reviewID] && reviewCoverageComplete(curriculum.coverageWeight(item.NodeID, reviewID)) {
 					marginal = true
 					break
 				}

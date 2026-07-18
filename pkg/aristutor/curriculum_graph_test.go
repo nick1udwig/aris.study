@@ -187,6 +187,27 @@ func TestEfficientReviewSubsetCanUseFrontierLessonToCompressDueReviews(t *testin
 	}
 }
 
+func TestPartialEncompassingCoverageDoesNotReplaceExplicitReview(t *testing.T) {
+	now := time.Date(2026, 7, 10, 12, 0, 0, 0, time.UTC)
+	course := curriculumTestCourse("course", "component-a", "component-b", "advanced")
+	course.Edges = []Edge{
+		{From: "component-a", To: "advanced", Kind: EdgePrerequisite},
+		{From: "component-b", To: "advanced", Kind: EdgePrerequisite},
+		{From: "advanced", To: "component-a", Kind: EdgeEncompassing, Weight: 0.7},
+		{From: "advanced", To: "component-b", Kind: EdgeEncompassing, Weight: 0.7},
+	}
+	graph, _ := NewGraph(course)
+	curriculum, _ := NewCurriculumGraph(map[ID]Course{course.ID: course})
+	profile := dueProfile(now, "component-a", "component-b")
+	items, err := selectLocalQueueItems(course, graph, curriculum, profile, now, 13, 1)
+	if err != nil {
+		t.Fatalf("selectLocalQueueItems() error = %v", err)
+	}
+	if len(items) != 1 || items[0].Type != QueueReview {
+		t.Fatalf("selected items = %+v, want explicit retrieval instead of partial encompassing lesson", items)
+	}
+}
+
 func curriculumTestCourse(courseID ID, nodeIDs ...ID) Course {
 	course := Course{ID: courseID, Title: string(courseID)}
 	for _, nodeID := range nodeIDs {

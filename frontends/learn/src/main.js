@@ -62,6 +62,8 @@ const state = {
   debugReviewError: "",
   lookedUp: false,
   referenceOpen: false,
+  betNotice: "",
+  betNoticeTitle: "",
   imageViewer: null,
   imageDrag: null,
   suppressImageClose: false,
@@ -492,7 +494,7 @@ function renderCoursePage() {
         </button>
         <div class="course-toolbar-title">
           <strong>${renderInlineRichText(course.title)}</strong>
-          <small>${screen && state.work ? `${capitalize(state.work.item?.type || "lesson")} · ${state.screenIndex + 1} of ${state.screens.length}` : "Course"}</small>
+          <small>${screen && state.work ? `${state.work.lesson_bet ? "Lesson bet" : capitalize(state.work.item?.type || "lesson")} · ${state.screenIndex + 1} of ${state.screens.length}` : "Course"}</small>
         </div>
         <div class="toolbar-actions">
           <span class="xp-chip toolbar-xp" aria-label="${experiencePoints(state.profile)} experience points"><span aria-hidden="true">✦</span>${experiencePoints(state.profile)} XP</span>
@@ -613,7 +615,7 @@ function renderCourseStage(course, screen) {
 
   const work = state.work;
   return `
-    <article class="lesson-paper">
+    <article class="lesson-paper ${work.lesson_bet ? "lesson-bet-paper" : ""}">
       <div class="lesson-running-head">
         <span>${renderInlineRichText(course.title)}</span>
         <span>${renderInlineRichText(work.node?.title || "Lesson")}</span>
@@ -622,6 +624,7 @@ function renderCourseStage(course, screen) {
         <span style="--page-progress: ${Math.round(((state.screenIndex + 1) / state.screens.length) * 100)}%"></span>
       </div>
       <div class="lesson-content">
+        ${renderLessonBetStatus(work)}
         ${renderScreen(work, screen)}
       </div>
       ${renderLessonNavigation(screen)}
@@ -643,6 +646,7 @@ function renderScreen(work, screen) {
         <div class="ornament" aria-hidden="true">⁂</div>
         <div class="prose">${renderProse(knowledgePoint.exposition)}</div>
         ${renderScreenMedia(work, screen)}
+        ${renderLessonBetOffer(work)}
       </section>
     `;
   }
@@ -657,11 +661,53 @@ function renderScreen(work, screen) {
           <div class="prose">${renderProse(screen.content)}</div>
           ${renderScreenMedia(work, screen)}
         </div>
+        ${renderLessonBetOffer(work)}
       </section>
     `;
   }
 
   return renderProblemScreen(work, screen);
+}
+
+function renderLessonBetStatus(work) {
+  if (work?.lesson_bet) {
+    const count = Array.isArray(work.lesson_bet.selected_problems)
+      ? work.lesson_bet.selected_problems.length
+      : state.screens.length;
+    return `
+      <aside class="lesson-bet-status" role="status">
+        <span aria-hidden="true">⚡</span>
+        <div><strong>Your bet is on.</strong><p>Pass ${count === 1 ? "this problem" : "both problems"} to skip the lesson. One miss returns you to your saved page.</p></div>
+      </aside>
+    `;
+  }
+  if (state.betNotice) {
+    return `
+      <aside class="lesson-bet-status lesson-bet-return" role="status">
+        <span aria-hidden="true">↩</span>
+        <div><strong>${escapeHTML(state.betNoticeTitle || "Back to your place.")}</strong><p>${escapeHTML(state.betNotice)}</p></div>
+      </aside>
+    `;
+  }
+  return "";
+}
+
+function renderLessonBetOffer(work) {
+  if (!work?.can_bet || work?.lesson_bet) {
+    return "";
+  }
+  return `
+    <aside class="lesson-bet-offer">
+      <div>
+        <p class="kicker">Already know this?</p>
+        <strong>Bet on your understanding.</strong>
+        <p>Pass a one- or two-problem check and move straight to the next lesson.</p>
+      </div>
+      <button class="button lesson-bet-button" data-action="start-lesson-bet" type="button" ${state.pendingAction ? "disabled" : ""}>
+        ${state.pendingAction === "start-lesson-bet" ? "Placing bet…" : "Bet I know this"}
+      </button>
+    </aside>
+  `;
 }
 
 function renderProblemScreen(work, screen) {
@@ -677,8 +723,8 @@ function renderProblemScreen(work, screen) {
   return `
     <section class="reading-page problem-page" aria-labelledby="page-title">
       <div class="problem-heading">
-        <p class="page-kind"><span aria-hidden="true">✎</span> Problem ${screen.problemNumber}</p>
-        <span class="closed-book-note">${work.item?.type === "diagnostic" ? "Placement check" : "Closed book"} · tutor paused</span>
+        <p class="page-kind"><span aria-hidden="true">${work.lesson_bet ? "⚡" : "✎"}</span> ${work.lesson_bet ? "Lesson bet" : "Problem"} ${screen.problemNumber}</p>
+        <span class="closed-book-note">${work.lesson_bet ? "Skip check" : work.item?.type === "diagnostic" ? "Placement check" : "Closed book"} · tutor paused</span>
       </div>
       <h1 id="page-title">${renderInlineRichText(knowledgePoint.title || work.node?.title || "Problem")}</h1>
       <div class="problem-prompt rich-text">${renderRichText(problem.prompt)}</div>
@@ -897,7 +943,7 @@ function renderLessonNavigation(screen) {
   const nextDisabled = Boolean(state.pendingAction) || (screen.kind === "problem" && !completed && !answer);
   const itemType = state.work?.item?.type || "lesson";
   let nextLabel = atEnd
-    ? itemType === "diagnostic" ? "Submit check" : itemType === "lesson" ? "Finish lesson" : itemType === "retest" ? "Finish recovery check" : "Finish review"
+    ? state.work?.lesson_bet ? "Finish bet" : itemType === "diagnostic" ? "Submit check" : itemType === "lesson" ? "Finish lesson" : itemType === "retest" ? "Finish recovery check" : "Finish review"
     : "Next";
   let nextNote = "";
   if (screen.kind === "problem" && !completed) {
@@ -1157,6 +1203,9 @@ async function handleClick(event) {
       break;
     case "next-screen":
       await handleNextScreen();
+      break;
+    case "start-lesson-bet":
+      await startLessonBet();
       break;
     case "open-tutor":
       state.tutorOpen = true;
@@ -1664,7 +1713,7 @@ async function loadCourseWork(allowGeneration) {
 
 function setWork(work) {
   state.work = work;
-  state.screens = buildWorkScreens(work?.node, { retrievalOnly: work?.item?.type !== "lesson" });
+  state.screens = buildWorkScreens(work?.node, { retrievalOnly: work?.item?.type !== "lesson" || Boolean(work?.lesson_bet) });
   state.screenIndex = state.screens.length
     ? clamp(Number(work?.position?.screen_index || 0), 0, state.screens.length - 1)
     : 0;
@@ -1684,11 +1733,51 @@ function setWork(work) {
   state.debugOpen = false;
   state.lookedUp = false;
   state.referenceOpen = false;
+  state.betNotice = "";
+  state.betNoticeTitle = "";
   state.screenStartedAt = Date.now();
+}
+
+async function startLessonBet() {
+  const work = state.work;
+  const screen = currentScreen();
+  if (!work?.can_bet || work.lesson_bet || !screen || screen.kind === "problem" || state.pendingAction) {
+    return;
+  }
+  state.pendingAction = "start-lesson-bet";
+  state.betNotice = "";
+  state.betNoticeTitle = "";
+  render();
+  try {
+    const betWork = await api.startLessonBet(learnerID, state.activeCourse.id, {
+      session_id: work.queue.session_id,
+      queue_id: work.queue.id,
+      node_id: work.item.node_id,
+      screen_index: state.screenIndex,
+    });
+    setWork(betWork);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } catch (error) {
+    state.betNotice = errorMessage(error);
+    state.betNoticeTitle = "Could not place the bet.";
+  } finally {
+    state.pendingAction = "";
+    render();
+  }
 }
 
 async function moveToScreen(nextIndex) {
   if (!state.work || state.pendingAction || nextIndex < 0 || nextIndex >= state.screens.length) {
+    return;
+  }
+  if (state.work.lesson_bet) {
+    state.screenIndex = nextIndex;
+    state.screenStartedAt = Date.now();
+    state.reportOpen = false;
+    state.debugOpen = false;
+    state.tutorOpen = false;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    render();
     return;
   }
   state.pendingAction = "save-progress";
@@ -1759,9 +1848,17 @@ async function submitCurrentAnswer(screen) {
       answer,
       duration_ms: Math.max(1, Date.now() - state.screenStartedAt),
     });
+    work.can_bet = false;
     state.evaluations.set(problemKey(screen), evaluation);
     if (evaluation?.satisfactory) {
       markProblemCompleted(work, screen);
+    } else if (evaluation?.lesson_bet_failed) {
+      const feedback = evaluation.feedback || "The check found something worth reviewing before you move on.";
+      const restoredWork = await api.next(learnerID, state.activeCourse.id);
+      setWork(restoredWork);
+      state.betNotice = `${feedback} Continue from the page you saved.`;
+      state.betNoticeTitle = "Back to your place.";
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
   } catch (error) {
     state.evaluations.set(problemKey(screen), {
@@ -1791,6 +1888,7 @@ async function debugSkipCurrentProblem() {
       knowledge_point_id: screen.knowledgePoint.id,
       problem_id: screen.problem.id,
     });
+    work.can_bet = false;
     state.evaluations.set(problemKey(screen), evaluation);
     markProblemCompleted(work, screen);
     state.pendingAction = "";

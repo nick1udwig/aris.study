@@ -17,8 +17,11 @@ func TestQueueItemProblemBanksKeepReviewCasesFresh(t *testing.T) {
 				Problems: []Problem{
 					{ID: "learn-one", ReservedForReview: testProblemReservation(false)},
 					{ID: "learn-two", ReservedForReview: testProblemReservation(false)},
+					{ID: "learn-three", ReservedForReview: testProblemReservation(false)},
+					{ID: "learn-four", ReservedForReview: testProblemReservation(false)},
 					{ID: "review-one", ReservedForReview: testProblemReservation(true)},
 					{ID: "review-two", ReservedForReview: testProblemReservation(true)},
+					{ID: "review-three", ReservedForReview: testProblemReservation(true)},
 				},
 			},
 		},
@@ -34,20 +37,268 @@ func TestQueueItemProblemBanksKeepReviewCasesFresh(t *testing.T) {
 		return ids
 	}
 
-	if got := problemIDs(problemsForQueueItem(node, QueueItem{Type: QueueLesson})); !equalIDs(got, []ID{"learn-one", "learn-two"}) {
-		t.Fatalf("lesson problems = %v, want acquisition bank", got)
+	if got := problemIDs(problemsForQueueItem(node, QueueItem{Type: QueueLesson})); !equalIDs(got, []ID{"learn-one", "learn-two", "learn-three"}) {
+		t.Fatalf("lesson problems = %v, want three-problem acquisition cap", got)
 	}
 	for _, itemType := range []QueueItemType{QueueReview, QueueRemedy, QueueRetest} {
 		got := problemIDs(problemsForQueueItem(node, QueueItem{Type: itemType}))
-		if !equalIDs(got, []ID{"review-one", "review-two"}) {
-			t.Fatalf("%s problems = %v, want reserved review bank", itemType, got)
+		if !equalIDs(got, []ID{"learn-four", "review-one", "review-two"}) {
+			t.Fatalf("%s problems = %v, want unused acquisition plus review reserve capped at three", itemType, got)
 		}
 	}
 	diagnostic := diagnosticNode(problemsForQueueItem(node, QueueItem{Type: QueueDiagnostic}))
-	if got := problemIDs(diagnostic); !equalIDs(got, []ID{"learn-two"}) {
+	if got := problemIDs(diagnostic); !equalIDs(got, []ID{"learn-three"}) {
 		t.Fatalf("diagnostic problems = %v, want one non-reserved problem", got)
 	}
 
+	completedAt := time.Date(2026, 7, 1, 12, 0, 0, 0, time.UTC)
+	learner := NewLearnerProfile("learner")
+	learner.ProblemCompletions = []ProblemCompletion{
+		{CourseID: "course", NodeID: "topic", KnowledgePointID: "topic-core", ProblemID: "learn-four", FirstCompletedAt: completedAt},
+		{CourseID: "course", NodeID: "topic", KnowledgePointID: "topic-core", ProblemID: "review-one", FirstCompletedAt: completedAt},
+	}
+	rotated := problemsForQueueItemForLearner(node, QueueItem{Type: QueueReview}, learner, "course", completedAt.Add(time.Hour))
+	if got := problemIDs(rotated); !equalIDs(got, []ID{"review-two", "review-three", "learn-four"}) {
+		t.Fatalf("rotated review problems = %v, want unseen cases before completed cases", got)
+	}
+
+}
+
+func TestFailedLessonBetRestoresSavedLessonScreen(t *testing.T) {
+	store := newTestStore(t)
+	service := NewService(store, stubPlanner{items: []QueueItem{{Type: QueueLesson, NodeID: "active-learning"}}})
+	if _, err := service.CreateLearner("learner"); err != nil {
+		t.Fatal(err)
+	}
+	queue, err := service.PlanQueue(context.Background(), PlanQueueOptions{
+		LearnerID: "learner", CourseID: "tmaw", Seed: 41, MaxItems: 1,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := service.RecordWorkProgress(WorkProgressUpdate{
+		LearnerID: "learner", CourseID: "tmaw", SessionID: queue.SessionID,
+		QueueID: queue.ID, NodeID: "active-learning", ScreenIndex: 1,
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	betWork, err := service.StartLessonBet(StartLessonBetRequest{
+		LearnerID: "learner", CourseID: "tmaw", SessionID: queue.SessionID,
+		QueueID: queue.ID, NodeID: "active-learning", ScreenIndex: 1,
+	})
+	if err != nil {
+		t.Fatalf("StartLessonBet() error = %v", err)
+	}
+	if betWork.LessonBet == nil || len(betWork.LessonBet.SelectedProblems) != 2 {
+		t.Fatalf("lesson bet = %+v, want two selected problems", betWork.LessonBet)
+	}
+	if got := problemCount(betWork.Node); got != 2 {
+		t.Fatalf("bet problem count = %d, want 2", got)
+	}
+	if betWork.Position.ScreenIndex != 0 || betWork.CanBet {
+		t.Fatalf("bet work position/can_bet = %+v/%t, want challenge start and no nested bet", betWork.Position, betWork.CanBet)
+	}
+
+	evaluation, err := service.SubmitAnswer(context.Background(), AnswerSubmission{
+		LearnerID: "learner", CourseID: "tmaw", SessionID: queue.SessionID, QueueID: queue.ID,
+		NodeID: "active-learning", KnowledgePointID: "active-learning-core",
+		ProblemID: "active-learning-core-mc1", Answer: "A",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if evaluation.Satisfactory || !evaluation.LessonBetFailed {
+		t.Fatalf("failed bet evaluation = %+v, want lesson_bet_failed", evaluation)
+	}
+
+	restored, err := service.NextWorkItem("learner", "tmaw")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if restored.LessonBet != nil || restored.Position.ScreenIndex != 1 {
+		t.Fatalf("restored work = bet=%+v position=%+v, want ordinary lesson screen 1", restored.LessonBet, restored.Position)
+	}
+	if restored.CanBet {
+		t.Fatal("failed lesson bet was offered again in the same queue attempt")
+	}
+	if serviceProfile, err := service.Learner("learner"); err != nil {
+		t.Fatal(err)
+	} else if serviceProfile.Mastery["active-learning"].IsMastered || len(serviceProfile.LessonBets) != 0 {
+		t.Fatalf("profile after failed bet = mastery=%+v bets=%+v", serviceProfile.Mastery["active-learning"], serviceProfile.LessonBets)
+	}
+
+	events, err := service.Events("learner")
+	if err != nil {
+		t.Fatal(err)
+	}
+	last := events[len(events)-1]
+	if last.Type != EventContentServed {
+		t.Fatalf("last event = %s, want content served after restoration", last.Type)
+	}
+	var sawBetAnswer bool
+	for _, event := range events {
+		if event.Type == EventProblemAnswered && stringFromAny(event.Payload["practice_mode"]) == PracticeModeLessonBet {
+			sawBetAnswer = true
+		}
+	}
+	if !sawBetAnswer {
+		t.Fatal("failed problem attempt was not recorded as lesson-bet evidence")
+	}
+}
+
+func TestPassingLessonBetCompletesLessonAndRecordsProblems(t *testing.T) {
+	store := newTestStore(t)
+	service := NewService(store, stubPlanner{items: []QueueItem{{Type: QueueLesson, NodeID: "active-learning"}}})
+	service.Evaluator = &recordingAnswerEvaluator{evaluation: AnswerEvaluation{Satisfactory: true, Evaluator: "test"}}
+	if _, err := service.CreateLearner("learner"); err != nil {
+		t.Fatal(err)
+	}
+	queue, err := service.PlanQueue(context.Background(), PlanQueueOptions{
+		LearnerID: "learner", CourseID: "tmaw", Seed: 43, MaxItems: 1,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	betWork, err := service.StartLessonBet(StartLessonBetRequest{
+		LearnerID: "learner", CourseID: "tmaw", SessionID: queue.SessionID,
+		QueueID: queue.ID, NodeID: "active-learning", ScreenIndex: 0,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	course, err := service.Course("tmaw")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, knowledgePoint := range betWork.Node.KnowledgePoints {
+		for _, presented := range knowledgePoint.Problems {
+			_, _, source, err := findProblem(course, betWork.Item.NodeID, knowledgePoint.ID, presented.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			answer := "A sufficient written response."
+			if source.Type == ProblemMultipleChoice {
+				answer = source.CorrectAnswer
+			}
+			evaluation, err := service.SubmitAnswer(context.Background(), AnswerSubmission{
+				LearnerID: "learner", CourseID: "tmaw", SessionID: queue.SessionID, QueueID: queue.ID,
+				NodeID: betWork.Item.NodeID, KnowledgePointID: knowledgePoint.ID, ProblemID: presented.ID, Answer: answer,
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !evaluation.Satisfactory || evaluation.LessonBetFailed {
+				t.Fatalf("bet answer evaluation = %+v, want satisfactory", evaluation)
+			}
+		}
+	}
+
+	profile, err := service.FinishQueueItemWithEvidence(
+		"learner", "tmaw", queue.SessionID, betWork.Item,
+		FinishEvidence{RequireStoredEvidence: true},
+	)
+	if err != nil {
+		t.Fatalf("FinishQueueItemWithEvidence() bet error = %v", err)
+	}
+	if !profile.Mastery["active-learning"].IsMastered {
+		t.Fatalf("passing lesson bet did not master lesson: %+v", profile.Mastery["active-learning"])
+	}
+	if len(profile.LessonBets) != 0 {
+		t.Fatalf("passing lesson bet remained active: %+v", profile.LessonBets)
+	}
+	var completed int
+	for _, completion := range profile.ProblemCompletions {
+		if completion.CourseID == "tmaw" && completion.NodeID == "active-learning" {
+			completed++
+			if completion.CompletionCount != 1 || completion.FirstCompletedAt.IsZero() {
+				t.Fatalf("problem completion = %+v, want durable timestamp and count", completion)
+			}
+		}
+	}
+	if completed != 2 {
+		t.Fatalf("recorded problem completions = %d, want 2", completed)
+	}
+}
+
+func TestFailedOneProblemBetDoesNotPoisonOrdinaryLessonScore(t *testing.T) {
+	course := Course{
+		ID: "compact", Title: "Compact course",
+		Nodes: []LessonNode{{
+			ID: "single-check", Title: "Single check",
+			KnowledgePoints: []KnowledgePoint{{
+				ID: "single-check-core", Title: "One skill", Exposition: "Choose the active case.", Example: "Recall before looking.",
+				Problems: []Problem{
+					{
+						ID: "learn", Type: ProblemMultipleChoice, Prompt: "Which choice is active?",
+						Choices: []Choice{{ID: "A", Text: "Reread"}, {ID: "B", Text: "Recall"}}, CorrectAnswer: "B",
+						ReservedForReview: testProblemReservation(false),
+					},
+					{
+						ID: "review", Type: ProblemMultipleChoice, Prompt: "Which choice retrieves?",
+						Choices: []Choice{{ID: "A", Text: "Copy"}, {ID: "B", Text: "Recall"}}, CorrectAnswer: "B",
+						ReservedForReview: testProblemReservation(true),
+					},
+				},
+			}},
+		}},
+	}
+	courseRoot := t.TempDir()
+	writeTestCourse(t, filepath.Join(courseRoot, "compact.json"), course)
+	service := NewService(
+		NewStoreWithCourseRoot(t.TempDir(), courseRoot),
+		stubPlanner{items: []QueueItem{{Type: QueueLesson, NodeID: "single-check"}}},
+	)
+	if _, err := service.CreateLearner("learner"); err != nil {
+		t.Fatal(err)
+	}
+	queue, err := service.PlanQueue(context.Background(), PlanQueueOptions{
+		LearnerID: "learner", CourseID: "compact", Seed: 53, MaxItems: 1,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	betWork, err := service.StartLessonBet(StartLessonBetRequest{
+		LearnerID: "learner", CourseID: "compact", SessionID: queue.SessionID,
+		QueueID: queue.ID, NodeID: "single-check", ScreenIndex: 0,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if betWork.LessonBet == nil || len(betWork.LessonBet.SelectedProblems) != 1 {
+		t.Fatalf("one-problem bet = %+v, want one selected problem", betWork.LessonBet)
+	}
+	failed, err := service.SubmitAnswer(context.Background(), AnswerSubmission{
+		LearnerID: "learner", CourseID: "compact", SessionID: queue.SessionID, QueueID: queue.ID,
+		NodeID: "single-check", KnowledgePointID: "single-check-core", ProblemID: "learn", Answer: "A",
+	})
+	if err != nil || !failed.LessonBetFailed {
+		t.Fatalf("failed bet = %+v error=%v", failed, err)
+	}
+	restored, err := service.NextWorkItem("learner", "compact")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(restored.Position.CompletedProblems) != 0 {
+		t.Fatalf("failed bet left queue-scoped completions: %+v", restored.Position.CompletedProblems)
+	}
+	passed, err := service.SubmitAnswer(context.Background(), AnswerSubmission{
+		LearnerID: "learner", CourseID: "compact", SessionID: queue.SessionID, QueueID: queue.ID,
+		NodeID: "single-check", KnowledgePointID: "single-check-core", ProblemID: "learn", Answer: "B",
+	})
+	if err != nil || !passed.Satisfactory {
+		t.Fatalf("ordinary lesson answer = %+v error=%v", passed, err)
+	}
+	profile, err := service.FinishQueueItemWithEvidence(
+		"learner", "compact", queue.SessionID, restored.Item,
+		FinishEvidence{RequireStoredEvidence: true},
+	)
+	if err != nil {
+		t.Fatalf("ordinary finish after failed bet error = %v", err)
+	}
+	if !profile.Mastery["single-check"].IsMastered {
+		t.Fatalf("correct ordinary attempt after failed bet did not master lesson: %+v", profile.Mastery["single-check"])
+	}
 }
 
 func TestGraphRequiresExplicitAcquisitionAndReviewPartitions(t *testing.T) {

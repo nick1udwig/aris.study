@@ -64,6 +64,9 @@ func ApplyEvent(profile *LearnerProfile, courses map[ID]Course, event Event) err
 	if profile.Remediations == nil {
 		profile.Remediations = map[ID]RemediationCase{}
 	}
+	if profile.LessonBets == nil {
+		profile.LessonBets = map[ID]LessonBet{}
+	}
 	if profile.Metadata == nil {
 		profile.Metadata = map[string]any{}
 	}
@@ -84,6 +87,7 @@ func ApplyEvent(profile *LearnerProfile, courses map[ID]Course, event Event) err
 		if queue.CourseID == "" {
 			queue.CourseID = event.CourseID
 		}
+		delete(profile.LessonBets, queue.CourseID)
 		clearServedContent(profile, queue.CourseID, queue.ID, false)
 		profile.Queues[queue.CourseID] = queue
 	case EventContentServed:
@@ -102,6 +106,23 @@ func ApplyEvent(profile *LearnerProfile, courses map[ID]Course, event Event) err
 			return err
 		}
 		setWorkProgress(profile, event.CourseID, payload.QueueID, event.NodeID, payload.ScreenIndex)
+	case EventLessonBetStarted:
+		var payload LessonBetStartedPayload
+		if err := decodePayload(event.Payload, &payload); err != nil {
+			return err
+		}
+		if payload.QueueID == "" || event.NodeID == "" || len(payload.SelectedProblems) == 0 {
+			return errors.New("lesson bet requires a queue, node, and selected problems")
+		}
+		profile.LessonBets[event.CourseID] = LessonBet{
+			QueueID:           payload.QueueID,
+			NodeID:            event.NodeID,
+			ReturnScreenIndex: payload.ReturnScreenIndex,
+			SelectedProblems:  append([]CompletedProblem(nil), payload.SelectedProblems...),
+			StartedAt:         event.At,
+		}
+		profile.Metadata[lessonBetAttemptKey(event.CourseID, payload.QueueID, event.NodeID)] = true
+		setWorkProgress(profile, event.CourseID, payload.QueueID, event.NodeID, payload.ReturnScreenIndex)
 	case EventProblemAnswered:
 		var payload ProblemAnsweredPayload
 		if err := decodePayload(event.Payload, &payload); err != nil {
@@ -120,6 +141,15 @@ func ApplyEvent(profile *LearnerProfile, courses map[ID]Course, event Event) err
 				}
 			}
 			setCompletedProblem(profile, event.CourseID, queueID, event.NodeID, payload.KnowledgePointID, payload.ProblemID)
+			recordProblemCompletion(profile, event, payload)
+		}
+		if payload.PracticeMode == PracticeModeLessonBet && !payload.Satisfactory {
+			if bet, ok := activeLessonBet(*profile, event.CourseID, payload.QueueID, event.NodeID); ok &&
+				containsCompletedProblem(bet.SelectedProblems, payload.KnowledgePointID, payload.ProblemID) {
+				clearCompletedProblems(profile, event.CourseID, bet.QueueID, bet.NodeID, bet.SelectedProblems)
+				setWorkProgress(profile, event.CourseID, bet.QueueID, bet.NodeID, bet.ReturnScreenIndex)
+				delete(profile.LessonBets, event.CourseID)
+			}
 		}
 	case EventLessonCompleted:
 		var payload LessonCompletedPayload
@@ -127,6 +157,7 @@ func ApplyEvent(profile *LearnerProfile, courses map[ID]Course, event Event) err
 			return err
 		}
 		applyCompletion(profile, courses, event.CourseID, event.NodeID, event.At, payload)
+		delete(profile.LessonBets, event.CourseID)
 		clearWorkProgress(profile, event.CourseID, event.NodeID)
 	case EventLessonFailed:
 		var payload LessonFailedPayload
@@ -134,6 +165,7 @@ func ApplyEvent(profile *LearnerProfile, courses map[ID]Course, event Event) err
 			return err
 		}
 		applyFailure(profile, courses, event.CourseID, event.NodeID, event.At, payload)
+		delete(profile.LessonBets, event.CourseID)
 		clearWorkProgress(profile, event.CourseID, event.NodeID)
 	case EventReviewCompleted:
 		var payload ReviewCompletedPayload
@@ -141,6 +173,7 @@ func ApplyEvent(profile *LearnerProfile, courses map[ID]Course, event Event) err
 			return err
 		}
 		applyReview(profile, courses, event.CourseID, event.NodeID, event.At, payload)
+		delete(profile.LessonBets, event.CourseID)
 		clearWorkProgress(profile, event.CourseID, event.NodeID)
 	case EventDiagnosticStarted:
 		var payload DiagnosticStartedPayload
@@ -169,6 +202,7 @@ func ApplyEvent(profile *LearnerProfile, courses map[ID]Course, event Event) err
 			profile.Diagnostics[event.CourseID] = record
 		}
 		delete(profile.Queues, event.CourseID)
+		delete(profile.LessonBets, event.CourseID)
 		clearCourseWork(profile, event.CourseID)
 	case EventRemediationStarted:
 		var payload RemediationStartedPayload
@@ -240,6 +274,69 @@ func clearCourseWork(profile *LearnerProfile, courseID ID) {
 			delete(profile.Metadata, key)
 		}
 	}
+}
+
+func activeLessonBet(profile LearnerProfile, courseID, queueID, nodeID ID) (LessonBet, bool) {
+	bet, ok := profile.LessonBets[courseID]
+	if !ok || bet.QueueID == "" || bet.NodeID == "" {
+		return LessonBet{}, false
+	}
+	if queueID != "" && bet.QueueID != queueID {
+		return LessonBet{}, false
+	}
+	if nodeID != "" && bet.NodeID != nodeID {
+		return LessonBet{}, false
+	}
+	return bet, true
+}
+
+func lessonBetAttemptKey(courseID, queueID, nodeID ID) string {
+	return fmt.Sprintf("lesson_bet_attempted:%s:%s:%s", courseID, queueID, nodeID)
+}
+
+func containsCompletedProblem(problems []CompletedProblem, knowledgePointID, problemID ID) bool {
+	for _, problem := range problems {
+		if problem.KnowledgePointID == knowledgePointID && problem.ProblemID == problemID {
+			return true
+		}
+	}
+	return false
+}
+
+func clearCompletedProblems(profile *LearnerProfile, courseID, queueID, nodeID ID, problems []CompletedProblem) {
+	for _, problem := range problems {
+		delete(profile.Metadata, completedProblemKey(courseID, queueID, nodeID, problem.KnowledgePointID, problem.ProblemID))
+	}
+}
+
+func recordProblemCompletion(profile *LearnerProfile, event Event, payload ProblemAnsweredPayload) {
+	if event.CourseID == "" || event.NodeID == "" || payload.KnowledgePointID == "" || payload.ProblemID == "" {
+		return
+	}
+	for index := range profile.ProblemCompletions {
+		record := &profile.ProblemCompletions[index]
+		if record.CourseID != event.CourseID || record.NodeID != event.NodeID ||
+			record.KnowledgePointID != payload.KnowledgePointID || record.ProblemID != payload.ProblemID {
+			continue
+		}
+		if record.FirstCompletedAt.IsZero() || event.At.Before(record.FirstCompletedAt) {
+			record.FirstCompletedAt = event.At
+		}
+		if record.LastCompletedAt.IsZero() || event.At.After(record.LastCompletedAt) {
+			record.LastCompletedAt = event.At
+		}
+		record.CompletionCount++
+		return
+	}
+	profile.ProblemCompletions = append(profile.ProblemCompletions, ProblemCompletion{
+		CourseID:         event.CourseID,
+		NodeID:           event.NodeID,
+		KnowledgePointID: payload.KnowledgePointID,
+		ProblemID:        payload.ProblemID,
+		FirstCompletedAt: event.At,
+		LastCompletedAt:  event.At,
+		CompletionCount:  1,
+	})
 }
 
 func workProgressKey(courseID ID) string {

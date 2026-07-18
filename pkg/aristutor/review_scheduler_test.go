@@ -43,14 +43,15 @@ func TestReviewSchedulerContractsAfterFailureOrLookup(t *testing.T) {
 
 func TestImplicitReviewCreditIsDiscountedWhenEarly(t *testing.T) {
 	start := time.Date(2026, 7, 1, 12, 0, 0, 0, time.UTC)
-	early := ReviewRecord{
+	original := ReviewRecord{
 		NodeID:         "topic",
 		IntervalHours:  100,
 		EaseFactor:     2,
 		LastReviewedAt: start,
 		DueAt:          start.Add(100 * time.Hour),
 	}
-	onTime := early
+	early := original
+	onTime := original
 	applyImplicitReviewCredit(&early, "topic", start.Add(10*time.Hour), 0.5)
 	applyImplicitReviewCredit(&onTime, "topic", start.Add(100*time.Hour), 0.5)
 	if !(early.ImplicitReps > 0 && early.ImplicitReps < onTime.ImplicitReps) {
@@ -58,6 +59,25 @@ func TestImplicitReviewCreditIsDiscountedWhenEarly(t *testing.T) {
 	}
 	if math.Abs(early.ImplicitReps-0.05) > 0.0001 || math.Abs(onTime.ImplicitReps-0.5) > 0.0001 {
 		t.Fatalf("implicit credits early=%f on_time=%f, want 0.05 and 0.5", early.ImplicitReps, onTime.ImplicitReps)
+	}
+	if !early.LastReviewedAt.Equal(start) || !onTime.LastReviewedAt.Equal(start) {
+		t.Fatalf("partial implicit practice reset full-review anchors: early=%s on_time=%s", early.LastReviewedAt, onTime.LastReviewedAt)
+	}
+	if want := addHours(original.DueAt, early.IntervalHours-original.IntervalHours); !early.DueAt.Equal(want) {
+		t.Fatalf("early due_at = %s, want proportional extension %s", early.DueAt, want)
+	}
+	if want := addHours(original.DueAt, onTime.IntervalHours-original.IntervalHours); !onTime.DueAt.Equal(want) {
+		t.Fatalf("on-time due_at = %s, want proportional extension %s", onTime.DueAt, want)
+	}
+	if onTime.DueAt.Sub(start.Add(100*time.Hour)) >= time.Duration(onTime.IntervalHours*float64(time.Hour)) {
+		t.Fatalf("partial practice restarted a full interval: review=%+v", onTime)
+	}
+
+	full := original
+	fullAt := start.Add(100 * time.Hour)
+	applyImplicitReviewCredit(&full, "topic", fullAt, 1)
+	if !full.LastReviewedAt.Equal(fullAt) || !full.DueAt.Equal(addHours(fullAt, full.IntervalHours)) || full.SuccessfulReps != 1 {
+		t.Fatalf("full encompassing practice = %+v, want a complete implicit repetition", full)
 	}
 }
 
