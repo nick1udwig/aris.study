@@ -59,6 +59,27 @@ func (api httpAPI) adminCalibration(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, summary)
 }
 
+func (api httpAPI) adminAssessmentEvaluation(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case http.MethodGet:
+		report, err := api.service.AssessmentEvaluation(r.URL.Query().Get("assessor"))
+		if err != nil {
+			writeError(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, report)
+	case http.MethodPost:
+		suite, err := api.service.RunAssessmentEvaluationSuite(r.Context())
+		if err != nil {
+			writeError(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, suite)
+	default:
+		w.WriteHeader(http.StatusMethodNotAllowed)
+	}
+}
+
 func (api httpAPI) adminAssessment(w http.ResponseWriter, r *http.Request) {
 	parts := splitPath(strings.TrimPrefix(r.URL.Path, "/admin/assessments/"))
 	if len(parts) != 2 || parts[1] != "adjudicate" || r.Method != http.MethodPost {

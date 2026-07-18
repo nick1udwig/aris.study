@@ -52,11 +52,13 @@ func newHTTPHandler(service Service, frontendDir string) http.Handler {
 	mux.HandleFunc("/admin/activities", api.adminActivities)
 	mux.HandleFunc("/admin/reading-guides", api.adminReadingGuides)
 	mux.HandleFunc("/admin/calibration", api.adminCalibration)
+	mux.HandleFunc("/admin/assessment-evaluation", api.adminAssessmentEvaluation)
 	mux.HandleFunc("/admin/calibration-cases", api.adminCalibrationCases)
 	mux.HandleFunc("/admin/calibration-cases/", api.adminCalibrationCase)
 	mux.HandleFunc("/admin/assessments/", api.adminAssessment)
 	mux.HandleFunc("/admin/studies", api.adminStudies)
 	mux.HandleFunc("/admin/studies/", api.adminStudy)
+	mux.HandleFunc("/admin/launch-readiness", api.adminLaunchReadiness)
 	if strings.TrimSpace(frontendDir) != "" {
 		registerFrontendVendor(mux, frontendDir)
 		mux.Handle("/", http.FileServer(http.Dir(frontendDir)))

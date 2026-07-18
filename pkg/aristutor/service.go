@@ -93,6 +93,8 @@ type LearnerRepository interface {
 	StudyAssignment(learnerID, studyID ID, version string) (StudyAssignment, error)
 	StudyAssignments(learnerID ID) ([]StudyAssignment, error)
 	AssignmentsForStudy(studyID ID, version string) ([]StudyAssignment, error)
+	LearningOutcomeWindow(learnerID ID, from, to time.Time) (LearningOutcomeWindow, error)
+	AssessmentOperationsSummary() (AssessmentOperationsSummary, error)
 	ContentAnalytics(filter ContentAnalyticsFilter) ([]ContentMetric, error)
 	ContentSignals(filter ContentSignalFilter) ([]ContentSignal, error)
 	ClaimIdempotency(scope, key, requestHash string, at time.Time) (IdempotencyResult, bool, error)
