@@ -17,7 +17,7 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-const sqliteSchemaVersion = 12
+const sqliteSchemaVersion = 13
 const sqlTimeLayout = "2006-01-02T15:04:05.000000000Z07:00"
 
 type storeState struct {
@@ -255,6 +255,48 @@ var sqliteMigrations = map[int][]string{
 	10: sqliteSchemaV10,
 	11: sqliteSchemaV11,
 	12: sqliteSchemaV12,
+	13: sqliteSchemaV13,
+}
+
+var sqliteSchemaV13 = []string{
+	`CREATE TABLE learning_studies (
+		id TEXT NOT NULL,
+		version TEXT NOT NULL,
+		title TEXT NOT NULL,
+		hypothesis TEXT NOT NULL,
+		analysis_plan TEXT NOT NULL,
+		primary_metric TEXT NOT NULL,
+		variants_json TEXT NOT NULL,
+		control_variant_id TEXT NOT NULL,
+		treatment_variant_id TEXT NOT NULL,
+		allocation_salt TEXT NOT NULL,
+		minimum_sample_size INTEGER NOT NULL,
+		maximum_sample_size INTEGER NOT NULL,
+		noninferiority_margin REAL NOT NULL,
+		consent_required INTEGER NOT NULL,
+		starts_at TEXT NOT NULL,
+		ends_at TEXT NOT NULL,
+		created_at TEXT NOT NULL,
+		PRIMARY KEY (id, version),
+		CHECK (primary_metric IN ('eligible_evidence_rate', 'delayed_transfer_success_rate', 'eligible_evidence_per_hour')),
+		CHECK (minimum_sample_size >= 20),
+		CHECK (maximum_sample_size >= minimum_sample_size)
+	)`,
+	`CREATE INDEX learning_studies_window_idx ON learning_studies(starts_at, ends_at, id, version)`,
+	`CREATE TABLE study_assignments (
+		study_id TEXT NOT NULL,
+		study_version TEXT NOT NULL,
+		learner_id TEXT NOT NULL,
+		variant_id TEXT NOT NULL,
+		event_id TEXT NOT NULL UNIQUE,
+		assigned_at TEXT NOT NULL,
+		withdrawn_at TEXT NOT NULL DEFAULT '',
+		PRIMARY KEY (study_id, study_version, learner_id),
+		FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE,
+		FOREIGN KEY (learner_id) REFERENCES learners(id) ON DELETE CASCADE
+	)`,
+	`CREATE INDEX study_assignments_learner_idx ON study_assignments(learner_id, assigned_at, study_id)`,
+	`CREATE INDEX study_assignments_study_idx ON study_assignments(study_id, study_version, variant_id, assigned_at)`,
 }
 
 var sqliteSchemaV12 = []string{
@@ -1003,6 +1045,8 @@ func projectQueryableEvent(tx *sql.Tx, event Event) error {
 		EventAssessmentQueued, EventActivityAssessed, EventAssessmentFailed, EventAssessmentAdjudicated,
 		EventReadingAnnotationAdded, EventAssessmentRetryScheduled:
 		return projectWorkspaceEvent(tx, event)
+	case EventStudyAssigned, EventStudyWithdrawn:
+		return projectStudyEvent(tx, event)
 	default:
 		return nil
 	}

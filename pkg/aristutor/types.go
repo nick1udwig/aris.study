@@ -491,6 +491,8 @@ const (
 	EventAssessmentAdjudicated      EventType = "assessment_adjudicated"
 	EventReadingAnnotationAdded     EventType = "reading_annotation_added"
 	EventAssessmentRetryScheduled   EventType = "assessment_retry_scheduled"
+	EventStudyAssigned              EventType = "study_assigned"
+	EventStudyWithdrawn             EventType = "study_withdrawn"
 )
 
 type Event struct {
