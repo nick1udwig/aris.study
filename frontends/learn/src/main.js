@@ -21,8 +21,9 @@ import {
   problemIsCompleted,
 } from "./model.js";
 import { renderInlineRichText, renderRichText } from "./rich-text.js";
-import { renderActivityLibrary, renderActivityWorkspace } from "./activity-workspace.js";
+import { renderActivityLibrary, renderActivityWorkspace, readingSelectionOffsets } from "./activity-workspace.js";
 import {
+  activityArtifactForStage,
   activityStageState,
   currentArtifactRevision,
   selectedPacketCitations,
@@ -75,12 +76,15 @@ const state = {
   activities: [],
   activityAttempts: [],
   works: [],
+  readingGuides: [],
+  readingRecommendations: null,
   activeAttempt: null,
   activePacket: null,
   activeArtifact: null,
   activeDialogue: null,
   activeAssessment: null,
   studioGuidance: null,
+  activeAnnotations: [],
   workspacePending: "",
   workspaceError: "",
   productPending: "",
@@ -128,7 +132,7 @@ bootstrap();
 async function bootstrap() {
   render();
   try {
-    const [courses, profile, runtimeConfig, today, weeklyOutlook, learningContract, activities, attempts, works] = await Promise.all([
+    const [courses, profile, runtimeConfig, today, weeklyOutlook, learningContract, activities, attempts, works, readingGuides, readingRecommendations] = await Promise.all([
       api.courses(),
       api.learner(learnerID),
       api.runtimeConfig(),
@@ -138,6 +142,8 @@ async function bootstrap() {
       api.activities(),
       api.activityAttempts(learnerID),
       api.works(),
+      api.readingGuides(),
+      api.readingRecommendations(learnerID),
     ]);
     state.courses = Array.isArray(courses) ? courses : [];
     state.profile = profile;
@@ -151,6 +157,8 @@ async function bootstrap() {
     state.activities = Array.isArray(activities?.activities) ? activities.activities : [];
     state.activityAttempts = Array.isArray(attempts?.attempts) ? attempts.attempts : [];
     state.works = Array.isArray(works?.works) ? works.works : [];
+    state.readingGuides = Array.isArray(readingGuides?.reading_guides) ? readingGuides.reading_guides : [];
+    state.readingRecommendations = readingRecommendations;
   } catch (error) {
     state.loadError = errorMessage(error);
   } finally {
@@ -199,6 +207,7 @@ function render() {
         activities: state.activities,
         attempts: state.activityAttempts,
         works: state.works,
+        readingRecommendations: state.readingRecommendations,
         pending: state.workspacePending,
         error: state.workspaceError,
       });
@@ -210,6 +219,8 @@ function render() {
         artifact: state.activeArtifact,
         assessment: state.activeAssessment,
         guidance: state.studioGuidance,
+        guide: state.readingGuides.find((guide) => guide.activity_id === state.activeAttempt?.activity_id && guide.activity_version === state.activeAttempt?.activity_version),
+        annotations: state.activeAnnotations,
         pending: state.workspacePending,
         error: state.workspaceError,
       });
@@ -1555,6 +1566,9 @@ async function handleClick(event) {
     case "advance-assessment":
       await advanceAssessedStage();
       break;
+    case "capture-annotation":
+      captureReadingSelection(actionElement);
+      break;
     case "refresh-attempt":
       await openActivityAttempt(state.activeAttempt?.id || "");
       break;
@@ -1913,6 +1927,11 @@ async function handleSubmit(event) {
     await saveLearningContract(form);
     return;
   }
+  if (form.matches("[data-reading-annotation-form]")) {
+    event.preventDefault();
+    await submitReadingAnnotation(form);
+    return;
+  }
   if (form.matches("[data-workspace-response-form]")) {
     event.preventDefault();
     await submitWorkspaceResponse(form);
@@ -1996,25 +2015,30 @@ async function openActivityAttempt(attemptID) {
   state.activeDialogue = null;
   state.activeAssessment = null;
   state.studioGuidance = null;
+  state.activeAnnotations = [];
   state.workspacePending = "load-workspace";
   state.workspaceError = "";
   renderAndTop();
   try {
     const response = await api.activityAttempt(learnerID, attemptID);
     state.activeAttempt = response?.attempt || null;
-    const [artifactResponse, assessmentResponse, packet] = await Promise.all([
+    const [artifactResponse, assessmentResponse, packet, annotationResponse] = await Promise.all([
       api.artifacts(learnerID),
       api.assessments(learnerID),
       loadActivityPacket(state.activeAttempt),
+      state.activeAttempt?.definition?.kind === "reading"
+        ? api.readingAnnotations(learnerID, attemptID)
+        : Promise.resolve({ annotations: [] }),
     ]);
     state.activePacket = packet;
-    const artifactSummary = (artifactResponse?.artifacts || [])
-      .find((item) => item.attempt_id === attemptID);
-    state.activeArtifact = artifactSummary
-      ? await api.artifact(learnerID, artifactSummary.id)
-      : null;
-    state.activeAssessment = (assessmentResponse?.assessments || [])
-      .find((item) => item.attempt_id === attemptID) || null;
+    const artifactSummaries = (artifactResponse?.artifacts || []).filter((item) => item.attempt_id === attemptID);
+    const artifactDetails = await Promise.all(artifactSummaries.map((item) => api.artifact(learnerID, item.id)));
+    state.activeArtifact = activityArtifactForStage(state.activeAttempt, artifactDetails);
+    state.activeAnnotations = annotationResponse?.annotations || [];
+    state.activeAssessment = assessmentForActivityStage(
+      state.activeAttempt,
+      (assessmentResponse?.assessments || []).filter((item) => item.attempt_id === attemptID),
+    );
   } catch (error) {
     state.workspaceError = errorMessage(error);
   } finally {
@@ -2111,10 +2135,25 @@ async function submitWorkspaceResponse(form) {
         kind: "transfer",
       });
     }
+    if (attempt.definition?.kind === "reading" && stage.kind === "reflect") {
+      state.activeAssessment = await api.queueAssessment(learnerID, {
+        attempt_id: attempt.id,
+        artifact_revision_id: artifactRevisionID,
+        kind: "reading_after",
+      });
+    }
+    if (attempt.definition?.kind === "reading" && stage.kind === "transfer") {
+      state.activeAssessment = await api.queueAssessment(learnerID, {
+        attempt_id: attempt.id,
+        artifact_revision_id: artifactRevisionID,
+        kind: "reading_delayed",
+      });
+    }
     if (activityStageState(state.activeAttempt).complete && state.activeAttempt.status !== "completed") {
       state.activeAttempt = await api.completeActivityAttempt(learnerID, attempt.id);
     }
     state.activePacket = await loadActivityPacket(state.activeAttempt);
+    state.activeArtifact = activityArtifactForStage(state.activeAttempt, state.activeArtifact ? [state.activeArtifact] : []);
     state.activityAttempts = [
       state.activeAttempt,
       ...state.activityAttempts.filter((item) => item.id !== state.activeAttempt.id),
@@ -2138,6 +2177,68 @@ async function loadActivityPacket(attempt) {
     closed_reason: access?.closed_reason || "Sources are unavailable during this stage.",
     segments: [],
   };
+}
+
+function captureReadingSelection(actionElement) {
+  const segmentID = actionElement.dataset.segmentId || "";
+  const form = actionElement.closest("[data-reading-annotation-form]");
+  const source = root.querySelector(`[data-reading-segment-body][data-segment-id="${CSS.escape(segmentID)}"]`);
+  if (!(form instanceof HTMLFormElement) || !(source instanceof HTMLElement)) return;
+  const offsets = readingSelectionOffsets(source);
+  const status = form.querySelector("[data-annotation-anchor]");
+  if (!offsets) {
+    if (status) status.textContent = "Select a phrase within this passage before anchoring the note.";
+    return;
+  }
+  form.elements.namedItem("start_offset").value = String(offsets.startOffset);
+  form.elements.namedItem("end_offset").value = String(offsets.endOffset);
+  if (status) status.textContent = `Anchored selection: “${offsets.quote}”`;
+  form.querySelector("textarea")?.focus();
+}
+
+async function submitReadingAnnotation(form) {
+  const attempt = state.activeAttempt;
+  if (!attempt || attempt.definition?.kind !== "reading" || state.workspacePending) return;
+  const data = new FormData(form);
+  const startOffset = Number(data.get("start_offset"));
+  const endOffset = Number(data.get("end_offset"));
+  const body = String(data.get("body") || "").trim();
+  if (!Number.isInteger(startOffset) || !Number.isInteger(endOffset) || endOffset <= startOffset) {
+    state.workspaceError = "Highlight source text and use the selection before adding an annotation.";
+    render();
+    return;
+  }
+  state.workspacePending = "add-annotation";
+  state.workspaceError = "";
+  render();
+  try {
+    const annotation = await api.addReadingAnnotation(learnerID, attempt.id, {
+      segment_id: String(data.get("segment_id") || form.dataset.segmentId || ""),
+      start_offset: startOffset,
+      end_offset: endOffset,
+      kind: String(data.get("kind") || "marginalia"),
+      body,
+    });
+    state.activeAnnotations = [...state.activeAnnotations, annotation];
+  } catch (error) {
+    state.workspaceError = errorMessage(error);
+  } finally {
+    state.workspacePending = "";
+    render();
+  }
+}
+
+function assessmentForActivityStage(attempt, assessments) {
+  const jobs = assessments || [];
+  if (attempt?.definition?.kind !== "reading") return jobs[0] || null;
+  const stageState = activityStageState(attempt);
+  if (stageState.complete) {
+    return jobs.find((job) => job.kind === "reading_delayed") || jobs.find((job) => job.kind === "reading_after") || null;
+  }
+  if (stageState.stage?.kind === "transfer") {
+    return jobs.find((job) => job.kind === "reading_after") || null;
+  }
+  return null;
 }
 
 async function queueWorkspaceAssessment(kind = "blind") {
@@ -2169,8 +2270,10 @@ async function refreshWorkspaceAssessment() {
   render();
   try {
     const response = await api.assessments(learnerID);
-    state.activeAssessment = (response?.assessments || [])
-      .find((item) => item.attempt_id === attempt.id) || null;
+    state.activeAssessment = assessmentForActivityStage(
+      attempt,
+      (response?.assessments || []).filter((item) => item.attempt_id === attempt.id),
+    );
   } catch (error) {
     state.workspaceError = errorMessage(error);
   } finally {
@@ -2805,14 +2908,16 @@ async function refreshProfile() {
 
 async function refreshProductSurfaces() {
   try {
-    const [today, weeklyOutlook, learningContract] = await Promise.all([
+    const [today, weeklyOutlook, learningContract, readingRecommendations] = await Promise.all([
       api.today(learnerID),
       api.weeklyOutlook(learnerID),
       api.learningContract(learnerID),
+      api.readingRecommendations(learnerID),
     ]);
     state.today = today;
     state.weeklyOutlook = weeklyOutlook;
     state.learningContract = learningContract;
+    state.readingRecommendations = readingRecommendations;
     if (["dashboard", "profile", "plan", "debrief"].includes(state.view)) {
       render();
     }

@@ -97,11 +97,21 @@ export const api = {
   works: () => request("/works"),
   sourcePacket: (packetID) => request(`/source-packets/${segment(packetID)}`),
   activities: () => request("/activities"),
+  readingGuides: () => request("/reading-guides"),
+  readingRecommendations: (learnerID) =>
+    request(`/learners/${segment(learnerID)}/reading-recommendations`),
   activityAttempts: (learnerID) => request(`/learners/${segment(learnerID)}/activity-attempts`),
   activityAttempt: (learnerID, attemptID) =>
     request(`/learners/${segment(learnerID)}/activity-attempts/${segment(attemptID)}`),
   activitySourcePacket: (learnerID, attemptID) =>
     request(`/learners/${segment(learnerID)}/activity-attempts/${segment(attemptID)}/source-packet`),
+  readingAnnotations: (learnerID, attemptID) =>
+    request(`/learners/${segment(learnerID)}/activity-attempts/${segment(attemptID)}/annotations`),
+  addReadingAnnotation: (learnerID, attemptID, annotation) =>
+    request(`/learners/${segment(learnerID)}/activity-attempts/${segment(attemptID)}/annotations`, {
+      method: "POST",
+      body: JSON.stringify(annotation),
+    }),
   startActivityAttempt: (learnerID, activity) =>
     request(`/learners/${segment(learnerID)}/activity-attempts`, {
       method: "POST",
