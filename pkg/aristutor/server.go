@@ -38,6 +38,7 @@ func newHTTPHandler(service Service, frontendDir string) http.Handler {
 	mux.HandleFunc("/works/", api.work)
 	mux.HandleFunc("/source-packets/", api.sourcePacket)
 	mux.HandleFunc("/activities", api.activities)
+	mux.HandleFunc("/reading-guides", api.readingGuides)
 	mux.HandleFunc("/learners/", api.learners)
 	mux.HandleFunc("/events", api.events)
 	mux.HandleFunc("/analytics/content", api.contentAnalytics)
@@ -49,6 +50,7 @@ func newHTTPHandler(service Service, frontendDir string) http.Handler {
 	mux.HandleFunc("/admin/works", api.adminWorks)
 	mux.HandleFunc("/admin/source-packets", api.adminSourcePackets)
 	mux.HandleFunc("/admin/activities", api.adminActivities)
+	mux.HandleFunc("/admin/reading-guides", api.adminReadingGuides)
 	mux.HandleFunc("/admin/calibration", api.adminCalibration)
 	mux.HandleFunc("/admin/calibration-cases", api.adminCalibrationCases)
 	mux.HandleFunc("/admin/calibration-cases/", api.adminCalibrationCase)
@@ -324,6 +326,8 @@ func (api httpAPI) learners(w http.ResponseWriter, r *http.Request) {
 			api.dialogues(w, r, learnerID)
 		case "assessments":
 			api.assessments(w, r, learnerID)
+		case "reading-recommendations":
+			api.readingRecommendations(w, r, learnerID)
 		default:
 			writeError(w, fmt.Errorf("unknown learner route %q", r.URL.Path))
 		}

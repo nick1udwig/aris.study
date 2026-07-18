@@ -72,7 +72,7 @@ func isAPIRoute(path string) bool {
 		"/healthz", "/runtime-config", "/catalog", "/courses", "/learners/",
 		"/events", "/analytics/", "/content-reports/", "/debug/", "/admin/",
 		"/remediations/",
-		"/activity-attempts", "/works", "/source-packets", "/activities", "/artifacts", "/dialogues", "/assessments",
+		"/activity-attempts", "/works", "/source-packets", "/activities", "/reading-guides", "/artifacts", "/dialogues", "/assessments",
 	} {
 		if path == strings.TrimSuffix(prefix, "/") || strings.HasPrefix(path, prefix) {
 			return true
@@ -95,7 +95,7 @@ func (api httpAPI) authorized(principal Principal, request *http.Request) bool {
 		return principal.Role == RoleContentAdmin
 	}
 	if request.Method == http.MethodGet && (path == "/works" || strings.HasPrefix(path, "/works/") ||
-		path == "/activities") {
+		path == "/activities" || path == "/reading-guides") {
 		return principal.Role == RoleLearner || principal.Role == RoleEducator || principal.Role == RoleContentAdmin
 	}
 	if request.Method == http.MethodGet && strings.HasPrefix(path, "/source-packets/") {

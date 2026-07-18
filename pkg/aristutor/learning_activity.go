@@ -38,19 +38,20 @@ const (
 )
 
 type ActivityStage struct {
-	ID                 ID                `json:"id"`
-	Kind               ActivityStageKind `json:"kind"`
-	Title              string            `json:"title"`
-	Instructions       string            `json:"instructions,omitempty"`
-	EstimatedMinutes   int               `json:"estimated_minutes,omitempty"`
-	RequiresArtifact   bool              `json:"requires_artifact,omitempty"`
-	RequiresDialogue   bool              `json:"requires_dialogue,omitempty"`
-	RequiresAssessment bool              `json:"requires_assessment,omitempty"`
-	Independent        bool              `json:"independent,omitempty"`
-	DelayedHours       float64           `json:"delayed_hours,omitempty"`
-	Novelty            NoveltyClass      `json:"novelty,omitempty"`
-	WithholdFeedback   bool              `json:"withhold_feedback,omitempty"`
-	Required           bool              `json:"required"`
+	ID                  ID                `json:"id"`
+	Kind                ActivityStageKind `json:"kind"`
+	Title               string            `json:"title"`
+	Instructions        string            `json:"instructions,omitempty"`
+	EstimatedMinutes    int               `json:"estimated_minutes,omitempty"`
+	RequiresArtifact    bool              `json:"requires_artifact,omitempty"`
+	RequiresDialogue    bool              `json:"requires_dialogue,omitempty"`
+	RequiresAssessment  bool              `json:"requires_assessment,omitempty"`
+	RequiresAnnotations int               `json:"requires_annotations,omitempty"`
+	Independent         bool              `json:"independent,omitempty"`
+	DelayedHours        float64           `json:"delayed_hours,omitempty"`
+	Novelty             NoveltyClass      `json:"novelty,omitempty"`
+	WithholdFeedback    bool              `json:"withhold_feedback,omitempty"`
+	Required            bool              `json:"required"`
 }
 
 type SupportPolicy struct {
@@ -130,6 +131,9 @@ func (definition ActivityDefinition) Validate() error {
 		seen[stage.ID] = true
 		if stage.EstimatedMinutes < 0 || stage.EstimatedMinutes > 480 || stage.DelayedHours < 0 {
 			return fmt.Errorf("activity stage %q has invalid timing", stage.ID)
+		}
+		if stage.RequiresAnnotations < 0 || stage.RequiresAnnotations > 50 {
+			return fmt.Errorf("activity stage %q has invalid annotation requirement", stage.ID)
 		}
 	}
 	if definition.Support.MaxAssistanceLevel < 0 || definition.Support.MaxAssistanceLevel > 5 {
