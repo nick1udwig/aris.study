@@ -63,7 +63,7 @@ chapter outline would include.
 1. Build a source map from the textbook, chapter, notes, or primary source.
 2. Draft small nodes and knowledge points.
 3. Audit hidden prerequisites before writing final problems.
-4. Write at least six nonredundant application problems per assessable knowledge point: keep four available for initial learning and mark at least two additional fresh cases `reserved_for_review: true` for spaced review, remediation, and retests.
+4. Write at least six nonredundant application problems per assessable knowledge point: keep at least four marked `reserved_for_review: false` and at least two additional fresh cases marked `reserved_for_review: true`. The runtime presents at most three unreserved cases during a lesson; unused unreserved cases remain fresh and rotate into later review, remediation, and retest work.
 5. Add prerequisite, association, and encompassing edges. Use qualified `inter_course_edges` when an endpoint belongs to another course; unrelated courses may remain disconnected.
 6. Run the skill's quality rubric.
 7. Load the course through Aristutor and run tests.

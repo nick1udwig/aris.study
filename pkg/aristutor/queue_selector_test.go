@@ -93,6 +93,109 @@ func TestQueueCreationUsesEfficientReviewSubsetBeforePlanner(t *testing.T) {
 	}
 }
 
+func TestNewlyDueReviewWaitsForStartedWorkThenPreemptsUntouchedLessons(t *testing.T) {
+	initialNow := time.Now().UTC()
+	course := curriculumTestCourse("review-transition", "learned", "next-a", "next-b")
+	courseRoot := t.TempDir()
+	writeTestCourse(t, filepath.Join(courseRoot, "review-transition.json"), course)
+	store := NewStoreWithCourseRoot(t.TempDir(), courseRoot)
+	planner := &countingPlanner{items: []QueueItem{
+		{Type: QueueLesson, NodeID: "learned", Reason: "initial acquisition"},
+		{Type: QueueLesson, NodeID: "next-a", Reason: "first untouched lesson"},
+		{Type: QueueLesson, NodeID: "next-b", Reason: "second untouched lesson"},
+	}}
+	service := NewService(store, planner)
+	service.Clock = fixedTestClock{at: initialNow}
+	if _, err := service.CreateLearner("learner"); err != nil {
+		t.Fatalf("CreateLearner() error = %v", err)
+	}
+	queue, err := service.PlanQueue(context.Background(), PlanQueueOptions{
+		LearnerID: "learner", CourseID: course.ID, Seed: 17, MaxItems: 3,
+	})
+	if err != nil {
+		t.Fatalf("PlanQueue() error = %v", err)
+	}
+	acquisition, err := service.NextWorkItem("learner", course.ID)
+	if err != nil {
+		t.Fatalf("NextWorkItem(acquisition) error = %v", err)
+	}
+	if acquisition.Item.NodeID != "learned" {
+		t.Fatalf("acquisition item = %+v, want learned", acquisition.Item)
+	}
+	if _, err := service.FinishQueueItem("learner", course.ID, acquisition.Queue.SessionID, acquisition.Item, 1, 1); err != nil {
+		t.Fatalf("FinishQueueItem(acquisition) error = %v", err)
+	}
+	profile, err := service.Learner("learner")
+	if err != nil {
+		t.Fatalf("Learner(after acquisition) error = %v", err)
+	}
+	dueAt := profile.Reviews["learned"].DueAt
+	service.Clock = fixedTestClock{at: dueAt.Add(-time.Hour)}
+	started, err := service.NextWorkItem("learner", course.ID)
+	if err != nil {
+		t.Fatalf("NextWorkItem(start) error = %v", err)
+	}
+	if started.Item.Type != QueueLesson || started.Item.NodeID != "next-a" {
+		t.Fatalf("started item = %+v, want next-a lesson", started.Item)
+	}
+	if err := service.RecordWorkProgress(WorkProgressUpdate{
+		LearnerID: "learner", CourseID: course.ID, SessionID: started.Queue.SessionID,
+		QueueID: started.Queue.ID, NodeID: started.Item.NodeID, ScreenIndex: 1,
+	}); err != nil {
+		t.Fatalf("RecordWorkProgress() error = %v", err)
+	}
+
+	service.Clock = fixedTestClock{at: dueAt.Add(time.Hour)}
+	replenished, err := service.ReplenishQueue(context.Background(), PlanQueueOptions{
+		LearnerID: "learner", CourseID: course.ID, MaxItems: 5,
+	})
+	if err != nil {
+		t.Fatalf("ReplenishQueue(in progress) error = %v", err)
+	}
+	if replenished.ID != queue.ID || planner.calls != 1 {
+		t.Fatalf("in-progress replenishment = queue %s planner_calls %d, want unchanged queue and no new planner call", replenished.ID, planner.calls)
+	}
+	resumed, err := service.NextWorkItem("learner", course.ID)
+	if err != nil {
+		t.Fatalf("NextWorkItem(resume) error = %v", err)
+	}
+	if resumed.Queue.ID != queue.ID || resumed.Item.NodeID != "next-a" {
+		t.Fatalf("resumed work = queue %s item %+v, want the already-started next-a", resumed.Queue.ID, resumed.Item)
+	}
+	if _, err := service.FinishQueueItem("learner", course.ID, resumed.Queue.SessionID, resumed.Item, 1, 1); err != nil {
+		t.Fatalf("FinishQueueItem() error = %v", err)
+	}
+
+	review, err := service.NextWorkItem("learner", course.ID)
+	if err != nil {
+		t.Fatalf("NextWorkItem(review) error = %v", err)
+	}
+	if review.Queue.ID == queue.ID {
+		t.Fatalf("review queue reused acquisition attempt scope %q", queue.ID)
+	}
+	if review.Queue.AgentTrace.Provider != "local-review-reconciler" || review.Item.Type != QueueReview || review.Item.NodeID != "learned" {
+		t.Fatalf("promoted work = queue %+v item %+v, want learned review", review.Queue, review.Item)
+	}
+	if len(review.Queue.Items) < 2 || review.Queue.Items[len(review.Queue.Items)-1].NodeID != "next-b" {
+		t.Fatalf("reconciled queue = %+v, want untouched next-b after due reviews", review.Queue.Items)
+	}
+	for _, item := range review.Queue.Items[:len(review.Queue.Items)-1] {
+		if item.Type != QueueReview {
+			t.Fatalf("reconciled queue = %+v, want every due review ahead of untouched next-b", review.Queue.Items)
+		}
+	}
+	profile, err = service.Learner("learner")
+	if err != nil {
+		t.Fatalf("Learner() error = %v", err)
+	}
+	if !reviewAttemptFresh(profile.Reviews["learned"], review.Queue.CreatedAt) {
+		t.Fatalf("review queue created_at = %s, preceding review = %+v", review.Queue.CreatedAt, profile.Reviews["learned"])
+	}
+	if planner.calls != 1 {
+		t.Fatalf("planner calls = %d, want reconciliation to remain local", planner.calls)
+	}
+}
+
 type fixedTestClock struct {
 	at time.Time
 }

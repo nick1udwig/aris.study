@@ -383,6 +383,42 @@ func TestFinishEndpointGeneratesNextQueueInBackground(t *testing.T) {
 	t.Fatalf("recent queue = %+v, want regenerated direct-instruction queue", recent)
 }
 
+func TestLessonBetEndpointReturnsChallengeWork(t *testing.T) {
+	service := NewService(newTestStore(t), stubPlanner{items: []QueueItem{{Type: QueueLesson, NodeID: "active-learning"}}})
+	if _, err := service.CreateLearner("learner"); err != nil {
+		t.Fatal(err)
+	}
+	queue, err := service.PlanQueue(context.Background(), PlanQueueOptions{
+		LearnerID: "learner", CourseID: "tmaw", Seed: 47, MaxItems: 1,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, err := json.Marshal(map[string]any{
+		"session_id":   queue.SessionID,
+		"queue_id":     queue.ID,
+		"node_id":      "active-learning",
+		"screen_index": 0,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	recorder := httptest.NewRecorder()
+	request := httptest.NewRequest(http.MethodPost, "/learners/learner/courses/tmaw/bet", bytes.NewReader(body))
+	request.Header.Set("Content-Type", "application/json")
+	NewHTTPHandler(service).ServeHTTP(recorder, request)
+	if recorder.Code != http.StatusCreated {
+		t.Fatalf("lesson bet status = %d body=%s", recorder.Code, recorder.Body.String())
+	}
+	var work WorkItem
+	if err := json.Unmarshal(recorder.Body.Bytes(), &work); err != nil {
+		t.Fatal(err)
+	}
+	if work.LessonBet == nil || len(work.LessonBet.SelectedProblems) != 2 || problemCount(work.Node) != 2 {
+		t.Fatalf("lesson bet work = %+v problems=%d, want two-problem challenge", work.LessonBet, problemCount(work.Node))
+	}
+}
+
 func TestNextEndpointReturnsLocalItemThenAppendsPlannerItemsAsync(t *testing.T) {
 	store := newTestStore(t)
 	planner := &blockingComplementPlanner{

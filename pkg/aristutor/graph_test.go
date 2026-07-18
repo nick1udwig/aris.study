@@ -556,6 +556,11 @@ func TestAskTutorAllowsExampleScreen(t *testing.T) {
 
 func TestAskGeneralTutorUsesCourseCatalogAndLogsQuestion(t *testing.T) {
 	store := newTestStore(t)
+	course := MathAcademyWayCourse()
+	course.Nodes[0].KnowledgePoints[0].Exposition = strings.Repeat("unneeded lesson detail ", 60_000)
+	if err := store.SaveCourse(course); err != nil {
+		t.Fatalf("SaveCourse() error = %v", err)
+	}
 	tutor := &stubTutor{answer: "Start with one of the two frontier lessons."}
 	service := NewService(store, stubPlanner{})
 	service.Tutor = tutor
@@ -564,7 +569,7 @@ func TestAskGeneralTutorUsesCourseCatalogAndLogsQuestion(t *testing.T) {
 	}
 	answer, err := service.AskGeneralTutor(context.Background(), TutorQuestion{
 		LearnerID: "learner",
-		Question:  "Where should I begin?",
+		Question:  strings.Repeat("Where should I begin, and how do the courses fit together? ", 200),
 	})
 	if err != nil {
 		t.Fatalf("AskGeneralTutor() error = %v", err)
@@ -574,6 +579,23 @@ func TestAskGeneralTutorUsesCourseCatalogAndLogsQuestion(t *testing.T) {
 	}
 	if len(tutor.last.Courses) == 0 || tutor.last.Course.ID != "" || tutor.last.Node.ID != "" {
 		t.Fatalf("general tutor request = %+v, want catalog without lesson context", tutor.last)
+	}
+	for _, course := range tutor.last.Courses {
+		if len(course.MediaAssets) != 0 || len(course.Edges) != 0 || len(course.InterCourseEdges) != 0 {
+			t.Fatalf("general tutor course %q contains non-catalog graph detail", course.ID)
+		}
+		for _, node := range course.Nodes {
+			if len(node.KnowledgePoints) != 0 {
+				t.Fatalf("general tutor node %q contains lesson content", node.ID)
+			}
+		}
+	}
+	prompt, err := BuildTutorPrompt(tutor.last)
+	if err != nil {
+		t.Fatalf("BuildTutorPrompt() error = %v", err)
+	}
+	if len(prompt) >= 1<<20 {
+		t.Fatalf("general tutor prompt bytes = %d, want below codex app-server's 1 MiB input limit", len(prompt))
 	}
 	events, err := store.EventsForLearner("learner")
 	if err != nil {

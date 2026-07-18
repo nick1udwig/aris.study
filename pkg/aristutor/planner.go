@@ -33,7 +33,7 @@ func DefaultTutorRules() []string {
 		"Use retrieval practice for reviews; reference material is a last resort.",
 		"Interleave review topics and avoid back-to-back highly similar new lessons when alternatives exist.",
 		"Apply non-interference: prefer new material dissimilar to recently studied concepts when the frontier offers alternatives.",
-		"Use encompassing edges to compress due reviews when one task practices several topics.",
+		"Use only full-weight encompassing edges to discharge and compress due reviews; partial edges earn fractional implicit credit but do not replace retrieval.",
 		"Treat due_reviews as the uncovered remainder after deterministic review optimization; do not duplicate review coverage already represented by queued items.",
 		"Trigger remedial review of key prerequisites when repeated failure localizes to a knowledge point.",
 		"Keep cognitive load low by choosing bite-size lessons with mastered prerequisites.",
@@ -77,7 +77,7 @@ Select the next lesson queue for the learner. Return only JSON matching this sha
 Hard constraints:
 - Use the provided seed for any nondeterministic tie-breaks.
 - New lessons must come from frontier unless the learner explicitly changed course or hit a wall.
-- Prefer due reviews when they cannot be compressed by a frontier lesson. The provided due_reviews list is the uncovered remainder after backend optimization.
+- Prefer due reviews when they cannot be compressed by a frontier lesson through full-weight encompassing edges. Partial encompassing edges do not discharge due_reviews.
 - Avoid conceptually similar new lessons in close succession when a dissimilar frontier option exists.
 - Do not return nodes listed in exclude_nodes; they are already on the active queue.
 - Never mark mastery. The backend updates learner state only from logged learner actions.

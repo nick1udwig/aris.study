@@ -379,8 +379,8 @@ func (g *CurriculumGraph) ValidateQueue(queue LessonQueue, profile LearnerProfil
 			if !due[reviewID] {
 				return fmt.Errorf("queue item %q claims review coverage for %q, which is not due in course %q", item.NodeID, reviewID, queue.CourseID)
 			}
-			if g.coverageWeight(item.NodeID, reviewID) <= 0 {
-				return fmt.Errorf("queue item %q does not encompass claimed review topic %q", item.NodeID, reviewID)
+			if !reviewCoverageComplete(g.coverageWeight(item.NodeID, reviewID)) {
+				return fmt.Errorf("queue item %q does not fully encompass claimed review topic %q", item.NodeID, reviewID)
 			}
 		}
 	}

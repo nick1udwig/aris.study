@@ -255,6 +255,8 @@ func (api httpAPI) learners(w http.ResponseWriter, r *http.Request) {
 			api.next(w, r, learnerID, courseID)
 		case "progress":
 			api.progress(w, r, learnerID, courseID)
+		case "bet":
+			api.lessonBet(w, r, learnerID, courseID)
 		case "answer":
 			api.answer(w, r, learnerID, courseID)
 		case "debug-skip-problem":
@@ -425,6 +427,28 @@ func (api httpAPI) progress(w http.ResponseWriter, r *http.Request, learnerID, c
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+}
+
+func (api httpAPI) lessonBet(w http.ResponseWriter, r *http.Request, learnerID, courseID ID) {
+	if r.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	var request StartLessonBetRequest
+	if err := readJSON(r, &request); err != nil {
+		writeError(w, err)
+		return
+	}
+	request.LearnerID = learnerID
+	request.CourseID = courseID
+	work, err := api.service.StartLessonBet(request)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	work.Node = learnerFacingNode(work.Node)
+	work.Queue.AgentTrace = AgentTrace{}
+	writeJSON(w, http.StatusCreated, work)
 }
 
 func (api httpAPI) answer(w http.ResponseWriter, r *http.Request, learnerID, courseID ID) {

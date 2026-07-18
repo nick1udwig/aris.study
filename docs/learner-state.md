@@ -36,7 +36,9 @@ The default database is `.aristutor/aristutor.db`. The current schema contains:
 - `learners`, `mastery_records`, `review_records`, `lesson_queues`,
   `queue_items`, and `learner_notes`: the current learner projection;
 - `sessions`: session seeds and course context;
-- `problem_attempts`: answers and outcomes, indexed by content and outcome;
+- `problem_attempts`: answers and outcomes, indexed by content and outcome; the
+  learner projection derives durable per-problem completion records from every
+  satisfactory row;
 - `tutor_chats`: learner/tutor exchanges with nullable course, node,
   knowledge-point, and problem context;
 - `content_reports`: learner-reported content errors with a triage status,
@@ -130,8 +132,9 @@ Its rules are deterministic and do not call an LLM:
 5. An encompassing topic sends weighted implicit review credit to mastered
    component topics, including qualified targets in another loaded course.
    Credit is discounted by how early it arrives relative to the component
-   topic's interval. Full encompassing practice near the due time can count as
-   a successful repetition.
+   topic's interval. Fractional credit extends the existing schedule
+   proportionally without restarting a full interval. Full-weight encompassing
+   practice near the due time can count as a successful repetition.
 6. Intervals are capped at five years. The stored review record exposes due
    time, interval hours, explicit and effective repetitions, implicit credit,
    ease, lapses, last score, and whether reference material was used.
@@ -151,6 +154,29 @@ provide discounted implicit practice. It does not yet estimate global topic
 difficulty across learners; PostgreSQL-scale outcome data is the right place to
 add that calibration.
 
+## Lesson bets and problem coverage
+
+Before attempting a lesson problem, a learner can bet that they already know
+the lesson. `lesson_bet_started` stores the active queue, node, the exact
+reading or worked-example screen to return to, and one or two selected problem
+IDs. Bet work is retrieval-only and remains active across page reloads. A
+single unsatisfactory answer ends the bet and restores that saved screen
+without closing or rotating the ordinary lesson attempt. Bet attempts remain
+in the audit log with `practice_mode: lesson_bet`, but a failed bet's attempts
+and temporary checklist do not enter the subsequent ordinary lesson score.
+Passing every selected problem completes the lesson through the same
+stored-evidence path as ordinary work; a client cannot claim a successful bet
+without matching answer events.
+
+Initial lessons expose at most three acquisition problems per knowledge point.
+Acquisition cases beyond that cap join the explicit reserved-review bank.
+Review, remedy, and retest work also expose at most three cases per knowledge
+point, preferring problems the learner had not completed before that queue was
+created. The selection stays fixed within the queue attempt. Satisfactory
+answers remain queue-scoped for attempt mastery while also contributing a
+durable learner-level problem-completion history, so a retry cannot inherit
+mastery credit but later reviews can rotate to unused cases.
+
 ## Queue lifecycle
 
 The learner never has to wait for queue population by a model:
@@ -165,35 +191,40 @@ The learner never has to wait for queue population by a model:
    unmastered prerequisite that is on the current frontier. It does not unlock
    the failed target's closed-book `retest` item until every prerequisite step
    has succeeded.
-4. With due work, the deterministic selector first considers the complete due
+4. Before serving a new queue item, the backend rechecks the current clock. An
+   already-started item remains stable, but newly due reviews move ahead of
+   untouched lessons in a fresh queue attempt so acquisition answers cannot
+   leak into review scoring.
+5. With due work, the deterministic selector first considers the complete due
    set for the active course. It greedily chooses the subset with the highest
    urgency-weighted coverage per estimated problem cost. Direct retrieval
-   covers its own node; encompassing edges let one due synthesis task—or one
-   eligible frontier lesson—cover several due nodes. Relative overdue time and
-   lapse count raise urgency, so a badly overdue topic can beat weak compression.
-   Prerequisite edges do not grant review credit; they only determine whether a
-   candidate lesson is actually on the known frontier.
-5. With no due work, it scores frontier lessons for cross-course encompassing
+   covers its own node; full-weight encompassing edges let one due synthesis
+   task—or one eligible frontier lesson—cover several due nodes. Partial edges
+   still grant implicit credit after completion but do not discharge a due
+   retrieval. Relative overdue time and lapse count raise urgency. Prerequisite
+   edges do not grant review credit; they only determine whether a candidate
+   lesson is actually on the known frontier.
+6. With no due work, it scores frontier lessons for cross-course encompassing
    credit and conceptual distance from the five most recently studied nodes.
    Similarity uses graph adjacency plus shared title, tag, summary, and
    knowledge-point terms. This is the non-interference rule: avoid teaching
    closely related new concepts in immediate succession when a dissimilar
    valid alternative exists.
-6. Once the local head exists, queue replenishment runs in the background. It
+7. Once the local head exists, queue replenishment runs in the background. It
    appends non-duplicate planner items to the same queue up to five actionable
    items. The same deterministic optimizer inserts uncovered due work before
    model-planned additions, and redundant planned reviews are discarded.
-7. Fetching work or finishing an item triggers replenishment whenever one or
+8. Fetching work or finishing an item triggers replenishment whenever one or
    zero actionable items remain. At zero, the local selector restores the
    local floor before model-backed work begins.
-8. A failed lesson or remediation retest closes that queue-scoped attempt.
+9. A failed lesson or remediation retest closes that queue-scoped attempt.
    Before more work is served, the backend rotates to a fresh queue ID. This
    prevents completed-problem markers and attempt statistics from leaking into
    the retry, and prevents a failed node from being permanently excluded by
    continuous replenishment of its old queue. If the failure opened an active
    remediation case, its prerequisite or retest work interrupts unrelated
    planner backlog immediately.
-9. A per-process in-flight guard prevents duplicate planner calls for the same
+10. A per-process in-flight guard prevents duplicate planner calls for the same
    learner and course. A SQL `planning_revision` compare-and-swap also discards
    a model result if mastery, review, or queue state changed while it was
    running, so a slow planner cannot overwrite a newer local queue. PostgreSQL

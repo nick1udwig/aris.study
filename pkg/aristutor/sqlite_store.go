@@ -17,7 +17,7 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-const sqliteSchemaVersion = 4
+const sqliteSchemaVersion = 5
 const sqlTimeLayout = "2006-01-02T15:04:05.000000000Z07:00"
 
 type storeState struct {
@@ -157,6 +157,10 @@ var sqliteMigrations = map[int][]string{
 				message, '' AS response, '' AS provider, status, content_version,
 				resolution, resolved_at, created_at
 			FROM content_reports`,
+	},
+	5: {
+		`ALTER TABLE problem_attempts ADD COLUMN practice_mode TEXT NOT NULL DEFAULT ''`,
+		`CREATE INDEX problem_attempts_practice_idx ON problem_attempts(learner_id, course_id, queue_id, node_id, practice_mode, created_at)`,
 	},
 }
 
@@ -431,7 +435,7 @@ func (s Store) appendEvent(event Event, expectedPlanningRevision *int64) (bool, 
 
 func eventAffectsQueuePlanning(eventType EventType) bool {
 	switch eventType {
-	case EventQueuePlanned, EventLessonCompleted, EventLessonFailed, EventReviewCompleted, EventDiagnosticStarted, EventDiagnosticAnswered, EventDiagnosticCancelled, EventRemediationStarted:
+	case EventQueuePlanned, EventContentServed, EventWorkProgressed, EventLessonBetStarted, EventProblemAnswered, EventLessonCompleted, EventLessonFailed, EventReviewCompleted, EventDiagnosticStarted, EventDiagnosticAnswered, EventDiagnosticCancelled, EventRemediationStarted:
 		return true
 	default:
 		return false
@@ -485,12 +489,12 @@ func projectQueryableEvent(tx *sql.Tx, event Event) error {
 			INSERT INTO problem_attempts(
 				id, event_id, learner_id, course_id, session_id, queue_id, node_id,
 				knowledge_point_id, problem_id, answer, satisfactory, feedback, hint,
-				evaluator, duration_ms, content_version, created_at
-			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				evaluator, duration_ms, content_version, practice_mode, created_at
+			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			ID("attempt_"+string(event.ID)), event.ID, event.LearnerID, event.CourseID,
 			event.SessionID, payload.QueueID, event.NodeID, payload.KnowledgePointID,
 			payload.ProblemID, payload.Answer, boolInt(payload.Satisfactory), payload.Feedback,
-			payload.Hint, payload.Evaluator, payload.DurationMS, payload.ContentVersion, formatSQLTime(event.At),
+			payload.Hint, payload.Evaluator, payload.DurationMS, payload.ContentVersion, payload.PracticeMode, formatSQLTime(event.At),
 		)
 		return err
 	case EventTutorAsked:
@@ -626,6 +630,7 @@ func loadLearner(reader sqlReader, learnerID ID) (LearnerProfile, error) {
 	var learningState struct {
 		Diagnostics  map[ID]DiagnosticRecord `json:"diagnostics"`
 		Remediations map[ID]RemediationCase  `json:"remediations"`
+		LessonBets   map[ID]LessonBet        `json:"lesson_bets"`
 		Rewards      RewardState             `json:"rewards"`
 	}
 	if err := unmarshalJSONColumn(learningStateJSON, &learningState); err != nil {
@@ -636,6 +641,9 @@ func loadLearner(reader sqlReader, learnerID ID) (LearnerProfile, error) {
 	}
 	if learningState.Remediations != nil {
 		profile.Remediations = learningState.Remediations
+	}
+	if learningState.LessonBets != nil {
+		profile.LessonBets = learningState.LessonBets
 	}
 	profile.Rewards = learningState.Rewards
 
@@ -803,6 +811,45 @@ func loadLearner(reader sqlReader, learnerID ID) (LearnerProfile, error) {
 	if err := rows.Close(); err != nil {
 		return LearnerProfile{}, err
 	}
+
+	rows, err = reader.Query(`
+		SELECT course_id, node_id, knowledge_point_id, problem_id,
+			MIN(created_at), MAX(created_at), COUNT(*)
+		FROM problem_attempts
+		WHERE learner_id = ? AND satisfactory = 1
+		GROUP BY course_id, node_id, knowledge_point_id, problem_id
+		ORDER BY course_id, node_id, knowledge_point_id, problem_id`, learnerID)
+	if err != nil {
+		return LearnerProfile{}, err
+	}
+	for rows.Next() {
+		var firstCompletedAt, lastCompletedAt string
+		var completion ProblemCompletion
+		if err := rows.Scan(
+			&completion.CourseID,
+			&completion.NodeID,
+			&completion.KnowledgePointID,
+			&completion.ProblemID,
+			&firstCompletedAt,
+			&lastCompletedAt,
+			&completion.CompletionCount,
+		); err != nil {
+			rows.Close()
+			return LearnerProfile{}, err
+		}
+		if completion.FirstCompletedAt, err = parseSQLTime(firstCompletedAt); err != nil {
+			rows.Close()
+			return LearnerProfile{}, err
+		}
+		if completion.LastCompletedAt, err = parseSQLTime(lastCompletedAt); err != nil {
+			rows.Close()
+			return LearnerProfile{}, err
+		}
+		profile.ProblemCompletions = append(profile.ProblemCompletions, completion)
+	}
+	if err := rows.Close(); err != nil {
+		return LearnerProfile{}, err
+	}
 	return profile, nil
 }
 
@@ -828,8 +875,9 @@ func saveLearner(tx *sql.Tx, profile LearnerProfile, fallbackCreatedAt time.Time
 	learningState, err := json.Marshal(struct {
 		Diagnostics  map[ID]DiagnosticRecord `json:"diagnostics"`
 		Remediations map[ID]RemediationCase  `json:"remediations"`
+		LessonBets   map[ID]LessonBet        `json:"lesson_bets"`
 		Rewards      RewardState             `json:"rewards"`
-	}{profile.Diagnostics, profile.Remediations, profile.Rewards})
+	}{profile.Diagnostics, profile.Remediations, profile.LessonBets, profile.Rewards})
 	if err != nil {
 		return err
 	}
@@ -985,15 +1033,33 @@ func loadEvents(reader sqlReader, where string, args []any) ([]Event, error) {
 }
 
 func (s Store) ProblemAttemptStats(learnerID, courseID, sessionID, queueID, nodeID ID) (ProblemAttemptStats, error) {
+	return s.problemAttemptStats(learnerID, courseID, sessionID, queueID, nodeID, "", "")
+}
+
+func (s Store) ProblemAttemptStatsForMode(learnerID, courseID, sessionID, queueID, nodeID ID, practiceMode string) (ProblemAttemptStats, error) {
+	return s.problemAttemptStats(learnerID, courseID, sessionID, queueID, nodeID, "practice_mode = ?", practiceMode)
+}
+
+func (s Store) ProblemAttemptStatsExcludingMode(learnerID, courseID, sessionID, queueID, nodeID ID, practiceMode string) (ProblemAttemptStats, error) {
+	return s.problemAttemptStats(learnerID, courseID, sessionID, queueID, nodeID, "practice_mode <> ?", practiceMode)
+}
+
+func (s Store) problemAttemptStats(learnerID, courseID, sessionID, queueID, nodeID ID, modeCondition, practiceMode string) (ProblemAttemptStats, error) {
 	db, err := s.database()
 	if err != nil {
 		return ProblemAttemptStats{}, err
 	}
-	rows, err := db.Query(`
+	query := `
 		SELECT knowledge_point_id, problem_id, satisfactory, duration_ms
 		FROM problem_attempts
-		WHERE learner_id = ? AND course_id = ? AND session_id = ? AND queue_id = ? AND node_id = ?
-		ORDER BY created_at, id`, learnerID, courseID, sessionID, queueID, nodeID)
+		WHERE learner_id = ? AND course_id = ? AND session_id = ? AND queue_id = ? AND node_id = ?`
+	args := []any{learnerID, courseID, sessionID, queueID, nodeID}
+	if modeCondition != "" {
+		query += " AND " + modeCondition
+		args = append(args, practiceMode)
+	}
+	query += " ORDER BY created_at, id"
+	rows, err := db.Query(query, args...)
 	if err != nil {
 		return ProblemAttemptStats{}, err
 	}
