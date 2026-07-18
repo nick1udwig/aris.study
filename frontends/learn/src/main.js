@@ -21,6 +21,12 @@ import {
   problemIsCompleted,
 } from "./model.js";
 import { renderInlineRichText, renderRichText } from "./rich-text.js";
+import { renderActivityLibrary, renderActivityWorkspace } from "./activity-workspace.js";
+import {
+  activityStageState,
+  currentArtifactRevision,
+  selectedPacketCitations,
+} from "./workspace-model.js";
 
 const root = document.querySelector("#app");
 if (!(root instanceof HTMLDivElement)) {
@@ -66,6 +72,16 @@ const state = {
   knowledgeMap: null,
   placementReport: null,
   debrief: null,
+  activities: [],
+  activityAttempts: [],
+  works: [],
+  activeAttempt: null,
+  activePacket: null,
+  activeArtifact: null,
+  activeDialogue: null,
+  activeAssessment: null,
+  workspacePending: "",
+  workspaceError: "",
   productPending: "",
   productError: "",
   alternativesOpen: false,
@@ -111,13 +127,16 @@ bootstrap();
 async function bootstrap() {
   render();
   try {
-    const [courses, profile, runtimeConfig, today, weeklyOutlook, learningContract] = await Promise.all([
+    const [courses, profile, runtimeConfig, today, weeklyOutlook, learningContract, activities, attempts, works] = await Promise.all([
       api.courses(),
       api.learner(learnerID),
       api.runtimeConfig(),
       api.today(learnerID),
       api.weeklyOutlook(learnerID),
       api.learningContract(learnerID),
+      api.activities(),
+      api.activityAttempts(learnerID),
+      api.works(),
     ]);
     state.courses = Array.isArray(courses) ? courses : [];
     state.profile = profile;
@@ -128,6 +147,9 @@ async function bootstrap() {
     state.today = today;
     state.weeklyOutlook = weeklyOutlook;
     state.learningContract = learningContract;
+    state.activities = Array.isArray(activities?.activities) ? activities.activities : [];
+    state.activityAttempts = Array.isArray(attempts?.attempts) ? attempts.attempts : [];
+    state.works = Array.isArray(works?.works) ? works.works : [];
   } catch (error) {
     state.loadError = errorMessage(error);
   } finally {
@@ -170,6 +192,25 @@ function render() {
       break;
     case "debrief":
       root.innerHTML = renderDebriefPage();
+      break;
+    case "activities":
+      root.innerHTML = renderActivityLibrary({
+        activities: state.activities,
+        attempts: state.activityAttempts,
+        works: state.works,
+        pending: state.workspacePending,
+        error: state.workspaceError,
+      });
+      break;
+    case "activity":
+      root.innerHTML = renderActivityWorkspace({
+        attempt: state.activeAttempt,
+        packet: state.activePacket,
+        artifact: state.activeArtifact,
+        assessment: state.activeAssessment,
+        pending: state.workspacePending,
+        error: state.workspaceError,
+      });
       break;
     case "course":
       root.innerHTML = renderCoursePage();
@@ -231,6 +272,7 @@ function renderDashboard() {
         <div class="learner-summary">
           <button class="masthead-link" data-action="knowledge-map" type="button">Map</button>
           <button class="masthead-link" data-action="learning-plan" type="button">Plan</button>
+          <button class="masthead-link" data-action="activities" type="button">Studio &amp; Reading</button>
           <span class="xp-chip" aria-label="${xp} experience points"><span aria-hidden="true">✦</span>${xp} XP</span>
           <p class="folio">Learner&nbsp;·&nbsp;${escapeHTML(learnerID)}</p>
         </div>
@@ -357,6 +399,7 @@ function renderTodayPlan() {
       <div class="today-links">
         <button class="underlined-button" data-action="knowledge-map" type="button">Inspect the knowledge map</button>
         <button class="underlined-button" data-action="learning-plan" type="button">Edit goals and time budget</button>
+        <button class="underlined-button" data-action="activities" type="button">Open Studio &amp; Reading</button>
       </div>
     </section>
   `;
@@ -1484,6 +1527,23 @@ async function handleClick(event) {
       state.tutorOpen = false;
       renderAndTop();
       break;
+    case "activities":
+      state.view = "activities";
+      state.workspaceError = "";
+      renderAndTop();
+      break;
+    case "start-activity":
+      await startActivity(
+        actionElement.dataset.activityId || "",
+        actionElement.dataset.activityVersion || "",
+      );
+      break;
+    case "open-attempt":
+      await openActivityAttempt(actionElement.dataset.attemptId || "");
+      break;
+    case "queue-assessment":
+      await queueWorkspaceAssessment();
+      break;
     case "knowledge-map":
       await openKnowledgeMap();
       break;
@@ -1839,6 +1899,11 @@ async function handleSubmit(event) {
     await saveLearningContract(form);
     return;
   }
+  if (form.matches("[data-workspace-response-form]")) {
+    event.preventDefault();
+    await submitWorkspaceResponse(form);
+    return;
+  }
   if (!form.matches("[data-tutor-form]")) {
     return;
   }
@@ -1884,6 +1949,173 @@ async function handleSubmit(event) {
     requestAnimationFrame(() => {
       root.querySelector(`[data-context="${CSS.escape(context)}"] textarea`)?.focus();
     });
+  }
+}
+
+async function startActivity(activityID, activityVersion) {
+  if (!activityID || state.workspacePending) return;
+  state.workspacePending = `start:${activityID}`;
+  state.workspaceError = "";
+  render();
+  try {
+    const attempt = await api.startActivityAttempt(learnerID, {
+      activity_id: activityID,
+      activity_version: activityVersion,
+    });
+    state.activityAttempts = [attempt, ...state.activityAttempts.filter((item) => item.id !== attempt.id)];
+    state.workspacePending = "";
+    await openActivityAttempt(attempt.id);
+  } catch (error) {
+    state.workspaceError = errorMessage(error);
+  } finally {
+    state.workspacePending = "";
+    render();
+  }
+}
+
+async function openActivityAttempt(attemptID) {
+  if (!attemptID) return;
+  state.view = "activity";
+  state.activeAttempt = null;
+  state.activePacket = null;
+  state.activeArtifact = null;
+  state.activeDialogue = null;
+  state.activeAssessment = null;
+  state.workspacePending = "load-workspace";
+  state.workspaceError = "";
+  renderAndTop();
+  try {
+    const response = await api.activityAttempt(learnerID, attemptID);
+    state.activeAttempt = response?.attempt || null;
+    const [artifactResponse, assessmentResponse, packet] = await Promise.all([
+      api.artifacts(learnerID),
+      api.assessments(learnerID),
+      loadActivityPacket(state.activeAttempt),
+    ]);
+    state.activePacket = packet;
+    const artifactSummary = (artifactResponse?.artifacts || [])
+      .find((item) => item.attempt_id === attemptID);
+    state.activeArtifact = artifactSummary
+      ? await api.artifact(learnerID, artifactSummary.id)
+      : null;
+    state.activeAssessment = (assessmentResponse?.assessments || [])
+      .find((item) => item.attempt_id === attemptID) || null;
+  } catch (error) {
+    state.workspaceError = errorMessage(error);
+  } finally {
+    state.workspacePending = "";
+    render();
+  }
+}
+
+async function submitWorkspaceResponse(form) {
+  const attempt = state.activeAttempt;
+  const stage = activityStageState(attempt).stage;
+  if (!attempt || !stage || state.workspacePending) return;
+  const data = new FormData(form);
+  const response = String(data.get("response") || "").trim();
+  const assistanceCost = Number(data.get("assistance_cost") || 0);
+  const selectedSegments = data.getAll("citation_segment").map(String);
+  const citations = selectedPacketCitations(state.activePacket, selectedSegments);
+  state.workspacePending = "submit-stage";
+  state.workspaceError = "";
+  render();
+  try {
+    let artifactRevisionID = "";
+    let dialogueID = "";
+    if (stage.requires_artifact) {
+      const current = currentArtifactRevision(state.activeArtifact);
+      if (state.activeArtifact && current) {
+        state.activeArtifact = await api.reviseArtifact(
+          learnerID,
+          state.activeArtifact.artifact.id,
+          {
+            parent_revision_id: current.id,
+            stage_id: stage.id,
+            body: response,
+            citations,
+          },
+        );
+      } else {
+        state.activeArtifact = await api.createArtifact(learnerID, {
+          attempt_id: attempt.id,
+          kind: attempt.definition?.kind || "response",
+          title: attempt.definition?.title || "Learning artifact",
+          stage_id: stage.id,
+          body: response,
+          citations,
+        });
+      }
+      artifactRevisionID = state.activeArtifact?.artifact?.current_revision_id || "";
+    }
+    if (stage.requires_dialogue) {
+      if (!state.activeDialogue) {
+        state.activeDialogue = await api.startDialogue(learnerID, {
+          attempt_id: attempt.id,
+          mode: "socratic",
+        });
+      }
+      state.activeDialogue = await api.addDialogueTurn(learnerID, state.activeDialogue.id, {
+        role: "learner",
+        content: response,
+        citations,
+      });
+      dialogueID = state.activeDialogue.id;
+    }
+    state.activeAttempt = await api.submitActivityStage(learnerID, attempt.id, {
+      stage_id: stage.id,
+      response: stage.requires_artifact ? "" : response,
+      artifact_revision_id: artifactRevisionID,
+      dialogue_id: dialogueID,
+      assistance_cost: assistanceCost,
+    });
+    if (activityStageState(state.activeAttempt).complete && state.activeAttempt.status !== "completed") {
+      state.activeAttempt = await api.completeActivityAttempt(learnerID, attempt.id);
+    }
+    state.activePacket = await loadActivityPacket(state.activeAttempt);
+    state.activityAttempts = [
+      state.activeAttempt,
+      ...state.activityAttempts.filter((item) => item.id !== state.activeAttempt.id),
+    ];
+  } catch (error) {
+    state.workspaceError = errorMessage(error);
+  } finally {
+    state.workspacePending = "";
+    render();
+    requestAnimationFrame(() => root.querySelector("#workspace-response")?.focus());
+  }
+}
+
+async function loadActivityPacket(attempt) {
+  if (!attempt?.source_packet_id) return null;
+  const access = await api.activitySourcePacket(learnerID, attempt.id);
+  if (access?.available && access.packet) return access.packet;
+  return {
+    id: attempt.source_packet_id,
+    closed_for_stage: true,
+    closed_reason: access?.closed_reason || "Sources are unavailable during this stage.",
+    segments: [],
+  };
+}
+
+async function queueWorkspaceAssessment() {
+  const attempt = state.activeAttempt;
+  const revision = currentArtifactRevision(state.activeArtifact);
+  if (!attempt || !revision || state.workspacePending) return;
+  state.workspacePending = "queue-assessment";
+  state.workspaceError = "";
+  render();
+  try {
+    state.activeAssessment = await api.queueAssessment(learnerID, {
+      attempt_id: attempt.id,
+      artifact_revision_id: revision.id,
+      kind: "blind",
+    });
+  } catch (error) {
+    state.workspaceError = errorMessage(error);
+  } finally {
+    state.workspacePending = "";
+    render();
   }
 }
 

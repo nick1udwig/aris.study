@@ -186,6 +186,58 @@ func TestLegacyLessonWorkIsAdaptedWithoutChangingScreens(t *testing.T) {
 	}
 }
 
+func TestActivitySourcePacketIsEnforcedClosedBookAtTheServiceBoundary(t *testing.T) {
+	store := newTestStore(t)
+	service := NewService(store, stubPlanner{})
+	if _, err := service.CreateLearner("learner"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.PublishWork(testWorkPublication()); err != nil {
+		t.Fatal(err)
+	}
+	packet, err := service.PublishSourcePacket(SourcePacket{
+		ID: "closed-packet", EditionID: "edition-1", Title: "Closed packet", Version: "v1",
+		ClosedBook: true, AllowedSegmentIDs: []ID{"segment-1"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	definition, err := service.PublishActivityDefinition(ActivityDefinition{
+		ID: "closed-activity", Version: "v1", Kind: ActivitySourceResponse, Title: "Closed response",
+		SourcePacketID: packet.ID, EstimatedMinutes: 10, Support: SupportPolicy{MaxAssistanceLevel: 1},
+		Stages: []ActivityStage{
+			{ID: "read", Kind: StageOrient, Title: "Read", Required: true},
+			{ID: "recall", Kind: StageTransfer, Title: "Recall", Independent: true, Required: true},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	attempt, err := service.StartActivityAttempt("learner", StartActivityAttemptRequest{ActivityID: definition.ID, ActivityVersion: definition.Version})
+	if err != nil {
+		t.Fatal(err)
+	}
+	access, err := service.ActivitySourcePacket("learner", attempt.ID)
+	if err != nil || !access.Available || access.Packet == nil || len(access.Packet.Segments) != 1 {
+		t.Fatalf("source access before independent stage = %+v, %v", access, err)
+	}
+	attempt, err = service.SubmitActivityStage("learner", attempt.ID, SubmitActivityStageRequest{StageID: "read", Response: "I read the packet."})
+	if err != nil {
+		t.Fatal(err)
+	}
+	access, err = service.ActivitySourcePacket("learner", attempt.ID)
+	if err != nil || access.Available || access.Packet != nil || !strings.Contains(access.ClosedReason, "closed") {
+		t.Fatalf("source access during independent stage = %+v, %v", access, err)
+	}
+	_, err = service.CreateArtifact("learner", CreateArtifactRequest{
+		AttemptID: attempt.ID, Kind: "response", Title: "Improper citation", Body: "Recall.",
+		Citations: []Citation{{EditionID: "edition-1", SegmentID: "segment-1", Locator: "§1"}},
+	})
+	if err == nil || !strings.Contains(err.Error(), "sources are closed") {
+		t.Fatalf("closed-book citation error = %v", err)
+	}
+}
+
 func TestWorkspaceHTTPOnlyReturnsAllowedSourcesAndLearnerRubric(t *testing.T) {
 	store := newTestStore(t)
 	service := NewService(store, stubPlanner{})

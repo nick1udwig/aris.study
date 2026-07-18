@@ -372,6 +372,7 @@ func TestFinishEndpointGeneratesNextQueueInBackground(t *testing.T) {
 	for time.Now().Before(deadline) {
 		recent, err := service.RecentQueue("learner", "tmaw")
 		if err == nil && recent.ID != queue.ID && len(recent.Items) == 1 && recent.Items[0].NodeID == "direct-instruction" {
+			service.WaitForQueueReplenishments()
 			return
 		}
 		time.Sleep(10 * time.Millisecond)
