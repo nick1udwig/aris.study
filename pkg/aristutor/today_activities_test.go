@@ -21,7 +21,7 @@ func TestTodayStartsAndResumesActivitiesOnlyWhenDelayedStageIsAvailable(t *testi
 	}
 	definition, err := service.PublishActivityDefinition(ActivityDefinition{
 		ID: "transfer-workspace", Version: "v1", Kind: ActivityTransfer,
-		Title: "Delayed transfer workspace", CourseID: "tmaw", ReleaseID: "tmaw@development",
+		Title: "Delayed transfer workspace", CourseID: "tmaw", ReleaseID: "tmaw@test",
 		NodeID: "active-learning", EstimatedMinutes: 10,
 		Stages: []ActivityStage{
 			{ID: "orient", Kind: StageOrient, Title: "Orient", EstimatedMinutes: 5, Required: true},

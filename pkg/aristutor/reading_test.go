@@ -17,7 +17,7 @@ func TestReadingGuideEnforcesSpoilersAnnotationsDelayedRetrievalAndFeedbackSeal(
 	if _, err := service.CreateLearner("reader"); err != nil {
 		t.Fatal(err)
 	}
-	reference := CapabilityRef{CourseID: "tmaw", ReleaseID: "tmaw@development", CapabilityID: "active-learning-core"}
+	reference := CapabilityRef{CourseID: "tmaw", ReleaseID: "tmaw@test", CapabilityID: "active-learning-core"}
 	publication, packet, guide := publishReadingTestFixture(t, service, "odyssey", reference, "memory", 2, nil)
 
 	attempt, err := service.StartActivityAttempt("reader", StartActivityAttemptRequest{
@@ -177,9 +177,9 @@ func TestReadingGuideValidationAndRecommendationsAreInspectable(t *testing.T) {
 	if _, err := service.CreateLearner("reader"); err != nil {
 		t.Fatal(err)
 	}
-	reference := CapabilityRef{CourseID: "tmaw", ReleaseID: "tmaw@development", CapabilityID: "active-learning-core"}
+	reference := CapabilityRef{CourseID: "tmaw", ReleaseID: "tmaw@test", CapabilityID: "active-learning-core"}
 	_, packet, ready := publishReadingTestFixture(t, service, "ready", reference, "retrieval", 1, nil)
-	prerequisite := CapabilityRef{CourseID: "tmaw", ReleaseID: "tmaw@development", CapabilityID: "direct-instruction-core"}
+	prerequisite := CapabilityRef{CourseID: "tmaw", ReleaseID: "tmaw@test", CapabilityID: "direct-instruction-core"}
 	_, _, blocked := publishReadingTestFixture(t, service, "blocked", reference, "philosophy", 4, []CapabilityRef{prerequisite})
 	if _, err := service.UpdateLearningContract("reader", LearningContractUpdate{
 		WeeklyMinutes: 120, DefaultSessionMinutes: 30,
@@ -254,7 +254,7 @@ func publishReadingTestFixture(t *testing.T, service Service, prefix string, ref
 		ID: ID(prefix + "-guide"), Version: "v1", Title: "Read " + prefix,
 		Description: "Build an interpretation in bounded passes, then retrieve it after a delay.",
 		WorkID:      publication.Work.ID, EditionID: publication.Edition.ID, SourcePacketID: packet.ID,
-		CourseID: "tmaw", ReleaseID: "tmaw@development", NodeID: "active-learning",
+		CourseID: "tmaw", ReleaseID: "tmaw@test", NodeID: "active-learning",
 		CapabilityTargets: []CapabilityRef{reference}, PrerequisiteCapabilities: prerequisites,
 		Themes: []string{theme}, Difficulty: difficulty,
 		Steps: []ReadingGuideStep{

@@ -54,7 +54,7 @@ func TestStudioRunsBoundedCoachRevisionCriticBlindAssessmentAndDelayedTransfer(t
 	if _, err := service.CreateLearner("learner"); err != nil {
 		t.Fatal(err)
 	}
-	reference := CapabilityRef{CourseID: "tmaw", ReleaseID: "tmaw@development", CapabilityID: "active-learning-core"}
+	reference := CapabilityRef{CourseID: "tmaw", ReleaseID: "tmaw@test", CapabilityID: "active-learning-core"}
 	rubric := StructuredRubric{
 		ID: "studio-rubric", Version: "v1", Title: "Argument rubric",
 		Criteria: []RubricCriterion{{
@@ -65,7 +65,7 @@ func TestStudioRunsBoundedCoachRevisionCriticBlindAssessmentAndDelayedTransfer(t
 	}
 	definition := NewStudioActivity("argument-studio", "v1", "Argument studio", "Develop and test a warranted claim.", []CapabilityRef{reference}, "", rubric)
 	definition.CourseID = "tmaw"
-	definition.ReleaseID = "tmaw@development"
+	definition.ReleaseID = "tmaw@test"
 	definition.NodeID = "active-learning"
 	definition, err := service.PublishActivityDefinition(definition)
 	if err != nil {

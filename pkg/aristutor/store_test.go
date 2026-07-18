@@ -167,6 +167,20 @@ func TestLoadCourseFileRejectsUnknownCourseFields(t *testing.T) {
 	}
 }
 
+func TestLoadCourseFileRejectsOldCourseSchema(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "course.json")
+	data, err := json.MarshalIndent(MathAcademyWayCourse(), "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, append(data, '\n'), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := LoadCourseFile(path); err == nil || !strings.Contains(err.Error(), "unsupported course schema version 0") {
+		t.Fatalf("LoadCourseFile() old-schema error = %v", err)
+	}
+}
+
 func courseIDs(courses map[ID]Course) []ID {
 	ids := make([]ID, 0, len(courses))
 	for id := range courses {

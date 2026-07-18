@@ -9,10 +9,10 @@ own separate learner profiles or independent notions of mastery.
 ## Decisions
 
 - A capability is the atomic unit of evidence, review, and mastery. A lesson
-  node remains an instructional bundle and compatibility roll-up.
+  node remains an instructional bundle and roll-up.
 - Capability identity is qualified by course release:
-  `course_id@release_id/capability_id`. Existing knowledge points map
-  one-to-one to capabilities during migration.
+  `course_id@release_id/capability_id`. Every v2 graph explicitly declares the
+  one-to-one mapping from knowledge points to capabilities.
 - Course and source releases are immutable. Evidence always names the exact
   content, activity, rubric, assessor, and policy versions it observed.
 - Learning-policy edges control eligibility and scheduling. Corpus semantic
@@ -39,6 +39,7 @@ retention, transfer, fluency, and independence separately.
 
 ## Consequences
 
-The current node projection remains available while answer events dual-write
-capability observations. New reading and studio features must use shared
-activity, source-packet, artifact, assistance, and evidence contracts.
+Node projections provide lesson-level summaries while capability observations
+remain the source of mastery and review claims. Reading and studio features
+use the same activity, source-packet, artifact, assistance, and evidence
+contracts.

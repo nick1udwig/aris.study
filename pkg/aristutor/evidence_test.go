@@ -20,7 +20,7 @@ func TestCapabilitiesAreQualifiedByImmutableCourseRelease(t *testing.T) {
 		t.Fatal("Capabilities() returned no capabilities")
 	}
 	for _, capability := range capabilities {
-		if capability.Ref.CourseID != "tmaw" || capability.Ref.ReleaseID != "tmaw@development" || capability.Ref.CapabilityID == "" {
+		if capability.Ref.CourseID != "tmaw" || capability.Ref.ReleaseID != "tmaw@test" || capability.Ref.CapabilityID == "" {
 			t.Fatalf("capability ref = %+v, want release-qualified tmaw capability", capability.Ref)
 		}
 		if capability.RollupNode.CourseID != "tmaw" || capability.RollupNode.NodeID == "" {
@@ -69,7 +69,7 @@ func TestAnswerAppendsImmutableEvidenceAndProjectsCapability(t *testing.T) {
 		t.Fatalf("observations = %+v, want one", observations)
 	}
 	observation := observations[0]
-	if observation.Capability.ReleaseID != "tmaw@development" || observation.Criterion != "correctness" ||
+	if observation.Capability.ReleaseID != "tmaw@test" || observation.Criterion != "correctness" ||
 		observation.ActivityID != "active-learning-core-mc1" || observation.ActivityVersion == "" || observation.ContentVersion == "" {
 		t.Fatalf("observation identity/version = %+v", observation)
 	}
@@ -82,7 +82,7 @@ func TestAnswerAppendsImmutableEvidenceAndProjectsCapability(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	key := CapabilityRef{CourseID: "tmaw", ReleaseID: "tmaw@development", CapabilityID: "active-learning-core"}.QualifiedID()
+	key := CapabilityRef{CourseID: "tmaw", ReleaseID: "tmaw@test", CapabilityID: "active-learning-core"}.QualifiedID()
 	mastery := profile.CapabilityMastery[key]
 	if mastery.EvidenceCount != 1 || mastery.EligibleEvidenceCount != 1 || !mastery.Certified || mastery.Durable {
 		t.Fatalf("capability mastery = %+v, want acquired but not yet durable", mastery)
@@ -177,7 +177,7 @@ func TestIneligibleAmbiguousAndAbstainedEvidenceCannotCertify(t *testing.T) {
 	}
 }
 
-func TestCapabilityProjectionOwnsReviewEligibilityAfterMigration(t *testing.T) {
+func TestCapabilityProjectionSolelyOwnsReviewEligibility(t *testing.T) {
 	course := Course{ID: "course", Nodes: []LessonNode{{
 		ID: "node", KnowledgePoints: []KnowledgePoint{{ID: "capability", Problems: []Problem{
 			{ID: "p1", Type: ProblemMultipleChoice, Choices: []Choice{{ID: "A", Text: "A"}}, CorrectAnswer: "A", ReservedForReview: boolPointer(false)},
@@ -198,7 +198,7 @@ func TestCapabilityProjectionOwnsReviewEligibilityAfterMigration(t *testing.T) {
 		EligibleEvidenceCount: 1, NextReviewAt: now.Add(time.Hour),
 	}
 	if due := graph.DueReviewIDs(profile, now); len(due) != 0 {
-		t.Fatalf("due = %v, want capability clock to suppress stale legacy due date", due)
+		t.Fatalf("due = %v, want uncertified capability evidence to suppress the node roll-up date", due)
 	}
 	record := profile.CapabilityMastery[reference.QualifiedID()]
 	record.Certified = true

@@ -27,6 +27,10 @@ Prefer the smallest coherent revision that fixes the issue. Do not interpret “
 
 Run the baseline through the current linter before editing. Record pre-existing diagnostics separately; do not silently attribute or repair unrelated problems unless the user expands scope.
 
+If the baseline predates graph schema v2, first use
+`skills/convert-course-graphs` to produce a v2 baseline. Do not add a runtime
+adapter, compatibility alias, or dual-format authoring path.
+
 ## Choose a revision mode
 
 Use one or combine several:
@@ -118,7 +122,9 @@ In the revision report, connect each accepted feedback item to the exact changed
 - **Change an edge:** State the old and new scheduling behavior. Added prerequisites can relock content; removed prerequisites can expose content earlier; encompassing changes alter review credit.
 - **Change an inter-course edge:** Inspect and validate both endpoint courses. Preserve the single-owner convention, update both courses' frontier/review impact in the revision report, and check the catalog-wide prerequisite DAG rather than validating each file in isolation.
 
-Do not leave compatibility aliases in arbitrary metadata: the runtime does not interpret them. A migration ledger is documentation until corresponding state-migration behavior exists.
+Do not leave aliases in arbitrary metadata: the runtime does not interpret
+them. In alpha, prefer a documented intentional reset when an ID change would
+otherwise demand ongoing compatibility machinery.
 
 ## Maintain multimedia
 

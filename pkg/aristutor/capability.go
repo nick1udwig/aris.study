@@ -2,7 +2,6 @@ package aristutor
 
 import (
 	"errors"
-	"fmt"
 	"sort"
 	"time"
 )
@@ -12,27 +11,7 @@ func (s Service) Capabilities(courseID ID) ([]Capability, error) {
 	if err != nil {
 		return nil, err
 	}
-	releaseID, err := s.Store.CourseReleaseID(courseID)
-	if err != nil {
-		return nil, err
-	}
-	seen := map[ID]bool{}
-	var capabilities []Capability
-	for _, node := range course.Nodes {
-		for _, knowledgePoint := range node.KnowledgePoints {
-			if seen[knowledgePoint.ID] {
-				return nil, fmt.Errorf("knowledge point id %q is duplicated in course %q", knowledgePoint.ID, courseID)
-			}
-			seen[knowledgePoint.ID] = true
-			capabilities = append(capabilities, Capability{
-				Ref: CapabilityRef{
-					CourseID: courseID, ReleaseID: releaseID, CapabilityID: knowledgePoint.ID,
-				},
-				Type: CapabilityKnowledgePoint, Title: knowledgePoint.Title,
-				RollupNode: NodeRef{CourseID: courseID, NodeID: node.ID},
-			})
-		}
-	}
+	capabilities := append([]Capability(nil), course.Capabilities...)
 	sort.Slice(capabilities, func(i, j int) bool {
 		return capabilities[i].Ref.CapabilityID < capabilities[j].Ref.CapabilityID
 	})

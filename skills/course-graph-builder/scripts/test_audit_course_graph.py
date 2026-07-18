@@ -40,8 +40,10 @@ def node(node_id, *, tags=None, exposition="One relation connects the supplied i
 
 
 def course(nodes, edges=None):
-    return {
+    data = {
+        "schema_version": 2,
         "id": "test-course",
+        "release_id": "test-course@0",
         "title": "Test course",
         "description": "A test course.",
         "source": "test source",
@@ -50,6 +52,48 @@ def course(nodes, edges=None):
         "edges": edges or [],
         "inter_course_edges": [],
     }
+    data["capabilities"] = []
+    data["activities"] = []
+    for lesson in nodes:
+        targets = []
+        for point in lesson["knowledge_points"]:
+            ref = {
+                "course_id": data["id"],
+                "release_id": data["release_id"],
+                "capability_id": point["id"],
+            }
+            data["capabilities"].append({
+                "ref": ref,
+                "type": "knowledge_point",
+                "title": point["title"],
+                "rollup_node": {"course_id": data["id"], "node_id": lesson["id"]},
+            })
+            targets.append(ref)
+        minutes = 2 + sum(
+            2 + len(point.get("problems", [])) * 2
+            for point in lesson["knowledge_points"]
+        )
+        data["activities"].append({
+            "id": f"lesson:{data['id']}:{lesson['id']}",
+            "version": data["release_id"],
+            "kind": "lesson",
+            "title": lesson["title"],
+            "course_id": data["id"],
+            "release_id": data["release_id"],
+            "node_id": lesson["id"],
+            "capability_targets": targets,
+            "stages": [
+                {
+                    "id": "practice",
+                    "kind": "attempt",
+                    "title": lesson["title"],
+                    "required": True,
+                }
+            ],
+            "support": {"max_assistance_level": 3},
+            "estimated_minutes": minutes,
+        })
+    return data
 
 
 class CourseOpeningAuditTests(unittest.TestCase):
@@ -61,6 +105,16 @@ class CourseOpeningAuditTests(unittest.TestCase):
     def test_missing_orientation_is_visible(self):
         diagnostics = self.audit(course([node("ordinary-lesson")]))
         self.assertTrue(any("missing a gentle lesson" in item.message for item in diagnostics))
+
+    def test_pre_v2_graph_is_rejected(self):
+        data = course([node("ordinary-lesson")])
+        del data["schema_version"]
+        del data["release_id"]
+        del data["capabilities"]
+        del data["activities"]
+        messages = [item.message for item in self.audit(data)]
+        self.assertTrue(any("convert pre-v2" in message for message in messages))
+        self.assertTrue(any("explicitly declare" in message for message in messages))
 
     def test_orientation_must_be_first_and_unblocked(self):
         diagnostics = self.audit(

@@ -16,10 +16,11 @@ import (
 
 const (
 	CatalogManifestFilename = "catalog-manifest.json"
-	CatalogManifestVersion  = 1
+	CatalogManifestVersion  = 2
+	SourceMapSchemaVersion  = 2
 
-	CourseReleasePublished     = "published"
-	CourseReleaseGrandfathered = "grandfathered"
+	CourseReleasePublished = "published"
+	CourseReleaseAlpha     = "alpha"
 )
 
 // CatalogQualityPolicy records the publication standard in force for a
@@ -121,12 +122,18 @@ func loadCoursesFromManifest(courseRoot string) (map[ID]Course, error) {
 		if course.ID != release.CourseID {
 			return nil, fmt.Errorf("release %q declares course %q but graph contains %q", release.ReleaseID, release.CourseID, course.ID)
 		}
-		sourceCourseID, err := sourceMapCourseID(sourceMapPath)
+		if course.ReleaseID != release.ReleaseID {
+			return nil, fmt.Errorf("release %q graph contains release_id %q", release.ReleaseID, course.ReleaseID)
+		}
+		sourceHeader, err := loadSourceMapHeader(sourceMapPath)
 		if err != nil {
 			return nil, fmt.Errorf("release %q source map: %w", release.ReleaseID, err)
 		}
-		if sourceCourseID != release.CourseID {
-			return nil, fmt.Errorf("release %q source map names course %q, want %q", release.ReleaseID, sourceCourseID, release.CourseID)
+		if sourceHeader.CourseID != release.CourseID {
+			return nil, fmt.Errorf("release %q source map names course %q, want %q", release.ReleaseID, sourceHeader.CourseID, release.CourseID)
+		}
+		if sourceHeader.ReleaseID != release.ReleaseID {
+			return nil, fmt.Errorf("release %q source map names release %q", release.ReleaseID, sourceHeader.ReleaseID)
 		}
 		courses[course.ID] = course
 		releaseIDs[release.ReleaseID] = struct{}{}
@@ -174,13 +181,13 @@ func validateCourseRelease(release CourseRelease) error {
 		if len(release.QualityExceptions) > 0 {
 			return errors.New("published releases cannot have quality exceptions")
 		}
-	case CourseReleaseGrandfathered:
+	case CourseReleaseAlpha:
 		if len(release.QualityExceptions) == 0 {
-			return errors.New("grandfathered releases require an explicit content-debt exception")
+			return errors.New("alpha releases require an explicit content-debt exception")
 		}
 		for _, exception := range release.QualityExceptions {
 			if !strings.HasPrefix(exception, "content-debt:") {
-				return fmt.Errorf("grandfathered quality exception %q must start with content-debt:", exception)
+				return fmt.Errorf("alpha quality exception %q must start with content-debt:", exception)
 			}
 		}
 	default:
@@ -239,21 +246,31 @@ func verifyFileSHA256(path, want string) error {
 	return nil
 }
 
-func sourceMapCourseID(path string) (ID, error) {
+type sourceMapHeader struct {
+	SchemaVersion int `json:"schema_version"`
+	CourseID      ID  `json:"course_id"`
+	ReleaseID     ID  `json:"release_id"`
+}
+
+func loadSourceMapHeader(path string) (sourceMapHeader, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return "", err
+		return sourceMapHeader{}, err
 	}
-	var header struct {
-		CourseID ID `json:"course_id"`
-	}
+	var header sourceMapHeader
 	if err := json.Unmarshal(data, &header); err != nil {
-		return "", err
+		return sourceMapHeader{}, err
+	}
+	if header.SchemaVersion != SourceMapSchemaVersion {
+		return sourceMapHeader{}, fmt.Errorf("unsupported source-map schema version %d (want %d)", header.SchemaVersion, SourceMapSchemaVersion)
 	}
 	if header.CourseID == "" {
-		return "", errors.New("course_id is required")
+		return sourceMapHeader{}, errors.New("course_id is required")
 	}
-	return header.CourseID, nil
+	if header.ReleaseID == "" {
+		return sourceMapHeader{}, errors.New("release_id is required")
+	}
+	return header, nil
 }
 
 // CourseReleases returns a stable copy for diagnostics and tooling.
@@ -272,22 +289,30 @@ func (s Store) CourseReleaseID(courseID ID) (ID, error) {
 	if courseID == "" {
 		return "", errors.New("course id is required")
 	}
-	if _, err := os.Stat(CatalogManifestPath(s.CourseRoot)); errors.Is(err, os.ErrNotExist) {
-		return ID(string(courseID) + "@development"), nil
-	} else if err != nil {
+	if _, err := os.Stat(CatalogManifestPath(s.CourseRoot)); err == nil {
+		manifest, err := LoadCourseCatalogManifest(s.CourseRoot)
+		if err != nil {
+			return "", err
+		}
+		for _, release := range manifest.Releases {
+			if release.CourseID == courseID {
+				if err := validateCourseRelease(release); err != nil {
+					return "", err
+				}
+				return release.ReleaseID, nil
+			}
+		}
+		return "", fmt.Errorf("course %q has no release in the catalog manifest", courseID)
+	} else if !errors.Is(err, os.ErrNotExist) {
 		return "", err
 	}
-	manifest, err := LoadCourseCatalogManifest(s.CourseRoot)
+	courses, err := loadCoursesFromRoot(s.CourseRoot)
 	if err != nil {
 		return "", err
 	}
-	for _, release := range manifest.Releases {
-		if release.CourseID == courseID {
-			if err := validateCourseRelease(release); err != nil {
-				return "", err
-			}
-			return release.ReleaseID, nil
-		}
+	course, ok := courses[courseID]
+	if !ok {
+		return "", fmt.Errorf("course %q not found", courseID)
 	}
-	return "", fmt.Errorf("course %q has no release in the catalog manifest", courseID)
+	return course.ReleaseID, nil
 }

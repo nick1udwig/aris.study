@@ -75,6 +75,10 @@ func TestQueueCreationUsesEfficientReviewSubsetBeforePlanner(t *testing.T) {
 		if err := store.AppendEvent(event); err != nil {
 			t.Fatalf("AppendEvent() error = %v", err)
 		}
+		appendTestCapabilityEvidence(
+			t, store, "learner", course.ID, ID(string(course.ID)+"@test"), "session",
+			nodeID, nodeID+"-kp", event.At,
+		)
 	}
 	queue, err := service.PlanQueue(context.Background(), PlanQueueOptions{
 		LearnerID: "learner",
@@ -125,11 +129,16 @@ func TestNewlyDueReviewWaitsForStartedWorkThenPreemptsUntouchedLessons(t *testin
 	if _, err := service.FinishQueueItem("learner", course.ID, acquisition.Queue.SessionID, acquisition.Item, 1, 1); err != nil {
 		t.Fatalf("FinishQueueItem(acquisition) error = %v", err)
 	}
+	appendTestCapabilityEvidence(
+		t, store, "learner", course.ID, ID(string(course.ID)+"@test"), acquisition.Queue.SessionID,
+		"learned", "learned-kp", initialNow,
+	)
 	profile, err := service.Learner("learner")
 	if err != nil {
 		t.Fatalf("Learner(after acquisition) error = %v", err)
 	}
-	dueAt := profile.Reviews["learned"].DueAt
+	reference := CapabilityRef{CourseID: course.ID, ReleaseID: ID(string(course.ID) + "@test"), CapabilityID: "learned-kp"}
+	dueAt := profile.CapabilityMastery[reference.QualifiedID()].NextReviewAt
 	service.Clock = fixedTestClock{at: dueAt.Add(-time.Hour)}
 	started, err := service.NextWorkItem("learner", course.ID)
 	if err != nil {

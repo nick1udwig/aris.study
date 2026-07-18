@@ -128,7 +128,7 @@ func TestTodayPrioritizesAssistedCleanConfirmationAndMapExplainsIt(t *testing.T)
 	}); err != nil {
 		t.Fatal(err)
 	}
-	reference := CapabilityRef{CourseID: "course-a", ReleaseID: "course-a@development", CapabilityID: "a-cap"}
+	reference := CapabilityRef{CourseID: "course-a", ReleaseID: "course-a@test", CapabilityID: "a-cap"}
 	observation := validTestEvidence(reference)
 	observation.RollupNode = NodeRef{CourseID: "course-a", NodeID: "a-root"}
 	observation.ActivityID = "a-acquire"
@@ -213,7 +213,7 @@ func TestTodayHonorsRollingWeeklyTimeBudget(t *testing.T) {
 
 func TestCapabilityReviewIntervalRespondsToAssessmentConfidence(t *testing.T) {
 	base := time.Date(2026, 7, 17, 9, 0, 0, 0, time.UTC)
-	reference := CapabilityRef{CourseID: "course-a", ReleaseID: "course-a@development", CapabilityID: "a-cap"}
+	reference := CapabilityRef{CourseID: "course-a", ReleaseID: "course-a@test", CapabilityID: "a-cap"}
 	highProfile := NewLearnerProfile("high")
 	high := validTestEvidence(reference)
 	high.RollupNode = NodeRef{CourseID: "course-a", NodeID: "a-root"}

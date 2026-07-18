@@ -50,6 +50,9 @@ The default database is `.aristutor/aristutor.db`. The current schema contains:
 - generic activity attempts, stage submissions with foreground duration,
   immutable artifact revisions, dialogues, reading annotations, and assessment
   jobs shared by Studio and Great Works;
+- immutable learning-study definitions and consented, deterministic assignment
+  events with withdrawal timestamps; aggregate study analysis reads bounded
+  evidence and duration windows without exposing learner artifacts;
 - `content_reports`: learner-reported content errors with a triage status,
   resolution note, and resolution time; and
 - `content_quality_signals`: a view that presents chats and reports through one
@@ -308,17 +311,15 @@ the audit log but do not change these estimates.
 Independent, sufficiently confident acquisition can certify a capability.
 Assistance, ambiguity, or abstention sets `needs_clean_confirmation`; only a
 fresh satisfactory no-help task clears it. A certified capability becomes
-durable only after delayed retrieval or transfer evidence. Once a node has
-eligible capability evidence, the capability `next_review_at` values own its
-review eligibility; legacy node review dates remain the fallback for unmigrated
-history. The compatibility node record links the evidence and qualified
-capability IDs and names the projection-policy version so event replay is
-auditable.
+durable only after delayed retrieval or transfer evidence. Capability
+`next_review_at` values exclusively own review eligibility; node review dates
+are lesson-level summaries and never substitute for capability evidence. The
+node roll-up links the evidence and qualified capability IDs and names the
+projection-policy version so event replay is auditable.
 
 Explicit attempt queues remain course-scoped so content versions, assistance,
 and completion evidence retain one clear course boundary. The learner-wide
 Today policy sits above them: it compares eligible candidates across every
 course under one minute budget, then materializes the selected candidate as a
 normal validated one-course queue. Capability references in that policy are
-release-qualified; the compatibility node and review projections still rely on
-catalog-wide unique node IDs during migration.
+release-qualified; lesson roll-ups still require catalog-wide unique node IDs.

@@ -16,8 +16,8 @@ func TestCatalogManifestLoadsExactRelease(t *testing.T) {
 	course.ID = "released-course"
 	graphPath := filepath.Join(root, "topic", "released-sol-u-v0.json")
 	sourceMapPath := filepath.Join(root, "topic", "released-sol-u-v0.source-map.json")
-	writeTestCourse(t, graphPath, course)
-	writeTestJSON(t, sourceMapPath, map[string]any{"course_id": course.ID, "entries": []any{}})
+	writeTestCourse(t, graphPath, course, "released-course@0")
+	writeTestJSON(t, sourceMapPath, map[string]any{"schema_version": SourceMapSchemaVersion, "course_id": course.ID, "release_id": "released-course@0", "entries": []any{}})
 	writeTestManifest(t, root, CourseRelease{
 		CourseID:        course.ID,
 		ReleaseID:       "released-course@0",
@@ -43,8 +43,8 @@ func TestCatalogManifestRejectsChangedReleaseBytes(t *testing.T) {
 	course.ID = "released-course"
 	graphPath := filepath.Join(root, "released-sol-u-v0.json")
 	sourceMapPath := filepath.Join(root, "released-sol-u-v0.source-map.json")
-	writeTestCourse(t, graphPath, course)
-	writeTestJSON(t, sourceMapPath, map[string]any{"course_id": course.ID})
+	writeTestCourse(t, graphPath, course, "released-course@0")
+	writeTestJSON(t, sourceMapPath, map[string]any{"schema_version": SourceMapSchemaVersion, "course_id": course.ID, "release_id": "released-course@0"})
 	writeTestManifest(t, root, CourseRelease{
 		CourseID:        course.ID,
 		ReleaseID:       "released-course@0",
@@ -63,7 +63,7 @@ func TestCatalogManifestRejectsChangedReleaseBytes(t *testing.T) {
 func TestCatalogManifestRejectsEscapingPath(t *testing.T) {
 	root := t.TempDir()
 	sourceMapPath := filepath.Join(root, "source-map.json")
-	writeTestJSON(t, sourceMapPath, map[string]any{"course_id": "released-course"})
+	writeTestJSON(t, sourceMapPath, map[string]any{"schema_version": SourceMapSchemaVersion, "course_id": "released-course", "release_id": "released-course@0"})
 	writeTestManifest(t, root, CourseRelease{
 		CourseID:        "released-course",
 		ReleaseID:       "released-course@0",
@@ -85,8 +85,8 @@ func TestCatalogManifestRejectsMismatchedSourceMapCourse(t *testing.T) {
 	course.ID = "released-course"
 	graphPath := filepath.Join(root, "released-sol-u-v0.json")
 	sourceMapPath := filepath.Join(root, "released-sol-u-v0.source-map.json")
-	writeTestCourse(t, graphPath, course)
-	writeTestJSON(t, sourceMapPath, map[string]any{"course_id": "another-course"})
+	writeTestCourse(t, graphPath, course, "released-course@0")
+	writeTestJSON(t, sourceMapPath, map[string]any{"schema_version": SourceMapSchemaVersion, "course_id": "another-course", "release_id": "released-course@0"})
 	writeTestManifest(t, root, CourseRelease{
 		CourseID:        course.ID,
 		ReleaseID:       "released-course@0",
@@ -108,8 +108,8 @@ func TestStoreRejectsSaveIntoReleaseManagedCatalog(t *testing.T) {
 	course.ID = "released-course"
 	graphPath := filepath.Join(root, "released-sol-u-v0.json")
 	sourceMapPath := filepath.Join(root, "released-sol-u-v0.source-map.json")
-	writeTestCourse(t, graphPath, course)
-	writeTestJSON(t, sourceMapPath, map[string]any{"course_id": course.ID})
+	writeTestCourse(t, graphPath, course, "released-course@0")
+	writeTestJSON(t, sourceMapPath, map[string]any{"schema_version": SourceMapSchemaVersion, "course_id": course.ID, "release_id": "released-course@0"})
 	writeTestManifest(t, root, CourseRelease{
 		CourseID:        course.ID,
 		ReleaseID:       "released-course@0",
@@ -121,18 +121,18 @@ func TestStoreRejectsSaveIntoReleaseManagedCatalog(t *testing.T) {
 	})
 
 	store := NewStoreWithCourseRoot(t.TempDir(), root)
-	if err := store.SaveCourse(course); err == nil || !strings.Contains(err.Error(), "release-managed") {
+	if err := store.SaveCourse(finalizeTestCourse(course, "released-course@0")); err == nil || !strings.Contains(err.Error(), "release-managed") {
 		t.Fatalf("SaveCourse() error = %v", err)
 	}
 }
 
-func TestGrandfatheredReleaseRequiresTrackedContentDebt(t *testing.T) {
+func TestAlphaReleaseRequiresTrackedContentDebt(t *testing.T) {
 	release := CourseRelease{
 		CourseID:          "course",
 		ReleaseID:         "course@0",
 		GraphPath:         "course.json",
 		SourceMapPath:     "course.source-map.json",
-		Status:            CourseReleaseGrandfathered,
+		Status:            CourseReleaseAlpha,
 		GraphSHA256:       strings.Repeat("0", 64),
 		SourceMapSHA256:   strings.Repeat("1", 64),
 		QualityExceptions: []string{"temporary"},

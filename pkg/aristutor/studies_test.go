@@ -130,7 +130,7 @@ func TestLearningStudyWithholdsSequentialLooksAndReportsAggregateLearningOutcome
 	variantCounts := map[ID]int{}
 	for index, assignment := range assignments {
 		variantCounts[assignment.VariantID]++
-		observation := validTestEvidence(CapabilityRef{CourseID: "tmaw", ReleaseID: "tmaw@development", CapabilityID: "active-learning-core"})
+		observation := validTestEvidence(CapabilityRef{CourseID: "tmaw", ReleaseID: "tmaw@test", CapabilityID: "active-learning-core"})
 		observation.RollupNode = NodeRef{CourseID: "tmaw", NodeID: "active-learning"}
 		observation.ActivityID = ID("study-problem-" + string(rune('a'+index)))
 		observation.Eligible = assignment.VariantID == study.TreatmentVariantID || index%2 == 0

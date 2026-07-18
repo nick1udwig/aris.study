@@ -556,7 +556,7 @@ func TestAskTutorAllowsExampleScreen(t *testing.T) {
 
 func TestAskGeneralTutorUsesCourseCatalogAndLogsQuestion(t *testing.T) {
 	store := newTestStore(t)
-	course := MathAcademyWayCourse()
+	course := finalizeTestCourse(MathAcademyWayCourse(), "tmaw@test")
 	course.Nodes[0].KnowledgePoints[0].Exposition = strings.Repeat("unneeded lesson detail ", 60_000)
 	if err := store.SaveCourse(course); err != nil {
 		t.Fatalf("SaveCourse() error = %v", err)

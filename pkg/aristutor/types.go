@@ -4,15 +4,21 @@ import "time"
 
 type ID string
 
+const CourseSchemaVersion = 2
+
 type Course struct {
-	ID               ID                `json:"id"`
-	Title            string            `json:"title"`
-	Description      string            `json:"description,omitempty"`
-	Source           string            `json:"source,omitempty"`
-	MediaAssets      []MediaAsset      `json:"media_assets,omitempty"`
-	Nodes            []LessonNode      `json:"nodes"`
-	Edges            []Edge            `json:"edges"`
-	InterCourseEdges []InterCourseEdge `json:"inter_course_edges,omitempty"`
+	SchemaVersion    int                  `json:"schema_version"`
+	ID               ID                   `json:"id"`
+	ReleaseID        ID                   `json:"release_id"`
+	Title            string               `json:"title"`
+	Description      string               `json:"description,omitempty"`
+	Source           string               `json:"source,omitempty"`
+	MediaAssets      []MediaAsset         `json:"media_assets,omitempty"`
+	Capabilities     []Capability         `json:"capabilities"`
+	Activities       []ActivityDefinition `json:"activities"`
+	Nodes            []LessonNode         `json:"nodes"`
+	Edges            []Edge               `json:"edges"`
+	InterCourseEdges []InterCourseEdge    `json:"inter_course_edges,omitempty"`
 }
 
 type LessonNode struct {

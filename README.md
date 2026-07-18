@@ -10,6 +10,12 @@ The current implementation focuses on:
   transfer, fluency, independence, and confidence projections
 - learner-wide, goal- and time-conditioned Today planning with inspectable
   alternatives, knowledge map, placement report, debrief, and weekly outlook
+- generic bounded learning workspaces plus a six-stage Studio cycle with
+  separate guidance and blind-assessment agents
+- rights-cleared Great Works guides with spoiler-bounded reading, Unicode-safe
+  anchored annotation, delayed closed-book retrieval, and reading recommendations
+- preregistered presentation studies, aggregate learning-outcome analysis,
+  assessor evaluation, and versioned pilot/broad launch gates
 - knowledge-frontier computation
 - spaced-review bookkeeping with implicit encompassing credit
 - deterministic urgency/cost review-set compression across due graph nodes
@@ -88,6 +94,10 @@ Authentication is mandatory for learner data and mutations. Copy
 CLI requests read `ARISTUTOR_TOKEN`. Every mutation is durably idempotent.
 The learner-facing planning policy and endpoints are documented in
 [`docs/learning-product.md`](docs/learning-product.md).
+Studio and Great Works are documented in [`docs/studio.md`](docs/studio.md) and
+[`docs/great-works.md`](docs/great-works.md). Evaluation, controlled studies,
+and deployment thresholds are documented in
+[`docs/evaluation-and-launch.md`](docs/evaluation-and-launch.md).
 
 The backend uses `codex app-server` for queue planning, tutoring, and written
 answer evaluation. Queue population uses `--model gpt-5.6-sol --effort xhigh`
@@ -166,11 +176,14 @@ There are no built-in or pre-installed courses. The checked-in runtime catalog
 is frozen by `course-graphs/catalog-manifest.json`; each release names exact
 graph and source-map hashes. Managed catalogs reject in-place graph writes.
 Catalogs without a manifest retain recursive discovery for local development
-and tests.
+and tests. Every loaded graph must still use schema v2 with an explicit
+release ID, capabilities, and lesson activities; there is no runtime old-format
+path. Convert pre-v2 authored catalogs once with
+`skills/convert-course-graphs`.
 
-Generated `*-sol-u-v0.json` files are the published graphs in a directory. If
+Generated `*-sol-u-v0.json` files are the canonical graphs in a directory. If
 one or more are present, comparison iterations in that same directory are not
-loaded. Source-map sidecars and the legacy `builtin-baseline.json` artifact are
+loaded. Source-map sidecars and the `builtin-baseline.json` comparison artifact are
 never catalog entries. Duplicate course IDs fail loading with both source paths
 in the error instead of silently overriding one graph.
 
@@ -194,10 +207,10 @@ required after assistance, and durable status requires delayed retrieval or
 transfer. `GET /learners/{learner}/evidence` exposes the audit trail within the
 same tenant authorization boundary as the learner profile.
 
-Lesson-node mastery remains as a compatibility roll-up. Once eligible
-capability evidence exists for a node, its capability clock—not the legacy
-node clock—controls review eligibility. Evidence links and projection-policy
-versions on the node make that migration inspectable and replayable.
+Lesson-node mastery is a scheduling and presentation roll-up. Only
+release-qualified capability evidence controls certification and review
+eligibility. Evidence links and projection-policy versions on the node keep
+that roll-up inspectable and replayable.
 
 Learner data lives in `.aristutor/aristutor.db`. SQLite stores the immutable
 event log together with transactional, normalized projections for mastery,
@@ -220,3 +233,14 @@ before/after comparisons. `content-analytics`, `content-signals`, and
 Review timing, remediation, the non-LLM queue floor, asynchronous replenishment,
 analytics, and the PostgreSQL migration boundary are documented in
 [`docs/learner-state.md`](docs/learner-state.md).
+
+Run the complete commit-level learning-system gate locally with:
+
+```sh
+npx playwright install chromium
+scripts/verify_learning_os.sh /tmp/aristutor-verification.json
+```
+
+It runs Go tests and vet, frontend tests and builds, immutable catalog checks,
+all checked-in learner trajectories, and the Playwright Studio/Reading Room
+regressions before writing a launch-attestation payload.

@@ -6,22 +6,102 @@ Use this reference when outputting an Aristutor course graph.
 
 ```json
 {
+  "schema_version": 2,
   "id": "course-id",
+  "release_id": "course-id@0",
   "title": "Course Title",
   "description": "Short purpose statement",
   "source": "source file, URL, citation, or note",
   "media_assets": [],
+  "capabilities": [],
+  "activities": [],
   "nodes": [],
   "edges": [],
   "inter_course_edges": []
 }
 ```
 
+Schema v2 is the only runtime format. `release_id` is immutable and must match
+the catalog manifest. Every knowledge point must have one explicit entry in
+`capabilities`, and every lesson node must have one explicit lesson entry in
+`activities`. The runtime rejects missing or mismatched declarations; it never
+synthesizes them. To convert a pre-v2 graph once, use
+`skills/convert-course-graphs`.
+
 IDs must be stable, lowercase, hyphen-separated strings. Do not encode ordering numbers into IDs unless the source itself uses meaningful numbered units.
 
-Node IDs must also be unique across the loaded course catalog. The runtime represents cross-course endpoints with qualified references, but learner mastery and review projections currently persist bare node IDs. Prefix a generic node ID with a stable subject or course qualifier when a catalog collision would otherwise occur; do not rename a published node without the revision workflow's migration treatment.
+Node IDs must also be unique across the loaded course catalog. Prefix a generic node ID with a stable subject or course qualifier when a catalog collision would otherwise occur; do not rename a published node without the revision workflow's change-impact treatment.
 
 Make `source` a resolvable file path or citation and include the declared section/page range when the graph covers only part of it. Do not let a title or description imply coverage beyond that range.
+
+## Capability and Lesson Activity Contract
+
+For each knowledge point, declare its release-qualified capability and lesson
+roll-up:
+
+```json
+{
+  "ref": {
+    "course_id": "course-id",
+    "release_id": "course-id@0",
+    "capability_id": "equality-relation-core"
+  },
+  "type": "knowledge_point",
+  "title": "Both sides of an equation have the same value",
+  "rollup_node": {
+    "course_id": "course-id",
+    "node_id": "equality-relation"
+  }
+}
+```
+
+The capability title must exactly match its knowledge-point title. The
+capability ID must exactly match the knowledge-point ID. Do not create aliases,
+unqualified references, or capability entries without authored knowledge
+points.
+
+For each node, declare exactly one lesson activity with ID
+`lesson:<course-id>:<node-id>`:
+
+```json
+{
+  "id": "lesson:course-id:equality-relation",
+  "version": "course-id@0",
+  "kind": "lesson",
+  "title": "Equality as a Same-Value Relation",
+  "instructions": "Determine whether two arithmetic expressions have the same value.",
+  "course_id": "course-id",
+  "release_id": "course-id@0",
+  "node_id": "equality-relation",
+  "capability_targets": [
+    {
+      "course_id": "course-id",
+      "release_id": "course-id@0",
+      "capability_id": "equality-relation-core"
+    }
+  ],
+  "stages": [
+    {
+      "id": "practice",
+      "kind": "attempt",
+      "title": "Equality as a Same-Value Relation",
+      "estimated_minutes": 16,
+      "novelty": "acquisition",
+      "required": true
+    }
+  ],
+  "support": {
+    "max_assistance_level": 3,
+    "allowed_kinds": ["hint", "explanation", "example"]
+  },
+  "estimated_minutes": 16
+}
+```
+
+The activity version and release ID must equal the course release. Its targets
+must be exactly the capabilities in that node. Estimate two minutes for lesson
+orientation plus two minutes for each knowledge point and two minutes for each
+authored problem unless a more defensible bounded estimate is available.
 
 ## Course Media
 
@@ -73,7 +153,9 @@ Keep coverage and provenance outside the course JSON because the current Go sche
 
 ```json
 {
+  "schema_version": 2,
   "course_id": "course-id",
+  "release_id": "course-id@0",
   "scope": ["Chapter 1, sections 1-4"],
   "target_learner": "Introductory physical-science learner",
   "available_modalities": ["text", "small data tables"],
@@ -136,7 +218,7 @@ Default to one minimum knowledge point per lesson. Multiple knowledge points are
 }
 ```
 
-Use `example` for the first/canonical worked example and `examples` for additional concrete cases. Each example must include domain input or evidence, the relevant reasoning or transformation, and an outcome; labels such as “boundary example” are not substitutes for an instance. Use as many examples as needed for ordinary and important boundary/transfer cases, normally two or three. Keep `example` equal to the first entry of `examples` for older readers.
+Use `example` for the first/canonical worked example and `examples` for additional concrete cases. Each example must include domain input or evidence, the relevant reasoning or transformation, and an outcome; labels such as “boundary example” are not substitutes for an instance. Use as many examples as needed for ordinary and important boundary/transfer cases, normally two or three. Keep `example` equal to the first entry of `examples` so every delivery surface presents the same canonical case.
 
 A knowledge point is the minimum independently assessable concept: one proposition, procedure, contrast, representation, or interpretive move with its own exposition, examples, problems, and failure signature. If a learner could master one advertised part while failing another, split the knowledge point even when both remain in the same lesson node.
 
@@ -303,4 +385,7 @@ go run ./cmd/aristutor validate-course --file path/to/course.json
 go run ./cmd/aristutor validate-catalog --courses course-graphs
 ```
 
-`NewGraph` validates node and edge endpoints but does not currently catch every dangling `key_prerequisites` ID, prerequisite cycle, generic placeholder, or reversed encompassing edge; the linter covers those additional checks.
+`LoadCourseFile` enforces schema v2, the explicit capability/activity contract,
+and node and edge semantics. The linter additionally catches dangling
+`key_prerequisites` IDs, prerequisite cycles, generic placeholders, and
+reversed encompassing edges.

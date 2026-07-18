@@ -101,6 +101,9 @@ func (s Store) SaveCourse(course Course) error {
 	if _, err := NewGraph(course); err != nil {
 		return err
 	}
+	if err := ValidateCourseContract(course); err != nil {
+		return err
+	}
 	if err := s.Ensure(); err != nil {
 		return err
 	}
@@ -299,6 +302,9 @@ func LoadCourseFile(path string) (Course, error) {
 		return Course{}, fmt.Errorf("decode trailing course JSON: %w", err)
 	}
 	if _, err := NewGraph(course); err != nil {
+		return Course{}, err
+	}
+	if err := ValidateCourseContract(course); err != nil {
 		return Course{}, err
 	}
 	if err := validateCourseMediaFiles(path, course); err != nil {

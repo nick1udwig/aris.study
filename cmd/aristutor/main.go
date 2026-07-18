@@ -466,16 +466,16 @@ func validateCatalog(args []string) error {
 		if manifestErr != nil {
 			return manifestErr
 		}
-		published, grandfathered := 0, 0
+		published, alpha := 0, 0
 		for _, release := range manifest.Releases {
 			switch release.Status {
 			case aristutor.CourseReleasePublished:
 				published++
-			case aristutor.CourseReleaseGrandfathered:
-				grandfathered++
+			case aristutor.CourseReleaseAlpha:
+				alpha++
 			}
 		}
-		fmt.Printf("release manifest: %d published, %d grandfathered; canonical builder %s\n", published, grandfathered, manifest.CanonicalBuilder)
+		fmt.Printf("release manifest: %d published, %d alpha; canonical builder %s\n", published, alpha, manifest.CanonicalBuilder)
 	}
 	return nil
 }

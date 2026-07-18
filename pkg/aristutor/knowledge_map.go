@@ -109,7 +109,7 @@ func knowledgeMapNodeStatus(learner LearnerProfile, ref NodeRef, frontier, due, 
 	case learner.Mastery[ref.NodeID].Provisional:
 		return "provisional", "Placement inferred this node; later closed-book evidence must confirm it."
 	case learner.Mastery[ref.NodeID].IsMastered:
-		return "legacy_mastered", "The legacy node projection is mastered and awaits capability-level evidence."
+		return "completed", "The lesson roll-up is complete; capability evidence determines certification and review timing."
 	case frontier:
 		return "ready", "All prerequisite gates are satisfied, so this lesson is eligible now."
 	default:
