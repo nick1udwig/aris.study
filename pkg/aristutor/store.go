@@ -59,6 +59,11 @@ func (s Store) LoadCourses() (map[ID]Course, error) {
 }
 
 func loadCoursesFromRoot(courseRoot string) (map[ID]Course, error) {
+	if _, err := os.Stat(CatalogManifestPath(courseRoot)); err == nil {
+		return loadCoursesFromManifest(courseRoot)
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return nil, fmt.Errorf("inspect catalog manifest: %w", err)
+	}
 	courses := map[ID]Course{}
 	paths, err := discoverCourseFiles(courseRoot)
 	if err != nil {
@@ -98,6 +103,11 @@ func (s Store) SaveCourse(course Course) error {
 	}
 	if err := s.Ensure(); err != nil {
 		return err
+	}
+	if _, err := os.Stat(CatalogManifestPath(s.CourseRoot)); err == nil {
+		return errors.New("catalog is release-managed; publish a new immutable release instead of overwriting a course")
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("inspect catalog manifest: %w", err)
 	}
 	if !safeCourseID(course.ID) {
 		return fmt.Errorf("course id %q is not safe for a file name", course.ID)
@@ -249,7 +259,7 @@ func discoverCourseFiles(root string) ([]string, error) {
 }
 
 func isCourseArtifactFile(name string) bool {
-	return strings.HasSuffix(name, ".source-map.json") || name == "builtin-baseline.json"
+	return strings.HasSuffix(name, ".source-map.json") || name == "builtin-baseline.json" || name == CatalogManifestFilename
 }
 
 func isCanonicalCourseFile(name string) bool {
