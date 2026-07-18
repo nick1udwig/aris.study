@@ -83,6 +83,7 @@ type Repository interface {
 type queueCoordinator struct {
 	mu      sync.Mutex
 	filling map[string]bool
+	wg      sync.WaitGroup
 }
 
 type PlanQueueOptions struct {
@@ -945,6 +946,7 @@ func (s Service) BeginQueueReplenishment(learnerID, courseID ID) bool {
 		return false
 	}
 	s.queues.filling[key] = true
+	s.queues.wg.Add(1)
 	return true
 }
 
@@ -956,6 +958,15 @@ func (s Service) EndQueueReplenishment(learnerID, courseID ID) {
 	s.queues.mu.Lock()
 	delete(s.queues.filling, key)
 	s.queues.mu.Unlock()
+	s.queues.wg.Done()
+}
+
+// WaitForQueueReplenishments gives tests and graceful shutdown a precise
+// boundary around background planning work.
+func (s Service) WaitForQueueReplenishments() {
+	if s.queues != nil {
+		s.queues.wg.Wait()
+	}
 }
 
 func (s Service) NextWorkItem(learnerID, courseID ID) (WorkItem, error) {

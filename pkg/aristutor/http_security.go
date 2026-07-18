@@ -95,8 +95,11 @@ func (api httpAPI) authorized(principal Principal, request *http.Request) bool {
 		return principal.Role == RoleContentAdmin
 	}
 	if request.Method == http.MethodGet && (path == "/works" || strings.HasPrefix(path, "/works/") ||
-		strings.HasPrefix(path, "/source-packets/") || path == "/activities") {
+		path == "/activities") {
 		return principal.Role == RoleLearner || principal.Role == RoleEducator || principal.Role == RoleContentAdmin
+	}
+	if request.Method == http.MethodGet && strings.HasPrefix(path, "/source-packets/") {
+		return principal.Role == RoleEducator || principal.Role == RoleContentAdmin
 	}
 	if path == "/courses" && request.Method == http.MethodPost {
 		return principal.Role == RoleContentAdmin

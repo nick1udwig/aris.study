@@ -5,12 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "check": "node --check src/main.js && node --check src/api.js && node --check src/answer-storage.js && node --check src/dev-navigation.js && node --check src/model.js && node --check src/rich-text.js",
+    "check": "node --check src/main.js && node --check src/api.js && node --check src/answer-storage.js && node --check src/dev-navigation.js && node --check src/model.js && node --check src/rich-text.js && node --check src/workspace-model.js && node --check src/activity-workspace.js",
     "test": "node --test src/*.test.js",
+    "test:browser": "playwright test",
     "build": "npm run check && npm run test && vite build",
     "serve": "vite preview --host 127.0.0.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.61.1",
     "vite": "^8.1.4"
   },
   "dependencies": {

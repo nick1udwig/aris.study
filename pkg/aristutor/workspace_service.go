@@ -104,6 +104,31 @@ func (s Service) LearnerSourcePacket(packetID ID) (SourcePacketView, error) {
 	}, nil
 }
 
+func (s Service) ActivitySourcePacket(learnerID, attemptID ID) (ActivitySourceAccess, error) {
+	attempt, _, err := s.ActivityAttempt(learnerID, attemptID)
+	if err != nil {
+		return ActivitySourceAccess{}, err
+	}
+	if attempt.SourcePacketID == "" {
+		return ActivitySourceAccess{Available: false, ClosedReason: "This activity has no source packet."}, nil
+	}
+	packet, err := s.Store.SourcePacket(attempt.SourcePacketID)
+	if err != nil {
+		return ActivitySourceAccess{}, err
+	}
+	if sourcesClosedForAttempt(attempt, packet) {
+		return ActivitySourceAccess{
+			Available:    false,
+			ClosedReason: "Sources are closed during this independent stage.",
+		}, nil
+	}
+	view, err := s.LearnerSourcePacket(attempt.SourcePacketID)
+	if err != nil {
+		return ActivitySourceAccess{}, err
+	}
+	return ActivitySourceAccess{Available: true, Packet: &view}, nil
+}
+
 func (s Service) PublishActivityDefinition(definition ActivityDefinition) (ActivityDefinition, error) {
 	if definition.CreatedAt.IsZero() {
 		definition.CreatedAt = s.now()
@@ -377,6 +402,9 @@ func (s Service) validateArtifactBodyAndCitations(attempt ActivityAttempt, body 
 	if err != nil {
 		return err
 	}
+	if sourcesClosedForAttempt(attempt, packet) && len(citations) > 0 {
+		return errors.New("citations cannot be added while sources are closed for an independent stage")
+	}
 	allowed := make(map[ID]bool, len(packet.AllowedSegmentIDs))
 	for _, id := range packet.AllowedSegmentIDs {
 		allowed[id] = true
@@ -387,6 +415,14 @@ func (s Service) validateArtifactBodyAndCitations(attempt ActivityAttempt, body 
 		}
 	}
 	return nil
+}
+
+func sourcesClosedForAttempt(attempt ActivityAttempt, packet SourcePacket) bool {
+	if attempt.CurrentStageIndex < 0 || attempt.CurrentStageIndex >= len(attempt.Definition.Stages) {
+		return false
+	}
+	stage := attempt.Definition.Stages[attempt.CurrentStageIndex]
+	return stage.Independent && (packet.ClosedBook || attempt.Definition.Support.RequireClosedBook)
 }
 
 func (s Service) validateCitation(citation Citation, allowed map[ID]bool) error {
@@ -481,6 +517,9 @@ func (s Service) AddDialogueTurn(learnerID, dialogueID ID, request AddDialogueTu
 			packet, packetErr := s.Store.SourcePacket(attempt.SourcePacketID)
 			if packetErr != nil {
 				return DialogueSession{}, packetErr
+			}
+			if sourcesClosedForAttempt(attempt, packet) {
+				return DialogueSession{}, errors.New("citations cannot be added while sources are closed for an independent stage")
 			}
 			allowed := map[ID]bool{}
 			for _, id := range packet.AllowedSegmentIDs {

@@ -205,6 +205,15 @@ func (api httpAPI) activityAttempt(w http.ResponseWriter, r *http.Request, learn
 		writeJSON(w, http.StatusOK, map[string]any{"attempt": learnerFacingAttempt(attempt), "submissions": submissions})
 		return
 	}
+	if len(rest) == 1 && rest[0] == "source-packet" && r.Method == http.MethodGet {
+		access, err := api.service.ActivitySourcePacket(learnerID, attemptID)
+		if err != nil {
+			writeError(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, access)
+		return
+	}
 	if len(rest) == 1 && rest[0] == "stages" && r.Method == http.MethodPost {
 		var request SubmitActivityStageRequest
 		if err := readJSON(r, &request); err != nil {
@@ -318,6 +327,10 @@ func (api httpAPI) dialogue(w http.ResponseWriter, r *http.Request, learnerID, d
 			writeError(w, err)
 			return
 		}
+		if principal, ok := PrincipalFromContext(r.Context()); ok && principal.Role == RoleLearner && request.Role != DialogueLearner {
+			writeAuthError(w, http.StatusForbidden, errors.New("learners may only add learner dialogue turns"))
+			return
+		}
 		dialogue, err := api.service.AddDialogueTurn(learnerID, dialogueID, request)
 		if err != nil {
 			writeError(w, err)
@@ -337,6 +350,9 @@ func (api httpAPI) assessments(w http.ResponseWriter, r *http.Request, learnerID
 			writeError(w, err)
 			return
 		}
+		for index := range jobs {
+			jobs[index] = learnerFacingAssessment(jobs[index])
+		}
 		writeJSON(w, http.StatusOK, map[string]any{"assessments": jobs})
 	case http.MethodPost:
 		var request QueueAssessmentRequest
@@ -349,7 +365,7 @@ func (api httpAPI) assessments(w http.ResponseWriter, r *http.Request, learnerID
 			writeError(w, err)
 			return
 		}
-		writeJSON(w, http.StatusAccepted, job)
+		writeJSON(w, http.StatusAccepted, learnerFacingAssessment(job))
 	default:
 		w.WriteHeader(http.StatusMethodNotAllowed)
 	}
@@ -365,7 +381,7 @@ func (api httpAPI) assessment(w http.ResponseWriter, r *http.Request, learnerID,
 		writeError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, job)
+	writeJSON(w, http.StatusOK, learnerFacingAssessment(job))
 }
 
 func learnerFacingActivity(definition ActivityDefinition) ActivityDefinition {
@@ -378,4 +394,9 @@ func learnerFacingActivity(definition ActivityDefinition) ActivityDefinition {
 func learnerFacingAttempt(attempt ActivityAttempt) ActivityAttempt {
 	attempt.Definition = learnerFacingActivity(attempt.Definition)
 	return attempt
+}
+
+func learnerFacingAssessment(job AssessmentJob) AssessmentJob {
+	job.Rubric = StructuredRubric{}
+	return job
 }

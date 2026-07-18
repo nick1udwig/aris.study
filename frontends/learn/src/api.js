@@ -94,6 +94,60 @@ export const api = {
   weeklyOutlook: (learnerID) => request(`/learners/${segment(learnerID)}/weekly-outlook`),
   placementReport: (learnerID, courseID) =>
     request(`/learners/${segment(learnerID)}/courses/${segment(courseID)}/placement-report`),
+  works: () => request("/works"),
+  sourcePacket: (packetID) => request(`/source-packets/${segment(packetID)}`),
+  activities: () => request("/activities"),
+  activityAttempts: (learnerID) => request(`/learners/${segment(learnerID)}/activity-attempts`),
+  activityAttempt: (learnerID, attemptID) =>
+    request(`/learners/${segment(learnerID)}/activity-attempts/${segment(attemptID)}`),
+  activitySourcePacket: (learnerID, attemptID) =>
+    request(`/learners/${segment(learnerID)}/activity-attempts/${segment(attemptID)}/source-packet`),
+  startActivityAttempt: (learnerID, activity) =>
+    request(`/learners/${segment(learnerID)}/activity-attempts`, {
+      method: "POST",
+      body: JSON.stringify(activity),
+    }),
+  submitActivityStage: (learnerID, attemptID, submission) =>
+    request(`/learners/${segment(learnerID)}/activity-attempts/${segment(attemptID)}/stages`, {
+      method: "POST",
+      body: JSON.stringify(submission),
+    }),
+  completeActivityAttempt: (learnerID, attemptID) =>
+    request(`/learners/${segment(learnerID)}/activity-attempts/${segment(attemptID)}/complete`, {
+      method: "POST",
+      body: JSON.stringify({}),
+    }),
+  artifacts: (learnerID) => request(`/learners/${segment(learnerID)}/artifacts`),
+  artifact: (learnerID, artifactID) =>
+    request(`/learners/${segment(learnerID)}/artifacts/${segment(artifactID)}`),
+  createArtifact: (learnerID, artifact) =>
+    request(`/learners/${segment(learnerID)}/artifacts`, {
+      method: "POST",
+      body: JSON.stringify(artifact),
+    }),
+  reviseArtifact: (learnerID, artifactID, revision) =>
+    request(`/learners/${segment(learnerID)}/artifacts/${segment(artifactID)}/revisions`, {
+      method: "POST",
+      body: JSON.stringify(revision),
+    }),
+  startDialogue: (learnerID, dialogue) =>
+    request(`/learners/${segment(learnerID)}/dialogues`, {
+      method: "POST",
+      body: JSON.stringify(dialogue),
+    }),
+  addDialogueTurn: (learnerID, dialogueID, turn) =>
+    request(`/learners/${segment(learnerID)}/dialogues/${segment(dialogueID)}/turns`, {
+      method: "POST",
+      body: JSON.stringify(turn),
+    }),
+  assessments: (learnerID) => request(`/learners/${segment(learnerID)}/assessments`),
+  assessment: (learnerID, assessmentID) =>
+    request(`/learners/${segment(learnerID)}/assessments/${segment(assessmentID)}`),
+  queueAssessment: (learnerID, assessment) =>
+    request(`/learners/${segment(learnerID)}/assessments`, {
+      method: "POST",
+      body: JSON.stringify(assessment),
+    }),
   next: (learnerID, courseID) =>
     request(`/learners/${segment(learnerID)}/courses/${segment(courseID)}/next`),
   generateQueue: (learnerID, courseID) =>

@@ -93,6 +93,12 @@ type SourcePacketView struct {
 	WithheldCount int       `json:"withheld_count"`
 }
 
+type ActivitySourceAccess struct {
+	Available    bool              `json:"available"`
+	ClosedReason string            `json:"closed_reason,omitempty"`
+	Packet       *SourcePacketView `json:"packet,omitempty"`
+}
+
 type Citation struct {
 	EditionID ID     `json:"edition_id"`
 	SegmentID ID     `json:"segment_id"`
