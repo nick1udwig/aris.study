@@ -164,6 +164,13 @@ func TestTodayPrioritizesAssistedCleanConfirmationAndMapExplainsIt(t *testing.T)
 	if started.Queue.Items[0].Type != QueueReview {
 		t.Fatalf("clean confirmation queue = %+v", started.Queue)
 	}
+	work, err := service.NextWorkItem("learner", "course-a")
+	if err != nil {
+		t.Fatalf("NextWorkItem(clean confirmation) error = %v", err)
+	}
+	if work.Item.Type != QueueReview || work.Node.ID != "a-root" {
+		t.Fatalf("clean confirmation work = %+v", work)
+	}
 	mapped, err := service.LearnerKnowledgeMap("learner")
 	if err != nil {
 		t.Fatal(err)
