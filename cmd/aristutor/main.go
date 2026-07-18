@@ -4,6 +4,8 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -240,6 +242,7 @@ func serve(args []string) error {
 	debugUI := fs.Bool("debug-ui", false, "enable learner-facing debug tools and raw course data")
 	graphViewer := fs.Bool("graph-viewer", false, "run the development course graph viewer")
 	webDir := fs.String("web-dir", "frontends/learn", "learner frontend directory; empty disables web serving")
+	authConfig := fs.String("auth-config", "", "static bearer-token configuration file (required)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -248,9 +251,17 @@ func serve(args []string) error {
 		return err
 	}
 	logger := aristutor.NewLogger(level, os.Stderr)
+	if strings.TrimSpace(*authConfig) == "" {
+		return errors.New("--auth-config is required; copy auth.example.json and replace its tokens")
+	}
+	authenticator, err := aristutor.LoadStaticTokenAuthenticator(*authConfig)
+	if err != nil {
+		return fmt.Errorf("load auth config: %w", err)
+	}
 	store := aristutor.NewStoreWithCourseRoot(*data, *coursesDir)
 	planner := aristutor.CodexAppServerPlanner{Bin: *codexBin, Model: *model, Effort: *effort, Logger: logger}
 	service := aristutor.NewService(store, planner)
+	service.Authenticator = authenticator
 	service.Evaluator = aristutor.CodexAppServerEvaluator{Bin: *codexBin, Model: *tutorModel, Effort: *tutorEffort, Logger: logger}
 	service.Tutor = aristutor.CodexAppServerTutor{Bin: *codexBin, Model: *tutorModel, Effort: *tutorEffort, Logger: logger}
 	service.Logger = logger
@@ -268,6 +279,7 @@ func serve(args []string) error {
 	logger.Infof("aristutor backend listening addr=http://%s data=%s courses=%s log_level=%s", *addr, *data, *coursesDir, *logLevel)
 	logger.Infof("codex app-server bin=%s planner_model=%s planner_effort=%s tutor_evaluator_model=%s tutor_evaluator_effort=%s", *codexBin, *model, *effort, *tutorModel, *tutorEffort)
 	logger.Infof("debug UI enabled=%t", *debugUI)
+	logger.Infof("authentication enabled config=%s", *authConfig)
 	if *webDir != "" {
 		logger.Infof("frontend: http://%s directory=%s", *addr, *webDir)
 	}
@@ -1168,6 +1180,16 @@ func requestBytes(method, api, path string, body []byte) ([]byte, error) {
 	}
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
+	}
+	if token := strings.TrimSpace(os.Getenv("ARISTUTOR_TOKEN")); token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	if method != http.MethodGet && method != http.MethodHead {
+		keyBytes := make([]byte, 16)
+		if _, err := rand.Read(keyBytes); err != nil {
+			return nil, fmt.Errorf("generate idempotency key: %w", err)
+		}
+		req.Header.Set("Idempotency-Key", hex.EncodeToString(keyBytes))
 	}
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {

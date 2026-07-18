@@ -75,6 +75,13 @@ func ApplyEvent(profile *LearnerProfile, courses map[ID]Course, event Event) err
 		if event.LearnerID != "" {
 			profile.LearnerID = event.LearnerID
 		}
+		var payload LearnerCreatedPayload
+		if err := decodePayload(event.Payload, &payload); err != nil {
+			return err
+		}
+		if payload.TenantID != "" {
+			profile.TenantID = payload.TenantID
+		}
 	case EventSessionStarted:
 		profile.Metadata["last_session_id"] = string(event.SessionID)
 		profile.Metadata["last_course_id"] = string(event.CourseID)

@@ -21,6 +21,7 @@ type Service struct {
 	Planner         Planner
 	Evaluator       AnswerEvaluator
 	Tutor           Tutor
+	Authenticator   Authenticator
 	Clock           timeProvider
 	Logger          Logger
 	DebugUI         bool
@@ -46,6 +47,9 @@ type Repository interface {
 	ProblemAttemptStatsExcludingMode(learnerID, courseID, sessionID, queueID, nodeID ID, practiceMode string) (ProblemAttemptStats, error)
 	ContentAnalytics(filter ContentAnalyticsFilter) ([]ContentMetric, error)
 	ContentSignals(filter ContentSignalFilter) ([]ContentSignal, error)
+	ClaimIdempotency(scope, key, requestHash string, at time.Time) (IdempotencyResult, bool, error)
+	CompleteIdempotency(scope, key, requestHash string, result IdempotencyResult, at time.Time) error
+	ReleaseIdempotency(scope, key, requestHash string) error
 	LoadEvents() ([]Event, error)
 	EventsForLearner(learnerID ID) ([]Event, error)
 }
@@ -136,10 +140,17 @@ func (s Service) SaveCourse(course Course) error {
 }
 
 func (s Service) CreateLearner(learnerID ID) (LearnerProfile, error) {
+	return s.CreateLearnerInTenant(learnerID, DefaultTenantID)
+}
+
+func (s Service) CreateLearnerInTenant(learnerID, tenantID ID) (LearnerProfile, error) {
 	if learnerID == "" {
 		return LearnerProfile{}, errors.New("learner id is required")
 	}
-	event, err := NewEvent(EventLearnerCreated, learnerID, "", "", "", nil)
+	if tenantID == "" {
+		return LearnerProfile{}, errors.New("tenant id is required")
+	}
+	event, err := NewEvent(EventLearnerCreated, learnerID, "", "", "", LearnerCreatedPayload{TenantID: tenantID})
 	if err != nil {
 		return LearnerProfile{}, err
 	}

@@ -7,12 +7,43 @@ export class APIError extends Error {
   }
 }
 
+const accessToken = resolveAccessToken();
+
+function resolveAccessToken() {
+  if (typeof window === "undefined") {
+    return "";
+  }
+  const url = new URL(window.location.href);
+  const queryToken = (url.searchParams.get("access_token") || "").trim();
+  if (queryToken) {
+    window.sessionStorage.setItem("aristutor.access-token", queryToken);
+    url.searchParams.delete("access_token");
+    window.history.replaceState({}, "", url);
+    return queryToken;
+  }
+  return (window.sessionStorage.getItem("aristutor.access-token") || "").trim();
+}
+
+function mutationKey() {
+  if (globalThis.crypto?.randomUUID) {
+    return globalThis.crypto.randomUUID();
+  }
+  return `web-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
 /** @param {string} path @param {RequestInit} [options] */
 async function request(path, options = {}) {
   const headers = new Headers(options.headers || {});
   if (options.body !== undefined) {
     headers.set("Content-Type", "application/json");
   }
+	if (accessToken) {
+		headers.set("Authorization", `Bearer ${accessToken}`);
+	}
+	const method = (options.method || "GET").toUpperCase();
+	if (!["GET", "HEAD", "OPTIONS"].includes(method) && !headers.has("Idempotency-Key")) {
+		headers.set("Idempotency-Key", mutationKey());
+	}
   const response = await fetch(path, { ...options, headers });
   const text = await response.text();
   let body = null;

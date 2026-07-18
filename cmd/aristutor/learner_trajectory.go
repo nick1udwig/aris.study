@@ -20,6 +20,7 @@ import (
 )
 
 const learnerTrajectoryVersion = 1
+const learnerTrajectoryAuthToken = "embedded-trajectory-system-admin"
 
 type learnerTrajectory struct {
 	Version     int                     `json:"version"`
@@ -100,6 +101,8 @@ type learnerTrajectoryRunner struct {
 	lastProfile       aristutor.LearnerProfile
 	lastCompletedNode aristutor.ID
 	lastReportID      aristutor.ID
+	authToken         string
+	requestSequence   int
 }
 
 func learnerTrajectoryCommand(args []string) error {
@@ -137,6 +140,7 @@ func learnerTrajectoryCommand(args []string) error {
 	resolvedAPI := strings.TrimRight(strings.TrimSpace(*api), "/")
 	resolvedDataDir := strings.TrimSpace(*dataDir)
 	embedded := resolvedAPI == ""
+	authToken := strings.TrimSpace(os.Getenv("ARISTUTOR_TOKEN"))
 	removeData := false
 	var handler http.Handler
 	if embedded {
@@ -155,12 +159,13 @@ func learnerTrajectoryCommand(args []string) error {
 			return err
 		}
 		resolvedAPI = "embedded://trajectory"
+		authToken = learnerTrajectoryAuthToken
 	}
 	if removeData {
 		defer os.RemoveAll(resolvedDataDir)
 	}
 
-	runner := learnerTrajectoryRunner{api: resolvedAPI, handler: handler, trajectory: trajectory}
+	runner := learnerTrajectoryRunner{api: resolvedAPI, handler: handler, trajectory: trajectory, authToken: authToken}
 	report, runErr := runner.run(!*quiet)
 	report.Embedded = embedded
 	if embedded {
@@ -823,6 +828,17 @@ func (runner *learnerTrajectoryRunner) doBytes(method, path string, body []byte)
 	if body != nil {
 		request.Header.Set("Content-Type", "application/json")
 	}
+	authToken := runner.authToken
+	if authToken == "" {
+		authToken = learnerTrajectoryAuthToken
+	}
+	if authToken != "" {
+		request.Header.Set("Authorization", "Bearer "+authToken)
+	}
+	if method != http.MethodGet && method != http.MethodHead {
+		runner.requestSequence++
+		request.Header.Set("Idempotency-Key", fmt.Sprintf("trajectory-%d", runner.requestSequence))
+	}
 	recorder := httptest.NewRecorder()
 	runner.handler.ServeHTTP(recorder, request)
 	response := recorder.Result()
@@ -952,6 +968,16 @@ func startTrajectoryHandler(dataDir, coursesDir string) (http.Handler, error) {
 	service.Tutor = deterministicTrajectoryTutor{}
 	service.DebugUI = true
 	service.Logger = aristutor.NewLogger(aristutor.LogError, io.Discard)
+	authenticator, err := aristutor.NewStaticTokenAuthenticator([]aristutor.StaticTokenEntry{{
+		Token: learnerTrajectoryAuthToken,
+		Principal: aristutor.Principal{
+			ID: "trajectory-admin", Role: aristutor.RoleSystemAdmin, TenantID: "trajectory",
+		},
+	}})
+	if err != nil {
+		return nil, err
+	}
+	service.Authenticator = authenticator
 	return aristutor.NewHTTPHandler(service), nil
 }
 
