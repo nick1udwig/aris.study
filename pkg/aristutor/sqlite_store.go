@@ -17,7 +17,7 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-const sqliteSchemaVersion = 5
+const sqliteSchemaVersion = 6
 const sqlTimeLayout = "2006-01-02T15:04:05.000000000Z07:00"
 
 type storeState struct {
@@ -161,6 +161,24 @@ var sqliteMigrations = map[int][]string{
 	5: {
 		`ALTER TABLE problem_attempts ADD COLUMN practice_mode TEXT NOT NULL DEFAULT ''`,
 		`CREATE INDEX problem_attempts_practice_idx ON problem_attempts(learner_id, course_id, queue_id, node_id, practice_mode, created_at)`,
+	},
+	6: {
+		`ALTER TABLE learners ADD COLUMN tenant_id TEXT NOT NULL DEFAULT 'default'`,
+		`CREATE INDEX learners_tenant_idx ON learners(tenant_id, id)`,
+		`CREATE TABLE idempotency_records (
+			scope TEXT NOT NULL,
+			idempotency_key TEXT NOT NULL,
+			request_hash TEXT NOT NULL,
+			state TEXT NOT NULL,
+			status_code INTEGER NOT NULL DEFAULT 0,
+			response_headers_json TEXT NOT NULL DEFAULT '{}',
+			response_body BLOB NOT NULL DEFAULT X'',
+			created_at TEXT NOT NULL,
+			updated_at TEXT NOT NULL,
+			PRIMARY KEY (scope, idempotency_key),
+			CHECK (state IN ('pending', 'completed'))
+		)`,
+		`CREATE INDEX idempotency_updated_idx ON idempotency_records(updated_at)`,
 	},
 }
 
@@ -610,8 +628,8 @@ func loadLearner(reader sqlReader, learnerID ID) (LearnerProfile, error) {
 	profile := NewLearnerProfile(learnerID)
 	var interestsJSON, constraintsJSON, metadataJSON, learningStateJSON string
 	err := reader.QueryRow(`
-		SELECT interests_json, constraints_json, metadata_json, learning_state_json
-		FROM learners WHERE id = ?`, learnerID).Scan(&interestsJSON, &constraintsJSON, &metadataJSON, &learningStateJSON)
+		SELECT tenant_id, interests_json, constraints_json, metadata_json, learning_state_json
+		FROM learners WHERE id = ?`, learnerID).Scan(&profile.TenantID, &interestsJSON, &constraintsJSON, &metadataJSON, &learningStateJSON)
 	if errors.Is(err, sql.ErrNoRows) {
 		return profile, nil
 	}
@@ -865,6 +883,9 @@ func saveLearner(tx *sql.Tx, profile LearnerProfile, fallbackCreatedAt time.Time
 	if profile.Metadata == nil {
 		profile.Metadata = map[string]any{}
 	}
+	if profile.TenantID == "" {
+		profile.TenantID = DefaultTenantID
+	}
 	metadata, err := json.Marshal(profile.Metadata)
 	if err != nil {
 		return err
@@ -882,12 +903,13 @@ func saveLearner(tx *sql.Tx, profile LearnerProfile, fallbackCreatedAt time.Time
 		return err
 	}
 	if _, err := tx.Exec(`
-		INSERT INTO learners(id, created_at, interests_json, constraints_json, metadata_json, learning_state_json)
-		VALUES (?, ?, ?, ?, ?, ?)
+		INSERT INTO learners(id, tenant_id, created_at, interests_json, constraints_json, metadata_json, learning_state_json)
+		VALUES (?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT(id) DO UPDATE SET interests_json=excluded.interests_json,
 			constraints_json=excluded.constraints_json, metadata_json=excluded.metadata_json,
-			learning_state_json=excluded.learning_state_json`,
+			learning_state_json=excluded.learning_state_json, tenant_id=excluded.tenant_id`,
 		profile.LearnerID,
+		profile.TenantID,
 		formatSQLTime(fallbackCreatedAt),
 		string(interests),
 		string(constraints),

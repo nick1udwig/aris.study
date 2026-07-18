@@ -27,7 +27,10 @@ For frontend development with hot reload, automatic Go recompilation, and
 backend restart, run:
 
 ```sh
-go run ./cmd/aristutor dev-serve --addr 127.0.0.1:8080 --debug-ui
+go run ./cmd/aristutor dev-serve \
+  --addr 127.0.0.1:8080 \
+  --debug-ui \
+  --auth-config /secure/path/auth.json
 ```
 
 Open `http://127.0.0.1:5173`. Vite hot-reloads frontend edits and proxies API
@@ -63,13 +66,22 @@ builder reference.
 ## Run
 
 ```sh
-go run ./cmd/aristutor serve --addr 127.0.0.1:8080 --courses course-graphs
+go run ./cmd/aristutor serve \
+  --addr 127.0.0.1:8080 \
+  --courses course-graphs \
+  --auth-config /secure/path/auth.json
 ```
 
 By default `serve` also serves the learner frontend source from
 `frontends/learn`. Pass `--web-dir ''` to run an API-only backend, or
 `--web-dir frontends/learn/dist` after `npm run build:learn` to serve the
 optimized build.
+
+Authentication is mandatory for learner data and mutations. Copy
+`auth.example.json`, replace its sample secrets, and see
+[`docs/authentication.md`](docs/authentication.md). The learner UI accepts an
+`access_token` once in the URL and keeps it only for the browser session.
+CLI requests read `ARISTUTOR_TOKEN`. Every mutation is durably idempotent.
 
 The backend uses `codex app-server` for queue planning, tutoring, and written
 answer evaluation. Queue population uses `--model gpt-5.6-sol --effort xhigh`

@@ -132,6 +132,7 @@ type InterCourseEdge struct {
 
 type LearnerProfile struct {
 	LearnerID          ID                      `json:"learner_id"`
+	TenantID           ID                      `json:"tenant_id"`
 	Interests          []string                `json:"interests,omitempty"`
 	Constraints        []string                `json:"constraints,omitempty"`
 	Mastery            map[ID]MasteryRecord    `json:"mastery"`
@@ -304,6 +305,10 @@ type Event struct {
 	SessionID ID        `json:"session_id,omitempty"`
 	NodeID    ID        `json:"node_id,omitempty"`
 	Payload   jsonMap   `json:"payload,omitempty"`
+}
+
+type LearnerCreatedPayload struct {
+	TenantID ID `json:"tenant_id"`
 }
 
 type LessonCompletedPayload struct {
@@ -643,6 +648,7 @@ type jsonMap map[string]any
 func NewLearnerProfile(id ID) LearnerProfile {
 	return LearnerProfile{
 		LearnerID:    id,
+		TenantID:     DefaultTenantID,
 		Mastery:      map[ID]MasteryRecord{},
 		Reviews:      map[ID]ReviewRecord{},
 		Queues:       map[ID]LessonQueue{},

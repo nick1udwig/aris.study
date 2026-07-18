@@ -70,7 +70,7 @@ func TestHTTPHandlerServesOnlyRegisteredFrontendVendorPackages(t *testing.T) {
 func TestCourseCatalogOmitsAssessmentAndLessonContent(t *testing.T) {
 	service := NewService(newTestStore(t), stubPlanner{})
 	recorder := httptest.NewRecorder()
-	NewHTTPHandler(service).ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/catalog", nil))
+	newAuthorizedTestHandler(t, service).ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/catalog", nil))
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("catalog status = %d body=%s", recorder.Code, recorder.Body.String())
 	}
@@ -89,7 +89,7 @@ func TestCourseCatalogOmitsAssessmentAndLessonContent(t *testing.T) {
 
 func TestDebugRuntimeAndRawNodeAreGated(t *testing.T) {
 	service := NewService(newTestStore(t), stubPlanner{})
-	handler := NewHTTPHandler(service)
+	handler := newAuthorizedTestHandler(t, service)
 
 	config := httptest.NewRecorder()
 	handler.ServeHTTP(config, httptest.NewRequest(http.MethodGet, "/runtime-config", nil))
@@ -107,7 +107,7 @@ func TestDebugRuntimeAndRawNodeAreGated(t *testing.T) {
 
 	service.DebugUI = true
 	service.GraphViewerURL = "http://127.0.0.1:5174"
-	handler = NewHTTPHandler(service)
+	handler = newAuthorizedTestHandler(t, service)
 	debugConfig := httptest.NewRecorder()
 	handler.ServeHTTP(debugConfig, httptest.NewRequest(http.MethodGet, "/runtime-config", nil))
 	if debugConfig.Code != http.StatusOK || !strings.Contains(debugConfig.Body.String(), `"graph_viewer_url":"http://127.0.0.1:5174"`) {
@@ -130,7 +130,7 @@ func TestDiagnosticDeleteCancelsPlacement(t *testing.T) {
 	}
 	recorder := httptest.NewRecorder()
 	request := httptest.NewRequest(http.MethodDelete, "/learners/reader/courses/tmaw/diagnostic", nil)
-	NewHTTPHandler(service).ServeHTTP(recorder, request)
+	newAuthorizedTestHandler(t, service).ServeHTTP(recorder, request)
 	if recorder.Code != http.StatusOK || !strings.Contains(recorder.Body.String(), `"status":"cancelled"`) {
 		t.Fatalf("cancel diagnostic response = %d %q", recorder.Code, recorder.Body.String())
 	}
@@ -159,7 +159,7 @@ func TestDebugReviewCanRunBeforeDueDate(t *testing.T) {
 
 	body := bytes.NewBufferString(`{"node_id":"active-learning"}`)
 	recorder := httptest.NewRecorder()
-	NewHTTPHandler(service).ServeHTTP(recorder, httptest.NewRequest(http.MethodPost, "/learners/reader/courses/tmaw/debug-review", body))
+	newAuthorizedTestHandler(t, service).ServeHTTP(recorder, httptest.NewRequest(http.MethodPost, "/learners/reader/courses/tmaw/debug-review", body))
 	if recorder.Code != http.StatusCreated {
 		t.Fatalf("debug review status = %d body=%s", recorder.Code, recorder.Body.String())
 	}
@@ -194,14 +194,14 @@ func TestDebugProblemSkipIsGatedAndNeverCallsEvaluator(t *testing.T) {
 	}`, queue.SessionID, queue.ID))
 
 	blocked := httptest.NewRecorder()
-	NewHTTPHandler(service).ServeHTTP(blocked, httptest.NewRequest(http.MethodPost, "/learners/reader/courses/tmaw/debug-skip-problem", bytes.NewReader(payload)))
+	newAuthorizedTestHandler(t, service).ServeHTTP(blocked, httptest.NewRequest(http.MethodPost, "/learners/reader/courses/tmaw/debug-skip-problem", bytes.NewReader(payload)))
 	if blocked.Code != http.StatusNotFound {
 		t.Fatalf("disabled debug skip status = %d, want 404", blocked.Code)
 	}
 
 	service.DebugUI = true
 	accepted := httptest.NewRecorder()
-	NewHTTPHandler(service).ServeHTTP(accepted, httptest.NewRequest(http.MethodPost, "/learners/reader/courses/tmaw/debug-skip-problem", bytes.NewReader(payload)))
+	newAuthorizedTestHandler(t, service).ServeHTTP(accepted, httptest.NewRequest(http.MethodPost, "/learners/reader/courses/tmaw/debug-skip-problem", bytes.NewReader(payload)))
 	if accepted.Code != http.StatusOK || !strings.Contains(accepted.Body.String(), `"evaluator":"debug-skip"`) {
 		t.Fatalf("debug skip response = %d %q", accepted.Code, accepted.Body.String())
 	}
@@ -242,7 +242,7 @@ func TestCourseMediaEndpointServesDeclaredAssociatedFile(t *testing.T) {
 	service := NewService(NewStoreWithCourseRoot(t.TempDir(), courseRoot), stubPlanner{})
 
 	recorder := httptest.NewRecorder()
-	NewHTTPHandler(service).ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/courses/media-course/media/diagram", nil))
+	newAuthorizedTestHandler(t, service).ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/courses/media-course/media/diagram", nil))
 	if recorder.Code != http.StatusOK || recorder.Header().Get("Content-Type") != "image/svg+xml" || !strings.Contains(recorder.Body.String(), "rate") {
 		t.Fatalf("media response = %d type=%q body=%q", recorder.Code, recorder.Header().Get("Content-Type"), recorder.Body.String())
 	}
@@ -251,7 +251,7 @@ func TestCourseMediaEndpointServesDeclaredAssociatedFile(t *testing.T) {
 	}
 
 	interactive := httptest.NewRecorder()
-	NewHTTPHandler(service).ServeHTTP(interactive, httptest.NewRequest(http.MethodGet, "/courses/media-course/media/interactive-plot", nil))
+	newAuthorizedTestHandler(t, service).ServeHTTP(interactive, httptest.NewRequest(http.MethodGet, "/courses/media-course/media/interactive-plot", nil))
 	if interactive.Code != http.StatusOK || !strings.Contains(interactive.Header().Get("Content-Security-Policy"), "sandbox allow-scripts") || !strings.Contains(interactive.Header().Get("Content-Security-Policy"), "connect-src 'none'") {
 		t.Fatalf("interactive response = %d csp=%q", interactive.Code, interactive.Header().Get("Content-Security-Policy"))
 	}
@@ -284,7 +284,7 @@ func TestGeneralTutorEndpoint(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/learners/reader/ask", body)
 	req.Header.Set("Content-Type", "application/json")
 	recorder := httptest.NewRecorder()
-	NewHTTPHandler(service).ServeHTTP(recorder, req)
+	newAuthorizedTestHandler(t, service).ServeHTTP(recorder, req)
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("ask status = %d body=%s", recorder.Code, recorder.Body.String())
 	}
@@ -314,7 +314,7 @@ func TestReportEndpointLogsLearnerMessageAsError(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/learners/reader/courses/tmaw/report", body)
 	req.Header.Set("Content-Type", "application/json")
 	recorder := httptest.NewRecorder()
-	NewHTTPHandler(service).ServeHTTP(recorder, req)
+	newAuthorizedTestHandler(t, service).ServeHTTP(recorder, req)
 	if recorder.Code != http.StatusAccepted {
 		t.Fatalf("report status = %d body=%s", recorder.Code, recorder.Body.String())
 	}
@@ -364,7 +364,7 @@ func TestFinishEndpointGeneratesNextQueueInBackground(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/learners/learner/courses/tmaw/finish", bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	recorder := httptest.NewRecorder()
-	NewHTTPHandler(service).ServeHTTP(recorder, req)
+	newAuthorizedTestHandler(t, service).ServeHTTP(recorder, req)
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("finish status = %d body=%s", recorder.Code, recorder.Body.String())
 	}
@@ -406,7 +406,7 @@ func TestLessonBetEndpointReturnsChallengeWork(t *testing.T) {
 	recorder := httptest.NewRecorder()
 	request := httptest.NewRequest(http.MethodPost, "/learners/learner/courses/tmaw/bet", bytes.NewReader(body))
 	request.Header.Set("Content-Type", "application/json")
-	NewHTTPHandler(service).ServeHTTP(recorder, request)
+	newAuthorizedTestHandler(t, service).ServeHTTP(recorder, request)
 	if recorder.Code != http.StatusCreated {
 		t.Fatalf("lesson bet status = %d body=%s", recorder.Code, recorder.Body.String())
 	}
@@ -430,7 +430,7 @@ func TestNextEndpointReturnsLocalItemThenAppendsPlannerItemsAsync(t *testing.T) 
 		t.Fatalf("CreateLearner() error = %v", err)
 	}
 	recorder := httptest.NewRecorder()
-	NewHTTPHandler(service).ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/learners/learner/courses/tmaw/next", nil))
+	newAuthorizedTestHandler(t, service).ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/learners/learner/courses/tmaw/next", nil))
 	if recorder.Code != http.StatusOK {
 		close(planner.release)
 		t.Fatalf("next status = %d body=%s", recorder.Code, recorder.Body.String())

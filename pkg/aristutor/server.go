@@ -39,11 +39,13 @@ func newHTTPHandler(service Service, frontendDir string) http.Handler {
 	mux.HandleFunc("/analytics/content", api.contentAnalytics)
 	mux.HandleFunc("/analytics/signals", api.contentSignals)
 	mux.HandleFunc("/content-reports/", api.contentReport)
+	mux.HandleFunc("/admin/courses", api.adminCourses)
+	mux.HandleFunc("/admin/courses/", api.adminCourse)
 	if strings.TrimSpace(frontendDir) != "" {
 		registerFrontendVendor(mux, frontendDir)
 		mux.Handle("/", http.FileServer(http.Dir(frontendDir)))
 	}
-	return api.logRequests(mux)
+	return api.logRequests(api.protect(mux))
 }
 
 func registerFrontendVendor(mux *http.ServeMux, frontendDir string) {
@@ -72,7 +74,7 @@ func (api httpAPI) runtimeConfig(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusMethodNotAllowed)
 		return
 	}
-	config := map[string]any{"debug_ui": api.service.DebugUI}
+	config := map[string]any{"debug_ui": api.service.DebugUI, "authentication_required": true}
 	if graphViewerURL := strings.TrimSpace(api.service.GraphViewerURL); graphViewerURL != "" {
 		config["graph_viewer_url"] = graphViewerURL
 	}
@@ -133,6 +135,9 @@ func (api httpAPI) courses(w http.ResponseWriter, r *http.Request) {
 			writeError(w, err)
 			return
 		}
+		for index := range courses {
+			courses[index] = learnerFacingCourse(courses[index])
+		}
 		writeJSON(w, http.StatusOK, courses)
 	case http.MethodPost:
 		var course Course
@@ -170,6 +175,49 @@ func (api httpAPI) course(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	course, err := api.service.Course(id)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, learnerFacingCourse(course))
+}
+
+func (api httpAPI) adminCourses(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case http.MethodGet:
+		courses, err := api.service.Courses()
+		if err != nil {
+			writeError(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, courses)
+	case http.MethodPost:
+		var course Course
+		if err := readJSON(r, &course); err != nil {
+			writeError(w, err)
+			return
+		}
+		if err := api.service.SaveCourse(course); err != nil {
+			writeError(w, err)
+			return
+		}
+		writeJSON(w, http.StatusCreated, course)
+	default:
+		w.WriteHeader(http.StatusMethodNotAllowed)
+	}
+}
+
+func (api httpAPI) adminCourse(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	parts := splitPath(strings.TrimPrefix(r.URL.Path, "/admin/courses/"))
+	if len(parts) != 1 {
+		http.NotFound(w, r)
+		return
+	}
+	course, err := api.service.Course(ID(parts[0]))
 	if err != nil {
 		writeError(w, err)
 		return
@@ -315,7 +363,12 @@ func (w *loggingResponseWriter) Write(data []byte) (int, error) {
 func (api httpAPI) learner(w http.ResponseWriter, r *http.Request, learnerID ID) {
 	switch r.Method {
 	case http.MethodPost:
-		profile, err := api.service.CreateLearner(learnerID)
+		principal, ok := PrincipalFromContext(r.Context())
+		if !ok {
+			writeAuthError(w, http.StatusUnauthorized, ErrUnauthenticated)
+			return
+		}
+		profile, err := api.service.CreateLearnerInTenant(learnerID, principal.TenantID)
 		if err != nil {
 			writeError(w, err)
 			return
@@ -556,6 +609,14 @@ func learnerFacingNode(node LessonNode) LessonNode {
 		}
 	}
 	return node
+}
+
+func learnerFacingCourse(course Course) Course {
+	course.Nodes = append([]LessonNode(nil), course.Nodes...)
+	for index := range course.Nodes {
+		course.Nodes[index] = learnerFacingNode(course.Nodes[index])
+	}
+	return course
 }
 
 func (api httpAPI) report(w http.ResponseWriter, r *http.Request, learnerID, courseID ID) {

@@ -386,7 +386,7 @@ func TestContentAnalyticsAndTriageHTTPRoutes(t *testing.T) {
 	if err != nil || len(signals) != 1 {
 		t.Fatalf("ContentSignals() = %+v, %v", signals, err)
 	}
-	handler := NewHTTPHandler(service)
+	handler := newAuthorizedTestHandler(t, service)
 	analytics := httptest.NewRecorder()
 	handler.ServeHTTP(analytics, httptest.NewRequest(http.MethodGet, "/analytics/content?course=tmaw", nil))
 	if analytics.Code != http.StatusOK || !bytes.Contains(analytics.Body.Bytes(), []byte(`"needs_review":true`)) {
