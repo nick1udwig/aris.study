@@ -75,6 +75,25 @@ export const api = {
   courses: () => request("/catalog"),
   course: (courseID) => request(`/courses/${segment(courseID)}`),
   learner: (learnerID) => request(`/learners/${segment(learnerID)}`),
+  learningContract: (learnerID) => request(`/learners/${segment(learnerID)}/learning-contract`),
+  updateLearningContract: (learnerID, contract) =>
+    request(`/learners/${segment(learnerID)}/learning-contract`, {
+      method: "PUT",
+      body: JSON.stringify(contract),
+    }),
+  today: (learnerID, minutes = 0) =>
+    request(`/learners/${segment(learnerID)}/today${minutes ? `?minutes=${encodeURIComponent(minutes)}` : ""}`),
+  startToday: (learnerID, selection) =>
+    request(`/learners/${segment(learnerID)}/today/start`, {
+      method: "POST",
+      body: JSON.stringify(selection),
+    }),
+  knowledgeMap: (learnerID) => request(`/learners/${segment(learnerID)}/knowledge-map`),
+  debrief: (learnerID, sessionID = "") =>
+    request(`/learners/${segment(learnerID)}/debrief${sessionID ? `?session=${segment(sessionID)}` : ""}`),
+  weeklyOutlook: (learnerID) => request(`/learners/${segment(learnerID)}/weekly-outlook`),
+  placementReport: (learnerID, courseID) =>
+    request(`/learners/${segment(learnerID)}/courses/${segment(courseID)}/placement-report`),
   next: (learnerID, courseID) =>
     request(`/learners/${segment(learnerID)}/courses/${segment(courseID)}/next`),
   generateQueue: (learnerID, courseID) =>

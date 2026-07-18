@@ -291,6 +291,7 @@ type LearnerProfile struct {
 	Constraints        []string                           `json:"constraints,omitempty"`
 	Mastery            map[ID]MasteryRecord               `json:"mastery"`
 	CapabilityMastery  map[string]CapabilityMasteryRecord `json:"capability_mastery"`
+	LearningContract   LearningContract                   `json:"learning_contract"`
 	Reviews            map[ID]ReviewRecord                `json:"reviews"`
 	Queues             map[ID]LessonQueue                 `json:"queues"`
 	Notes              map[ID][]LearnerNote               `json:"notes,omitempty"`
@@ -476,6 +477,8 @@ const (
 	EventRemediationResolved        EventType = "remediation_resolved"
 	EventContentReportStatusChanged EventType = "content_report_status_changed"
 	EventNoteAdded                  EventType = "note_added"
+	EventLearningContractUpdated    EventType = "learning_contract_updated"
+	EventTodayPlanOverridden        EventType = "today_plan_overridden"
 )
 
 type Event struct {
@@ -491,6 +494,10 @@ type Event struct {
 
 type LearnerCreatedPayload struct {
 	TenantID ID `json:"tenant_id"`
+}
+
+type LearningContractUpdatedPayload struct {
+	Contract LearningContract `json:"contract"`
 }
 
 type LessonCompletedPayload struct {
@@ -920,6 +927,7 @@ func NewLearnerProfile(id ID) LearnerProfile {
 		TenantID:          DefaultTenantID,
 		Mastery:           map[ID]MasteryRecord{},
 		CapabilityMastery: map[string]CapabilityMasteryRecord{},
+		LearningContract:  DefaultLearningContract(),
 		Reviews:           map[ID]ReviewRecord{},
 		Queues:            map[ID]LessonQueue{},
 		Notes:             map[ID][]LearnerNote{},

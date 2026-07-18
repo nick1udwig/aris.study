@@ -137,17 +137,25 @@ func nextCapabilityReview(record CapabilityMasteryRecord, observation EvidenceOb
 	if !observation.Eligible || observation.Abstained {
 		return at.Add(24 * time.Hour)
 	}
+	// Low assessor confidence shortens the interval; high-confidence delayed
+	// retrieval earns more spacing. This keeps uncertainty in the workload
+	// policy instead of collapsing it into a binary mastery bit.
+	confidenceFactor := 0.5 + 0.5*clamp01(record.Confidence)
 	if observation.Outcome != EvidenceSatisfactory {
-		return at.Add(20 * time.Minute)
+		return at.Add(time.Duration(confidenceFactor * float64(20*time.Minute)))
 	}
 	if !observation.Independent || observation.AssistanceCost > 0 || record.NeedsCleanConfirmation {
-		return at.Add(time.Hour)
+		return at.Add(time.Duration(confidenceFactor * float64(time.Hour)))
 	}
 	if observation.Novelty == NoveltyRetrieval {
 		days := 3.0 * math.Pow(1.8, math.Min(4, float64(record.EvidenceCount-1)))
-		return at.Add(time.Duration(days * float64(24*time.Hour)))
+		retentionFactor := 0.75 + 0.5*clamp01(record.Retention)
+		return at.Add(time.Duration(days * confidenceFactor * retentionFactor * float64(24*time.Hour)))
 	}
-	return at.Add(24 * time.Hour)
+	if observation.Novelty == NoveltyTransfer {
+		return at.Add(time.Duration(3 * confidenceFactor * float64(24*time.Hour)))
+	}
+	return at.Add(time.Duration(confidenceFactor * float64(24*time.Hour)))
 }
 
 func capabilityCriteriaCertified(criteria map[string]CriterionMastery) bool {

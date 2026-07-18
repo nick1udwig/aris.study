@@ -1617,6 +1617,9 @@ func (s Service) SubmitAnswer(ctx context.Context, submission AnswerSubmission) 
 	if strings.TrimSpace(submission.Answer) == "" {
 		return AnswerEvaluation{}, errors.New("answer is required")
 	}
+	if submission.DurationMS < 0 || submission.DurationMS > int64(4*time.Hour/time.Millisecond) {
+		return AnswerEvaluation{}, errors.New("duration_ms must be between 0 and four hours")
+	}
 	course, err := s.Course(submission.CourseID)
 	if err != nil {
 		return AnswerEvaluation{}, err

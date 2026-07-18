@@ -304,10 +304,10 @@ history. The compatibility node record links the evidence and qualified
 capability IDs and names the projection-policy version so event replay is
 auditable.
 
-Explicit queue items remain scoped to the selected course in this MVP. The
-catalog graph already uses qualified cross-course endpoints for frontier gates
-and implicit review credit, and catalog validation permits multiple disconnected
-subject components. A future learner-wide queue will need qualified learner
-state and content-attempt keys before it can safely assign explicit tasks from
-several courses in one queue; the current projection still keys mastery and
-reviews by globally unique node ID.
+Explicit attempt queues remain course-scoped so content versions, assistance,
+and completion evidence retain one clear course boundary. The learner-wide
+Today policy sits above them: it compares eligible candidates across every
+course under one minute budget, then materializes the selected candidate as a
+normal validated one-course queue. Capability references in that policy are
+release-qualified; the compatibility node and review projections still rely on
+catalog-wide unique node IDs during migration.

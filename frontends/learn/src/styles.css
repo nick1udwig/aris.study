@@ -3071,6 +3071,384 @@ body:has(.image-viewer) {
   }
 }
 
+.masthead-link {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-soft);
+  font: 700 0.72rem/1 var(--sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.today-plan {
+  margin: 0 0 2.5rem;
+  padding: clamp(1.2rem, 3vw, 2rem);
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--accent);
+  background: color-mix(in srgb, var(--paper-raised) 92%, transparent);
+  box-shadow: 0 16px 40px var(--shadow);
+}
+
+.today-heading,
+.today-item,
+.today-links,
+.map-course-heading,
+.contract-goal {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.today-heading h2,
+.today-item h3,
+.product-title-block h1,
+.map-course h2 {
+  margin: 0.25rem 0;
+}
+
+.today-budget {
+  min-width: 8rem;
+  padding-left: 1rem;
+  border-left: 1px solid var(--line-soft);
+  text-align: right;
+}
+
+.today-budget strong,
+.today-budget span {
+  display: block;
+}
+
+.today-budget strong {
+  font-size: 1.45rem;
+}
+
+.today-budget span,
+.today-course,
+.today-item-meta,
+.recommendation-details,
+.map-node summary small,
+.capability-row small,
+.contract-goal small {
+  color: var(--ink-soft);
+  font-family: var(--sans);
+  font-size: 0.74rem;
+}
+
+.today-explanation {
+  max-width: 72ch;
+  color: var(--ink-soft);
+}
+
+.today-items,
+.today-alternatives {
+  display: grid;
+  gap: 0.8rem;
+  margin-top: 1rem;
+}
+
+.today-item {
+  padding: 1rem;
+  border: 1px solid var(--line-soft);
+  background: var(--paper);
+}
+
+.today-item-primary {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent-soft) 22%, var(--paper));
+}
+
+.today-item-copy {
+  max-width: 72ch;
+}
+
+.today-item-copy > p {
+  margin: 0.35rem 0;
+}
+
+.today-item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+
+.today-priority,
+.map-goal {
+  color: var(--accent-ink);
+  font-weight: 800;
+}
+
+.recommendation-details {
+  margin-top: 0.7rem;
+}
+
+.recommendation-details summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.today-alternatives-toggle {
+  margin-top: 1rem;
+}
+
+.today-links {
+  justify-content: flex-start;
+  margin-top: 1.2rem;
+}
+
+.product-main {
+  width: min(1120px, calc(100% - 2rem));
+  margin: 0 auto;
+  padding: clamp(2rem, 5vw, 4.5rem) 0;
+}
+
+.product-title-block {
+  max-width: 780px;
+  margin-bottom: 2rem;
+}
+
+.knowledge-map-courses,
+.map-node-list,
+.capability-list,
+.contract-goals,
+.debrief-notes {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.map-course {
+  padding: clamp(1rem, 2vw, 1.6rem);
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.map-node {
+  border: 1px solid var(--line-soft);
+  background: var(--paper-raised);
+}
+
+.map-node summary {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.85rem 1rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.map-node summary span:nth-child(2) > * {
+  display: block;
+}
+
+.map-status-dot {
+  width: 0.72rem;
+  height: 0.72rem;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--paper-soft);
+}
+
+.map-status-durable .map-status-dot,
+.map-status-certified .map-status-dot {
+  background: var(--success);
+}
+
+.map-status-review_due .map-status-dot,
+.map-status-confirmation_due .map-status-dot,
+.map-status-recovery .map-status-dot {
+  background: var(--accent);
+}
+
+.map-status-ready .map-status-dot,
+.map-status-learning .map-status-dot {
+  background: var(--warning);
+}
+
+.map-node-body {
+  padding: 0 1rem 1rem 2.5rem;
+}
+
+.capability-row {
+  display: grid;
+  grid-template-columns: minmax(12rem, 0.7fr) 1.3fr;
+  gap: 1rem;
+  padding: 0.8rem;
+  border-left: 2px solid var(--line);
+  background: var(--paper-soft);
+}
+
+.capability-row > div:first-child > * {
+  display: block;
+}
+
+.capability-vectors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(8rem, 1fr));
+  gap: 0.45rem 0.8rem;
+}
+
+.capability-meter {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr 2.2rem;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: var(--sans);
+}
+
+.capability-meter > span {
+  height: 0.3rem;
+  overflow: hidden;
+  background: var(--line-soft);
+}
+
+.capability-meter i {
+  display: block;
+  width: var(--meter);
+  height: 100%;
+  background: var(--accent);
+}
+
+.capability-meter em {
+  font-size: 0.7rem;
+  font-style: normal;
+}
+
+.learning-contract-form {
+  display: grid;
+  gap: 1rem;
+  max-width: 860px;
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.learning-contract-form fieldset {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  border: 0;
+  border-top: 1px solid var(--line-soft);
+  padding: 1rem 0 0;
+}
+
+.learning-contract-form legend {
+  padding-right: 1rem;
+  font-weight: 800;
+}
+
+.learning-contract-form label {
+  display: grid;
+  gap: 0.35rem;
+  color: var(--ink-soft);
+  font: 700 0.76rem/1.3 var(--sans);
+}
+
+.learning-contract-form input,
+.learning-contract-form select {
+  width: 100%;
+  min-height: 2.7rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--paper-raised);
+  color: var(--ink);
+  font-family: var(--serif);
+}
+
+.contract-goals {
+  max-width: 860px;
+  margin-top: 2rem;
+}
+
+.contract-goal {
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line-soft);
+  background: var(--paper);
+}
+
+.contract-goal div > * {
+  display: block;
+}
+
+.placement-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin: 2rem 0;
+}
+
+.placement-column,
+.debrief-next,
+.debrief-notes {
+  padding: 1rem;
+  border: 1px solid var(--line-soft);
+  background: var(--paper);
+}
+
+.placement-column h2,
+.debrief-notes h2,
+.debrief-next h2 {
+  margin-top: 0;
+}
+
+.placement-confidence {
+  margin: 1.5rem 0;
+  color: var(--ink-soft);
+}
+
+.debrief-ledger {
+  max-width: 800px;
+  margin-bottom: 1.2rem;
+  border-top: 1px solid var(--line);
+}
+
+.debrief-notes,
+.debrief-next {
+  max-width: 800px;
+  margin: 1rem 0;
+}
+
+.profile-product-links {
+  display: flex;
+  gap: 0.8rem;
+  margin-top: 1.5rem;
+}
+
+@media (max-width: 760px) {
+  .today-heading,
+  .today-item,
+  .map-course-heading,
+  .contract-goal {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .today-budget {
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+
+  .capability-row,
+  .placement-grid,
+  .learning-contract-form fieldset {
+    grid-template-columns: 1fr;
+  }
+
+  .capability-vectors {
+    grid-template-columns: 1fr;
+  }
+
+  .learner-summary .masthead-link {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
