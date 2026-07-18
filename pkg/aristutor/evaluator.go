@@ -29,8 +29,14 @@ func EvaluateMultipleChoice(problem Problem, answer string) AnswerEvaluation {
 	result := AnswerEvaluation{
 		Satisfactory: ok,
 		Evaluator:    "code",
+		Confidence:   1,
+		Criteria: []CriterionJudgment{{
+			Criterion: "correctness", Outcome: EvidenceUnsatisfactory, Score: 0, Confidence: 1,
+		}},
 	}
 	if ok {
+		result.Criteria[0].Outcome = EvidenceSatisfactory
+		result.Criteria[0].Score = 1
 		result.Feedback = "Correct."
 		return result
 	}
@@ -110,8 +116,27 @@ func answerEvaluationOutputSchema() map[string]any {
 			"satisfactory": map[string]any{"type": "boolean"},
 			"feedback":     map[string]any{"type": "string"},
 			"hint":         map[string]any{"type": "string"},
+			"confidence":   map[string]any{"type": "number", "minimum": 0, "maximum": 1},
+			"ambiguous":    map[string]any{"type": "boolean"},
+			"abstained":    map[string]any{"type": "boolean"},
+			"criteria": map[string]any{
+				"type": "array",
+				"items": map[string]any{
+					"type":                 "object",
+					"additionalProperties": false,
+					"properties": map[string]any{
+						"criterion":  map[string]any{"type": "string"},
+						"outcome":    map[string]any{"type": "string", "enum": []string{"satisfactory", "unsatisfactory", "ambiguous", "abstained"}},
+						"score":      map[string]any{"type": "number", "minimum": 0, "maximum": 1},
+						"feedback":   map[string]any{"type": "string"},
+						"confidence": map[string]any{"type": "number", "minimum": 0, "maximum": 1},
+						"ambiguous":  map[string]any{"type": "boolean"},
+					},
+					"required": []string{"criterion", "outcome", "score", "feedback", "confidence", "ambiguous"},
+				},
+			},
 		},
-		"required": []string{"satisfactory", "feedback", "hint"},
+		"required": []string{"satisfactory", "feedback", "hint", "confidence", "ambiguous", "abstained", "criteria"},
 	}
 }
 
@@ -157,10 +182,30 @@ Return only JSON:
 {
   "satisfactory": true|false,
   "feedback": "brief, direct feedback",
-  "hint": "optional next-step hint if unsatisfactory"
+  "hint": "optional next-step hint if unsatisfactory",
+  "confidence": 0.0-1.0,
+  "ambiguous": true|false,
+  "abstained": true|false,
+  "criteria": [
+    {
+      "criterion": "short stable rubric dimension",
+      "outcome": "satisfactory|unsatisfactory|ambiguous|abstained",
+      "score": 0.0-1.0,
+      "feedback": "criterion-specific reason",
+      "confidence": 0.0-1.0,
+      "ambiguous": true|false
+    }
+  ]
 }
 
 Grade for conceptual sufficiency, not polish. Accept concise answers when they show the core idea. Treat the rubric and sample answer as calibration, not as the only permitted wording or method.
+
+Return separate criterion judgments for each independently meaningful rubric
+dimension. Use the same short criterion names consistently. Set abstained=true
+when the response cannot be judged reliably from the task and allowed context;
+an abstention is not satisfactory and must not be guessed into a mastery claim.
+Use ambiguous=true when multiple defensible readings materially affect the
+judgment, and lower confidence accordingly.
 
 Before grading, check whether the problem admits more than one reasonable interpretation. If the learner's answer is correct under any interpretation supported by the prompt's actual wording and lesson context, mark it satisfactory and briefly acknowledge that interpretation. Do not penalize a learner for missing intent that the prompt never states. If the answer is not defensible under any reasonable interpretation, mark it unsatisfactory and redirect productively.
 
@@ -195,6 +240,15 @@ func parseAnswerEvaluation(raw string) (AnswerEvaluation, error) {
 func finalizeAnswerEvaluation(evaluation AnswerEvaluation, problem Problem) AnswerEvaluation {
 	evaluation.Feedback = strings.TrimSpace(evaluation.Feedback)
 	evaluation.Hint = strings.TrimSpace(evaluation.Hint)
+	if evaluation.Confidence <= 0 {
+		evaluation.Confidence = 0.75
+	}
+	evaluation.Confidence = clamp01(evaluation.Confidence)
+	if evaluation.Abstained {
+		evaluation.Satisfactory = false
+		evaluation.Feedback = "This response needs a second assessment before it can support a learning claim."
+	}
+	evaluation.Criteria = normalizedCriterionJudgments(evaluation)
 	if evaluation.Satisfactory {
 		evaluation.Hint = ""
 		return evaluation
@@ -204,6 +258,55 @@ func finalizeAnswerEvaluation(evaluation AnswerEvaluation, problem Problem) Answ
 		evaluation.Hint = socraticRetryHint
 	}
 	return evaluation
+}
+
+func normalizedCriterionJudgments(evaluation AnswerEvaluation) []CriterionJudgment {
+	criteria := append([]CriterionJudgment(nil), evaluation.Criteria...)
+	if len(criteria) == 0 {
+		outcome := EvidenceUnsatisfactory
+		score := 0.0
+		if evaluation.Satisfactory {
+			outcome = EvidenceSatisfactory
+			score = 1
+		} else if evaluation.Abstained {
+			outcome = EvidenceAbstained
+		} else if evaluation.Ambiguous {
+			outcome = EvidenceAmbiguous
+		}
+		criteria = []CriterionJudgment{{
+			Criterion: "correctness", Outcome: outcome, Score: score,
+			Feedback: evaluation.Feedback, Confidence: evaluation.Confidence,
+			Ambiguous: evaluation.Ambiguous,
+		}}
+	}
+	for index := range criteria {
+		criterion := &criteria[index]
+		criterion.Criterion = strings.TrimSpace(criterion.Criterion)
+		if criterion.Criterion == "" {
+			criterion.Criterion = "correctness"
+		}
+		criterion.Score = clamp01(criterion.Score)
+		if criterion.Confidence <= 0 {
+			criterion.Confidence = evaluation.Confidence
+		}
+		criterion.Confidence = clamp01(criterion.Confidence)
+		criterion.Feedback = strings.TrimSpace(criterion.Feedback)
+		if criterion.Outcome == "" {
+			if evaluation.Satisfactory {
+				criterion.Outcome = EvidenceSatisfactory
+			} else {
+				criterion.Outcome = EvidenceUnsatisfactory
+			}
+		}
+		if evaluation.Abstained {
+			criterion.Outcome = EvidenceAbstained
+			criterion.Score = 0
+		}
+		if criterion.Outcome == EvidenceAmbiguous {
+			criterion.Ambiguous = true
+		}
+	}
+	return criteria
 }
 
 func validSocraticHint(hint string, problem Problem) bool {

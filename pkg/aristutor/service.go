@@ -37,6 +37,7 @@ type Service struct {
 type Repository interface {
 	LoadCourses() (map[ID]Course, error)
 	ResolveMediaAsset(courseID, assetID ID) (ResolvedMediaAsset, error)
+	CourseReleaseID(courseID ID) (ID, error)
 	SaveCourse(course Course) error
 	AppendEvent(event Event) error
 	AppendEventIfPlanningVersion(event Event, expected int64) (bool, error)
@@ -46,6 +47,8 @@ type Repository interface {
 	ProblemAttemptStatsForMode(learnerID, courseID, sessionID, queueID, nodeID ID, practiceMode string) (ProblemAttemptStats, error)
 	ProblemAttemptStatsExcludingMode(learnerID, courseID, sessionID, queueID, nodeID ID, practiceMode string) (ProblemAttemptStats, error)
 	AssistanceForAttempt(learnerID, courseID, sessionID, queueID, nodeID ID) ([]AssistanceEvent, error)
+	ProblemAttemptCount(learnerID, courseID, queueID, nodeID, knowledgePointID, problemID ID) (int, error)
+	EvidenceObservations(filter EvidenceFilter) ([]EvidenceObservation, error)
 	ContentAnalytics(filter ContentAnalyticsFilter) ([]ContentMetric, error)
 	ContentSignals(filter ContentSignalFilter) ([]ContentSignal, error)
 	ClaimIdempotency(scope, key, requestHash string, at time.Time) (IdempotencyResult, bool, error)
@@ -118,6 +121,17 @@ func (s Service) Course(id ID) (Course, error) {
 		return Course{}, fmt.Errorf("course %q not found", id)
 	}
 	return course, nil
+}
+
+func (s Service) Evidence(learnerID ID, filter EvidenceFilter) ([]EvidenceObservation, error) {
+	if learnerID == "" {
+		return nil, errors.New("learner id is required")
+	}
+	filter.LearnerID = learnerID
+	if filter.Limit <= 0 || filter.Limit > 500 {
+		filter.Limit = 200
+	}
+	return s.Store.EvidenceObservations(filter)
 }
 
 func (s Service) curriculum() (map[ID]Course, *CurriculumGraph, error) {
@@ -1623,6 +1637,7 @@ func (s Service) SubmitAnswer(ctx context.Context, submission AnswerSubmission) 
 			return AnswerEvaluation{}, errors.New("answer node is not in the active queue")
 		}
 		activeQueue = queue
+		submission.SessionID = queue.SessionID
 	}
 	node, kp, problem, err := findProblem(course, submission.NodeID, submission.KnowledgePointID, submission.ProblemID)
 	if err != nil {
@@ -1681,10 +1696,22 @@ func (s Service) SubmitAnswer(ctx context.Context, submission AnswerSubmission) 
 	default:
 		return AnswerEvaluation{}, fmt.Errorf("unknown problem type %q", problem.Type)
 	}
+	result = finalizeAnswerEvaluation(result, problem)
+	if strings.TrimSpace(result.Evaluator) == "" {
+		result.Evaluator = "model"
+	}
 	practiceMode := ""
 	if _, ok := activeLessonBet(learner, submission.CourseID, submission.QueueID, submission.NodeID); ok {
 		practiceMode = PracticeModeLessonBet
 		result.LessonBetFailed = !result.Satisfactory
+	}
+	observedAt := s.now()
+	evidence, err := s.answerEvidence(
+		learner, submission, activeItems, result, version, observedAt,
+		submission.QueueID != "",
+	)
+	if err != nil {
+		return AnswerEvaluation{}, err
 	}
 	event, err := NewEvent(EventProblemAnswered, submission.LearnerID, submission.CourseID, submission.SessionID, submission.NodeID, ProblemAnsweredPayload{
 		QueueID:          submission.QueueID,
@@ -1698,10 +1725,12 @@ func (s Service) SubmitAnswer(ctx context.Context, submission AnswerSubmission) 
 		DurationMS:       submission.DurationMS,
 		ContentVersion:   version,
 		PracticeMode:     practiceMode,
+		Evidence:         evidence,
 	})
 	if err != nil {
 		return AnswerEvaluation{}, err
 	}
+	event.At = observedAt
 	if err := s.Store.AppendEvent(event); err != nil {
 		return AnswerEvaluation{}, err
 	}
@@ -1734,7 +1763,7 @@ func (s Service) DebugSkipProblem(submission AnswerSubmission) (AnswerEvaluation
 	if err != nil {
 		return AnswerEvaluation{}, err
 	}
-	node, _, _, err := findProblem(course, submission.NodeID, submission.KnowledgePointID, submission.ProblemID)
+	node, _, problem, err := findProblem(course, submission.NodeID, submission.KnowledgePointID, submission.ProblemID)
 	if err != nil {
 		return AnswerEvaluation{}, err
 	}
@@ -1746,6 +1775,7 @@ func (s Service) DebugSkipProblem(submission AnswerSubmission) (AnswerEvaluation
 	if !ok || submission.QueueID == "" || queue.ID != submission.QueueID {
 		return AnswerEvaluation{}, errors.New("debug skip requires the active queue")
 	}
+	submission.SessionID = queue.SessionID
 	version, err := s.actionContentVersion(learner, course, submission.QueueID, submission.NodeID, submission.KnowledgePointID, submission.ProblemID)
 	if err != nil {
 		return AnswerEvaluation{}, err
@@ -1761,10 +1791,17 @@ func (s Service) DebugSkipProblem(submission AnswerSubmission) (AnswerEvaluation
 		Satisfactory: true,
 		Feedback:     "Marked correct by the debug problem skip.",
 		Evaluator:    "debug-skip",
+		Confidence:   1,
 	}
+	result = finalizeAnswerEvaluation(result, problem)
 	practiceMode := ""
 	if _, ok := activeLessonBet(learner, submission.CourseID, submission.QueueID, submission.NodeID); ok {
 		practiceMode = PracticeModeLessonBet
+	}
+	observedAt := s.now()
+	evidence, err := s.answerEvidence(learner, submission, activeItems, result, version, observedAt, false)
+	if err != nil {
+		return AnswerEvaluation{}, err
 	}
 	event, err := NewEvent(EventProblemAnswered, submission.LearnerID, submission.CourseID, submission.SessionID, submission.NodeID, ProblemAnsweredPayload{
 		QueueID:          submission.QueueID,
@@ -1776,10 +1813,12 @@ func (s Service) DebugSkipProblem(submission AnswerSubmission) (AnswerEvaluation
 		Evaluator:        result.Evaluator,
 		ContentVersion:   version,
 		PracticeMode:     practiceMode,
+		Evidence:         evidence,
 	})
 	if err != nil {
 		return AnswerEvaluation{}, err
 	}
+	event.At = observedAt
 	if err := s.Store.AppendEvent(event); err != nil {
 		return AnswerEvaluation{}, err
 	}
@@ -2080,7 +2119,11 @@ func (s Service) FinishQueueItemWithEvidence(learnerID, courseID, sessionID ID, 
 					if !reviewAttemptFresh(review, queue.CreatedAt) {
 						return LearnerProfile{}, errors.New("review requires a fresh queue attempt")
 					}
-					if review.DueAt.IsZero() || review.DueAt.After(s.now()) {
+					capabilityDue, capabilityProjected := capabilityReviewDueForNode(learner, courseID, activeItem.NodeID, s.now())
+					if capabilityProjected && !capabilityDue {
+						return LearnerProfile{}, errors.New("review is not currently due")
+					}
+					if !capabilityProjected && (review.DueAt.IsZero() || review.DueAt.After(s.now())) {
 						return LearnerProfile{}, errors.New("review is not currently due")
 					}
 				}

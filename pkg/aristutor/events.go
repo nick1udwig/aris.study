@@ -49,6 +49,9 @@ func ApplyEvent(profile *LearnerProfile, courses map[ID]Course, event Event) err
 	if profile.Mastery == nil {
 		profile.Mastery = map[ID]MasteryRecord{}
 	}
+	if profile.CapabilityMastery == nil {
+		profile.CapabilityMastery = map[string]CapabilityMasteryRecord{}
+	}
 	if profile.Reviews == nil {
 		profile.Reviews = map[ID]ReviewRecord{}
 	}
@@ -135,6 +138,9 @@ func ApplyEvent(profile *LearnerProfile, courses map[ID]Course, event Event) err
 		if err := decodePayload(event.Payload, &payload); err != nil {
 			return err
 		}
+		if err := validateEvidenceObservations(payload.Evidence); err != nil {
+			return fmt.Errorf("validate problem evidence: %w", err)
+		}
 		keyPrefix := fmt.Sprintf("problem:%s:%s:%s", event.NodeID, payload.KnowledgePointID, payload.ProblemID)
 		attemptsKey := keyPrefix + ":attempts"
 		profile.Metadata[attemptsKey] = intFromAny(profile.Metadata[attemptsKey]) + 1
@@ -157,6 +163,9 @@ func ApplyEvent(profile *LearnerProfile, courses map[ID]Course, event Event) err
 				setWorkProgress(profile, event.CourseID, bet.QueueID, bet.NodeID, bet.ReturnScreenIndex)
 				delete(profile.LessonBets, event.CourseID)
 			}
+		}
+		if err := applyEvidenceObservations(profile, event, payload.Evidence); err != nil {
+			return fmt.Errorf("apply problem evidence: %w", err)
 		}
 	case EventLessonCompleted:
 		var payload LessonCompletedPayload

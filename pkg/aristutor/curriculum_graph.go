@@ -246,6 +246,12 @@ func (g *CurriculumGraph) KnowledgeFrontier(profile LearnerProfile, courseID ID)
 func (g *CurriculumGraph) DueReviewIDs(profile LearnerProfile, courseID ID, now time.Time) []ID {
 	var due []ID
 	for _, ref := range g.CourseNodes[courseID] {
+		if capabilityDue, projected := capabilityReviewDueForNode(profile, ref.CourseID, ref.NodeID, now); projected {
+			if capabilityDue {
+				due = append(due, ref.NodeID)
+			}
+			continue
+		}
 		review, ok := profile.Reviews[ref.NodeID]
 		if ok && profile.Mastery[ref.NodeID].IsMastered && !review.DueAt.IsZero() && !review.DueAt.After(now) {
 			due = append(due, ref.NodeID)
@@ -263,6 +269,12 @@ func (g *CurriculumGraph) ComponentDueReviewIDs(profile LearnerProfile, courseID
 	component := g.courseComponent(courseID)
 	var due []ID
 	for ref := range component {
+		if capabilityDue, projected := capabilityReviewDueForNode(profile, ref.CourseID, ref.NodeID, now); projected {
+			if capabilityDue {
+				due = append(due, ref.NodeID)
+			}
+			continue
+		}
 		review, ok := profile.Reviews[ref.NodeID]
 		if ok && profile.Mastery[ref.NodeID].IsMastered && !review.DueAt.IsZero() && !review.DueAt.After(now) {
 			due = append(due, ref.NodeID)

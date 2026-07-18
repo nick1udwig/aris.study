@@ -6,6 +6,8 @@ The current implementation focuses on:
 
 - graph-backed course truth
 - event-sourced learner state
+- release-qualified capability evidence with separate acquisition, retention,
+  transfer, fluency, independence, and confidence projections
 - knowledge-frontier computation
 - spaced-review bookkeeping with implicit encompassing credit
 - deterministic urgency/cost review-set compression across due graph nodes
@@ -178,6 +180,20 @@ Older ingestion comparison artifacts can live under
 `historical-course-graphs/`; that directory is not part of runtime discovery.
 
 ## State Model
+
+Every submitted answer appends immutable criterion-level observations naming
+the exact course release, capability, activity/content version, evaluator,
+latency, novelty, retrieval delay, and assistance cost. Coached work remains
+visible but cannot certify independent mastery; ambiguous, abstained, direct
+unscoped, and debug-skip observations are ineligible. A fresh no-help task is
+required after assistance, and durable status requires delayed retrieval or
+transfer. `GET /learners/{learner}/evidence` exposes the audit trail within the
+same tenant authorization boundary as the learner profile.
+
+Lesson-node mastery remains as a compatibility roll-up. Once eligible
+capability evidence exists for a node, its capability clock—not the legacy
+node clock—controls review eligibility. Evidence links and projection-policy
+versions on the node make that migration inspectable and replayable.
 
 Learner data lives in `.aristutor/aristutor.db`. SQLite stores the immutable
 event log together with transactional, normalized projections for mastery,

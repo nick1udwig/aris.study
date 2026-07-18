@@ -267,3 +267,27 @@ func (manifest CourseCatalogManifest) CourseReleases() []CourseRelease {
 	})
 	return releases
 }
+
+func (s Store) CourseReleaseID(courseID ID) (ID, error) {
+	if courseID == "" {
+		return "", errors.New("course id is required")
+	}
+	if _, err := os.Stat(CatalogManifestPath(s.CourseRoot)); errors.Is(err, os.ErrNotExist) {
+		return ID(string(courseID) + "@development"), nil
+	} else if err != nil {
+		return "", err
+	}
+	manifest, err := LoadCourseCatalogManifest(s.CourseRoot)
+	if err != nil {
+		return "", err
+	}
+	for _, release := range manifest.Releases {
+		if release.CourseID == courseID {
+			if err := validateCourseRelease(release); err != nil {
+				return "", err
+			}
+			return release.ReleaseID, nil
+		}
+	}
+	return "", fmt.Errorf("course %q has no release in the catalog manifest", courseID)
+}

@@ -17,7 +17,7 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-const sqliteSchemaVersion = 7
+const sqliteSchemaVersion = 8
 const sqlTimeLayout = "2006-01-02T15:04:05.000000000Z07:00"
 
 type storeState struct {
@@ -204,6 +204,51 @@ var sqliteMigrations = map[int][]string{
 		)`,
 		`CREATE INDEX assistance_attempt_idx ON assistance_events(
 			learner_id, course_id, session_id, queue_id, node_id, created_at
+		)`,
+	},
+	8: {
+		`ALTER TABLE mastery_records ADD COLUMN evidence_ids_json TEXT NOT NULL DEFAULT '[]'`,
+		`ALTER TABLE mastery_records ADD COLUMN capability_ids_json TEXT NOT NULL DEFAULT '[]'`,
+		`ALTER TABLE mastery_records ADD COLUMN projection_version TEXT NOT NULL DEFAULT ''`,
+		`CREATE TABLE capability_observations (
+			id TEXT PRIMARY KEY,
+			event_id TEXT NOT NULL,
+			observation_index INTEGER NOT NULL,
+			learner_id TEXT NOT NULL,
+			course_id TEXT NOT NULL,
+			release_id TEXT NOT NULL,
+			capability_id TEXT NOT NULL,
+			rollup_course_id TEXT NOT NULL,
+			rollup_node_id TEXT NOT NULL,
+			criterion TEXT NOT NULL,
+			outcome TEXT NOT NULL,
+			score REAL NOT NULL,
+			criterion_feedback TEXT NOT NULL DEFAULT '',
+			activity_id TEXT NOT NULL,
+			activity_version TEXT NOT NULL,
+			content_version TEXT NOT NULL,
+			independent INTEGER NOT NULL,
+			assistance_cost INTEGER NOT NULL,
+			retrieval_delay_hours REAL NOT NULL,
+			novelty TEXT NOT NULL,
+			fresh INTEGER NOT NULL,
+			latency_ms INTEGER NOT NULL,
+			assessor TEXT NOT NULL,
+			assessor_confidence REAL NOT NULL,
+			ambiguous INTEGER NOT NULL,
+			abstained INTEGER NOT NULL,
+			policy_version TEXT NOT NULL,
+			eligible INTEGER NOT NULL,
+			observed_at TEXT NOT NULL,
+			UNIQUE (event_id, observation_index),
+			FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE,
+			FOREIGN KEY (learner_id) REFERENCES learners(id) ON DELETE CASCADE
+		)`,
+		`CREATE INDEX capability_observations_capability_idx ON capability_observations(
+			learner_id, course_id, release_id, capability_id, observed_at
+		)`,
+		`CREATE INDEX capability_observations_activity_idx ON capability_observations(
+			learner_id, course_id, activity_id, observed_at
 		)`,
 	},
 }
@@ -540,7 +585,36 @@ func projectQueryableEvent(tx *sql.Tx, event Event) error {
 			payload.ProblemID, payload.Answer, boolInt(payload.Satisfactory), payload.Feedback,
 			payload.Hint, payload.Evaluator, payload.DurationMS, payload.ContentVersion, payload.PracticeMode, formatSQLTime(event.At),
 		)
-		return err
+		if err != nil {
+			return err
+		}
+		for index, observation := range payload.Evidence {
+			_, err := tx.Exec(`
+				INSERT INTO capability_observations(
+					id, event_id, observation_index, learner_id, course_id, release_id,
+					capability_id, rollup_course_id, rollup_node_id, criterion, outcome,
+					score, criterion_feedback, activity_id, activity_version, content_version,
+					independent, assistance_cost, retrieval_delay_hours, novelty, fresh,
+					latency_ms, assessor, assessor_confidence, ambiguous, abstained,
+					policy_version, eligible, observed_at
+				) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				ID(fmt.Sprintf("obs_%s_%d", event.ID, index)), event.ID, index,
+				event.LearnerID, observation.Capability.CourseID, observation.Capability.ReleaseID,
+				observation.Capability.CapabilityID, observation.RollupNode.CourseID,
+				observation.RollupNode.NodeID, observation.Criterion, observation.Outcome,
+				observation.Score, observation.CriterionFeedback, observation.ActivityID,
+				observation.ActivityVersion, observation.ContentVersion,
+				boolInt(observation.Independent), observation.AssistanceCost,
+				observation.RetrievalDelayHours, observation.Novelty, boolInt(observation.Fresh),
+				observation.LatencyMS, observation.Assessor, observation.AssessorConfidence,
+				boolInt(observation.Ambiguous), boolInt(observation.Abstained),
+				observation.PolicyVersion, boolInt(observation.Eligible), formatSQLTime(event.At),
+			)
+			if err != nil {
+				return err
+			}
+		}
+		return nil
 	case EventAssistanceRecorded:
 		var payload AssistanceRecordedPayload
 		if err := decodePayload(event.Payload, &payload); err != nil {
@@ -690,10 +764,11 @@ func loadLearner(reader sqlReader, learnerID ID) (LearnerProfile, error) {
 		return LearnerProfile{}, fmt.Errorf("decode learner metadata: %w", err)
 	}
 	var learningState struct {
-		Diagnostics  map[ID]DiagnosticRecord `json:"diagnostics"`
-		Remediations map[ID]RemediationCase  `json:"remediations"`
-		LessonBets   map[ID]LessonBet        `json:"lesson_bets"`
-		Rewards      RewardState             `json:"rewards"`
+		Diagnostics       map[ID]DiagnosticRecord            `json:"diagnostics"`
+		Remediations      map[ID]RemediationCase             `json:"remediations"`
+		LessonBets        map[ID]LessonBet                   `json:"lesson_bets"`
+		CapabilityMastery map[string]CapabilityMasteryRecord `json:"capability_mastery"`
+		Rewards           RewardState                        `json:"rewards"`
 	}
 	if err := unmarshalJSONColumn(learningStateJSON, &learningState); err != nil {
 		return LearnerProfile{}, fmt.Errorf("decode learner learning state: %w", err)
@@ -718,11 +793,15 @@ func loadLearner(reader sqlReader, learnerID ID) (LearnerProfile, error) {
 	if learningState.LessonBets != nil {
 		profile.LessonBets = learningState.LessonBets
 	}
+	if learningState.CapabilityMastery != nil {
+		profile.CapabilityMastery = learningState.CapabilityMastery
+	}
 	profile.Rewards = learningState.Rewards
 
 	rows, err := reader.Query(`
 		SELECT node_id, is_mastered, updated_at, attempts, correct, last_failure_at,
-			average_duration_ms, timed_attempts, fluent, confidence, provisional
+			average_duration_ms, timed_attempts, fluent, confidence, provisional,
+			evidence_ids_json, capability_ids_json, projection_version
 		FROM mastery_records WHERE learner_id = ?`, learnerID)
 	if err != nil {
 		return LearnerProfile{}, err
@@ -730,16 +809,25 @@ func loadLearner(reader sqlReader, learnerID ID) (LearnerProfile, error) {
 	for rows.Next() {
 		var nodeID ID
 		var mastered, fluent, provisional int
-		var updatedAt, lastFailure string
+		var updatedAt, lastFailure, evidenceIDsJSON, capabilityIDsJSON string
 		var record MasteryRecord
 		if err := rows.Scan(&nodeID, &mastered, &updatedAt, &record.Attempts, &record.Correct, &lastFailure,
-			&record.AverageDurationMS, &record.TimedAttempts, &fluent, &record.Confidence, &provisional); err != nil {
+			&record.AverageDurationMS, &record.TimedAttempts, &fluent, &record.Confidence, &provisional,
+			&evidenceIDsJSON, &capabilityIDsJSON, &record.ProjectionVersion); err != nil {
 			rows.Close()
 			return LearnerProfile{}, err
 		}
 		record.IsMastered = mastered != 0
 		record.Fluent = fluent != 0
 		record.Provisional = provisional != 0
+		if err := unmarshalJSONColumn(evidenceIDsJSON, &record.EvidenceIDs); err != nil {
+			rows.Close()
+			return LearnerProfile{}, fmt.Errorf("decode mastery evidence ids: %w", err)
+		}
+		if err := unmarshalJSONColumn(capabilityIDsJSON, &record.CapabilityIDs); err != nil {
+			rows.Close()
+			return LearnerProfile{}, fmt.Errorf("decode mastery capability ids: %w", err)
+		}
 		record.UpdatedAt, err = parseSQLTime(updatedAt)
 		if err != nil {
 			rows.Close()
@@ -949,11 +1037,12 @@ func saveLearner(tx *sql.Tx, profile LearnerProfile, fallbackCreatedAt time.Time
 		fallbackCreatedAt = time.Now().UTC()
 	}
 	learningState, err := json.Marshal(struct {
-		Diagnostics  map[ID]DiagnosticRecord `json:"diagnostics"`
-		Remediations map[ID]RemediationCase  `json:"remediations"`
-		LessonBets   map[ID]LessonBet        `json:"lesson_bets"`
-		Rewards      RewardState             `json:"rewards"`
-	}{profile.Diagnostics, profile.Remediations, profile.LessonBets, profile.Rewards})
+		Diagnostics       map[ID]DiagnosticRecord            `json:"diagnostics"`
+		Remediations      map[ID]RemediationCase             `json:"remediations"`
+		LessonBets        map[ID]LessonBet                   `json:"lesson_bets"`
+		CapabilityMastery map[string]CapabilityMasteryRecord `json:"capability_mastery"`
+		Rewards           RewardState                        `json:"rewards"`
+	}{profile.Diagnostics, profile.Remediations, profile.LessonBets, profile.CapabilityMastery, profile.Rewards})
 	if err != nil {
 		return err
 	}
@@ -981,6 +1070,14 @@ func saveLearner(tx *sql.Tx, profile LearnerProfile, fallbackCreatedAt time.Time
 
 	for _, nodeID := range sortedMasteryIDs(profile.Mastery) {
 		record := profile.Mastery[nodeID]
+		evidenceIDs, err := json.Marshal(nonNilIDs(record.EvidenceIDs))
+		if err != nil {
+			return err
+		}
+		capabilityIDs, err := json.Marshal(nonNilStrings(record.CapabilityIDs))
+		if err != nil {
+			return err
+		}
 		lastFailure := ""
 		if record.LastFailure != nil {
 			lastFailure = formatSQLTime(*record.LastFailure)
@@ -988,11 +1085,13 @@ func saveLearner(tx *sql.Tx, profile LearnerProfile, fallbackCreatedAt time.Time
 		if _, err := tx.Exec(`
 			INSERT INTO mastery_records(
 				learner_id, node_id, is_mastered, updated_at, attempts, correct, last_failure_at,
-				average_duration_ms, timed_attempts, fluent, confidence, provisional
-			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				average_duration_ms, timed_attempts, fluent, confidence, provisional,
+				evidence_ids_json, capability_ids_json, projection_version
+			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			profile.LearnerID, nodeID, boolInt(record.IsMastered), formatSQLTime(record.UpdatedAt),
 			record.Attempts, record.Correct, lastFailure, record.AverageDurationMS,
 			record.TimedAttempts, boolInt(record.Fluent), record.Confidence, boolInt(record.Provisional),
+			string(evidenceIDs), string(capabilityIDs), record.ProjectionVersion,
 		); err != nil {
 			return err
 		}
