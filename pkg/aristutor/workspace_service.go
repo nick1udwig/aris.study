@@ -211,7 +211,7 @@ func (s Service) ActivityAttempt(learnerID, attemptID ID) (ActivityAttempt, []St
 }
 
 func (s Service) SubmitActivityStage(learnerID, attemptID ID, request SubmitActivityStageRequest) (ActivityAttempt, error) {
-	attempt, _, err := s.ActivityAttempt(learnerID, attemptID)
+	attempt, submissions, err := s.ActivityAttempt(learnerID, attemptID)
 	if err != nil {
 		return ActivityAttempt{}, err
 	}
@@ -234,12 +234,44 @@ func (s Service) SubmitActivityStage(learnerID, attemptID ID, request SubmitActi
 	if request.AssistanceCost > attempt.Definition.Support.MaxAssistanceLevel {
 		return ActivityAttempt{}, errors.New("assistance exceeds the activity support policy")
 	}
+	if stage.DelayedHours > 0 && attempt.CurrentStageIndex > 0 {
+		previousStageID := attempt.Definition.Stages[attempt.CurrentStageIndex-1].ID
+		var previousAt time.Time
+		for _, submission := range submissions {
+			if submission.StageID == previousStageID && submission.SubmittedAt.After(previousAt) {
+				previousAt = submission.SubmittedAt
+			}
+		}
+		if previousAt.IsZero() {
+			return ActivityAttempt{}, errors.New("the prior stage must be completed before delayed work")
+		}
+		availableAt := previousAt.Add(time.Duration(stage.DelayedHours * float64(time.Hour)))
+		if s.now().Before(availableAt) {
+			return ActivityAttempt{}, fmt.Errorf("stage %q is delayed until %s", stage.ID, availableAt.Format(time.RFC3339))
+		}
+	}
 	if stage.RequiresArtifact {
 		if request.ArtifactRevisionID == "" {
 			return ActivityAttempt{}, errors.New("this stage requires an artifact revision")
 		}
 		if err := s.validateAttemptRevision(attempt, request.ArtifactRevisionID); err != nil {
 			return ActivityAttempt{}, err
+		}
+	}
+	if stage.RequiresAssessment {
+		jobs, err := s.Store.AssessmentJobs(learnerID)
+		if err != nil {
+			return ActivityAttempt{}, err
+		}
+		verified := false
+		for _, job := range jobs {
+			if job.AttemptID == attempt.ID && job.ArtifactRevisionID == request.ArtifactRevisionID && job.Status == AssessmentCompleted {
+				verified = true
+				break
+			}
+		}
+		if !verified {
+			return ActivityAttempt{}, errors.New("this stage requires a completed blind assessment of the submitted revision")
 		}
 	}
 	if stage.RequiresDialogue {
@@ -285,6 +317,28 @@ func (s Service) CompleteActivityAttempt(learnerID, attemptID ID) (ActivityAttem
 			return ActivityAttempt{}, fmt.Errorf("required stage %q is incomplete", stage.ID)
 		}
 	}
+	if attempt.Definition.Kind == ActivityStudio {
+		var transferRevision ID
+		for _, submission := range submissions {
+			if submission.StageID == "transfer" {
+				transferRevision = submission.ArtifactRevisionID
+			}
+		}
+		jobs, jobsErr := s.Store.AssessmentJobs(learnerID)
+		if jobsErr != nil {
+			return ActivityAttempt{}, jobsErr
+		}
+		queued := false
+		for _, job := range jobs {
+			if job.AttemptID == attempt.ID && job.ArtifactRevisionID == transferRevision && job.Kind == "transfer" {
+				queued = true
+				break
+			}
+		}
+		if transferRevision == "" || !queued {
+			return ActivityAttempt{}, errors.New("studio transfer must be queued for blind assessment before completion")
+		}
+	}
 	event, err := NewEvent(EventActivityAttemptCompleted, learnerID, attempt.CourseID,
 		attempt.SessionID, attempt.Definition.NodeID, ActivityAttemptCompletedPayload{AttemptID: attempt.ID})
 	if err != nil {
@@ -304,6 +358,9 @@ func (s Service) CreateArtifact(learnerID ID, request CreateArtifactRequest) (Ar
 	}
 	if strings.TrimSpace(request.Kind) == "" || strings.TrimSpace(request.Title) == "" {
 		return ArtifactWithRevisions{}, errors.New("artifact kind and title are required")
+	}
+	if err := s.validateStudioArtifactStage(attempt, request.StageID); err != nil {
+		return ArtifactWithRevisions{}, err
 	}
 	if err := s.validateArtifactBodyAndCitations(attempt, request.Body, request.Citations); err != nil {
 		return ArtifactWithRevisions{}, err
@@ -345,6 +402,9 @@ func (s Service) ReviseArtifact(learnerID, artifactID ID, request ReviseArtifact
 	if err != nil {
 		return ArtifactWithRevisions{}, err
 	}
+	if err := s.validateStudioArtifactStage(attempt, request.StageID); err != nil {
+		return ArtifactWithRevisions{}, err
+	}
 	if err := s.validateArtifactBodyAndCitations(attempt, request.Body, request.Citations); err != nil {
 		return ArtifactWithRevisions{}, err
 	}
@@ -366,6 +426,37 @@ func (s Service) ReviseArtifact(learnerID, artifactID ID, request ReviseArtifact
 		return ArtifactWithRevisions{}, err
 	}
 	return s.Store.Artifact(artifactID)
+}
+
+func (s Service) validateStudioArtifactStage(attempt ActivityAttempt, stageID ID) error {
+	if attempt.Definition.Kind != ActivityStudio {
+		return nil
+	}
+	if attempt.Status != AttemptActive || attempt.CurrentStageIndex < 0 || attempt.CurrentStageIndex >= len(attempt.Definition.Stages) {
+		return errors.New("studio artifact cannot be changed outside an active artifact stage")
+	}
+	stage := attempt.Definition.Stages[attempt.CurrentStageIndex]
+	if !stage.RequiresArtifact || stageID != stage.ID {
+		return fmt.Errorf("studio artifact revision must belong to current stage %q", stage.ID)
+	}
+	if stage.DelayedHours <= 0 || attempt.CurrentStageIndex == 0 {
+		return nil
+	}
+	submissions, err := s.Store.StageSubmissions(attempt.ID)
+	if err != nil {
+		return err
+	}
+	previousStageID := attempt.Definition.Stages[attempt.CurrentStageIndex-1].ID
+	var previousAt time.Time
+	for _, submission := range submissions {
+		if submission.StageID == previousStageID && submission.SubmittedAt.After(previousAt) {
+			previousAt = submission.SubmittedAt
+		}
+	}
+	if previousAt.IsZero() || s.now().Before(previousAt.Add(time.Duration(stage.DelayedHours*float64(time.Hour)))) {
+		return fmt.Errorf("studio stage %q is not available until its delayed interval has elapsed", stage.ID)
+	}
+	return nil
 }
 
 func (s Service) Artifacts(learnerID ID) ([]Artifact, error) {

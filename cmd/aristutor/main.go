@@ -264,6 +264,8 @@ func serve(args []string) error {
 	service.Authenticator = authenticator
 	service.Evaluator = aristutor.CodexAppServerEvaluator{Bin: *codexBin, Model: *tutorModel, Effort: *tutorEffort, Logger: logger}
 	service.Tutor = aristutor.CodexAppServerTutor{Bin: *codexBin, Model: *tutorModel, Effort: *tutorEffort, Logger: logger}
+	service.StudioGuide = aristutor.CodexStudioGuide{Bin: *codexBin, Model: *tutorModel, Effort: *tutorEffort, Logger: logger}
+	service.ActivityAssessor = aristutor.CodexActivityAssessor{Bin: *codexBin, Model: *tutorModel, Effort: *tutorEffort, Logger: logger}
 	service.Logger = logger
 	service.DebugUI = *debugUI
 	if *debugUI || *graphViewer {

@@ -17,17 +17,19 @@ const (
 )
 
 type Service struct {
-	Store           Repository
-	Planner         Planner
-	Evaluator       AnswerEvaluator
-	Tutor           Tutor
-	Authenticator   Authenticator
-	Clock           timeProvider
-	Logger          Logger
-	DebugUI         bool
-	GraphViewerURL  string
-	queues          *queueCoordinator
-	contentVersions *contentVersionCache
+	Store            Repository
+	Planner          Planner
+	Evaluator        AnswerEvaluator
+	Tutor            Tutor
+	StudioGuide      StudioGuide
+	ActivityAssessor ActivityAssessor
+	Authenticator    Authenticator
+	Clock            timeProvider
+	Logger           Logger
+	DebugUI          bool
+	GraphViewerURL   string
+	queues           *queueCoordinator
+	contentVersions  *contentVersionCache
 }
 
 // Repository is the persistence boundary used by the service. The current

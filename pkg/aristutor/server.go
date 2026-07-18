@@ -345,6 +345,10 @@ func (api httpAPI) learners(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	if len(parts) == 4 && parts[1] == "studio" && parts[3] == "intervene" {
+		api.studioIntervention(w, r, learnerID, ID(parts[2]))
+		return
+	}
 	if len(parts) < 3 || parts[1] != "courses" {
 		writeError(w, fmt.Errorf("unknown learner route %q", r.URL.Path))
 		return
@@ -1210,6 +1214,22 @@ func RunHTTP(ctx context.Context, addr string, service Service, frontendDirs ...
 		handler = NewHTTPHandlerWithFrontend(service, frontendDirs[0])
 	}
 	server := &http.Server{Addr: addr, Handler: handler}
+	workerCtx, stopWorker := context.WithCancel(ctx)
+	workerDone := make(chan error, 1)
+	if service.ActivityAssessor != nil {
+		go func() {
+			workerDone <- service.RunAssessmentWorker(workerCtx, "http-assessment-worker", 500*time.Millisecond)
+		}()
+	} else {
+		close(workerDone)
+	}
+	defer func() {
+		stopWorker()
+		if service.ActivityAssessor != nil {
+			<-workerDone
+		}
+		service.WaitForQueueReplenishments()
+	}()
 	errc := make(chan error, 1)
 	go func() {
 		err := server.ListenAndServe()
@@ -1224,6 +1244,7 @@ func RunHTTP(ctx context.Context, addr string, service Service, frontendDirs ...
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), defaultShutdownTimeout)
 		defer cancel()
 		_ = server.Shutdown(shutdownCtx)
+		stopWorker()
 		return <-errc
 	case err := <-errc:
 		return err
