@@ -1,5 +1,7 @@
 {
+  "schema_version": 2,
   "course_id": "postgresql-tutorial-agent-first",
+  "release_id": "postgresql-tutorial-agent-first@0",
   "candidate_version": "sol-u-af-v0",
   "scope": [
     "Beginner PostgreSQL SQL for shaping, filtering, ordering, aggregating, grouping, and joining small relational tables, then creating a constrained schema and making guarded atomic changes.",

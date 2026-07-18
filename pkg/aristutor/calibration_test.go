@@ -15,7 +15,7 @@ func TestAssessorCalibrationDisagreementAndAdjudicationAreDurable(t *testing.T) 
 	if _, err := service.CreateLearner("learner"); err != nil {
 		t.Fatal(err)
 	}
-	reference := CapabilityRef{CourseID: "tmaw", ReleaseID: "tmaw@development", CapabilityID: "active-learning-core"}
+	reference := CapabilityRef{CourseID: "tmaw", ReleaseID: "tmaw@test", CapabilityID: "active-learning-core"}
 	rubric := StructuredRubric{
 		ID: "calibration-rubric", Version: "v1", Title: "Calibration rubric",
 		Criteria: []RubricCriterion{{
@@ -44,7 +44,7 @@ func TestAssessorCalibrationDisagreementAndAdjudicationAreDurable(t *testing.T) 
 
 	definition, err := service.PublishActivityDefinition(ActivityDefinition{
 		ID: "adjudication-activity", Version: "v1", Kind: ActivitySourceResponse,
-		Title: "Adjudication activity", CourseID: "tmaw", ReleaseID: "tmaw@development",
+		Title: "Adjudication activity", CourseID: "tmaw", ReleaseID: "tmaw@test",
 		NodeID: "active-learning", CapabilityTargets: []CapabilityRef{reference}, EstimatedMinutes: 5,
 		Stages:  []ActivityStage{{ID: "response", Kind: StageAttempt, Title: "Response", RequiresArtifact: true, Required: true}},
 		Support: SupportPolicy{MaxAssistanceLevel: 1}, Rubric: &rubric,

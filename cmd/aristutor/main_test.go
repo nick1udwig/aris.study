@@ -127,7 +127,26 @@ func TestEmbeddedLearnerTrajectoryRunsThroughProductionHandler(t *testing.T) {
 	courseRoot := t.TempDir()
 	acquisition, review := false, true
 	course := aristutor.Course{
-		ID: "tiny", Title: "Tiny course",
+		SchemaVersion: aristutor.CourseSchemaVersion,
+		ID:            "tiny", ReleaseID: "tiny@test", Title: "Tiny course",
+		Capabilities: []aristutor.Capability{{
+			Ref:  aristutor.CapabilityRef{CourseID: "tiny", ReleaseID: "tiny@test", CapabilityID: "root-kp"},
+			Type: aristutor.CapabilityKnowledgePoint, Title: "Root concept",
+			RollupNode: aristutor.NodeRef{CourseID: "tiny", NodeID: "root"},
+		}},
+		Activities: []aristutor.ActivityDefinition{{
+			ID: "lesson:tiny:root", Version: "tiny@test", Kind: aristutor.ActivityLesson,
+			Title: "Root", CourseID: "tiny", ReleaseID: "tiny@test", NodeID: "root",
+			CapabilityTargets: []aristutor.CapabilityRef{{CourseID: "tiny", ReleaseID: "tiny@test", CapabilityID: "root-kp"}},
+			Stages: []aristutor.ActivityStage{{
+				ID: "practice", Kind: aristutor.StageAttempt, Title: "Root", EstimatedMinutes: 8,
+				Novelty: aristutor.NoveltyAcquisition, Required: true,
+			}},
+			Support: aristutor.SupportPolicy{
+				MaxAssistanceLevel: 3, AllowedKinds: []string{"hint", "explanation", "example"},
+			},
+			EstimatedMinutes: 8,
+		}},
 		Nodes: []aristutor.LessonNode{{
 			ID: "root", Title: "Root", KnowledgePoints: []aristutor.KnowledgePoint{{
 				ID: "root-kp", Title: "Root concept", Exposition: "Read", Example: "Example",

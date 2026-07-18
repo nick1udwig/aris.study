@@ -1,6 +1,6 @@
 ---
 name: course-graph-builder
-description: Create, extend, revise, connect, and audit source-grounded Aristutor course graphs from textbooks, papers, notes, syllabi, Markdown/PDF/text resources, software repositories, existing lessons, or learner feedback. Use when Codex needs to ingest or add source coverage; write a motivating course opening; turn a codebase into a developer guided tour; create or edit course JSON; author internal or inter-course edges; split, merge, move, or remove curriculum entities; build complete prerequisite lessons plus acquisition and reserved-review problem banks; repair dependencies or ambiguous problems; preserve learner-state compatibility; generate and attach diagrams, plots, images, or interactive media; or validate and compare course revisions.
+description: Create, extend, revise, connect, and audit source-grounded Aristutor course graphs from textbooks, papers, notes, syllabi, Markdown/PDF/text resources, software repositories, existing lessons, or learner feedback. Use when Codex needs to ingest or add source coverage; write a motivating course opening; turn a codebase into a developer guided tour; create or edit v2 course JSON; author explicit release-qualified capabilities and activities; author internal or inter-course edges; split, merge, move, or remove curriculum entities; build complete prerequisite lessons plus acquisition and reserved-review problem banks; repair dependencies or ambiguous problems; generate and attach diagrams, plots, images, or interactive media; or validate and compare course revisions.
 ---
 
 # Course Graph Builder
@@ -17,6 +17,7 @@ Require all of these outcomes:
 6. Connect courses only when task-level evidence justifies the link; unrelated subjects may remain separate graph components.
 7. Make every learner-visible page understandable at its delivery surface: define or prerequisite technical language, and make every problem independently clear when shown without its lesson title, exposition, rubric, or neighboring pages.
 8. Open with a brief, motivating vision of the destination before asking the learner to absorb implementation detail or a bundle of prerequisite terminology.
+9. Emit only graph schema v2 with an immutable `release_id`, explicit capabilities, and one explicit lesson activity per node.
 
 ## Required References
 
@@ -164,6 +165,7 @@ Also compare prompts, examples, choice sets, rubrics, sample answers, and correc
 ### 8. Output and validate
 
 - Emit valid Aristutor JSON with stable lowercase-hyphen IDs. Production courses live under `course-graphs/`; do not introduce a built-in Go course seed.
+- Author the v2 release contract directly. Never omit it in expectation that the runtime will derive capabilities or activities. Use `skills/convert-course-graphs` only for a one-time conversion of an existing pre-v2 file.
 - Preserve source anchors in the companion source map or final audit note; do not invent unsupported course JSON fields.
 - Before revising an older unpartitioned course, run `scripts/migrate_problem_partitions.py` and review its thin-bank report. The migration preserves problem content and IDs; it does not pretend a small existing bank meets the newer 4+2 quality target.
 - Run the JSON linter:

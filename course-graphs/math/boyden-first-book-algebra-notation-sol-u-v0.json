@@ -1,5 +1,7 @@
 {
+  "schema_version": 2,
   "id": "boyden-first-book-algebra-notation",
+  "release_id": "boyden-first-book-algebra-notation@0",
   "title": "Boyden's Algebraic Notation",
   "description": "An illustrated course on letter-number models, signed and operation notation, and algebraic-expression classification and evaluation from Boyden's opening chapter.",
   "source": "../math/a-sources/algebra-boyden-first-book-13309.tex, ALGEBRAIC NOTATION lines 95-1504",
@@ -473,6 +475,2447 @@
       }
     }
   ],
+  "capabilities": [
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "variable-referent"
+      },
+      "type": "knowledge_point",
+      "title": "Maintain a variable referent",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "variables-as-numbers"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "read-coefficient"
+      },
+      "type": "knowledge_point",
+      "title": "Read explicit or implicit coefficients",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "coefficient-notation"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "collect-variable-addends"
+      },
+      "type": "knowledge_point",
+      "title": "Collect copies of one variable quantity",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "like-addend-collection"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "solve-scaled-equation"
+      },
+      "type": "knowledge_point",
+      "title": "Solve a scaled unknown equation",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "scaled-equation-solving"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "model-multiplicative-total"
+      },
+      "type": "knowledge_point",
+      "title": "Model a total of multiplicative parts",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "multiplicative-total-modeling"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "model-multiplicative-difference"
+      },
+      "type": "knowledge_point",
+      "title": "Model a difference of multiplicative parts",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "multiplicative-difference-modeling"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "model-chained-quantities"
+      },
+      "type": "knowledge_point",
+      "title": "Model a chain of related quantities",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "chained-quantity-modeling"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "represent-additive-offset"
+      },
+      "type": "knowledge_point",
+      "title": "Represent a fixed offset",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "additive-offset-notation"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "solve-affine-equation"
+      },
+      "type": "knowledge_point",
+      "title": "Solve an equation with one offset",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "affine-equation-solving"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "model-offset-total"
+      },
+      "type": "knowledge_point",
+      "title": "Model a total of offset parts",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "offset-total-modeling"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "model-affine-relation"
+      },
+      "type": "knowledge_point",
+      "title": "Represent a scaled quantity with an offset",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "affine-relation-modeling"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "compose-affine-relations"
+      },
+      "type": "knowledge_point",
+      "title": "Compose linked affine relations",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "affine-relation-modeling"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "model-weighted-total"
+      },
+      "type": "knowledge_point",
+      "title": "Model a weighted total",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "weighted-total-modeling"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "model-partitioned-weighted-total"
+      },
+      "type": "knowledge_point",
+      "title": "Weight both parts of a fractional partition",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "partitioned-weighted-total-modeling"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "solve-variable-both-sides"
+      },
+      "type": "knowledge_point",
+      "title": "Solve with variable terms on both sides",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "two-sided-linear-solving"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "model-equal-multiples"
+      },
+      "type": "knowledge_point",
+      "title": "Model equal multiples",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "balanced-multiple-modeling"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "represent-fractional-part"
+      },
+      "type": "knowledge_point",
+      "title": "Represent a fraction of a variable",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "fractional-part-notation"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "model-fractional-difference"
+      },
+      "type": "knowledge_point",
+      "title": "Subtract fractional parts of one whole",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "fractional-difference-modeling"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "solve-fractional-total"
+      },
+      "type": "knowledge_point",
+      "title": "Solve a total of fractional parts",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "fractional-total-modeling"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "model-state-change"
+      },
+      "type": "knowledge_point",
+      "title": "Model an initial amount after a change",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "state-change-modeling"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "solve-fractional-balance"
+      },
+      "type": "knowledge_point",
+      "title": "Solve a fractional two-sided balance",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "fractional-balance-modeling"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "model-mixed-linear-relations"
+      },
+      "type": "knowledge_point",
+      "title": "Build a mixed linear model",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "mixed-linear-modeling"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "choose-addition-form"
+      },
+      "type": "knowledge_point",
+      "title": "Choose coefficient or plus notation",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "symbolic-addition"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "translate-ordered-difference"
+      },
+      "type": "knowledge_point",
+      "title": "Translate an ordered difference",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "ordered-subtraction"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "recover-original-amount"
+      },
+      "type": "knowledge_point",
+      "title": "Reverse a stated gain or loss",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "reverse-change-modeling"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "choose-positive-orientation"
+      },
+      "type": "knowledge_point",
+      "title": "Choose a positive orientation",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "directed-number-notation"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "interpret-negative-value"
+      },
+      "type": "knowledge_point",
+      "title": "Interpret a value below zero",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "directed-number-notation"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "distinguish-unary-minus"
+      },
+      "type": "knowledge_point",
+      "title": "Distinguish unary minus from subtraction",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "unary-minus-notation"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "build-signed-net-expression"
+      },
+      "type": "knowledge_point",
+      "title": "Build a signed net expression",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "signed-net-modeling"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "choose-product-notation"
+      },
+      "type": "knowledge_point",
+      "title": "Choose a multiplication notation",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "symbolic-multiplication"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "translate-power-notation"
+      },
+      "type": "knowledge_point",
+      "title": "Translate a product into a power",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "power-notation"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "model-symbolic-products"
+      },
+      "type": "knowledge_point",
+      "title": "Model a product of quantities",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "symbolic-product-modeling"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "choose-quotient-notation"
+      },
+      "type": "knowledge_point",
+      "title": "Choose a quotient notation",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "symbolic-division"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "group-quotient-numerator"
+      },
+      "type": "knowledge_point",
+      "title": "Group the intended numerator",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "quotient-grouping"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "model-symbolic-quotients"
+      },
+      "type": "knowledge_point",
+      "title": "Model a per-unit quotient",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "symbolic-quotient-modeling"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "compose-mixed-operation-expression"
+      },
+      "type": "knowledge_point",
+      "title": "Compose a multi-operation expression",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "mixed-symbolic-modeling"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "distinguish-fraction-product-quotient"
+      },
+      "type": "knowledge_point",
+      "title": "Distinguish fraction product from quotient",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "fraction-division-contrast"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "recognize-algebraic-expression"
+      },
+      "type": "knowledge_point",
+      "title": "Recognize a number representation",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "algebraic-expression-recognition"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "parse-signed-terms"
+      },
+      "type": "knowledge_point",
+      "title": "Parse top-level signed terms",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "signed-term-parsing"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "classify-similar-terms"
+      },
+      "type": "knowledge_point",
+      "title": "Classify term similarity",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "term-similarity"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "calculate-term-degree"
+      },
+      "type": "knowledge_point",
+      "title": "Calculate total literal degree",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "term-degree"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "classify-homogeneous-terms"
+      },
+      "type": "knowledge_point",
+      "title": "Classify term homogeneity",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "homogeneous-terms"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "classify-polynomial-form"
+      },
+      "type": "knowledge_point",
+      "title": "Classify by top-level term count",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "polynomial-forms"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "determine-polynomial-degree"
+      },
+      "type": "knowledge_point",
+      "title": "Determine the highest term degree",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "polynomial-degree"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "classify-homogeneous-polynomial"
+      },
+      "type": "knowledge_point",
+      "title": "Classify a homogeneous polynomial",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "homogeneous-polynomials"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "arrange-terms-by-power"
+      },
+      "type": "knowledge_point",
+      "title": "Arrange terms by a selected power",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "term-ordering"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "construct-polynomial-constraints"
+      },
+      "type": "knowledge_point",
+      "title": "Construct a constrained polynomial",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "constrained-expression-construction"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "construct-bounded-similar-monomials"
+      },
+      "type": "knowledge_point",
+      "title": "Construct bounded similar monomials",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "similar-monomial-construction"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "substitute-letter-values"
+      },
+      "type": "knowledge_point",
+      "title": "Substitute assigned values",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "value-substitution"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "evaluate-powered-expression"
+      },
+      "type": "knowledge_point",
+      "title": "Evaluate powers before combining terms",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "expression-evaluation"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "release_id": "boyden-first-book-algebra-notation@0",
+        "capability_id": "evaluate-rational-expression"
+      },
+      "type": "knowledge_point",
+      "title": "Evaluate a grouped quotient",
+      "rollup_node": {
+        "course_id": "boyden-first-book-algebra-notation",
+        "node_id": "rational-expression-evaluation"
+      }
+    }
+  ],
+  "activities": [
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:variables-as-numbers",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Letters as Number Placeholders",
+      "instructions": "Assign a letter to an unknown number and preserve its stated meaning throughout a representation.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "variables-as-numbers",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "variable-referent"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Letters as Number Placeholders",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:coefficient-notation",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Coefficients from Repetition",
+      "instructions": "Read a coefficient as the number of additive copies of the following quantity, including the understood coefficient one.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "coefficient-notation",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "read-coefficient"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Coefficients from Repetition",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:like-addend-collection",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Collecting Variable Addends",
+      "instructions": "Replace a sum of additive copies of one variable quantity with its total coefficient.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "like-addend-collection",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "collect-variable-addends"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Collecting Variable Addends",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:scaled-equation-solving",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Scaled Unknown Equations",
+      "instructions": "Find an unknown number when a known number of its copies equals a given total.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "scaled-equation-solving",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "solve-scaled-equation"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Scaled Unknown Equations",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:multiplicative-total-modeling",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Totals of Multiplicative Parts",
+      "instructions": "Represent related parts as multiples of one base quantity and solve their stated total.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "multiplicative-total-modeling",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "model-multiplicative-total"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Totals of Multiplicative Parts",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:multiplicative-difference-modeling",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Differences of Multiplicative Parts",
+      "instructions": "Represent quantities related by a whole-number multiple and solve their stated difference.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "multiplicative-difference-modeling",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "model-multiplicative-difference"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Differences of Multiplicative Parts",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:chained-quantity-modeling",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Chained Quantity Relations",
+      "instructions": "Express three or more linked quantities in one base variable before applying a total or difference constraint.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "chained-quantity-modeling",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "model-chained-quantities"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Chained Quantity Relations",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:additive-offset-notation",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Additive Offsets",
+      "instructions": "Represent a quantity that is a fixed amount more or less than a chosen base quantity.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "additive-offset-notation",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "represent-additive-offset"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Additive Offsets",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:affine-equation-solving",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "One-Offset Linear Equations",
+      "instructions": "Isolate an unknown after its copies have been increased or decreased by a known amount.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "affine-equation-solving",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "solve-affine-equation"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "One-Offset Linear Equations",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:offset-total-modeling",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Totals of Offset Parts",
+      "instructions": "Use one base variable for quantities separated by fixed differences and solve their total.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "offset-total-modeling",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "model-offset-total"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Totals of Offset Parts",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:affine-relation-modeling",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Scaled Quantities with Offsets",
+      "instructions": "Translate a quantity described as a multiple of a base quantity with a fixed adjustment.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "affine-relation-modeling",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "model-affine-relation"
+        },
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "compose-affine-relations"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Scaled Quantities with Offsets",
+          "estimated_minutes": 14,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 14
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:weighted-total-modeling",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Weighted Quantity Totals",
+      "instructions": "Form a total by multiplying each item count or duration by its unit value before adding categories.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "weighted-total-modeling",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "model-weighted-total"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Weighted Quantity Totals",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:partitioned-weighted-total-modeling",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Weighted Totals across a Partition",
+      "instructions": "Derive the remaining fraction of a total before applying different unit rates to the two parts.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "partitioned-weighted-total-modeling",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "model-partitioned-weighted-total"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Weighted Totals across a Partition",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:two-sided-linear-solving",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Unknowns on Both Sides",
+      "instructions": "Solve a linear equation when variable terms occur on both sides by preserving equality.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "two-sided-linear-solving",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "solve-variable-both-sides"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Unknowns on Both Sides",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:balanced-multiple-modeling",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Equal-Multiple Comparisons",
+      "instructions": "Translate statements that one multiple of a quantity equals another multiple and combine them with an offset relation.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "balanced-multiple-modeling",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "model-equal-multiples"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Equal-Multiple Comparisons",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:fractional-part-notation",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Fractions of an Unknown",
+      "instructions": "Represent a stated fractional part of an unknown number as a fractional coefficient.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "fractional-part-notation",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "represent-fractional-part"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Fractions of an Unknown",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:fractional-difference-modeling",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Differences of Fractional Parts",
+      "instructions": "Subtract fractional parts of one whole to represent a remainder or a gap between two parts.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "fractional-difference-modeling",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "model-fractional-difference"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Differences of Fractional Parts",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:fractional-total-modeling",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Totals of Fractional Parts",
+      "instructions": "Solve totals built from one or more fractional parts of the same whole.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "fractional-total-modeling",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "solve-fractional-total"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Totals of Fractional Parts",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:state-change-modeling",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Initial Amounts after Changes",
+      "instructions": "Distinguish a change amount from the resulting amount and reconstruct linked quantities before or after stated changes.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "state-change-modeling",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "model-state-change"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Initial Amounts after Changes",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:fractional-balance-modeling",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Fractional Linear Balances",
+      "instructions": "Solve an equation that compares a whole, its fractional parts, and a multiple of the whole.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "fractional-balance-modeling",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "solve-fractional-balance"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Fractional Linear Balances",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:mixed-linear-modeling",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Mixed Linear Relations",
+      "instructions": "Coordinate fractional, multiplicative, and offset relationships in one closed linear model.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "mixed-linear-modeling",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "model-mixed-linear-relations"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Mixed Linear Relations",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:symbolic-addition",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Choosing an Addition Form",
+      "instructions": "Represent addition with a coefficient for repeated copies or with plus signs for distinct addends.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "symbolic-addition",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "choose-addition-form"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Choosing an Addition Form",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:ordered-subtraction",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Order in Symbolic Differences",
+      "instructions": "Translate comparative language into a subtraction expression with the correct minuend and subtrahend.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "ordered-subtraction",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "translate-ordered-difference"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Order in Symbolic Differences",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:reverse-change-modeling",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Recovering an Original Amount",
+      "instructions": "Recover a starting cost or amount from a later value and a stated gain or loss.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "reverse-change-modeling",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "recover-original-amount"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Recovering an Original Amount",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:directed-number-notation",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Numbers in Opposite Directions",
+      "instructions": "Choose an orientation as positive and interpret the opposite orientation with negative numbers relative to zero.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "directed-number-notation",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "choose-positive-orientation"
+        },
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "interpret-negative-value"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Numbers in Opposite Directions",
+          "estimated_minutes": 14,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 14
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:unary-minus-notation",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Unary Minus",
+      "instructions": "Distinguish a minus sign attached to one quantity from a subtraction operation between two quantities.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "unary-minus-notation",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "distinguish-unary-minus"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Unary Minus",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:signed-net-modeling",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Net Change Expressions",
+      "instructions": "Encode a sequence of opposite changes with consistent signs and compute or interpret the net result.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "signed-net-modeling",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "build-signed-net-expression"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Net Change Expressions",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:symbolic-multiplication",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Multiplication Forms",
+      "instructions": "Translate a product among cross, dot, and juxtaposed-factor notation while preserving its factors.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "symbolic-multiplication",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "choose-product-notation"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Multiplication Forms",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:power-notation",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Powers from Like Factors",
+      "instructions": "Translate between repeated equal factors and a base with an exponent.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "power-notation",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "translate-power-notation"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Powers from Like Factors",
+          "estimated_minutes": 14,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 14
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:symbolic-product-modeling",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Products in Quantity Models",
+      "instructions": "Represent cost, distance, conversion, fixed work, or simple interest with symbolic products.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "symbolic-product-modeling",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "model-symbolic-products"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Products in Quantity Models",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:symbolic-division",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Division Forms",
+      "instructions": "Represent one symbolic quantity divided by another with a division sign or fractional form.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "symbolic-division",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "choose-quotient-notation"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Division Forms",
+          "estimated_minutes": 10,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 10
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:quotient-grouping",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Grouping a Quotient",
+      "instructions": "Distinguish division of an entire sum from addition to a single quotient.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "quotient-grouping",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "group-quotient-numerator"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Grouping a Quotient",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:symbolic-quotient-modeling",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Quotients in Quantity Models",
+      "instructions": "Represent per-unit amounts, counts, ratios, and work rates with symbolic quotients.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "symbolic-quotient-modeling",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "model-symbolic-quotients"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Quotients in Quantity Models",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:mixed-symbolic-modeling",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Mixed Operation Expressions",
+      "instructions": "Compose addition, subtraction, multiplication, and division into a symbolic quantity model with explicit grouping.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "mixed-symbolic-modeling",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "compose-mixed-operation-expression"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Mixed Operation Expressions",
+          "estimated_minutes": 10,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 10
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:fraction-division-contrast",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Fractional Part or Fractional Unit Count",
+      "instructions": "Distinguish taking a fraction of an amount from counting how many fractional units fit in it.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "fraction-division-contrast",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "distinguish-fraction-product-quotient"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Fractional Part or Fractional Unit Count",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:algebraic-expression-recognition",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Algebraic Expressions",
+      "instructions": "Recognize any algebraic-notation representation of a number as an algebraic expression.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "algebraic-expression-recognition",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "recognize-algebraic-expression"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Algebraic Expressions",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:signed-term-parsing",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Terms with Their Signs",
+      "instructions": "Partition an expression at top-level plus or minus signs while retaining each term's own sign.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "signed-term-parsing",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "parse-signed-terms"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Terms with Their Signs",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:term-similarity",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Similar Terms",
+      "instructions": "Classify terms by whether their letters carry exactly the same exponents.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "term-similarity",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "classify-similar-terms"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Similar Terms",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:term-degree",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Degree of a Term",
+      "instructions": "Determine a term's degree by counting literal factors through the sum of their exponents.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "term-degree",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "calculate-term-degree"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Degree of a Term",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:homogeneous-terms",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Homogeneous Term Sets",
+      "instructions": "Decide whether a set of terms shares one total degree without confusing homogeneity with similarity.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "homogeneous-terms",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "classify-homogeneous-terms"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Homogeneous Term Sets",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:polynomial-forms",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Names by Term Count",
+      "instructions": "Apply Boyden's historical names for one-term and multi-term algebraic expressions.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "polynomial-forms",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "classify-polynomial-form"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Names by Term Count",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:polynomial-degree",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Degree of a Multi-Term Expression",
+      "instructions": "Find the greatest total degree among the terms of a multi-term expression.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "polynomial-degree",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "determine-polynomial-degree"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Degree of a Multi-Term Expression",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:homogeneous-polynomials",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Homogeneous Polynomials",
+      "instructions": "Classify a polynomial whose terms all share one total degree.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "homogeneous-polynomials",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "classify-homogeneous-polynomial"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Homogeneous Polynomials",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:term-ordering",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Ordering by One Variable's Power",
+      "instructions": "Arrange polynomial terms by ascending or descending exponent of a selected variable.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "term-ordering",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "arrange-terms-by-power"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Ordering by One Variable's Power",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:constrained-expression-construction",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Constructing Named Expressions",
+      "instructions": "Build expressions that satisfy simultaneous term-count, degree, or homogeneity constraints.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "constrained-expression-construction",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "construct-polynomial-constraints"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Constructing Named Expressions",
+          "estimated_minutes": 10,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 10
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:similar-monomial-construction",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Bounded Similar Monomial Construction",
+      "instructions": "Construct maximally separated similar monomials only after a finite coefficient domain is supplied.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "similar-monomial-construction",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "construct-bounded-similar-monomials"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Bounded Similar Monomial Construction",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:value-substitution",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Substituting Letter Values",
+      "instructions": "Replace each letter by its assigned number while preserving signs, exponents, products, and grouping.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "value-substitution",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "substitute-letter-values"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Substituting Letter Values",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:expression-evaluation",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Evaluating Structured Expressions",
+      "instructions": "Compute substituted expressions with powers and signed terms using arithmetic operation order.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "expression-evaluation",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "evaluate-powered-expression"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Evaluating Structured Expressions",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:boyden-first-book-algebra-notation:rational-expression-evaluation",
+      "version": "boyden-first-book-algebra-notation@0",
+      "kind": "lesson",
+      "title": "Rational Expression Evaluation",
+      "instructions": "Evaluate a grouped algebraic quotient while checking that its denominator is nonzero.",
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "node_id": "rational-expression-evaluation",
+      "capability_targets": [
+        {
+          "course_id": "boyden-first-book-algebra-notation",
+          "release_id": "boyden-first-book-algebra-notation@0",
+          "capability_id": "evaluate-rational-expression"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Rational Expression Evaluation",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    }
+  ],
   "nodes": [
     {
       "id": "variables-as-numbers",
@@ -925,7 +3368,7 @@
             {
               "id": "solve-affine-equation-error",
               "type": "written",
-          "prompt": "Solve for $n$ in $5n - 13 = 52$. A learner instead subtracts $13$ again and gets $5n = 39$. Explain that inverse-operation error, show the correct steps, and verify your value of $n$ in the original equation.",
+              "prompt": "Solve for $n$ in $5n - 13 = 52$. A learner instead subtracts $13$ again and gets $5n = 39$. Explain that inverse-operation error, show the correct steps, and verify your value of $n$ in the original equation.",
               "rubric": "The response must add $13$ to both sides, obtain $5n = 65$, divide to n = $13$, and verify the original equation.",
               "sample_answer": "Because $13$ was subtracted, add $13$ to undo it: $5n = 65$, so n = $13$. Checking, $5(13) - 13 = 52$.",
               "reserved_for_review": false

@@ -1,5 +1,7 @@
 {
+  "schema_version": 2,
   "course_id": "the-math-academy-way",
+  "release_id": "the-math-academy-way@0",
   "scope": [
     "Instructional body: Chapters 1-32, lines 946-5947",
     "Operational FAQs: lines 5958-6980",

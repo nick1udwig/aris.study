@@ -1,11 +1,19 @@
 {
+  "schema_version": 2,
   "course_id": "aristutor-onboarding-fable-xhigh-v0",
+  "release_id": "aristutor-onboarding-fable-xhigh-v0@0",
   "scope": [
     "Teach-first repository guided tour onboarding developers to the Aristutor repository at commit c549786cfdff22a24eacb66787e061d512b4c434: runtime shape, ownership map, course-graph and learner-state models, scheduling, the golden answer path, content discovery/validation, verification tooling, and first-contribution planning.",
     "Evidence corpus: the repository's README.md, docs/, Go sources under pkg/aristutor and cmd/aristutor, root build manifests, checked-in trajectories, and the course-graphs discovery tree at the pinned commit. Anchors are repo-relative paths with line ranges (no public GitHub remote is configured)."
   ],
   "target_learner": "A software developer joining the Aristutor repository as a contributor: fluent reading Go and JavaScript, comfortable with the command line, git, JSON, HTTP, and basic relational databases; new to this codebase, to event sourcing, and to mastery-learning vocabulary.",
-  "available_modalities": ["text", "GitHub-flavored Markdown", "tables", "fenced code blocks", "SVG diagrams"],
+  "available_modalities": [
+    "text",
+    "GitHub-flavored Markdown",
+    "tables",
+    "fenced code blocks",
+    "SVG diagrams"
+  ],
   "tools_required": [],
   "assumed_knowledge": [
     "reading Go at a working level (types, interfaces, go run / go test)",
@@ -27,12 +35,28 @@
       "claim": "Aristutor is a tutoring engine: Go backend, CLI, and learner web app deciding what one learner should work on next.",
       "verdict": "cited",
       "terminology_ledger": [
-        {"term": "course truth / graph", "first_use": "orientation exposition", "status": "locally defined"},
-        {"term": "event log / immutable history", "first_use": "orientation exposition", "status": "locally defined"},
-        {"term": "deterministic floor / model boundary", "first_use": "orientation exposition", "status": "locally defined"}
+        {
+          "term": "course truth / graph",
+          "first_use": "orientation exposition",
+          "status": "locally defined"
+        },
+        {
+          "term": "event log / immutable history",
+          "first_use": "orientation exposition",
+          "status": "locally defined"
+        },
+        {
+          "term": "deterministic floor / model boundary",
+          "first_use": "orientation exposition",
+          "status": "locally defined"
+        }
       ],
       "representation_ledger": [
-        {"knowledge_point": "aristutor-orientation-fxv0-core", "relationship": "three-way classification of commitments", "decision": "no visual: three named commitments with one-line definitions are clearer as a numbered list than as a diagram; the full architecture diagram is deliberately deferred to the ownership-map lesson to keep the opening gentle"}
+        {
+          "knowledge_point": "aristutor-orientation-fxv0-core",
+          "relationship": "three-way classification of commitments",
+          "decision": "no visual: three named commitments with one-line definitions are clearer as a numbered list than as a diagram; the full architecture diagram is deliberately deferred to the ownership-map lesson to keep the opening gentle"
+        }
       ]
     },
     {
@@ -90,12 +114,28 @@
       "claim": "dev-serve = Vite hot reload + supervisor recompiling/restarting Go on source or course-graph changes; forwards serve flags.",
       "verdict": "cited",
       "terminology_ledger": [
-        {"term": "dev-serve / serve", "first_use": "run-the-system exposition table", "status": "locally defined"},
-        {"term": "Vite", "first_use": "run-the-system exposition", "status": "supplied (named as the hot-reload dev server; no Vite skills assessed)"},
-        {"term": "--debug-ui", "first_use": "run-the-system exposition", "status": "locally defined"}
+        {
+          "term": "dev-serve / serve",
+          "first_use": "run-the-system exposition table",
+          "status": "locally defined"
+        },
+        {
+          "term": "Vite",
+          "first_use": "run-the-system exposition",
+          "status": "supplied (named as the hot-reload dev server; no Vite skills assessed)"
+        },
+        {
+          "term": "--debug-ui",
+          "first_use": "run-the-system exposition",
+          "status": "locally defined"
+        }
       ],
       "representation_ledger": [
-        {"knowledge_point": "aristutor-run-the-system-fxv0-core", "relationship": "task-to-command mapping", "decision": "Markdown table used (exact repeated mappings); no diagram — there is no spatial or causal structure a picture would clarify beyond the table"}
+        {
+          "knowledge_point": "aristutor-run-the-system-fxv0-core",
+          "relationship": "task-to-command mapping",
+          "decision": "Markdown table used (exact repeated mappings); no diagram — there is no spatial or causal structure a picture would clarify beyond the table"
+        }
       ]
     },
     {
@@ -153,11 +193,25 @@
       "claim": "Handlers translate and dispatch; the service layer orchestrates use-cases like answering a problem.",
       "verdict": "cited",
       "terminology_ledger": [
-        {"term": "handler / service layer", "first_use": "architecture-map exposition", "status": "locally defined"},
-        {"term": "projection", "first_use": "architecture-map exposition (learner-truth bullet)", "status": "glossed here; taught as a mastery target in the learner-truth lesson"}
+        {
+          "term": "handler / service layer",
+          "first_use": "architecture-map exposition",
+          "status": "locally defined"
+        },
+        {
+          "term": "projection",
+          "first_use": "architecture-map exposition (learner-truth bullet)",
+          "status": "glossed here; taught as a mastery target in the learner-truth lesson"
+        }
       ],
       "representation_ledger": [
-        {"knowledge_point": "aristutor-architecture-map-fxv0-core", "relationship": "component ownership and call direction (structural/architectural)", "asset": "aristutor-ownership-map-fxv0 (SVG), attached at node level", "learner_action_with_artifact": "walk a responsibility down the map and across the dashed model boundary; worked examples 1-3 traverse it explicitly", "fallback": "alt text enumerates every component and boundary"}
+        {
+          "knowledge_point": "aristutor-architecture-map-fxv0-core",
+          "relationship": "component ownership and call direction (structural/architectural)",
+          "asset": "aristutor-ownership-map-fxv0 (SVG), attached at node level",
+          "learner_action_with_artifact": "walk a responsibility down the map and across the dashed model boundary; worked examples 1-3 traverse it explicitly",
+          "fallback": "alt text enumerates every component and boundary"
+        }
       ]
     },
     {
@@ -227,12 +281,28 @@
       "claim": "The three-level structure (node → knowledge point → problem) and the two problem types with explicit reserved_for_review.",
       "verdict": "cited",
       "terminology_ledger": [
-        {"term": "node / knowledge point / problem", "first_use": "anatomy exposition", "status": "locally defined"},
-        {"term": "reserved_for_review / partition", "first_use": "anatomy exposition", "status": "locally defined"},
-        {"term": "course-orientation tag", "first_use": "anatomy exposition", "status": "locally defined"}
+        {
+          "term": "node / knowledge point / problem",
+          "first_use": "anatomy exposition",
+          "status": "locally defined"
+        },
+        {
+          "term": "reserved_for_review / partition",
+          "first_use": "anatomy exposition",
+          "status": "locally defined"
+        },
+        {
+          "term": "course-orientation tag",
+          "first_use": "anatomy exposition",
+          "status": "locally defined"
+        }
       ],
       "representation_ledger": [
-        {"knowledge_point": "aristutor-course-graph-anatomy-fxv0-core", "relationship": "JSON structure", "decision": "fenced JSON code blocks used (literal data); no diagram — the nesting is one level deep per view and clearest as the actual JSON learners will read"}
+        {
+          "knowledge_point": "aristutor-course-graph-anatomy-fxv0-core",
+          "relationship": "JSON structure",
+          "decision": "fenced JSON code blocks used (literal data); no diagram — the nesting is one level deep per view and clearest as the actual JSON learners will read"
+        }
       ]
     },
     {
@@ -290,12 +360,28 @@
       "claim": "Three edge kinds with distinct indexing and semantics; only prerequisite gates.",
       "verdict": "cited",
       "terminology_ledger": [
-        {"term": "prerequisite / association / encompassing", "first_use": "edges exposition table", "status": "locally defined"},
-        {"term": "weight", "first_use": "edges exposition table", "status": "locally defined"},
-        {"term": "inter_course_edges / qualified endpoints", "first_use": "edges exposition", "status": "locally defined"}
+        {
+          "term": "prerequisite / association / encompassing",
+          "first_use": "edges exposition table",
+          "status": "locally defined"
+        },
+        {
+          "term": "weight",
+          "first_use": "edges exposition table",
+          "status": "locally defined"
+        },
+        {
+          "term": "inter_course_edges / qualified endpoints",
+          "first_use": "edges exposition",
+          "status": "locally defined"
+        }
       ],
       "representation_ledger": [
-        {"knowledge_point": "aristutor-graph-edges-fxv0-core", "relationship": "kind-to-consequence mapping", "decision": "Markdown table used for the exact mapping; worked mini-graphs are given in text with explicit arrow notation — a third diagram here would duplicate the frontier lesson's attached mini-graph, which already visualizes gating"}
+        {
+          "knowledge_point": "aristutor-graph-edges-fxv0-core",
+          "relationship": "kind-to-consequence mapping",
+          "decision": "Markdown table used for the exact mapping; worked mini-graphs are given in text with explicit arrow notation — a third diagram here would duplicate the frontier lesson's attached mini-graph, which already visualizes gating"
+        }
       ]
     },
     {
@@ -342,12 +428,28 @@
       "claim": "One transaction: insert event, then project by applying the event with replay's own code.",
       "verdict": "cited",
       "terminology_ledger": [
-        {"term": "event / projection", "first_use": "event-sourced-state exposition", "status": "locally defined"},
-        {"term": "replay", "first_use": "event-sourced-state exposition", "status": "locally defined"},
-        {"term": "events.jsonl legacy import", "first_use": "event-sourced-state exposition", "status": "locally defined"}
+        {
+          "term": "event / projection",
+          "first_use": "event-sourced-state exposition",
+          "status": "locally defined"
+        },
+        {
+          "term": "replay",
+          "first_use": "event-sourced-state exposition",
+          "status": "locally defined"
+        },
+        {
+          "term": "events.jsonl legacy import",
+          "first_use": "event-sourced-state exposition",
+          "status": "locally defined"
+        }
       ],
       "representation_ledger": [
-        {"knowledge_point": "aristutor-event-sourced-state-fxv0-core", "relationship": "append-then-project ordering", "decision": "no dedicated diagram here: the ordering is one arrow and is fully visualized in the golden-path sequence diagram attached to the trace lesson, which encompasses this node's capability; duplicating it would add no inspection value"}
+        {
+          "knowledge_point": "aristutor-event-sourced-state-fxv0-core",
+          "relationship": "append-then-project ordering",
+          "decision": "no dedicated diagram here: the ordering is one arrow and is fully visualized in the golden-path sequence diagram attached to the trace lesson, which encompasses this node's capability; duplicating it would add no inspection value"
+        }
       ]
     },
     {
@@ -383,12 +485,30 @@
       "claim": "Frontier = unmastered nodes whose prerequisites (local or qualified cross-course) are all mastered; unmastered roots are always candidates.",
       "verdict": "cited",
       "terminology_ledger": [
-        {"term": "frontier", "first_use": "frontier exposition", "status": "locally defined"},
-        {"term": "root", "first_use": "frontier exposition", "status": "locally defined"},
-        {"term": "mastery bar (80%)", "first_use": "frontier exposition", "status": "locally defined"}
+        {
+          "term": "frontier",
+          "first_use": "frontier exposition",
+          "status": "locally defined"
+        },
+        {
+          "term": "root",
+          "first_use": "frontier exposition",
+          "status": "locally defined"
+        },
+        {
+          "term": "mastery bar (80%)",
+          "first_use": "frontier exposition",
+          "status": "locally defined"
+        }
       ],
       "representation_ledger": [
-        {"knowledge_point": "aristutor-frontier-mastery-fxv0-core", "relationship": "gating structure over a small graph (structural)", "asset": "aristutor-frontier-minigraph-fxv0 (SVG), attached at node level", "learner_action_with_artifact": "worked example 1 computes the frontier on the diagram node by node; problems use fresh text-described graphs so the diagram never reveals an answer", "fallback": "alt text states every node's status and prerequisites"}
+        {
+          "knowledge_point": "aristutor-frontier-mastery-fxv0-core",
+          "relationship": "gating structure over a small graph (structural)",
+          "asset": "aristutor-frontier-minigraph-fxv0 (SVG), attached at node level",
+          "learner_action_with_artifact": "worked example 1 computes the frontier on the diagram node by node; problems use fresh text-described graphs so the diagram never reveals an answer",
+          "fallback": "alt text states every node's status and prerequisites"
+        }
       ]
     },
     {
@@ -424,12 +544,28 @@
       "claim": "Success expands the spacing interval; failure contracts it sharply, records a lapse, dampens growth, and retries soon.",
       "verdict": "cited",
       "terminology_ledger": [
-        {"term": "interval / lapse / spacing", "first_use": "review exposition", "status": "locally defined"},
-        {"term": "implicit credit / readiness discount", "first_use": "review exposition", "status": "locally defined"},
-        {"term": "compression", "first_use": "review exposition", "status": "locally defined"}
+        {
+          "term": "interval / lapse / spacing",
+          "first_use": "review exposition",
+          "status": "locally defined"
+        },
+        {
+          "term": "implicit credit / readiness discount",
+          "first_use": "review exposition",
+          "status": "locally defined"
+        },
+        {
+          "term": "compression",
+          "first_use": "review exposition",
+          "status": "locally defined"
+        }
       ],
       "representation_ledger": [
-        {"knowledge_point": "aristutor-review-scheduling-fxv0-core", "relationship": "interval growth/contraction over time (quantitative)", "decision": "no plot: the course assesses directional and proportional reasoning (grows/contracts, weight-proportional credit), not curve shapes; a plot of the exact growth function would over-teach constants the problems deliberately avoid, and the numbered-mechanics list keeps each rule independently inspectable"}
+        {
+          "knowledge_point": "aristutor-review-scheduling-fxv0-core",
+          "relationship": "interval growth/contraction over time (quantitative)",
+          "decision": "no plot: the course assesses directional and proportional reasoning (grows/contracts, weight-proportional credit), not curve shapes; a plot of the exact growth function would over-teach constants the problems deliberately avoid, and the numbered-mechanics list keeps each rule independently inspectable"
+        }
       ]
     },
     {
@@ -476,12 +612,28 @@
       "claim": "Precedence: open remediation interrupts everything; due reviews next; frontier lessons last.",
       "verdict": "cited",
       "terminology_ledger": [
-        {"term": "remediation case / retest", "first_use": "queue exposition", "status": "locally defined"},
-        {"term": "queue-scoped attempt", "first_use": "queue exposition", "status": "locally defined"},
-        {"term": "codex app-server", "first_use": "queue exposition (named at the orientation as 'an external model process'; defined operationally here)", "status": "locally defined"}
+        {
+          "term": "remediation case / retest",
+          "first_use": "queue exposition",
+          "status": "locally defined"
+        },
+        {
+          "term": "queue-scoped attempt",
+          "first_use": "queue exposition",
+          "status": "locally defined"
+        },
+        {
+          "term": "codex app-server",
+          "first_use": "queue exposition (named at the orientation as 'an external model process'; defined operationally here)",
+          "status": "locally defined"
+        }
       ],
       "representation_ledger": [
-        {"knowledge_point": "aristutor-queue-and-planner-fxv0-core", "relationship": "three-level precedence", "decision": "numbered list used: the precedence is strictly linear with no branching states, so a flow diagram would restate the list with arrows; the ownership map already visualizes the floor/boundary split this lesson leans on"}
+        {
+          "knowledge_point": "aristutor-queue-and-planner-fxv0-core",
+          "relationship": "three-level precedence",
+          "decision": "numbered list used: the precedence is strictly linear with no branching states, so a flow diagram would restate the list with arrows; the ownership map already visualizes the floor/boundary split this lesson leans on"
+        }
       ]
     },
     {
@@ -539,11 +691,25 @@
       "claim": "MC correctness is code-graded; written grading crosses the boundary; hints on wrong MC may be model-generated; grading precedes the event append.",
       "verdict": "cited",
       "terminology_ledger": [
-        {"term": "golden path / hop", "first_use": "golden-path exposition", "status": "locally defined"},
-        {"term": "evaluator field (code / code+model / codex-app-server / debug-skip)", "first_use": "golden-path exposition with examples", "status": "locally defined"}
+        {
+          "term": "golden path / hop",
+          "first_use": "golden-path exposition",
+          "status": "locally defined"
+        },
+        {
+          "term": "evaluator field (code / code+model / codex-app-server / debug-skip)",
+          "first_use": "golden-path exposition with examples",
+          "status": "locally defined"
+        }
       ],
       "representation_ledger": [
-        {"knowledge_point": "aristutor-golden-path-answer-fxv0-core", "relationship": "multi-component sequence with one branch (data flow)", "asset": "aristutor-golden-path-fxv0 (SVG), attached at node level", "learner_action_with_artifact": "worked example 1 walks the diagram hop by hop and contrasts the written branch; ordering and localization problems are answered without the diagram visible", "fallback": "alt text narrates all four steps and the grading branch"}
+        {
+          "knowledge_point": "aristutor-golden-path-answer-fxv0-core",
+          "relationship": "multi-component sequence with one branch (data flow)",
+          "asset": "aristutor-golden-path-fxv0 (SVG), attached at node level",
+          "learner_action_with_artifact": "worked example 1 walks the diagram hop by hop and contrasts the written branch; ordering and localization problems are answered without the diagram visible",
+          "fallback": "alt text narrates all four steps and the grading branch"
+        }
       ]
     },
     {
@@ -579,12 +745,28 @@
       "claim": "Recursive discovery; artifact exclusions; canonical *-sol-u-v0 files shadow comparison iterations per directory.",
       "verdict": "cited",
       "terminology_ledger": [
-        {"term": "catalog / discovery", "first_use": "content-pipeline exposition", "status": "locally defined"},
-        {"term": "canonical (*-sol-u-v0) vs comparison iteration", "first_use": "content-pipeline exposition", "status": "locally defined"},
-        {"term": "sidecar (source map)", "first_use": "content-pipeline exposition", "status": "locally defined"}
+        {
+          "term": "catalog / discovery",
+          "first_use": "content-pipeline exposition",
+          "status": "locally defined"
+        },
+        {
+          "term": "canonical (*-sol-u-v0) vs comparison iteration",
+          "first_use": "content-pipeline exposition",
+          "status": "locally defined"
+        },
+        {
+          "term": "sidecar (source map)",
+          "first_use": "content-pipeline exposition",
+          "status": "locally defined"
+        }
       ],
       "representation_ledger": [
-        {"knowledge_point": "aristutor-content-pipeline-fxv0-core", "relationship": "file-listing to catalog mapping", "decision": "fenced text listings + bulleted rules: the decision procedure is a short rule list applied to literal filenames, and problems present listings exactly as learners will see them in a terminal; a flow diagram would add indirection to a four-rule check"}
+        {
+          "knowledge_point": "aristutor-content-pipeline-fxv0-core",
+          "relationship": "file-listing to catalog mapping",
+          "decision": "fenced text listings + bulleted rules: the decision procedure is a short rule list applied to literal filenames, and problems present listings exactly as learners will see them in a terminal; a flow diagram would add indirection to a four-rule check"
+        }
       ]
     },
     {
@@ -620,12 +802,28 @@
       "claim": "Embedded trajectories: production router, temp SQLite, deterministic adapters, no port, no model.",
       "verdict": "cited",
       "terminology_ledger": [
-        {"term": "learner-trajectory / embedded mode", "first_use": "verification exposition", "status": "locally defined"},
-        {"term": "tutor-harness", "first_use": "verification exposition", "status": "locally defined"},
-        {"term": "verification ladder / rung", "first_use": "verification exposition", "status": "locally defined"}
+        {
+          "term": "learner-trajectory / embedded mode",
+          "first_use": "verification exposition",
+          "status": "locally defined"
+        },
+        {
+          "term": "tutor-harness",
+          "first_use": "verification exposition",
+          "status": "locally defined"
+        },
+        {
+          "term": "verification ladder / rung",
+          "first_use": "verification exposition",
+          "status": "locally defined"
+        }
       ],
       "representation_ledger": [
-        {"knowledge_point": "aristutor-verification-toolkit-fxv0-core", "relationship": "change-type to tool mapping", "decision": "Markdown table used for the exact mapping (the lesson's central artifact); no diagram — the mapping has no topology"}
+        {
+          "knowledge_point": "aristutor-verification-toolkit-fxv0-core",
+          "relationship": "change-type to tool mapping",
+          "decision": "Markdown table used for the exact mapping (the lesson's central artifact); no diagram — the mapping has no topology"
+        }
       ]
     },
     {
@@ -672,11 +870,23 @@
       "claim": "New per-report data rides the report payload through type + validation + event + projection; the worked change (page-open duration) is expressly hypothetical and cites this mechanism.",
       "verdict": "cited",
       "terminology_ledger": [
-        {"term": "three-line plan (owner / invariants / verification)", "first_use": "first-contribution exposition", "status": "locally defined"},
-        {"term": "anti-plan", "first_use": "first-contribution exposition", "status": "locally defined"}
+        {
+          "term": "three-line plan (owner / invariants / verification)",
+          "first_use": "first-contribution exposition",
+          "status": "locally defined"
+        },
+        {
+          "term": "anti-plan",
+          "first_use": "first-contribution exposition",
+          "status": "locally defined"
+        }
       ],
       "representation_ledger": [
-        {"knowledge_point": "aristutor-first-contribution-fxv0-core", "relationship": "plan structure", "decision": "numbered three-line format in prose: the plan is a writing template, not a topology; the lesson leans on the two earlier diagrams (ownership map, golden path) which its problems exercise via encompassing edges"}
+        {
+          "knowledge_point": "aristutor-first-contribution-fxv0-core",
+          "relationship": "plan structure",
+          "decision": "numbered three-line format in prose: the plan is a writing template, not a topology; the lesson leans on the two earlier diagrams (ownership map, golden path) which its problems exercise via encompassing edges"
+        }
       ]
     },
     {

@@ -1,5 +1,7 @@
 {
+  "schema_version": 2,
   "course_id": "aristutor-theory-and-practice",
+  "release_id": "aristutor-theory-and-practice@0",
   "source_revision": {
     "repository": "aristutor",
     "base_commit": "441aa543027711cf8592a39e420f030a4bc29b4b",

@@ -1,5 +1,7 @@
 {
+  "schema_version": 2,
   "course_id": "postgresql-tutorial-fable-xhigh-v0",
+  "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
   "scope": [
     "Teach-first beginner course: from spreadsheet instincts to creating, loading, querying (projection, filtering, ordering, de-duplication, nulls, inner/left joins, aggregates, grouped aggregates, HAVING, aggregate subqueries), and safely modifying (UPDATE, DELETE, transactions) a small PostgreSQL database, ending in a month-end-report synthesis lesson.",
     "The two user-named files (course-sources/tutorial.md, course-sources/tutorial-sql.md) are navigation indexes; technical claims are grounded in the version-pinned PostgreSQL 18.4 tutorial pages they link to: §§1.2-1.4, 2.1-2.9, and 3.4.",

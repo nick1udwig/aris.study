@@ -79,6 +79,10 @@ func TestStoredReferenceEventOverridesClientClaimAtReviewFinish(t *testing.T) {
 		t.Fatal(err)
 	}
 	due := profile.Reviews["active-learning"].DueAt
+	appendTestCapabilityEvidence(
+		t, store, "learner", "tmaw", "tmaw@test", lessonQueue.SessionID,
+		"active-learning", "active-learning-core", due.Add(-25*time.Hour),
+	)
 	service.Clock = fixedTestClock{at: due.Add(time.Minute)}
 	service.Planner = stubPlanner{items: []QueueItem{{Type: QueueReview, NodeID: "active-learning", ReviewOf: []ID{"active-learning"}}}}
 	reviewQueue, err := service.PlanQueue(context.Background(), PlanQueueOptions{

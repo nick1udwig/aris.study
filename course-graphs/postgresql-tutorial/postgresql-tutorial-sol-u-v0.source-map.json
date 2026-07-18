@@ -1,5 +1,7 @@
 {
+  "schema_version": 2,
   "course_id": "postgresql-tutorial",
+  "release_id": "postgresql-tutorial@0",
   "scope": [
     "course-sources/tutorial.md:1-33",
     "course-sources/tutorial-sql.md:1-15",

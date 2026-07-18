@@ -561,9 +561,6 @@ func todayNodeDueAt(learner LearnerProfile, courseID, nodeID ID) time.Time {
 			earliest = record.NextReviewAt
 		}
 	}
-	if earliest.IsZero() {
-		earliest = learner.Reviews[nodeID].DueAt
-	}
 	return earliest
 }
 

@@ -1,5 +1,7 @@
 {
+  "schema_version": 2,
   "id": "postgresql-tutorial-agent-first",
+  "release_id": "postgresql-tutorial-agent-first@0",
   "title": "PostgreSQL SQL: From Questions to Safe Changes",
   "description": "Turn small PostgreSQL tables into precise answers, trustworthy multi-table reports, and guarded all-or-nothing changes through a community tool-library case.",
   "source": "course-sources/tutorial.md; course-sources/tutorial-sql.md; version-pinned PostgreSQL 18 documentation sections resolved from those tutorial indexes and listed in the companion source map.",
@@ -179,6 +181,1088 @@
         "instructional_use": "worked-example evidence",
         "license": "original course asset; repository policy applies"
       }
+    }
+  ],
+  "capabilities": [
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "release_id": "postgresql-tutorial-agent-first@0",
+        "capability_id": "pg-sql-expression-result-core"
+      },
+      "type": "knowledge_point",
+      "title": "SELECT can turn one literal numeric expression into a named result",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "node_id": "pg-sql-expression-result"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "release_id": "postgresql-tutorial-agent-first@0",
+        "capability_id": "pg-sql-project-columns-core"
+      },
+      "type": "knowledge_point",
+      "title": "The SELECT list defines the result’s column shape",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "node_id": "pg-sql-project-columns"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "release_id": "postgresql-tutorial-agent-first@0",
+        "capability_id": "pg-sql-filter-rows-core"
+      },
+      "type": "knowledge_point",
+      "title": "WHERE evaluates a condition for every source row",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "node_id": "pg-sql-filter-rows"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "release_id": "postgresql-tutorial-agent-first@0",
+        "capability_id": "pg-sql-combine-predicates-core"
+      },
+      "type": "knowledge_point",
+      "title": "Parentheses make a multi-condition business rule explicit",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "node_id": "pg-sql-combine-predicates"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "release_id": "postgresql-tutorial-agent-first@0",
+        "capability_id": "pg-sql-test-null-core"
+      },
+      "type": "knowledge_point",
+      "title": "Use NULL tests for missing scalar values",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "node_id": "pg-sql-test-null"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "release_id": "postgresql-tutorial-agent-first@0",
+        "capability_id": "pg-sql-top-n-core"
+      },
+      "type": "knowledge_point",
+      "title": "ORDER BY establishes a unique order before LIMIT cuts the result",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "node_id": "pg-sql-top-n"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "release_id": "postgresql-tutorial-agent-first@0",
+        "capability_id": "pg-sql-aggregate-rows-core"
+      },
+      "type": "knowledge_point",
+      "title": "Choose the aggregate that answers one scalar question",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "node_id": "pg-sql-aggregate-rows"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "release_id": "postgresql-tutorial-agent-first@0",
+        "capability_id": "pg-sql-group-summaries-core"
+      },
+      "type": "knowledge_point",
+      "title": "GROUP BY creates one aggregate input set per distinct key",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "node_id": "pg-sql-group-summaries"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "release_id": "postgresql-tutorial-agent-first@0",
+        "capability_id": "pg-sql-filter-groups-core"
+      },
+      "type": "knowledge_point",
+      "title": "WHERE shapes group membership; HAVING decides which summaries survive",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "node_id": "pg-sql-filter-groups"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "release_id": "postgresql-tutorial-agent-first@0",
+        "capability_id": "pg-sql-inner-join-core"
+      },
+      "type": "knowledge_point",
+      "title": "An inner join emits every row pair whose ON condition is true",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "node_id": "pg-sql-inner-join"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "release_id": "postgresql-tutorial-agent-first@0",
+        "capability_id": "pg-sql-left-join-core"
+      },
+      "type": "knowledge_point",
+      "title": "LEFT JOIN emits at least one result for every left row",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "node_id": "pg-sql-left-join"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "release_id": "postgresql-tutorial-agent-first@0",
+        "capability_id": "pg-sql-create-table-core"
+      },
+      "type": "knowledge_point",
+      "title": "CREATE TABLE binds every supplied field name to a PostgreSQL type",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "node_id": "pg-sql-create-table"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "release_id": "postgresql-tutorial-agent-first@0",
+        "capability_id": "pg-sql-enforce-table-rules-core"
+      },
+      "type": "knowledge_point",
+      "title": "PRIMARY KEY enforces row identity",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "node_id": "pg-sql-enforce-table-rules"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "release_id": "postgresql-tutorial-agent-first@0",
+        "capability_id": "pg-sql-require-values-core"
+      },
+      "type": "knowledge_point",
+      "title": "NOT NULL rejects missing column values",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "node_id": "pg-sql-require-values"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "release_id": "postgresql-tutorial-agent-first@0",
+        "capability_id": "pg-sql-enforce-relationships-core"
+      },
+      "type": "knowledge_point",
+      "title": "A foreign key requires each non-null child key to match an eligible parent key",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "node_id": "pg-sql-enforce-relationships"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "release_id": "postgresql-tutorial-agent-first@0",
+        "capability_id": "pg-sql-insert-rows-core"
+      },
+      "type": "knowledge_point",
+      "title": "INSERT associates each value left-to-right with its named target column",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "node_id": "pg-sql-insert-rows"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "release_id": "postgresql-tutorial-agent-first@0",
+        "capability_id": "pg-sql-target-data-changes-core"
+      },
+      "type": "knowledge_point",
+      "title": "UPDATE assigns new values only to rows whose WHERE guard is true",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "node_id": "pg-sql-target-data-changes"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "release_id": "postgresql-tutorial-agent-first@0",
+        "capability_id": "pg-sql-atomic-transactions-core"
+      },
+      "type": "knowledge_point",
+      "title": "A transaction finishes as one kept or canceled unit",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "node_id": "pg-sql-atomic-transactions"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "release_id": "postgresql-tutorial-agent-first@0",
+        "capability_id": "pg-sql-verify-tentative-changes-core"
+      },
+      "type": "knowledge_point",
+      "title": "A verification gate compares affected-row counts with keyed tentative values",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "node_id": "pg-sql-verify-tentative-changes"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "release_id": "postgresql-tutorial-agent-first@0",
+        "capability_id": "pg-sql-delete-rows-core"
+      },
+      "type": "knowledge_point",
+      "title": "DELETE removes every row whose WHERE guard is true",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "node_id": "pg-sql-delete-rows"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "release_id": "postgresql-tutorial-agent-first@0",
+        "capability_id": "pg-sql-report-capstone-core"
+      },
+      "type": "knowledge_point",
+      "title": "A trustworthy top-N report preserves every query-stage condition",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "node_id": "pg-sql-report-capstone"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "release_id": "postgresql-tutorial-agent-first@0",
+        "capability_id": "pg-sql-safe-change-capstone-core"
+      },
+      "type": "knowledge_point",
+      "title": "Commit only a verified return transaction",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-agent-first",
+        "node_id": "pg-sql-safe-change-capstone"
+      }
+    }
+  ],
+  "activities": [
+    {
+      "id": "lesson:postgresql-tutorial-agent-first:pg-sql-expression-result",
+      "version": "postgresql-tutorial-agent-first@0",
+      "kind": "lesson",
+      "title": "Your First PostgreSQL Result",
+      "instructions": "Compute one literal numeric expression with SELECT and give its result column a useful name.",
+      "course_id": "postgresql-tutorial-agent-first",
+      "release_id": "postgresql-tutorial-agent-first@0",
+      "node_id": "pg-sql-expression-result",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-agent-first",
+          "release_id": "postgresql-tutorial-agent-first@0",
+          "capability_id": "pg-sql-expression-result-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Your First PostgreSQL Result",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-agent-first:pg-sql-project-columns",
+      "version": "postgresql-tutorial-agent-first@0",
+      "kind": "lesson",
+      "title": "Return Only the Requested Columns",
+      "instructions": "Use the SELECT list to choose result columns and put them in the required order.",
+      "course_id": "postgresql-tutorial-agent-first",
+      "release_id": "postgresql-tutorial-agent-first@0",
+      "node_id": "pg-sql-project-columns",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-agent-first",
+          "release_id": "postgresql-tutorial-agent-first@0",
+          "capability_id": "pg-sql-project-columns-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Return Only the Requested Columns",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-agent-first:pg-sql-filter-rows",
+      "version": "postgresql-tutorial-agent-first@0",
+      "kind": "lesson",
+      "title": "Keep Rows That Meet One Condition",
+      "instructions": "Use one WHERE comparison to retain exactly the rows that satisfy a stated cutoff or category.",
+      "course_id": "postgresql-tutorial-agent-first",
+      "release_id": "postgresql-tutorial-agent-first@0",
+      "node_id": "pg-sql-filter-rows",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-agent-first",
+          "release_id": "postgresql-tutorial-agent-first@0",
+          "capability_id": "pg-sql-filter-rows-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Keep Rows That Meet One Condition",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-agent-first:pg-sql-combine-predicates",
+      "version": "postgresql-tutorial-agent-first@0",
+      "kind": "lesson",
+      "title": "Match a Multi-Condition Rule",
+      "instructions": "Translate a multi-part rule into an explicitly grouped PostgreSQL WHERE predicate.",
+      "course_id": "postgresql-tutorial-agent-first",
+      "release_id": "postgresql-tutorial-agent-first@0",
+      "node_id": "pg-sql-combine-predicates",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-agent-first",
+          "release_id": "postgresql-tutorial-agent-first@0",
+          "capability_id": "pg-sql-combine-predicates-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Match a Multi-Condition Rule",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-agent-first:pg-sql-test-null",
+      "version": "postgresql-tutorial-agent-first@0",
+      "kind": "lesson",
+      "title": "Test Whether a Scalar Value Is Missing",
+      "instructions": "Use IS NULL and IS NOT NULL instead of ordinary equality to classify missing scalar values.",
+      "course_id": "postgresql-tutorial-agent-first",
+      "release_id": "postgresql-tutorial-agent-first@0",
+      "node_id": "pg-sql-test-null",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-agent-first",
+          "release_id": "postgresql-tutorial-agent-first@0",
+          "capability_id": "pg-sql-test-null-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Test Whether a Scalar Value Is Missing",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-agent-first:pg-sql-top-n",
+      "version": "postgresql-tutorial-agent-first@0",
+      "kind": "lesson",
+      "title": "Build a Deterministic Top-N Result",
+      "instructions": "Sort with explicit directions and a unique tie-break key before applying LIMIT.",
+      "course_id": "postgresql-tutorial-agent-first",
+      "release_id": "postgresql-tutorial-agent-first@0",
+      "node_id": "pg-sql-top-n",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-agent-first",
+          "release_id": "postgresql-tutorial-agent-first@0",
+          "capability_id": "pg-sql-top-n-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Build a Deterministic Top-N Result",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-agent-first:pg-sql-aggregate-rows",
+      "version": "postgresql-tutorial-agent-first@0",
+      "kind": "lesson",
+      "title": "Compress an Input Set into One Measure",
+      "instructions": "Choose COUNT, SUM, AVG, MIN, or MAX to answer a one-value question about the rows entering an aggregate.",
+      "course_id": "postgresql-tutorial-agent-first",
+      "release_id": "postgresql-tutorial-agent-first@0",
+      "node_id": "pg-sql-aggregate-rows",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-agent-first",
+          "release_id": "postgresql-tutorial-agent-first@0",
+          "capability_id": "pg-sql-aggregate-rows-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Compress an Input Set into One Measure",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-agent-first:pg-sql-group-summaries",
+      "version": "postgresql-tutorial-agent-first@0",
+      "kind": "lesson",
+      "title": "Produce One Summary per Group",
+      "instructions": "Partition input rows by a group key and compute a separate aggregate for each distinct key.",
+      "course_id": "postgresql-tutorial-agent-first",
+      "release_id": "postgresql-tutorial-agent-first@0",
+      "node_id": "pg-sql-group-summaries",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-agent-first",
+          "release_id": "postgresql-tutorial-agent-first@0",
+          "capability_id": "pg-sql-group-summaries-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Produce One Summary per Group",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-agent-first:pg-sql-filter-groups",
+      "version": "postgresql-tutorial-agent-first@0",
+      "kind": "lesson",
+      "title": "Place Each Filter at Its Query Stage",
+      "instructions": "Place source-row conditions in WHERE and aggregate-result thresholds in HAVING.",
+      "course_id": "postgresql-tutorial-agent-first",
+      "release_id": "postgresql-tutorial-agent-first@0",
+      "node_id": "pg-sql-filter-groups",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-agent-first",
+          "release_id": "postgresql-tutorial-agent-first@0",
+          "capability_id": "pg-sql-filter-groups-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Place Each Filter at Its Query Stage",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-agent-first:pg-sql-inner-join",
+      "version": "postgresql-tutorial-agent-first@0",
+      "kind": "lesson",
+      "title": "Match Related Rows with an Inner Join",
+      "instructions": "Write and trace an explicit INNER JOIN whose ON equality keeps only related row pairs.",
+      "course_id": "postgresql-tutorial-agent-first",
+      "release_id": "postgresql-tutorial-agent-first@0",
+      "node_id": "pg-sql-inner-join",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-agent-first",
+          "release_id": "postgresql-tutorial-agent-first@0",
+          "capability_id": "pg-sql-inner-join-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Match Related Rows with an Inner Join",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-agent-first:pg-sql-left-join",
+      "version": "postgresql-tutorial-agent-first@0",
+      "kind": "lesson",
+      "title": "Preserve Unmatched Rows with LEFT JOIN",
+      "instructions": "Use LEFT JOIN to keep every left-table row and trace matching multiplicity or null-extension.",
+      "course_id": "postgresql-tutorial-agent-first",
+      "release_id": "postgresql-tutorial-agent-first@0",
+      "node_id": "pg-sql-left-join",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-agent-first",
+          "release_id": "postgresql-tutorial-agent-first@0",
+          "capability_id": "pg-sql-left-join-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Preserve Unmatched Rows with LEFT JOIN",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-agent-first:pg-sql-create-table",
+      "version": "postgresql-tutorial-agent-first@0",
+      "kind": "lesson",
+      "title": "Define a Typed PostgreSQL Table",
+      "instructions": "Translate a supplied record specification into a CREATE TABLE statement with named, correctly typed columns.",
+      "course_id": "postgresql-tutorial-agent-first",
+      "release_id": "postgresql-tutorial-agent-first@0",
+      "node_id": "pg-sql-create-table",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-agent-first",
+          "release_id": "postgresql-tutorial-agent-first@0",
+          "capability_id": "pg-sql-create-table-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Define a Typed PostgreSQL Table",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-agent-first:pg-sql-enforce-table-rules",
+      "version": "postgresql-tutorial-agent-first@0",
+      "kind": "lesson",
+      "title": "Declare a Primary Key for Row Identity",
+      "instructions": "Mark the supplied row identifier with PRIMARY KEY and predict rejection of duplicate or missing identifiers.",
+      "course_id": "postgresql-tutorial-agent-first",
+      "release_id": "postgresql-tutorial-agent-first@0",
+      "node_id": "pg-sql-enforce-table-rules",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-agent-first",
+          "release_id": "postgresql-tutorial-agent-first@0",
+          "capability_id": "pg-sql-enforce-table-rules-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Declare a Primary Key for Row Identity",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-agent-first:pg-sql-require-values",
+      "version": "postgresql-tutorial-agent-first@0",
+      "kind": "lesson",
+      "title": "Require a Value with NOT NULL",
+      "instructions": "Attach NOT NULL to a supplied column that must have a value and distinguish missing values from present values such as zero or empty text.",
+      "course_id": "postgresql-tutorial-agent-first",
+      "release_id": "postgresql-tutorial-agent-first@0",
+      "node_id": "pg-sql-require-values",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-agent-first",
+          "release_id": "postgresql-tutorial-agent-first@0",
+          "capability_id": "pg-sql-require-values-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Require a Value with NOT NULL",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-agent-first:pg-sql-enforce-relationships",
+      "version": "postgresql-tutorial-agent-first@0",
+      "kind": "lesson",
+      "title": "Enforce Parent–Child Relationships",
+      "instructions": "Declare a PostgreSQL foreign key in the child, point it at a supplied primary-key parent, and preserve the stated nullability.",
+      "course_id": "postgresql-tutorial-agent-first",
+      "release_id": "postgresql-tutorial-agent-first@0",
+      "node_id": "pg-sql-enforce-relationships",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-agent-first",
+          "release_id": "postgresql-tutorial-agent-first@0",
+          "capability_id": "pg-sql-enforce-relationships-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Enforce Parent–Child Relationships",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-agent-first:pg-sql-insert-rows",
+      "version": "postgresql-tutorial-agent-first@0",
+      "kind": "lesson",
+      "title": "Insert Rows with Explicit Column Mapping",
+      "instructions": "Write one-row INSERT statements whose explicit column lists align every supplied value deliberately.",
+      "course_id": "postgresql-tutorial-agent-first",
+      "release_id": "postgresql-tutorial-agent-first@0",
+      "node_id": "pg-sql-insert-rows",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-agent-first",
+          "release_id": "postgresql-tutorial-agent-first@0",
+          "capability_id": "pg-sql-insert-rows-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Insert Rows with Explicit Column Mapping",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-agent-first:pg-sql-target-data-changes",
+      "version": "postgresql-tutorial-agent-first@0",
+      "kind": "lesson",
+      "title": "Guard an UPDATE with WHERE",
+      "instructions": "Write and trace an UPDATE whose single WHERE condition changes exactly the supplied row set.",
+      "course_id": "postgresql-tutorial-agent-first",
+      "release_id": "postgresql-tutorial-agent-first@0",
+      "node_id": "pg-sql-target-data-changes",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-agent-first",
+          "release_id": "postgresql-tutorial-agent-first@0",
+          "capability_id": "pg-sql-target-data-changes-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Guard an UPDATE with WHERE",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-agent-first:pg-sql-atomic-transactions",
+      "version": "postgresql-tutorial-agent-first@0",
+      "kind": "lesson",
+      "title": "Keep Related Updates in One Transaction",
+      "instructions": "Place two guarded updates between BEGIN and exactly one terminal command so they are kept or canceled as one unit.",
+      "course_id": "postgresql-tutorial-agent-first",
+      "release_id": "postgresql-tutorial-agent-first@0",
+      "node_id": "pg-sql-atomic-transactions",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-agent-first",
+          "release_id": "postgresql-tutorial-agent-first@0",
+          "capability_id": "pg-sql-atomic-transactions-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Keep Related Updates in One Transaction",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-agent-first:pg-sql-verify-tentative-changes",
+      "version": "postgresql-tutorial-agent-first@0",
+      "kind": "lesson",
+      "title": "Verify Tentative Changes Before Finishing",
+      "instructions": "Compare write command tags with keyed in-transaction state, then choose COMMIT only for the supplied valid outcome.",
+      "course_id": "postgresql-tutorial-agent-first",
+      "release_id": "postgresql-tutorial-agent-first@0",
+      "node_id": "pg-sql-verify-tentative-changes",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-agent-first",
+          "release_id": "postgresql-tutorial-agent-first@0",
+          "capability_id": "pg-sql-verify-tentative-changes-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Verify Tentative Changes Before Finishing",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-agent-first:pg-sql-delete-rows",
+      "version": "postgresql-tutorial-agent-first@0",
+      "kind": "lesson",
+      "title": "Remove Only the Intended Rows",
+      "instructions": "Write and trace a DELETE whose single WHERE condition removes exactly the supplied row set.",
+      "course_id": "postgresql-tutorial-agent-first",
+      "release_id": "postgresql-tutorial-agent-first@0",
+      "node_id": "pg-sql-delete-rows",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-agent-first",
+          "release_id": "postgresql-tutorial-agent-first@0",
+          "capability_id": "pg-sql-delete-rows-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Remove Only the Intended Rows",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-agent-first:pg-sql-report-capstone",
+      "version": "postgresql-tutorial-agent-first@0",
+      "kind": "lesson",
+      "title": "Build a Deterministic Overdue-Loans Report",
+      "instructions": "Join, filter, group, threshold, rank, and limit supplied loan data into an actionable overdue-member report.",
+      "course_id": "postgresql-tutorial-agent-first",
+      "release_id": "postgresql-tutorial-agent-first@0",
+      "node_id": "pg-sql-report-capstone",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-agent-first",
+          "release_id": "postgresql-tutorial-agent-first@0",
+          "capability_id": "pg-sql-report-capstone-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Build a Deterministic Overdue-Loans Report",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-agent-first:pg-sql-safe-change-capstone",
+      "version": "postgresql-tutorial-agent-first@0",
+      "kind": "lesson",
+      "title": "Pass the Safe-Change Verification Gate",
+      "instructions": "Update one still-open keyed loan, insert its explicit audit row, verify both tentative records, and choose one transaction outcome.",
+      "course_id": "postgresql-tutorial-agent-first",
+      "release_id": "postgresql-tutorial-agent-first@0",
+      "node_id": "pg-sql-safe-change-capstone",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-agent-first",
+          "release_id": "postgresql-tutorial-agent-first@0",
+          "capability_id": "pg-sql-safe-change-capstone-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Pass the Safe-Change Verification Gate",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
     }
   ],
   "nodes": [

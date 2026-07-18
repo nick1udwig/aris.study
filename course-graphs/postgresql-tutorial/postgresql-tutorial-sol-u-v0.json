@@ -1,5 +1,7 @@
 {
+  "schema_version": 2,
   "id": "postgresql-tutorial",
+  "release_id": "postgresql-tutorial@0",
   "title": "PostgreSQL Tutorial: From Tables to Trustworthy Data Work",
   "description": "Build, query, combine, summarize, change, and protect a small PostgreSQL database while learning the boundaries that keep results and data trustworthy.",
   "source": "course-sources/tutorial.md and course-sources/tutorial-sql.md, with linked PostgreSQL 18 Part I tutorial sections resolved on 2026-07-13; see companion source map",
@@ -227,6 +229,2068 @@
         "color_dependency": "none; labels, position, shape, and line style carry meaning",
         "instructional_use": "first worked example during acquisition"
       }
+    }
+  ],
+  "capabilities": [
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial",
+        "release_id": "postgresql-tutorial@0",
+        "capability_id": "postgresql-tutorial-destination-core"
+      },
+      "type": "knowledge_point",
+      "title": "A database answer must match the requested result",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial",
+        "node_id": "postgresql-tutorial-destination"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial",
+        "release_id": "postgresql-tutorial@0",
+        "capability_id": "postgresql-client-server-session-core"
+      },
+      "type": "knowledge_point",
+      "title": "The client requests database work that the server performs",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial",
+        "node_id": "postgresql-client-server-session"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial",
+        "release_id": "postgresql-tutorial@0",
+        "capability_id": "postgresql-storage-hierarchy-core"
+      },
+      "type": "knowledge_point",
+      "title": "A server instance manages a cluster of databases that contain tables",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial",
+        "node_id": "postgresql-storage-hierarchy"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial",
+        "release_id": "postgresql-tutorial@0",
+        "capability_id": "postgresql-connection-diagnosis-core"
+      },
+      "type": "knowledge_point",
+      "title": "Connection evidence identifies which prerequisite for access failed",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial",
+        "node_id": "postgresql-connection-diagnosis"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial",
+        "release_id": "postgresql-tutorial@0",
+        "capability_id": "postgresql-database-creation-core"
+      },
+      "type": "knowledge_point",
+      "title": "A database-creation request must resolve to a valid authorized target",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial",
+        "node_id": "postgresql-database-creation"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial",
+        "release_id": "postgresql-tutorial@0",
+        "capability_id": "postgresql-database-removal-core"
+      },
+      "type": "knowledge_point",
+      "title": "Database removal requires an explicit irreversible target",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial",
+        "node_id": "postgresql-database-removal"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial",
+        "release_id": "postgresql-tutorial@0",
+        "capability_id": "postgresql-command-surfaces-core"
+      },
+      "type": "knowledge_point",
+      "title": "Each command form belongs to one interpreter",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial",
+        "node_id": "postgresql-command-surfaces"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial",
+        "release_id": "postgresql-tutorial@0",
+        "capability_id": "postgresql-relational-table-shape-core"
+      },
+      "type": "knowledge_point",
+      "title": "Every row conforms to the table schema",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial",
+        "node_id": "postgresql-relational-table-shape"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial",
+        "release_id": "postgresql-tutorial@0",
+        "capability_id": "postgresql-table-definition-core"
+      },
+      "type": "knowledge_point",
+      "title": "CREATE TABLE binds each named column to a value type",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial",
+        "node_id": "postgresql-table-definition"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial",
+        "release_id": "postgresql-tutorial@0",
+        "capability_id": "postgresql-row-insertion-core"
+      },
+      "type": "knowledge_point",
+      "title": "An explicit INSERT column list controls value alignment",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial",
+        "node_id": "postgresql-row-insertion"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial",
+        "release_id": "postgresql-tutorial@0",
+        "capability_id": "postgresql-bulk-copy-core"
+      },
+      "type": "knowledge_point",
+      "title": "COPY trades row-by-row flexibility for efficient server-read file loading",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial",
+        "node_id": "postgresql-bulk-copy"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial",
+        "release_id": "postgresql-tutorial@0",
+        "capability_id": "postgresql-table-removal-core"
+      },
+      "type": "knowledge_point",
+      "title": "DROP TABLE removes the named table object",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial",
+        "node_id": "postgresql-table-removal"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial",
+        "release_id": "postgresql-tutorial@0",
+        "capability_id": "postgresql-select-list-core"
+      },
+      "type": "knowledge_point",
+      "title": "The SELECT list constructs each output column",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial",
+        "node_id": "postgresql-select-list"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial",
+        "release_id": "postgresql-tutorial@0",
+        "capability_id": "postgresql-where-filter-core"
+      },
+      "type": "knowledge_point",
+      "title": "WHERE keeps only rows whose Boolean condition is true",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial",
+        "node_id": "postgresql-where-filter"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial",
+        "release_id": "postgresql-tutorial@0",
+        "capability_id": "postgresql-ordering-core"
+      },
+      "type": "knowledge_point",
+      "title": "ORDER BY guarantees only the key sequence it explicitly states",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial",
+        "node_id": "postgresql-ordering"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial",
+        "release_id": "postgresql-tutorial@0",
+        "capability_id": "postgresql-distinct-core"
+      },
+      "type": "knowledge_point",
+      "title": "DISTINCT changes result membership but does not guarantee result order",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial",
+        "node_id": "postgresql-distinct"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial",
+        "release_id": "postgresql-tutorial@0",
+        "capability_id": "postgresql-inner-join-core"
+      },
+      "type": "knowledge_point",
+      "title": "An inner join emits only row pairs that make its ON condition true",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial",
+        "node_id": "postgresql-inner-join"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial",
+        "release_id": "postgresql-tutorial@0",
+        "capability_id": "postgresql-join-qualification-core"
+      },
+      "type": "knowledge_point",
+      "title": "A table-qualified column name identifies one source in a multi-table query",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial",
+        "node_id": "postgresql-join-qualification"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial",
+        "release_id": "postgresql-tutorial@0",
+        "capability_id": "postgresql-outer-join-core"
+      },
+      "type": "knowledge_point",
+      "title": "An outer join preserves specified unmatched rows using nulls for the missing side",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial",
+        "node_id": "postgresql-outer-join"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial",
+        "release_id": "postgresql-tutorial@0",
+        "capability_id": "postgresql-self-join-core"
+      },
+      "type": "knowledge_point",
+      "title": "A self join gives one table two distinguishable row roles",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial",
+        "node_id": "postgresql-self-join"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial",
+        "release_id": "postgresql-tutorial@0",
+        "capability_id": "postgresql-aggregate-reduction-core"
+      },
+      "type": "knowledge_point",
+      "title": "An aggregate function computes one value from multiple input rows",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial",
+        "node_id": "postgresql-aggregate-reduction"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial",
+        "release_id": "postgresql-tutorial@0",
+        "capability_id": "postgresql-grouped-aggregates-core"
+      },
+      "type": "knowledge_point",
+      "title": "GROUP BY creates one aggregate context for each distinct key",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial",
+        "node_id": "postgresql-grouped-aggregates"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial",
+        "release_id": "postgresql-tutorial@0",
+        "capability_id": "postgresql-aggregate-filter-stages-core"
+      },
+      "type": "knowledge_point",
+      "title": "WHERE filters aggregate inputs while HAVING filters aggregate results",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial",
+        "node_id": "postgresql-aggregate-filter-stages"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial",
+        "release_id": "postgresql-tutorial@0",
+        "capability_id": "postgresql-aggregate-subquery-core"
+      },
+      "type": "knowledge_point",
+      "title": "A scalar aggregate subquery supplies a completed value to the outer WHERE",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial",
+        "node_id": "postgresql-aggregate-subquery"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial",
+        "release_id": "postgresql-tutorial@0",
+        "capability_id": "postgresql-aggregate-filter-option-core"
+      },
+      "type": "knowledge_point",
+      "title": "FILTER changes only the aggregate call to which it is attached",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial",
+        "node_id": "postgresql-aggregate-filter-option"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial",
+        "release_id": "postgresql-tutorial@0",
+        "capability_id": "postgresql-update-core"
+      },
+      "type": "knowledge_point",
+      "title": "UPDATE applies each SET expression only to rows selected by WHERE",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial",
+        "node_id": "postgresql-update"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial",
+        "release_id": "postgresql-tutorial@0",
+        "capability_id": "postgresql-delete-core"
+      },
+      "type": "knowledge_point",
+      "title": "DELETE removes every row whose WHERE condition is true",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial",
+        "node_id": "postgresql-delete"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial",
+        "release_id": "postgresql-tutorial@0",
+        "capability_id": "postgresql-view-core"
+      },
+      "type": "knowledge_point",
+      "title": "A view gives a query a reusable table-like name",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial",
+        "node_id": "postgresql-view"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial",
+        "release_id": "postgresql-tutorial@0",
+        "capability_id": "postgresql-foreign-key-core"
+      },
+      "type": "knowledge_point",
+      "title": "A foreign key rejects child rows whose referenced parent key is absent",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial",
+        "node_id": "postgresql-foreign-key"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial",
+        "release_id": "postgresql-tutorial@0",
+        "capability_id": "postgresql-transaction-atomicity-core"
+      },
+      "type": "knowledge_point",
+      "title": "Transaction atomicity makes several steps take effect together or not at all",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial",
+        "node_id": "postgresql-transaction-atomicity"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial",
+        "release_id": "postgresql-tutorial@0",
+        "capability_id": "postgresql-transaction-durability-core"
+      },
+      "type": "knowledge_point",
+      "title": "A completed transaction is recorded permanently before acknowledgment",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial",
+        "node_id": "postgresql-transaction-durability"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial",
+        "release_id": "postgresql-tutorial@0",
+        "capability_id": "postgresql-transaction-visibility-core"
+      },
+      "type": "knowledge_point",
+      "title": "Uncommitted changes remain invisible to other transactions until completion",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial",
+        "node_id": "postgresql-transaction-visibility"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial",
+        "release_id": "postgresql-tutorial@0",
+        "capability_id": "postgresql-transaction-blocks-core"
+      },
+      "type": "knowledge_point",
+      "title": "BEGIN opens a block whose changes COMMIT keeps or ROLLBACK cancels",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial",
+        "node_id": "postgresql-transaction-blocks"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial",
+        "release_id": "postgresql-tutorial@0",
+        "capability_id": "postgresql-savepoints-core"
+      },
+      "type": "knowledge_point",
+      "title": "ROLLBACK TO discards work after a savepoint without canceling the whole transaction",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial",
+        "node_id": "postgresql-savepoints"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial",
+        "release_id": "postgresql-tutorial@0",
+        "capability_id": "postgresql-window-partitions-core"
+      },
+      "type": "knowledge_point",
+      "title": "A window function reads related rows while preserving each current row",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial",
+        "node_id": "postgresql-window-partitions"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial",
+        "release_id": "postgresql-tutorial@0",
+        "capability_id": "postgresql-window-order-core"
+      },
+      "type": "knowledge_point",
+      "title": "Window ORDER BY defines calculation order independently of display order",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial",
+        "node_id": "postgresql-window-order"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial",
+        "release_id": "postgresql-tutorial@0",
+        "capability_id": "postgresql-window-frame-core"
+      },
+      "type": "knowledge_point",
+      "title": "The default ordered frame runs from partition start through the current row's peers",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial",
+        "node_id": "postgresql-window-frame"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial",
+        "release_id": "postgresql-tutorial@0",
+        "capability_id": "postgresql-window-phase-core"
+      },
+      "type": "knowledge_point",
+      "title": "Window results require a later filtering stage",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial",
+        "node_id": "postgresql-window-phase"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial",
+        "release_id": "postgresql-tutorial@0",
+        "capability_id": "postgresql-named-window-core"
+      },
+      "type": "knowledge_point",
+      "title": "A WINDOW clause gives repeated OVER behavior one shared name",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial",
+        "node_id": "postgresql-named-window"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial",
+        "release_id": "postgresql-tutorial@0",
+        "capability_id": "postgresql-inheritance-core"
+      },
+      "type": "knowledge_point",
+      "title": "INHERITS gives each child row the parent columns plus child-specific columns",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial",
+        "node_id": "postgresql-inheritance"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial",
+        "release_id": "postgresql-tutorial@0",
+        "capability_id": "postgresql-inheritance-scope-core"
+      },
+      "type": "knowledge_point",
+      "title": "A parent reference includes descendants unless ONLY restricts it",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial",
+        "node_id": "postgresql-inheritance-scope"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial",
+        "release_id": "postgresql-tutorial@0",
+        "capability_id": "postgresql-inheritance-limitations-core"
+      },
+      "type": "knowledge_point",
+      "title": "Inheritance is not integrated with unique constraints or foreign keys",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial",
+        "node_id": "postgresql-inheritance-limitations"
+      }
+    }
+  ],
+  "activities": [
+    {
+      "id": "lesson:postgresql-tutorial:postgresql-tutorial-destination",
+      "version": "postgresql-tutorial@0",
+      "kind": "lesson",
+      "title": "From Stored Rows to Reliable Answers",
+      "instructions": "Judge whether a proposed table result answers a concrete data question without losing or inventing records.",
+      "course_id": "postgresql-tutorial",
+      "release_id": "postgresql-tutorial@0",
+      "node_id": "postgresql-tutorial-destination",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial",
+          "release_id": "postgresql-tutorial@0",
+          "capability_id": "postgresql-tutorial-destination-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "From Stored Rows to Reliable Answers",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial:postgresql-client-server-session",
+      "version": "postgresql-tutorial@0",
+      "kind": "lesson",
+      "title": "PostgreSQL Client–Server Sessions",
+      "instructions": "Trace a database request to the process and machine responsible for each action or file.",
+      "course_id": "postgresql-tutorial",
+      "release_id": "postgresql-tutorial@0",
+      "node_id": "postgresql-client-server-session",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial",
+          "release_id": "postgresql-tutorial@0",
+          "capability_id": "postgresql-client-server-session-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "PostgreSQL Client–Server Sessions",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial:postgresql-storage-hierarchy",
+      "version": "postgresql-tutorial@0",
+      "kind": "lesson",
+      "title": "The PostgreSQL Storage Hierarchy",
+      "instructions": "Place a column, row, table, database, and database cluster at the correct containment level.",
+      "course_id": "postgresql-tutorial",
+      "release_id": "postgresql-tutorial@0",
+      "node_id": "postgresql-storage-hierarchy",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial",
+          "release_id": "postgresql-tutorial@0",
+          "capability_id": "postgresql-storage-hierarchy-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "The PostgreSQL Storage Hierarchy",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial:postgresql-connection-diagnosis",
+      "version": "postgresql-tutorial@0",
+      "kind": "lesson",
+      "title": "Connection-Failure Diagnosis",
+      "instructions": "Use the first concrete error message to distinguish missing tools, unreachable servers, unknown roles, and insufficient privileges.",
+      "course_id": "postgresql-tutorial",
+      "release_id": "postgresql-tutorial@0",
+      "node_id": "postgresql-connection-diagnosis",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial",
+          "release_id": "postgresql-tutorial@0",
+          "capability_id": "postgresql-connection-diagnosis-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Connection-Failure Diagnosis",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial:postgresql-database-creation",
+      "version": "postgresql-tutorial@0",
+      "kind": "lesson",
+      "title": "Safe Database Creation",
+      "instructions": "Resolve a `createdb` request to a valid name and recognize the authorization boundary.",
+      "course_id": "postgresql-tutorial",
+      "release_id": "postgresql-tutorial@0",
+      "node_id": "postgresql-database-creation",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial",
+          "release_id": "postgresql-tutorial@0",
+          "capability_id": "postgresql-database-creation-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Safe Database Creation",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial:postgresql-database-removal",
+      "version": "postgresql-tutorial@0",
+      "kind": "lesson",
+      "title": "Explicit Database Removal",
+      "instructions": "Use `dropdb` only when the named database is the intended irreversible removal boundary.",
+      "course_id": "postgresql-tutorial",
+      "release_id": "postgresql-tutorial@0",
+      "node_id": "postgresql-database-removal",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial",
+          "release_id": "postgresql-tutorial@0",
+          "capability_id": "postgresql-database-removal-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Explicit Database Removal",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial:postgresql-command-surfaces",
+      "version": "postgresql-tutorial@0",
+      "kind": "lesson",
+      "title": "PostgreSQL Command Surfaces",
+      "instructions": "Decide whether an instruction belongs to the operating-system shell, psql itself, or the SQL sent to the server.",
+      "course_id": "postgresql-tutorial",
+      "release_id": "postgresql-tutorial@0",
+      "node_id": "postgresql-command-surfaces",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial",
+          "release_id": "postgresql-tutorial@0",
+          "capability_id": "postgresql-command-surfaces-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "PostgreSQL Command Surfaces",
+          "estimated_minutes": 20,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 20
+    },
+    {
+      "id": "lesson:postgresql-tutorial:postgresql-relational-table-shape",
+      "version": "postgresql-tutorial@0",
+      "kind": "lesson",
+      "title": "Relational Table Structure",
+      "instructions": "Interpret a table row by aligning each value with the table's fixed named columns and declared types.",
+      "course_id": "postgresql-tutorial",
+      "release_id": "postgresql-tutorial@0",
+      "node_id": "postgresql-relational-table-shape",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial",
+          "release_id": "postgresql-tutorial@0",
+          "capability_id": "postgresql-relational-table-shape-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Relational Table Structure",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial:postgresql-table-definition",
+      "version": "postgresql-tutorial@0",
+      "kind": "lesson",
+      "title": "Typed Table Definitions",
+      "instructions": "Construct a `CREATE TABLE` statement whose column names and data types match a supplied record design.",
+      "course_id": "postgresql-tutorial",
+      "release_id": "postgresql-tutorial@0",
+      "node_id": "postgresql-table-definition",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial",
+          "release_id": "postgresql-tutorial@0",
+          "capability_id": "postgresql-table-definition-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Typed Table Definitions",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial:postgresql-row-insertion",
+      "version": "postgresql-tutorial@0",
+      "kind": "lesson",
+      "title": "Column-Aware Row Insertion",
+      "instructions": "Write an `INSERT` that aligns each literal with its intended column even when order changes or a value is unknown.",
+      "course_id": "postgresql-tutorial",
+      "release_id": "postgresql-tutorial@0",
+      "node_id": "postgresql-row-insertion",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial",
+          "release_id": "postgresql-tutorial@0",
+          "capability_id": "postgresql-row-insertion-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Column-Aware Row Insertion",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial:postgresql-bulk-copy",
+      "version": "postgresql-tutorial@0",
+      "kind": "lesson",
+      "title": "Server-Side Bulk Loading",
+      "instructions": "Choose `COPY` for a compatible flat file and verify server visibility, field order, delimiters, and unknown-value markers.",
+      "course_id": "postgresql-tutorial",
+      "release_id": "postgresql-tutorial@0",
+      "node_id": "postgresql-bulk-copy",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial",
+          "release_id": "postgresql-tutorial@0",
+          "capability_id": "postgresql-bulk-copy-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Server-Side Bulk Loading",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial:postgresql-table-removal",
+      "version": "postgresql-tutorial@0",
+      "kind": "lesson",
+      "title": "Table Removal Boundaries",
+      "instructions": "Choose `DROP TABLE` only when the intended target is the table object rather than selected rows or the containing database.",
+      "course_id": "postgresql-tutorial",
+      "release_id": "postgresql-tutorial@0",
+      "node_id": "postgresql-table-removal",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial",
+          "release_id": "postgresql-tutorial@0",
+          "capability_id": "postgresql-table-removal-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Table Removal Boundaries",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial:postgresql-select-list",
+      "version": "postgresql-tutorial@0",
+      "kind": "lesson",
+      "title": "Constructing Result Columns",
+      "instructions": "Write a `SELECT` list that returns only the requested columns or calculated expressions with useful result labels.",
+      "course_id": "postgresql-tutorial",
+      "release_id": "postgresql-tutorial@0",
+      "node_id": "postgresql-select-list",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial",
+          "release_id": "postgresql-tutorial@0",
+          "capability_id": "postgresql-select-list-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Constructing Result Columns",
+          "estimated_minutes": 18,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 18
+    },
+    {
+      "id": "lesson:postgresql-tutorial:postgresql-where-filter",
+      "version": "postgresql-tutorial@0",
+      "kind": "lesson",
+      "title": "Selecting Rows by Truth Conditions",
+      "instructions": "Construct and evaluate a `WHERE` condition so that exactly the rows making it true are returned.",
+      "course_id": "postgresql-tutorial",
+      "release_id": "postgresql-tutorial@0",
+      "node_id": "postgresql-where-filter",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial",
+          "release_id": "postgresql-tutorial@0",
+          "capability_id": "postgresql-where-filter-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Selecting Rows by Truth Conditions",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial:postgresql-ordering",
+      "version": "postgresql-tutorial@0",
+      "kind": "lesson",
+      "title": "Deterministic Result Ordering",
+      "instructions": "Choose enough `ORDER BY` keys to guarantee the requested order, including the order of tied rows.",
+      "course_id": "postgresql-tutorial",
+      "release_id": "postgresql-tutorial@0",
+      "node_id": "postgresql-ordering",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial",
+          "release_id": "postgresql-tutorial@0",
+          "capability_id": "postgresql-ordering-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Deterministic Result Ordering",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial:postgresql-distinct",
+      "version": "postgresql-tutorial@0",
+      "kind": "lesson",
+      "title": "Duplicate Removal Without Ordering Assumptions",
+      "instructions": "Use `DISTINCT` to collapse duplicate result rows while adding `ORDER BY` separately when order must be guaranteed.",
+      "course_id": "postgresql-tutorial",
+      "release_id": "postgresql-tutorial@0",
+      "node_id": "postgresql-distinct",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial",
+          "release_id": "postgresql-tutorial@0",
+          "capability_id": "postgresql-distinct-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Duplicate Removal Without Ordering Assumptions",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial:postgresql-inner-join",
+      "version": "postgresql-tutorial@0",
+      "kind": "lesson",
+      "title": "Matching Rows Across Tables",
+      "instructions": "Apply a join condition to produce exactly the cross-table row pairs whose values match.",
+      "course_id": "postgresql-tutorial",
+      "release_id": "postgresql-tutorial@0",
+      "node_id": "postgresql-inner-join",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial",
+          "release_id": "postgresql-tutorial@0",
+          "capability_id": "postgresql-inner-join-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Matching Rows Across Tables",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial:postgresql-join-qualification",
+      "version": "postgresql-tutorial@0",
+      "kind": "lesson",
+      "title": "Unambiguous Join Columns",
+      "instructions": "Qualify join columns and select only the fields needed so duplicate names cannot change or obscure a query's meaning.",
+      "course_id": "postgresql-tutorial",
+      "release_id": "postgresql-tutorial@0",
+      "node_id": "postgresql-join-qualification",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial",
+          "release_id": "postgresql-tutorial@0",
+          "capability_id": "postgresql-join-qualification-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Unambiguous Join Columns",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial:postgresql-outer-join",
+      "version": "postgresql-tutorial@0",
+      "kind": "lesson",
+      "title": "Preserving Unmatched Rows",
+      "instructions": "Choose a left, right, or full outer join according to which side's unmatched rows the result must retain.",
+      "course_id": "postgresql-tutorial",
+      "release_id": "postgresql-tutorial@0",
+      "node_id": "postgresql-outer-join",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial",
+          "release_id": "postgresql-tutorial@0",
+          "capability_id": "postgresql-outer-join-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Preserving Unmatched Rows",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial:postgresql-self-join",
+      "version": "postgresql-tutorial@0",
+      "kind": "lesson",
+      "title": "Comparing Rows Within One Table",
+      "instructions": "Use two aliases for one table so a join condition can compare distinct row instances without confusing their columns.",
+      "course_id": "postgresql-tutorial",
+      "release_id": "postgresql-tutorial@0",
+      "node_id": "postgresql-self-join",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial",
+          "release_id": "postgresql-tutorial@0",
+          "capability_id": "postgresql-self-join-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Comparing Rows Within One Table",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial:postgresql-aggregate-reduction",
+      "version": "postgresql-tutorial@0",
+      "kind": "lesson",
+      "title": "Reducing Many Rows to One Result",
+      "instructions": "Choose and calculate an aggregate that produces the requested single result from a supplied set of rows.",
+      "course_id": "postgresql-tutorial",
+      "release_id": "postgresql-tutorial@0",
+      "node_id": "postgresql-aggregate-reduction",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial",
+          "release_id": "postgresql-tutorial@0",
+          "capability_id": "postgresql-aggregate-reduction-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Reducing Many Rows to One Result",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial:postgresql-grouped-aggregates",
+      "version": "postgresql-tutorial@0",
+      "kind": "lesson",
+      "title": "One Aggregate Result per Group",
+      "instructions": "Partition rows by `GROUP BY` values and calculate each aggregate independently inside its group.",
+      "course_id": "postgresql-tutorial",
+      "release_id": "postgresql-tutorial@0",
+      "node_id": "postgresql-grouped-aggregates",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial",
+          "release_id": "postgresql-tutorial@0",
+          "capability_id": "postgresql-grouped-aggregates-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "One Aggregate Result per Group",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial:postgresql-aggregate-filter-stages",
+      "version": "postgresql-tutorial@0",
+      "kind": "lesson",
+      "title": "Filtering Before or After Aggregation",
+      "instructions": "Place a condition in `WHERE` or `HAVING` according to whether it filters input rows or completed groups.",
+      "course_id": "postgresql-tutorial",
+      "release_id": "postgresql-tutorial@0",
+      "node_id": "postgresql-aggregate-filter-stages",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial",
+          "release_id": "postgresql-tutorial@0",
+          "capability_id": "postgresql-aggregate-filter-stages-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Filtering Before or After Aggregation",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial:postgresql-aggregate-subquery",
+      "version": "postgresql-tutorial@0",
+      "kind": "lesson",
+      "title": "Locating Rows Behind an Aggregate",
+      "instructions": "Use an independent aggregate subquery as a value that an outer row filter can compare against.",
+      "course_id": "postgresql-tutorial",
+      "release_id": "postgresql-tutorial@0",
+      "node_id": "postgresql-aggregate-subquery",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial",
+          "release_id": "postgresql-tutorial@0",
+          "capability_id": "postgresql-aggregate-subquery-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Locating Rows Behind an Aggregate",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial:postgresql-aggregate-filter-option",
+      "version": "postgresql-tutorial@0",
+      "kind": "lesson",
+      "title": "Per-Aggregate Input Filters",
+      "instructions": "Use `FILTER` to restrict one aggregate's inputs without removing rows from neighboring aggregates in the same group.",
+      "course_id": "postgresql-tutorial",
+      "release_id": "postgresql-tutorial@0",
+      "node_id": "postgresql-aggregate-filter-option",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial",
+          "release_id": "postgresql-tutorial@0",
+          "capability_id": "postgresql-aggregate-filter-option-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Per-Aggregate Input Filters",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial:postgresql-update",
+      "version": "postgresql-tutorial@0",
+      "kind": "lesson",
+      "title": "Targeted Row Updates",
+      "instructions": "Apply `UPDATE ... SET ... WHERE ...` to change only the intended rows and derive their new values from old values when required.",
+      "course_id": "postgresql-tutorial",
+      "release_id": "postgresql-tutorial@0",
+      "node_id": "postgresql-update",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial",
+          "release_id": "postgresql-tutorial@0",
+          "capability_id": "postgresql-update-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Targeted Row Updates",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial:postgresql-delete",
+      "version": "postgresql-tutorial@0",
+      "kind": "lesson",
+      "title": "Safe Row Deletion",
+      "instructions": "Write a `DELETE` qualification that removes exactly the intended rows and recognize the all-row effect of an unqualified deletion.",
+      "course_id": "postgresql-tutorial",
+      "release_id": "postgresql-tutorial@0",
+      "node_id": "postgresql-delete",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial",
+          "release_id": "postgresql-tutorial@0",
+          "capability_id": "postgresql-delete-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Safe Row Deletion",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial:postgresql-view",
+      "version": "postgresql-tutorial@0",
+      "kind": "lesson",
+      "title": "Named Query Interfaces",
+      "instructions": "Define a view over a useful query so consumers can read a stable interface without repeating its underlying table logic.",
+      "course_id": "postgresql-tutorial",
+      "release_id": "postgresql-tutorial@0",
+      "node_id": "postgresql-view",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial",
+          "release_id": "postgresql-tutorial@0",
+          "capability_id": "postgresql-view-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Named Query Interfaces",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial:postgresql-foreign-key",
+      "version": "postgresql-tutorial@0",
+      "kind": "lesson",
+      "title": "Database-Enforced References",
+      "instructions": "Define and test a foreign key so every child reference names an existing parent key.",
+      "course_id": "postgresql-tutorial",
+      "release_id": "postgresql-tutorial@0",
+      "node_id": "postgresql-foreign-key",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial",
+          "release_id": "postgresql-tutorial@0",
+          "capability_id": "postgresql-foreign-key-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Database-Enforced References",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial:postgresql-transaction-atomicity",
+      "version": "postgresql-tutorial@0",
+      "kind": "lesson",
+      "title": "All-or-Nothing Database Work",
+      "instructions": "Decide whether a multi-step business operation must commit as one unit or leave no partial effect after failure.",
+      "course_id": "postgresql-tutorial",
+      "release_id": "postgresql-tutorial@0",
+      "node_id": "postgresql-transaction-atomicity",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial",
+          "release_id": "postgresql-tutorial@0",
+          "capability_id": "postgresql-transaction-atomicity-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "All-or-Nothing Database Work",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial:postgresql-transaction-durability",
+      "version": "postgresql-tutorial@0",
+      "kind": "lesson",
+      "title": "Durable Transaction Completion",
+      "instructions": "Distinguish an acknowledged committed transaction from in-progress work when reasoning about a later crash.",
+      "course_id": "postgresql-tutorial",
+      "release_id": "postgresql-tutorial@0",
+      "node_id": "postgresql-transaction-durability",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial",
+          "release_id": "postgresql-tutorial@0",
+          "capability_id": "postgresql-transaction-durability-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Durable Transaction Completion",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial:postgresql-transaction-visibility",
+      "version": "postgresql-tutorial@0",
+      "kind": "lesson",
+      "title": "Concurrent Transaction Visibility",
+      "instructions": "Predict what another database session may observe before and after a transaction completes.",
+      "course_id": "postgresql-tutorial",
+      "release_id": "postgresql-tutorial@0",
+      "node_id": "postgresql-transaction-visibility",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial",
+          "release_id": "postgresql-tutorial@0",
+          "capability_id": "postgresql-transaction-visibility-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Concurrent Transaction Visibility",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial:postgresql-transaction-blocks",
+      "version": "postgresql-tutorial@0",
+      "kind": "lesson",
+      "title": "Transaction Outcome Control",
+      "instructions": "Use `BEGIN`, `COMMIT`, or `ROLLBACK` to choose whether a block's completed SQL changes become effective.",
+      "course_id": "postgresql-tutorial",
+      "release_id": "postgresql-tutorial@0",
+      "node_id": "postgresql-transaction-blocks",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial",
+          "release_id": "postgresql-tutorial@0",
+          "capability_id": "postgresql-transaction-blocks-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Transaction Outcome Control",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial:postgresql-savepoints",
+      "version": "postgresql-tutorial@0",
+      "kind": "lesson",
+      "title": "Partial Rollback with Savepoints",
+      "instructions": "Place a savepoint and roll back to it so later work is discarded while earlier work remains available for final commit.",
+      "course_id": "postgresql-tutorial",
+      "release_id": "postgresql-tutorial@0",
+      "node_id": "postgresql-savepoints",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial",
+          "release_id": "postgresql-tutorial@0",
+          "capability_id": "postgresql-savepoints-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Partial Rollback with Savepoints",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial:postgresql-window-partitions",
+      "version": "postgresql-tutorial@0",
+      "kind": "lesson",
+      "title": "Per-Row Calculations over Related Rows",
+      "instructions": "Use `OVER (PARTITION BY ...)` to calculate a group value for each row without collapsing the rows.",
+      "course_id": "postgresql-tutorial",
+      "release_id": "postgresql-tutorial@0",
+      "node_id": "postgresql-window-partitions",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial",
+          "release_id": "postgresql-tutorial@0",
+          "capability_id": "postgresql-window-partitions-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Per-Row Calculations over Related Rows",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial:postgresql-window-order",
+      "version": "postgresql-tutorial@0",
+      "kind": "lesson",
+      "title": "Ranking Inside Window Partitions",
+      "instructions": "Use window `ORDER BY` to assign row numbers within each partition while handling ties and output order explicitly.",
+      "course_id": "postgresql-tutorial",
+      "release_id": "postgresql-tutorial@0",
+      "node_id": "postgresql-window-order",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial",
+          "release_id": "postgresql-tutorial@0",
+          "capability_id": "postgresql-window-order-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Ranking Inside Window Partitions",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial:postgresql-window-frame",
+      "version": "postgresql-tutorial@0",
+      "kind": "lesson",
+      "title": "Default Window Frames",
+      "instructions": "Compute a window aggregate from the default frame, including peer rows tied with the current ordering value.",
+      "course_id": "postgresql-tutorial",
+      "release_id": "postgresql-tutorial@0",
+      "node_id": "postgresql-window-frame",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial",
+          "release_id": "postgresql-tutorial@0",
+          "capability_id": "postgresql-window-frame-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Default Window Frames",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial:postgresql-window-phase",
+      "version": "postgresql-tutorial@0",
+      "kind": "lesson",
+      "title": "Filtering Window Results",
+      "instructions": "Place a window call after row/group filtering and use an outer query when its calculated result must itself be filtered.",
+      "course_id": "postgresql-tutorial",
+      "release_id": "postgresql-tutorial@0",
+      "node_id": "postgresql-window-phase",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial",
+          "release_id": "postgresql-tutorial@0",
+          "capability_id": "postgresql-window-phase-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Filtering Window Results",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial:postgresql-named-window",
+      "version": "postgresql-tutorial@0",
+      "kind": "lesson",
+      "title": "Reusable Window Specifications",
+      "instructions": "Name one partition-and-order specification in `WINDOW` and reuse it consistently across multiple window calls.",
+      "course_id": "postgresql-tutorial",
+      "release_id": "postgresql-tutorial@0",
+      "node_id": "postgresql-named-window",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial",
+          "release_id": "postgresql-tutorial@0",
+          "capability_id": "postgresql-named-window-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Reusable Window Specifications",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial:postgresql-inheritance",
+      "version": "postgresql-tutorial@0",
+      "kind": "lesson",
+      "title": "Inherited Table Structure",
+      "instructions": "Derive a child table's complete column shape from its parent columns plus its own declared columns.",
+      "course_id": "postgresql-tutorial",
+      "release_id": "postgresql-tutorial@0",
+      "node_id": "postgresql-inheritance",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial",
+          "release_id": "postgresql-tutorial@0",
+          "capability_id": "postgresql-inheritance-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Inherited Table Structure",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial:postgresql-inheritance-scope",
+      "version": "postgresql-tutorial@0",
+      "kind": "lesson",
+      "title": "Parent-Table Query Scope",
+      "instructions": "Predict whether a parent-table command includes descendant rows or only the directly stored parent rows.",
+      "course_id": "postgresql-tutorial",
+      "release_id": "postgresql-tutorial@0",
+      "node_id": "postgresql-inheritance-scope",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial",
+          "release_id": "postgresql-tutorial@0",
+          "capability_id": "postgresql-inheritance-scope-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Parent-Table Query Scope",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial:postgresql-inheritance-limitations",
+      "version": "postgresql-tutorial@0",
+      "kind": "lesson",
+      "title": "Inheritance Constraint Limits",
+      "instructions": "Reject a design that assumes unique or foreign-key constraints automatically integrate across a PostgreSQL inheritance hierarchy.",
+      "course_id": "postgresql-tutorial",
+      "release_id": "postgresql-tutorial@0",
+      "node_id": "postgresql-inheritance-limitations",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial",
+          "release_id": "postgresql-tutorial@0",
+          "capability_id": "postgresql-inheritance-limitations-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Inheritance Constraint Limits",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
     }
   ],
   "nodes": [

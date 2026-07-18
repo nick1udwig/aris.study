@@ -66,7 +66,9 @@ chapter outline would include.
 4. Write at least six nonredundant application problems per assessable knowledge point: keep at least four marked `reserved_for_review: false` and at least two additional fresh cases marked `reserved_for_review: true`. The runtime presents at most three unreserved cases during a lesson; unused unreserved cases remain fresh and rotate into later review, remediation, and retest work.
 5. Add prerequisite, association, and encompassing edges. Use qualified `inter_course_edges` when an endpoint belongs to another course; unrelated courses may remain disconnected.
 6. Run the skill's quality rubric.
-7. Load the course through Aristutor and run tests.
+7. Declare graph schema v2, an immutable `release_id`, one explicit capability
+   per knowledge point, and one explicit lesson activity per node.
+8. Load the course through Aristutor and run tests.
 
 For course JSON:
 
@@ -90,6 +92,10 @@ python3 skills/course-graph-builder/scripts/migrate_problem_partitions.py \
 
 The script preserves problem IDs and content and reports banks that still need
 genuine authoring to reach the 4+2 quality target.
+
+The runtime never derives missing release, capability, or activity fields and
+never loads a pre-v2 course graph. Convert an existing graph or catalog once
+with `skills/convert-course-graphs`, then author and publish only v2 files.
 
 ## Review Questions For A New Graph
 

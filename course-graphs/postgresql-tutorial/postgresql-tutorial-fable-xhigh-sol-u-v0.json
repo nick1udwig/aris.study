@@ -1,5 +1,7 @@
 {
+  "schema_version": 2,
   "id": "postgresql-tutorial-fable-xhigh-v0",
+  "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
   "title": "Your Own Numbers: PostgreSQL from Zero",
   "description": "Stop asking someone else for your own numbers. Starting from spreadsheet instincts and a terminal, you build and load a small PostgreSQL database, then answer real business questions with SQL — choosing rows, sorting and de-duplicating, joining two tables, summarizing with aggregates and GROUP BY — and finally repair bad data safely inside a transaction. Taught through one running story: a three-cart ice-cream fleet's month-end report. Deliberately deferred: views, constraints, indexes, window functions, and administration.",
   "source": "course-sources/tutorial.md and course-sources/tutorial-sql.md — navigation indexes into the PostgreSQL tutorial (Part I and Chapter 2). Claims are grounded against the version-pinned PostgreSQL 18 pages those indexes link to (§§1.2–1.4, 2.1–2.9, 3.4) plus three narrowly required reference sections (§7.5 Sorting Rows, §9.2 Comparison Functions and Operators, and the UPDATE reference page); see the companion source map.",
@@ -51,6 +53,941 @@
       "mime_type": "image/svg+xml",
       "alt": "Two timelines. Top, without BEGIN: each statement sits in its own tiny implicit transaction box that commits immediately — each box stamped permanent. Bottom, with BEGIN: one long window opens at BEGIN, holds an UPDATE and a verifying SELECT marked 'provisional, visible only to this session', then forks to two endings: COMMIT (everything since BEGIN becomes permanent and visible to all) or ROLLBACK (everything since BEGIN is canceled).",
       "caption": "Every statement runs in a transaction — the only choice is the window's size. Follow the bottom timeline to both endings before running your next risky change."
+    }
+  ],
+  "capabilities": [
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-fable-xhigh-v0",
+        "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+        "capability_id": "pg-orientation-core"
+      },
+      "type": "knowledge_point",
+      "title": "Decide whether tables can answer a question",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-fable-xhigh-v0",
+        "node_id": "pg-orientation"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-fable-xhigh-v0",
+        "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+        "capability_id": "pg-first-session-core"
+      },
+      "type": "knowledge_point",
+      "title": "Hold your first psql conversation",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-fable-xhigh-v0",
+        "node_id": "pg-first-session"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-fable-xhigh-v0",
+        "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+        "capability_id": "pg-define-tables-core"
+      },
+      "type": "knowledge_point",
+      "title": "Declare typed columns with CREATE TABLE",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-fable-xhigh-v0",
+        "node_id": "pg-define-tables"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-fable-xhigh-v0",
+        "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+        "capability_id": "pg-insert-rows-core"
+      },
+      "type": "knowledge_point",
+      "title": "Load new rows with INSERT",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-fable-xhigh-v0",
+        "node_id": "pg-insert-rows"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-fable-xhigh-v0",
+        "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+        "capability_id": "pg-read-columns-core"
+      },
+      "type": "knowledge_point",
+      "title": "Project chosen output with SELECT",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-fable-xhigh-v0",
+        "node_id": "pg-read-columns"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-fable-xhigh-v0",
+        "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+        "capability_id": "pg-filter-rows-core"
+      },
+      "type": "knowledge_point",
+      "title": "Restrict rows with WHERE conditions",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-fable-xhigh-v0",
+        "node_id": "pg-filter-rows"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-fable-xhigh-v0",
+        "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+        "capability_id": "pg-sort-results-core"
+      },
+      "type": "knowledge_point",
+      "title": "Order results with multi-key ORDER BY",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-fable-xhigh-v0",
+        "node_id": "pg-sort-results"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-fable-xhigh-v0",
+        "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+        "capability_id": "pg-deduplicate-results-core"
+      },
+      "type": "knowledge_point",
+      "title": "Remove duplicate result rows with DISTINCT",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-fable-xhigh-v0",
+        "node_id": "pg-deduplicate-results"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-fable-xhigh-v0",
+        "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+        "capability_id": "pg-missing-values-core"
+      },
+      "type": "knowledge_point",
+      "title": "Handle unknown values with IS NULL",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-fable-xhigh-v0",
+        "node_id": "pg-missing-values"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-fable-xhigh-v0",
+        "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+        "capability_id": "pg-join-tables-core"
+      },
+      "type": "knowledge_point",
+      "title": "Pair rows across tables with JOIN ... ON",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-fable-xhigh-v0",
+        "node_id": "pg-join-tables"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-fable-xhigh-v0",
+        "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+        "capability_id": "pg-outer-joins-core"
+      },
+      "type": "knowledge_point",
+      "title": "Preserve unmatched rows with LEFT OUTER JOIN",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-fable-xhigh-v0",
+        "node_id": "pg-outer-joins"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-fable-xhigh-v0",
+        "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+        "capability_id": "pg-aggregate-functions-core"
+      },
+      "type": "knowledge_point",
+      "title": "Summarize rows with aggregate functions",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-fable-xhigh-v0",
+        "node_id": "pg-aggregate-functions"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-fable-xhigh-v0",
+        "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+        "capability_id": "pg-aggregate-subqueries-core"
+      },
+      "type": "knowledge_point",
+      "title": "Compare rows against an aggregate via a subquery",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-fable-xhigh-v0",
+        "node_id": "pg-aggregate-subqueries"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-fable-xhigh-v0",
+        "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+        "capability_id": "pg-group-by-core"
+      },
+      "type": "knowledge_point",
+      "title": "Summarize per group with GROUP BY",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-fable-xhigh-v0",
+        "node_id": "pg-group-by"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-fable-xhigh-v0",
+        "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+        "capability_id": "pg-having-core"
+      },
+      "type": "knowledge_point",
+      "title": "Route each condition to its clause",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-fable-xhigh-v0",
+        "node_id": "pg-having"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-fable-xhigh-v0",
+        "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+        "capability_id": "pg-update-rows-core"
+      },
+      "type": "knowledge_point",
+      "title": "Target row changes with UPDATE ... SET ... WHERE",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-fable-xhigh-v0",
+        "node_id": "pg-update-rows"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-fable-xhigh-v0",
+        "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+        "capability_id": "pg-delete-rows-core"
+      },
+      "type": "knowledge_point",
+      "title": "Remove targeted rows with DELETE",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-fable-xhigh-v0",
+        "node_id": "pg-delete-rows"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-fable-xhigh-v0",
+        "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+        "capability_id": "pg-safe-changes-core"
+      },
+      "type": "knowledge_point",
+      "title": "Guard changes with transactions",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-fable-xhigh-v0",
+        "node_id": "pg-safe-changes"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-fable-xhigh-v0",
+        "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+        "capability_id": "pg-month-end-report-core"
+      },
+      "type": "knowledge_point",
+      "title": "Route business questions to query shapes",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-fable-xhigh-v0",
+        "node_id": "pg-month-end-report"
+      }
+    }
+  ],
+  "activities": [
+    {
+      "id": "lesson:postgresql-tutorial-fable-xhigh-v0:pg-orientation",
+      "version": "postgresql-tutorial-fable-xhigh-v0@0",
+      "kind": "lesson",
+      "title": "Your Numbers Are Trapped in a Spreadsheet",
+      "instructions": "Read a small relational table as uniform facts and judge whether given tables can answer a business question, pointing to the deciding columns.",
+      "course_id": "postgresql-tutorial-fable-xhigh-v0",
+      "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+      "node_id": "pg-orientation",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-fable-xhigh-v0",
+          "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+          "capability_id": "pg-orientation-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Your Numbers Are Trapped in a Spreadsheet",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-fable-xhigh-v0:pg-first-session",
+      "version": "postgresql-tutorial-fable-xhigh-v0@0",
+      "kind": "lesson",
+      "title": "A Database of Your Own",
+      "instructions": "Create a database from the shell, open a psql session to it, run a complete SQL command, and quit — knowing which prompt understands which kind of command.",
+      "course_id": "postgresql-tutorial-fable-xhigh-v0",
+      "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+      "node_id": "pg-first-session",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-fable-xhigh-v0",
+          "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+          "capability_id": "pg-first-session-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "A Database of Your Own",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-fable-xhigh-v0:pg-define-tables",
+      "version": "postgresql-tutorial-fable-xhigh-v0@0",
+      "kind": "lesson",
+      "title": "Give Every Value a Typed Home",
+      "instructions": "Declare a table whose columns carry appropriate types for the questions to come, and remove a table that needs redoing.",
+      "course_id": "postgresql-tutorial-fable-xhigh-v0",
+      "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+      "node_id": "pg-define-tables",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-fable-xhigh-v0",
+          "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+          "capability_id": "pg-define-tables-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Give Every Value a Typed Home",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-fable-xhigh-v0:pg-insert-rows",
+      "version": "postgresql-tutorial-fable-xhigh-v0@0",
+      "kind": "lesson",
+      "title": "Load the Month",
+      "instructions": "Insert rows with VALUES in both positional and named-column forms, quoting text and date values correctly and omitting columns whose values are unknown.",
+      "course_id": "postgresql-tutorial-fable-xhigh-v0",
+      "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+      "node_id": "pg-insert-rows",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-fable-xhigh-v0",
+          "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+          "capability_id": "pg-insert-rows-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Load the Month",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-fable-xhigh-v0:pg-read-columns",
+      "version": "postgresql-tutorial-fable-xhigh-v0@0",
+      "kind": "lesson",
+      "title": "The Database Talks Back",
+      "instructions": "Retrieve chosen columns and computed expressions from a table with SELECT, labeling computed output so results read like a report.",
+      "course_id": "postgresql-tutorial-fable-xhigh-v0",
+      "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+      "node_id": "pg-read-columns",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-fable-xhigh-v0",
+          "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+          "capability_id": "pg-read-columns-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "The Database Talks Back",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-fable-xhigh-v0:pg-filter-rows",
+      "version": "postgresql-tutorial-fable-xhigh-v0@0",
+      "kind": "lesson",
+      "title": "Only the Rows You Mean",
+      "instructions": "Keep exactly the rows satisfying a boolean condition, combining comparisons with AND and OR and bounding dates by the calendar.",
+      "course_id": "postgresql-tutorial-fable-xhigh-v0",
+      "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+      "node_id": "pg-filter-rows",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-fable-xhigh-v0",
+          "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+          "capability_id": "pg-filter-rows-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Only the Rows You Mean",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-fable-xhigh-v0:pg-sort-results",
+      "version": "postgresql-tutorial-fable-xhigh-v0@0",
+      "kind": "lesson",
+      "title": "Best Day on Top",
+      "instructions": "Order query results with one or more sort keys, choosing each key's direction and predicting how ties resolve.",
+      "course_id": "postgresql-tutorial-fable-xhigh-v0",
+      "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+      "node_id": "pg-sort-results",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-fable-xhigh-v0",
+          "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+          "capability_id": "pg-sort-results-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Best Day on Top",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-fable-xhigh-v0:pg-deduplicate-results",
+      "version": "postgresql-tutorial-fable-xhigh-v0@0",
+      "kind": "lesson",
+      "title": "The Flavors You Actually Sold",
+      "instructions": "Collapse duplicate result rows with DISTINCT, predicting what counts as a duplicate when one or several columns are selected.",
+      "course_id": "postgresql-tutorial-fable-xhigh-v0",
+      "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+      "node_id": "pg-deduplicate-results",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-fable-xhigh-v0",
+          "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+          "capability_id": "pg-deduplicate-results-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "The Flavors You Actually Sold",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-fable-xhigh-v0:pg-missing-values",
+      "version": "postgresql-tutorial-fable-xhigh-v0@0",
+      "kind": "lesson",
+      "title": "The Evening Nobody Texted In",
+      "instructions": "Recognize null as an unknown value, test for it with IS NULL and IS NOT NULL, and predict how filters treat rows whose compared value is unknown.",
+      "course_id": "postgresql-tutorial-fable-xhigh-v0",
+      "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+      "node_id": "pg-missing-values",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-fable-xhigh-v0",
+          "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+          "capability_id": "pg-missing-values-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "The Evening Nobody Texted In",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-fable-xhigh-v0:pg-join-tables",
+      "version": "postgresql-tutorial-fable-xhigh-v0@0",
+      "kind": "lesson",
+      "title": "One Answer from Two Tables",
+      "instructions": "Combine rows from two tables by matching column values with JOIN ... ON, qualifying ambiguous names and abbreviating with aliases.",
+      "course_id": "postgresql-tutorial-fable-xhigh-v0",
+      "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+      "node_id": "pg-join-tables",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-fable-xhigh-v0",
+          "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+          "capability_id": "pg-join-tables-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "One Answer from Two Tables",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-fable-xhigh-v0:pg-outer-joins",
+      "version": "postgresql-tutorial-fable-xhigh-v0@0",
+      "kind": "lesson",
+      "title": "The Cart That Sold Nothing",
+      "instructions": "Use a left outer join to keep unmatched rows, read the null-filled columns honestly, and turn absence itself into a queryable fact.",
+      "course_id": "postgresql-tutorial-fable-xhigh-v0",
+      "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+      "node_id": "pg-outer-joins",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-fable-xhigh-v0",
+          "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+          "capability_id": "pg-outer-joins-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "The Cart That Sold Nothing",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-fable-xhigh-v0:pg-aggregate-functions",
+      "version": "postgresql-tutorial-fable-xhigh-v0@0",
+      "kind": "lesson",
+      "title": "Boil the Rows Down to One Number",
+      "instructions": "Collapse selected rows into a single summary value with count, sum, avg, max, or min — filtering the input rows first with WHERE.",
+      "course_id": "postgresql-tutorial-fable-xhigh-v0",
+      "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+      "node_id": "pg-aggregate-functions",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-fable-xhigh-v0",
+          "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+          "capability_id": "pg-aggregate-functions-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Boil the Rows Down to One Number",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-fable-xhigh-v0:pg-aggregate-subqueries",
+      "version": "postgresql-tutorial-fable-xhigh-v0@0",
+      "kind": "lesson",
+      "title": "Let a Query Stand In for a Value",
+      "instructions": "Find the rows meeting an aggregate benchmark by computing the aggregate in a parenthesized subquery and comparing rows against its result.",
+      "course_id": "postgresql-tutorial-fable-xhigh-v0",
+      "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+      "node_id": "pg-aggregate-subqueries",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-fable-xhigh-v0",
+          "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+          "capability_id": "pg-aggregate-subqueries-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Let a Query Stand In for a Value",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-fable-xhigh-v0:pg-group-by",
+      "version": "postgresql-tutorial-fable-xhigh-v0@0",
+      "kind": "lesson",
+      "title": "One Line per Cart",
+      "instructions": "Produce one summary row per group with GROUP BY, choosing the grouping column and the per-group aggregates.",
+      "course_id": "postgresql-tutorial-fable-xhigh-v0",
+      "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+      "node_id": "pg-group-by",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-fable-xhigh-v0",
+          "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+          "capability_id": "pg-group-by-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "One Line per Cart",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-fable-xhigh-v0:pg-having",
+      "version": "postgresql-tutorial-fable-xhigh-v0@0",
+      "kind": "lesson",
+      "title": "Filtering Finished Groups",
+      "instructions": "Filter grouped results with HAVING, routing each condition to WHERE (input rows, before) or HAVING (group summaries, after).",
+      "course_id": "postgresql-tutorial-fable-xhigh-v0",
+      "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+      "node_id": "pg-having",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-fable-xhigh-v0",
+          "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+          "capability_id": "pg-having-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Filtering Finished Groups",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-fable-xhigh-v0:pg-update-rows",
+      "version": "postgresql-tutorial-fable-xhigh-v0@0",
+      "kind": "lesson",
+      "title": "Fix Exactly the Rows You Mean",
+      "instructions": "Change chosen column values in precisely the intended rows with UPDATE ... SET ... WHERE, auditioning the WHERE under a SELECT first.",
+      "course_id": "postgresql-tutorial-fable-xhigh-v0",
+      "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+      "node_id": "pg-update-rows",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-fable-xhigh-v0",
+          "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+          "capability_id": "pg-update-rows-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Fix Exactly the Rows You Mean",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-fable-xhigh-v0:pg-delete-rows",
+      "version": "postgresql-tutorial-fable-xhigh-v0@0",
+      "kind": "lesson",
+      "title": "Rows That Shouldn't Exist",
+      "instructions": "Remove exactly the intended rows with DELETE FROM ... WHERE, distinguishing targeted deletion, emptying a table, and dropping it.",
+      "course_id": "postgresql-tutorial-fable-xhigh-v0",
+      "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+      "node_id": "pg-delete-rows",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-fable-xhigh-v0",
+          "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+          "capability_id": "pg-delete-rows-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Rows That Shouldn't Exist",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-fable-xhigh-v0:pg-safe-changes",
+      "version": "postgresql-tutorial-fable-xhigh-v0@0",
+      "kind": "lesson",
+      "title": "Seatbelts for Risky Changes",
+      "instructions": "Wrap risky changes in BEGIN ... COMMIT/ROLLBACK, verifying inside the window and predicting what is provisional, permanent, and visible.",
+      "course_id": "postgresql-tutorial-fable-xhigh-v0",
+      "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+      "node_id": "pg-safe-changes",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-fable-xhigh-v0",
+          "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+          "capability_id": "pg-safe-changes-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Seatbelts for Risky Changes",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-fable-xhigh-v0:pg-month-end-report",
+      "version": "postgresql-tutorial-fable-xhigh-v0@0",
+      "kind": "lesson",
+      "title": "The Month-End Report",
+      "instructions": "Decompose a compound business question and route each part to the right tool — filter, distinct list, per-group summary, benchmark subquery, or join.",
+      "course_id": "postgresql-tutorial-fable-xhigh-v0",
+      "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+      "node_id": "pg-month-end-report",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-fable-xhigh-v0",
+          "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+          "capability_id": "pg-month-end-report-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "The Month-End Report",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
     }
   ],
   "nodes": [

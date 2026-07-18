@@ -14,7 +14,7 @@ func TestCatalogSearchUnifiesCoursesWorkspacesAndRightsClearedWorks(t *testing.T
 	if _, err := service.CreateLearner("learner"); err != nil {
 		t.Fatal(err)
 	}
-	reference := CapabilityRef{CourseID: "tmaw", ReleaseID: "tmaw@development", CapabilityID: "active-learning-core"}
+	reference := CapabilityRef{CourseID: "tmaw", ReleaseID: "tmaw@test", CapabilityID: "active-learning-core"}
 	_, _, guide := publishReadingTestFixture(t, service, "odyssey", reference, "literature", 2, nil)
 	result, err := service.SearchLearningCatalog("learner", "odyssey")
 	if err != nil {

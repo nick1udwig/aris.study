@@ -1,5 +1,7 @@
 {
+  "schema_version": 2,
   "id": "aristutor-theory-and-practice",
+  "release_id": "aristutor-theory-and-practice@0",
   "title": "Aristutor: Graph-Grounded Adaptive Tutoring in Practice",
   "description": "Trace how Aristutor turns source-grounded course graphs and learner evidence into valid frontiers, scheduled retrieval, constrained queues, safe model assistance, durable state, and reproducible engineering workflows.",
   "source": "README.md and the repository sources enumerated in course-graphs/aristutor/aristutor-theory-and-practice-sol-u-v0.source-map.json (working-tree snapshot 2026-07-11)",
@@ -227,6 +229,696 @@
         "color_dependency": "none; labels, position, shape, and line style carry meaning",
         "instructional_use": "first worked example during acquisition"
       }
+    }
+  ],
+  "capabilities": [
+    {
+      "ref": {
+        "course_id": "aristutor-theory-and-practice",
+        "release_id": "aristutor-theory-and-practice@0",
+        "capability_id": "aristutor-content-placement"
+      },
+      "type": "knowledge_point",
+      "title": "Instructional ownership in the course schema",
+      "rollup_node": {
+        "course_id": "aristutor-theory-and-practice",
+        "node_id": "aristutor-course-model"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "aristutor-theory-and-practice",
+        "release_id": "aristutor-theory-and-practice@0",
+        "capability_id": "aristutor-edge-witnessing"
+      },
+      "type": "knowledge_point",
+      "title": "Edge classification from task evidence",
+      "rollup_node": {
+        "course_id": "aristutor-theory-and-practice",
+        "node_id": "aristutor-edge-semantics"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "aristutor-theory-and-practice",
+        "release_id": "aristutor-theory-and-practice@0",
+        "capability_id": "aristutor-catalog-validation"
+      },
+      "type": "knowledge_point",
+      "title": "Qualified catalog invariants",
+      "rollup_node": {
+        "course_id": "aristutor-theory-and-practice",
+        "node_id": "aristutor-catalog-assembly"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "aristutor-theory-and-practice",
+        "release_id": "aristutor-theory-and-practice@0",
+        "capability_id": "aristutor-frontier-calculation"
+      },
+      "type": "knowledge_point",
+      "title": "Readiness from mastered prerequisites",
+      "rollup_node": {
+        "course_id": "aristutor-theory-and-practice",
+        "node_id": "aristutor-knowledge-frontier"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "aristutor-theory-and-practice",
+        "release_id": "aristutor-theory-and-practice@0",
+        "capability_id": "aristutor-event-projection-trace"
+      },
+      "type": "knowledge_point",
+      "title": "Atomic event-to-state projection",
+      "rollup_node": {
+        "course_id": "aristutor-theory-and-practice",
+        "node_id": "aristutor-event-projection"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "aristutor-theory-and-practice",
+        "release_id": "aristutor-theory-and-practice@0",
+        "capability_id": "aristutor-mastery-evidence-decision"
+      },
+      "type": "knowledge_point",
+      "title": "Mastery from ordered attempt evidence",
+      "rollup_node": {
+        "course_id": "aristutor-theory-and-practice",
+        "node_id": "aristutor-mastery-evidence"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "aristutor-theory-and-practice",
+        "release_id": "aristutor-theory-and-practice@0",
+        "capability_id": "aristutor-diagnostic-boundary-search"
+      },
+      "type": "knowledge_point",
+      "title": "Depth-bounded diagnostic selection",
+      "rollup_node": {
+        "course_id": "aristutor-theory-and-practice",
+        "node_id": "aristutor-diagnostic-placement"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "aristutor-theory-and-practice",
+        "release_id": "aristutor-theory-and-practice@0",
+        "capability_id": "aristutor-review-transition"
+      },
+      "type": "knowledge_point",
+      "title": "Review-state transitions",
+      "rollup_node": {
+        "course_id": "aristutor-theory-and-practice",
+        "node_id": "aristutor-review-scheduling"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "aristutor-theory-and-practice",
+        "release_id": "aristutor-theory-and-practice@0",
+        "capability_id": "aristutor-review-coverage-selection"
+      },
+      "type": "knowledge_point",
+      "title": "Urgency-weighted coverage selection",
+      "rollup_node": {
+        "course_id": "aristutor-theory-and-practice",
+        "node_id": "aristutor-queue-optimization"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "aristutor-theory-and-practice",
+        "release_id": "aristutor-theory-and-practice@0",
+        "capability_id": "aristutor-planner-validation"
+      },
+      "type": "knowledge_point",
+      "title": "Model output inside backend constraints",
+      "rollup_node": {
+        "course_id": "aristutor-theory-and-practice",
+        "node_id": "aristutor-planner-boundary"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "aristutor-theory-and-practice",
+        "release_id": "aristutor-theory-and-practice@0",
+        "capability_id": "aristutor-model-assistance-safety"
+      },
+      "type": "knowledge_point",
+      "title": "Grounded help without calibration leakage",
+      "rollup_node": {
+        "course_id": "aristutor-theory-and-practice",
+        "node_id": "aristutor-tutor-evaluator"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "aristutor-theory-and-practice",
+        "release_id": "aristutor-theory-and-practice@0",
+        "capability_id": "aristutor-work-cycle-trace"
+      },
+      "type": "knowledge_point",
+      "title": "Action flow across runtime boundaries",
+      "rollup_node": {
+        "course_id": "aristutor-theory-and-practice",
+        "node_id": "aristutor-work-cycle"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "aristutor-theory-and-practice",
+        "release_id": "aristutor-theory-and-practice@0",
+        "capability_id": "aristutor-course-publication-workflow"
+      },
+      "type": "knowledge_point",
+      "title": "Canonical graph publication",
+      "rollup_node": {
+        "course_id": "aristutor-theory-and-practice",
+        "node_id": "aristutor-course-publication"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "aristutor-theory-and-practice",
+        "release_id": "aristutor-theory-and-practice@0",
+        "capability_id": "aristutor-verification-tool-choice"
+      },
+      "type": "knowledge_point",
+      "title": "Verification by failure boundary",
+      "rollup_node": {
+        "course_id": "aristutor-theory-and-practice",
+        "node_id": "aristutor-quality-verification"
+      }
+    }
+  ],
+  "activities": [
+    {
+      "id": "lesson:aristutor-theory-and-practice:aristutor-course-model",
+      "version": "aristutor-theory-and-practice@0",
+      "kind": "lesson",
+      "title": "Curriculum Content Placement",
+      "instructions": "Place a concrete instructional claim, example, or assessment in the smallest Aristutor entity that owns its learning and review behavior.",
+      "course_id": "aristutor-theory-and-practice",
+      "release_id": "aristutor-theory-and-practice@0",
+      "node_id": "aristutor-course-model",
+      "capability_targets": [
+        {
+          "course_id": "aristutor-theory-and-practice",
+          "release_id": "aristutor-theory-and-practice@0",
+          "capability_id": "aristutor-content-placement"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Curriculum Content Placement",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:aristutor-theory-and-practice:aristutor-edge-semantics",
+      "version": "aristutor-theory-and-practice@0",
+      "kind": "lesson",
+      "title": "Task-Witnessed Curriculum Edges",
+      "instructions": "Classify and direct a curriculum edge by identifying what a successful target task actually requires or reviews.",
+      "course_id": "aristutor-theory-and-practice",
+      "release_id": "aristutor-theory-and-practice@0",
+      "node_id": "aristutor-edge-semantics",
+      "capability_targets": [
+        {
+          "course_id": "aristutor-theory-and-practice",
+          "release_id": "aristutor-theory-and-practice@0",
+          "capability_id": "aristutor-edge-witnessing"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Task-Witnessed Curriculum Edges",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:aristutor-theory-and-practice:aristutor-catalog-assembly",
+      "version": "aristutor-theory-and-practice@0",
+      "kind": "lesson",
+      "title": "Catalog-Safe Graph Assembly",
+      "instructions": "Determine whether local and cross-course declarations assemble into a valid curriculum catalog.",
+      "course_id": "aristutor-theory-and-practice",
+      "release_id": "aristutor-theory-and-practice@0",
+      "node_id": "aristutor-catalog-assembly",
+      "capability_targets": [
+        {
+          "course_id": "aristutor-theory-and-practice",
+          "release_id": "aristutor-theory-and-practice@0",
+          "capability_id": "aristutor-catalog-validation"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Catalog-Safe Graph Assembly",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:aristutor-theory-and-practice:aristutor-knowledge-frontier",
+      "version": "aristutor-theory-and-practice@0",
+      "kind": "lesson",
+      "title": "Knowledge-Frontier Computation",
+      "instructions": "Calculate which unmastered nodes are teachable now from catalog prerequisites and learner mastery.",
+      "course_id": "aristutor-theory-and-practice",
+      "release_id": "aristutor-theory-and-practice@0",
+      "node_id": "aristutor-knowledge-frontier",
+      "capability_targets": [
+        {
+          "course_id": "aristutor-theory-and-practice",
+          "release_id": "aristutor-theory-and-practice@0",
+          "capability_id": "aristutor-frontier-calculation"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Knowledge-Frontier Computation",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:aristutor-theory-and-practice:aristutor-event-projection",
+      "version": "aristutor-theory-and-practice@0",
+      "kind": "lesson",
+      "title": "Transactional Event Projection",
+      "instructions": "Trace one learner action through the immutable event log and the queryable projections updated in the same transaction.",
+      "course_id": "aristutor-theory-and-practice",
+      "release_id": "aristutor-theory-and-practice@0",
+      "node_id": "aristutor-event-projection",
+      "capability_targets": [
+        {
+          "course_id": "aristutor-theory-and-practice",
+          "release_id": "aristutor-theory-and-practice@0",
+          "capability_id": "aristutor-event-projection-trace"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Transactional Event Projection",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:aristutor-theory-and-practice:aristutor-mastery-evidence",
+      "version": "aristutor-theory-and-practice@0",
+      "kind": "lesson",
+      "title": "Verified Mastery Evidence",
+      "instructions": "Decide whether stored problem attempts justify mastery and localize a failed lesson to a remedial prerequisite.",
+      "course_id": "aristutor-theory-and-practice",
+      "release_id": "aristutor-theory-and-practice@0",
+      "node_id": "aristutor-mastery-evidence",
+      "capability_targets": [
+        {
+          "course_id": "aristutor-theory-and-practice",
+          "release_id": "aristutor-theory-and-practice@0",
+          "capability_id": "aristutor-mastery-evidence-decision"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Verified Mastery Evidence",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:aristutor-theory-and-practice:aristutor-diagnostic-placement",
+      "version": "aristutor-theory-and-practice@0",
+      "kind": "lesson",
+      "title": "Adaptive Placement Checks",
+      "instructions": "Select the next diagnostic node near the learner's estimated boundary and interpret provisional mastery after an answer.",
+      "course_id": "aristutor-theory-and-practice",
+      "release_id": "aristutor-theory-and-practice@0",
+      "node_id": "aristutor-diagnostic-placement",
+      "capability_targets": [
+        {
+          "course_id": "aristutor-theory-and-practice",
+          "release_id": "aristutor-theory-and-practice@0",
+          "capability_id": "aristutor-diagnostic-boundary-search"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Adaptive Placement Checks",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:aristutor-theory-and-practice:aristutor-review-scheduling",
+      "version": "aristutor-theory-and-practice@0",
+      "kind": "lesson",
+      "title": "Explainable Retrieval Scheduling",
+      "instructions": "Predict the next review state after initial mastery, explicit retrieval, lapse recovery, or weighted implicit practice.",
+      "course_id": "aristutor-theory-and-practice",
+      "release_id": "aristutor-theory-and-practice@0",
+      "node_id": "aristutor-review-scheduling",
+      "capability_targets": [
+        {
+          "course_id": "aristutor-theory-and-practice",
+          "release_id": "aristutor-theory-and-practice@0",
+          "capability_id": "aristutor-review-transition"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Explainable Retrieval Scheduling",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:aristutor-theory-and-practice:aristutor-queue-optimization",
+      "version": "aristutor-theory-and-practice@0",
+      "kind": "lesson",
+      "title": "Deterministic Queue Selection",
+      "instructions": "Choose the local lesson or review subset that covers urgent due work efficiently without violating the frontier.",
+      "course_id": "aristutor-theory-and-practice",
+      "release_id": "aristutor-theory-and-practice@0",
+      "node_id": "aristutor-queue-optimization",
+      "capability_targets": [
+        {
+          "course_id": "aristutor-theory-and-practice",
+          "release_id": "aristutor-theory-and-practice@0",
+          "capability_id": "aristutor-review-coverage-selection"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Deterministic Queue Selection",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:aristutor-theory-and-practice:aristutor-planner-boundary",
+      "version": "aristutor-theory-and-practice@0",
+      "kind": "lesson",
+      "title": "Constrained Model Planning",
+      "instructions": "Audit a model-planned queue addition against deterministic eligibility, deduplication, and stale-state safeguards.",
+      "course_id": "aristutor-theory-and-practice",
+      "release_id": "aristutor-theory-and-practice@0",
+      "node_id": "aristutor-planner-boundary",
+      "capability_targets": [
+        {
+          "course_id": "aristutor-theory-and-practice",
+          "release_id": "aristutor-theory-and-practice@0",
+          "capability_id": "aristutor-planner-validation"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Constrained Model Planning",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:aristutor-theory-and-practice:aristutor-tutor-evaluator",
+      "version": "aristutor-theory-and-practice@0",
+      "kind": "lesson",
+      "title": "Assessment-Safe Model Assistance",
+      "instructions": "Decide whether tutor and evaluator behavior is grounded, fair to prompt ambiguity, and free of answer leakage.",
+      "course_id": "aristutor-theory-and-practice",
+      "release_id": "aristutor-theory-and-practice@0",
+      "node_id": "aristutor-tutor-evaluator",
+      "capability_targets": [
+        {
+          "course_id": "aristutor-theory-and-practice",
+          "release_id": "aristutor-theory-and-practice@0",
+          "capability_id": "aristutor-model-assistance-safety"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Assessment-Safe Model Assistance",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:aristutor-theory-and-practice:aristutor-work-cycle",
+      "version": "aristutor-theory-and-practice@0",
+      "kind": "lesson",
+      "title": "End-to-End Learner Work",
+      "instructions": "Trace a learner page action across frontend screens, HTTP routing, service validation, persistence, and the next projected state.",
+      "course_id": "aristutor-theory-and-practice",
+      "release_id": "aristutor-theory-and-practice@0",
+      "node_id": "aristutor-work-cycle",
+      "capability_targets": [
+        {
+          "course_id": "aristutor-theory-and-practice",
+          "release_id": "aristutor-theory-and-practice@0",
+          "capability_id": "aristutor-work-cycle-trace"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "End-to-End Learner Work",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:aristutor-theory-and-practice:aristutor-course-publication",
+      "version": "aristutor-theory-and-practice@0",
+      "kind": "lesson",
+      "title": "Source-Grounded Course Publication",
+      "instructions": "Turn a declared source scope into the canonical course artifact that both pedagogical and catalog validators accept.",
+      "course_id": "aristutor-theory-and-practice",
+      "release_id": "aristutor-theory-and-practice@0",
+      "node_id": "aristutor-course-publication",
+      "capability_targets": [
+        {
+          "course_id": "aristutor-theory-and-practice",
+          "release_id": "aristutor-theory-and-practice@0",
+          "capability_id": "aristutor-course-publication-workflow"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Source-Grounded Course Publication",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:aristutor-theory-and-practice:aristutor-quality-verification",
+      "version": "aristutor-theory-and-practice@0",
+      "kind": "lesson",
+      "title": "Evidence-Guided Verification",
+      "instructions": "Select the narrowest repository tool and evidence source that can reproduce a graph, runtime, tutor, or content-quality defect.",
+      "course_id": "aristutor-theory-and-practice",
+      "release_id": "aristutor-theory-and-practice@0",
+      "node_id": "aristutor-quality-verification",
+      "capability_targets": [
+        {
+          "course_id": "aristutor-theory-and-practice",
+          "release_id": "aristutor-theory-and-practice@0",
+          "capability_id": "aristutor-verification-tool-choice"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Evidence-Guided Verification",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
     }
   ],
   "nodes": [

@@ -54,7 +54,7 @@ func TestGenericActivitySourceArtifactDialogueAndAssessmentLifecycle(t *testing.
 		t.Fatalf("learner packet leaked withheld material: %s", encoded)
 	}
 
-	reference := CapabilityRef{CourseID: "tmaw", ReleaseID: "tmaw@development", CapabilityID: "active-learning-core"}
+	reference := CapabilityRef{CourseID: "tmaw", ReleaseID: "tmaw@test", CapabilityID: "active-learning-core"}
 	definition, err := service.PublishActivityDefinition(ActivityDefinition{
 		ID: "source-analysis", Version: "v1", Kind: ActivitySourceResponse,
 		Title: "Analyze the passage", CourseID: "tmaw", ReleaseID: reference.ReleaseID,
@@ -164,7 +164,7 @@ func TestGenericActivitySourceArtifactDialogueAndAssessmentLifecycle(t *testing.
 	}
 }
 
-func TestLegacyLessonWorkIsAdaptedWithoutChangingScreens(t *testing.T) {
+func TestLessonWorkUsesAuthoredActivityWithoutChangingScreens(t *testing.T) {
 	store := newTestStore(t)
 	service := NewService(store, stubPlanner{items: []QueueItem{{Type: QueueLesson, NodeID: "active-learning"}}})
 	if _, err := service.CreateLearner("learner"); err != nil {
@@ -178,11 +178,11 @@ func TestLegacyLessonWorkIsAdaptedWithoutChangingScreens(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(work.Activities) != 1 || work.Activities[0].Kind != ActivityLesson ||
-		work.Activities[0].NodeID != work.Node.ID || work.Activities[0].Version != "tmaw@development" {
-		t.Fatalf("legacy activity adapter = %+v", work.Activities)
+		work.Activities[0].NodeID != work.Node.ID || work.Activities[0].Version != "tmaw@test" {
+		t.Fatalf("authored lesson activity = %+v", work.Activities)
 	}
 	if len(work.Node.KnowledgePoints) == 0 || len(work.Node.KnowledgePoints[0].Problems) == 0 {
-		t.Fatalf("legacy work screens changed: %+v", work.Node)
+		t.Fatalf("lesson work screens changed: %+v", work.Node)
 	}
 }
 
@@ -254,7 +254,7 @@ func TestWorkspaceHTTPOnlyReturnsAllowedSourcesAndLearnerRubric(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	reference := CapabilityRef{CourseID: "tmaw", ReleaseID: "tmaw@development", CapabilityID: "active-learning-core"}
+	reference := CapabilityRef{CourseID: "tmaw", ReleaseID: "tmaw@test", CapabilityID: "active-learning-core"}
 	_, err = service.PublishActivityDefinition(ActivityDefinition{
 		ID: "http-activity", Version: "v1", Kind: ActivitySourceResponse, Title: "HTTP activity",
 		CourseID: "tmaw", ReleaseID: reference.ReleaseID, NodeID: "active-learning",

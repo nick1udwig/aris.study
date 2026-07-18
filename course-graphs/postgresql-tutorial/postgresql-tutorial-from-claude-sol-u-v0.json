@@ -1,5 +1,7 @@
 {
+  "schema_version": 2,
   "id": "postgresql-tutorial-from-claude",
+  "release_id": "postgresql-tutorial-from-claude@0",
   "title": "PostgreSQL: From Questions to Atomic Changes",
   "description": "Learn PostgreSQL by turning operational questions into exact result contracts, building multi-table reports, and tracing guarded changes that commit together or not at all.",
   "source": "course-sources/tutorial.md and course-sources/tutorial-sql.md, resolved to the linked version-pinned PostgreSQL 18 tutorial pages listed in the companion source map.",
@@ -163,6 +165,843 @@
         "color_dependency": "none; text, geometry, line style, and numbered stages carry all meaning",
         "license": "original course asset; repository policy applies"
       }
+    }
+  ],
+  "capabilities": [
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-from-claude",
+        "release_id": "postgresql-tutorial-from-claude@0",
+        "capability_id": "cpg-orientation-result-contract-core"
+      },
+      "type": "knowledge_point",
+      "title": "A result contract fixes what each answer row means",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-from-claude",
+        "node_id": "cpg-orientation-result-contract"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-from-claude",
+        "release_id": "postgresql-tutorial-from-claude@0",
+        "capability_id": "cpg-session-target-core"
+      },
+      "type": "knowledge_point",
+      "title": "A client session sends statements to one selected database",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-from-claude",
+        "node_id": "cpg-session-target"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-from-claude",
+        "release_id": "postgresql-tutorial-from-claude@0",
+        "capability_id": "cpg-table-shape-core"
+      },
+      "type": "knowledge_point",
+      "title": "A table repeats one declared row shape",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-from-claude",
+        "node_id": "cpg-table-shape"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-from-claude",
+        "release_id": "postgresql-tutorial-from-claude@0",
+        "capability_id": "cpg-create-table-core"
+      },
+      "type": "knowledge_point",
+      "title": "CREATE TABLE materializes a supplied row shape",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-from-claude",
+        "node_id": "cpg-create-table"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-from-claude",
+        "release_id": "postgresql-tutorial-from-claude@0",
+        "capability_id": "cpg-insert-rows-core"
+      },
+      "type": "knowledge_point",
+      "title": "INSERT maps VALUES to an explicit column list by position",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-from-claude",
+        "node_id": "cpg-insert-rows"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-from-claude",
+        "release_id": "postgresql-tutorial-from-claude@0",
+        "capability_id": "cpg-select-list-core"
+      },
+      "type": "knowledge_point",
+      "title": "The SELECT list defines the result columns",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-from-claude",
+        "node_id": "cpg-select-list"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-from-claude",
+        "release_id": "postgresql-tutorial-from-claude@0",
+        "capability_id": "cpg-filter-predicate-core"
+      },
+      "type": "knowledge_point",
+      "title": "WHERE retains only rows whose condition is true",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-from-claude",
+        "node_id": "cpg-filter-predicate"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-from-claude",
+        "release_id": "postgresql-tutorial-from-claude@0",
+        "capability_id": "cpg-order-rows-core"
+      },
+      "type": "knowledge_point",
+      "title": "ORDER BY controls result order with successive keys",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-from-claude",
+        "node_id": "cpg-order-rows"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-from-claude",
+        "release_id": "postgresql-tutorial-from-claude@0",
+        "capability_id": "cpg-join-match-core"
+      },
+      "type": "knowledge_point",
+      "title": "An inner join returns the row pairs that satisfy ON",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-from-claude",
+        "node_id": "cpg-join-match"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-from-claude",
+        "release_id": "postgresql-tutorial-from-claude@0",
+        "capability_id": "cpg-left-join-core"
+      },
+      "type": "knowledge_point",
+      "title": "A left join keeps unmatched left rows with null right fields",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-from-claude",
+        "node_id": "cpg-left-join"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-from-claude",
+        "release_id": "postgresql-tutorial-from-claude@0",
+        "capability_id": "cpg-aggregate-measure-core"
+      },
+      "type": "knowledge_point",
+      "title": "An aggregate computes one result from multiple input rows",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-from-claude",
+        "node_id": "cpg-aggregate-measure"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-from-claude",
+        "release_id": "postgresql-tutorial-from-claude@0",
+        "capability_id": "cpg-group-summary-core"
+      },
+      "type": "knowledge_point",
+      "title": "GROUP BY produces one aggregate result per represented key",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-from-claude",
+        "node_id": "cpg-group-summary"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-from-claude",
+        "release_id": "postgresql-tutorial-from-claude@0",
+        "capability_id": "cpg-having-stage-core"
+      },
+      "type": "knowledge_point",
+      "title": "WHERE shapes aggregate inputs; HAVING selects completed groups",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-from-claude",
+        "node_id": "cpg-having-stage"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-from-claude",
+        "release_id": "postgresql-tutorial-from-claude@0",
+        "capability_id": "cpg-update-guard-core"
+      },
+      "type": "knowledge_point",
+      "title": "UPDATE assigns new values to rows selected by WHERE",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-from-claude",
+        "node_id": "cpg-update-guard"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-from-claude",
+        "release_id": "postgresql-tutorial-from-claude@0",
+        "capability_id": "cpg-transaction-decision-core"
+      },
+      "type": "knowledge_point",
+      "title": "A transaction makes several steps one all-or-nothing operation",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-from-claude",
+        "node_id": "cpg-transaction-decision"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-from-claude",
+        "release_id": "postgresql-tutorial-from-claude@0",
+        "capability_id": "cpg-report-capstone-core"
+      },
+      "type": "knowledge_point",
+      "title": "Build each report clause from the frozen result contract",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-from-claude",
+        "node_id": "cpg-report-capstone"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "postgresql-tutorial-from-claude",
+        "release_id": "postgresql-tutorial-from-claude@0",
+        "capability_id": "cpg-atomic-return-capstone-core"
+      },
+      "type": "knowledge_point",
+      "title": "One return transaction has one permanent outcome",
+      "rollup_node": {
+        "course_id": "postgresql-tutorial-from-claude",
+        "node_id": "cpg-atomic-return-capstone"
+      }
+    }
+  ],
+  "activities": [
+    {
+      "id": "lesson:postgresql-tutorial-from-claude:cpg-orientation-result-contract",
+      "version": "postgresql-tutorial-from-claude@0",
+      "kind": "lesson",
+      "title": "Decide What One Answer Row Means",
+      "instructions": "Turn a plain-language request into a result grain, displayed fields, and inclusion rule before writing SQL.",
+      "course_id": "postgresql-tutorial-from-claude",
+      "release_id": "postgresql-tutorial-from-claude@0",
+      "node_id": "cpg-orientation-result-contract",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-from-claude",
+          "release_id": "postgresql-tutorial-from-claude@0",
+          "capability_id": "cpg-orientation-result-contract-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Decide What One Answer Row Means",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-from-claude:cpg-session-target",
+      "version": "postgresql-tutorial-from-claude@0",
+      "kind": "lesson",
+      "title": "Aim the Client at the Intended Database",
+      "instructions": "Distinguish the PostgreSQL server, database, client, and current session target in a supplied setup.",
+      "course_id": "postgresql-tutorial-from-claude",
+      "release_id": "postgresql-tutorial-from-claude@0",
+      "node_id": "cpg-session-target",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-from-claude",
+          "release_id": "postgresql-tutorial-from-claude@0",
+          "capability_id": "cpg-session-target-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Aim the Client at the Intended Database",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-from-claude:cpg-table-shape",
+      "version": "postgresql-tutorial-from-claude@0",
+      "kind": "lesson",
+      "title": "Read a Table as Repeated Typed Rows",
+      "instructions": "Identify what one supplied row represents and check that every row follows the same named, typed column shape.",
+      "course_id": "postgresql-tutorial-from-claude",
+      "release_id": "postgresql-tutorial-from-claude@0",
+      "node_id": "cpg-table-shape",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-from-claude",
+          "release_id": "postgresql-tutorial-from-claude@0",
+          "capability_id": "cpg-table-shape-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Read a Table as Repeated Typed Rows",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-from-claude:cpg-create-table",
+      "version": "postgresql-tutorial-from-claude@0",
+      "kind": "lesson",
+      "title": "Create an Empty Table from a Supplied Shape",
+      "instructions": "Write CREATE TABLE with a table name and complete column-name/type pairs.",
+      "course_id": "postgresql-tutorial-from-claude",
+      "release_id": "postgresql-tutorial-from-claude@0",
+      "node_id": "cpg-create-table",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-from-claude",
+          "release_id": "postgresql-tutorial-from-claude@0",
+          "capability_id": "cpg-create-table-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Create an Empty Table from a Supplied Shape",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-from-claude:cpg-insert-rows",
+      "version": "postgresql-tutorial-from-claude@0",
+      "kind": "lesson",
+      "title": "Insert a Row with an Explicit Mapping",
+      "instructions": "Map one supplied value to each named destination column in an INSERT statement.",
+      "course_id": "postgresql-tutorial-from-claude",
+      "release_id": "postgresql-tutorial-from-claude@0",
+      "node_id": "cpg-insert-rows",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-from-claude",
+          "release_id": "postgresql-tutorial-from-claude@0",
+          "capability_id": "cpg-insert-rows-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Insert a Row with an Explicit Mapping",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-from-claude:cpg-select-list",
+      "version": "postgresql-tutorial-from-claude@0",
+      "kind": "lesson",
+      "title": "Return Exactly the Requested Columns",
+      "instructions": "Use the SELECT list to control result headings and their left-to-right order.",
+      "course_id": "postgresql-tutorial-from-claude",
+      "release_id": "postgresql-tutorial-from-claude@0",
+      "node_id": "cpg-select-list",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-from-claude",
+          "release_id": "postgresql-tutorial-from-claude@0",
+          "capability_id": "cpg-select-list-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Return Exactly the Requested Columns",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-from-claude:cpg-filter-predicate",
+      "version": "postgresql-tutorial-from-claude@0",
+      "kind": "lesson",
+      "title": "Keep Rows That Pass a Condition",
+      "instructions": "Apply a WHERE Boolean expression to every source row and trace strict or inclusive boundaries.",
+      "course_id": "postgresql-tutorial-from-claude",
+      "release_id": "postgresql-tutorial-from-claude@0",
+      "node_id": "cpg-filter-predicate",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-from-claude",
+          "release_id": "postgresql-tutorial-from-claude@0",
+          "capability_id": "cpg-filter-predicate-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Keep Rows That Pass a Condition",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-from-claude:cpg-order-rows",
+      "version": "postgresql-tutorial-from-claude@0",
+      "kind": "lesson",
+      "title": "Request the Display Order Explicitly",
+      "instructions": "Use one or more ORDER BY keys to make the complete result appear in the required order.",
+      "course_id": "postgresql-tutorial-from-claude",
+      "release_id": "postgresql-tutorial-from-claude@0",
+      "node_id": "cpg-order-rows",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-from-claude",
+          "release_id": "postgresql-tutorial-from-claude@0",
+          "capability_id": "cpg-order-rows-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Request the Display Order Explicitly",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-from-claude:cpg-join-match",
+      "version": "postgresql-tutorial-from-claude@0",
+      "kind": "lesson",
+      "title": "Pair Related Rows with JOIN",
+      "instructions": "Trace an inner join by pairing rows whose supplied ON equality is true.",
+      "course_id": "postgresql-tutorial-from-claude",
+      "release_id": "postgresql-tutorial-from-claude@0",
+      "node_id": "cpg-join-match",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-from-claude",
+          "release_id": "postgresql-tutorial-from-claude@0",
+          "capability_id": "cpg-join-match-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Pair Related Rows with JOIN",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-from-claude:cpg-left-join",
+      "version": "postgresql-tutorial-from-claude@0",
+      "kind": "lesson",
+      "title": "Preserve Every Row from the Reporting Side",
+      "instructions": "Use a left outer join when unmatched rows from the named reporting side must remain visible.",
+      "course_id": "postgresql-tutorial-from-claude",
+      "release_id": "postgresql-tutorial-from-claude@0",
+      "node_id": "cpg-left-join",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-from-claude",
+          "release_id": "postgresql-tutorial-from-claude@0",
+          "capability_id": "cpg-left-join-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Preserve Every Row from the Reporting Side",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-from-claude:cpg-aggregate-measure",
+      "version": "postgresql-tutorial-from-claude@0",
+      "kind": "lesson",
+      "title": "Compress Rows into One Requested Measure",
+      "instructions": "Choose COUNT, SUM, AVG, MIN, or MAX from the one-value question and compute it over the exact input set.",
+      "course_id": "postgresql-tutorial-from-claude",
+      "release_id": "postgresql-tutorial-from-claude@0",
+      "node_id": "cpg-aggregate-measure",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-from-claude",
+          "release_id": "postgresql-tutorial-from-claude@0",
+          "capability_id": "cpg-aggregate-measure-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Compress Rows into One Requested Measure",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-from-claude:cpg-group-summary",
+      "version": "postgresql-tutorial-from-claude@0",
+      "kind": "lesson",
+      "title": "Compute One Measure per Group",
+      "instructions": "Partition input rows by a key and run the aggregate independently for every represented key.",
+      "course_id": "postgresql-tutorial-from-claude",
+      "release_id": "postgresql-tutorial-from-claude@0",
+      "node_id": "cpg-group-summary",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-from-claude",
+          "release_id": "postgresql-tutorial-from-claude@0",
+          "capability_id": "cpg-group-summary-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Compute One Measure per Group",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-from-claude:cpg-having-stage",
+      "version": "postgresql-tutorial-from-claude@0",
+      "kind": "lesson",
+      "title": "Place Each Condition at Its Query Stage",
+      "instructions": "Place source-row conditions in WHERE and aggregate-result conditions in HAVING.",
+      "course_id": "postgresql-tutorial-from-claude",
+      "release_id": "postgresql-tutorial-from-claude@0",
+      "node_id": "cpg-having-stage",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-from-claude",
+          "release_id": "postgresql-tutorial-from-claude@0",
+          "capability_id": "cpg-having-stage-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Place Each Condition at Its Query Stage",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-from-claude:cpg-update-guard",
+      "version": "postgresql-tutorial-from-claude@0",
+      "kind": "lesson",
+      "title": "Target an UPDATE with a Row Condition",
+      "instructions": "Use SET plus a supplied WHERE condition to change exactly the rows selected by that condition.",
+      "course_id": "postgresql-tutorial-from-claude",
+      "release_id": "postgresql-tutorial-from-claude@0",
+      "node_id": "cpg-update-guard",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-from-claude",
+          "release_id": "postgresql-tutorial-from-claude@0",
+          "capability_id": "cpg-update-guard-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Target an UPDATE with a Row Condition",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-from-claude:cpg-transaction-decision",
+      "version": "postgresql-tutorial-from-claude@0",
+      "kind": "lesson",
+      "title": "Finish an All-or-Nothing Change Once",
+      "instructions": "Group supplied statements with BEGIN and choose COMMIT or ROLLBACK from the scenario’s intended outcome.",
+      "course_id": "postgresql-tutorial-from-claude",
+      "release_id": "postgresql-tutorial-from-claude@0",
+      "node_id": "cpg-transaction-decision",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-from-claude",
+          "release_id": "postgresql-tutorial-from-claude@0",
+          "capability_id": "cpg-transaction-decision-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Finish an All-or-Nothing Change Once",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-from-claude:cpg-report-capstone",
+      "version": "postgresql-tutorial-from-claude@0",
+      "kind": "lesson",
+      "title": "Compose a Multi-Table Operational Report",
+      "instructions": "Preserve the requested grain while joining, filtering, grouping when needed, and ordering a complete report.",
+      "course_id": "postgresql-tutorial-from-claude",
+      "release_id": "postgresql-tutorial-from-claude@0",
+      "node_id": "cpg-report-capstone",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-from-claude",
+          "release_id": "postgresql-tutorial-from-claude@0",
+          "capability_id": "cpg-report-capstone-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Compose a Multi-Table Operational Report",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:postgresql-tutorial-from-claude:cpg-atomic-return-capstone",
+      "version": "postgresql-tutorial-from-claude@0",
+      "kind": "lesson",
+      "title": "Record a Return as One Atomic Unit",
+      "instructions": "Trace a guarded loan update and explicitly mapped event insert, then commit only the correct complete unit.",
+      "course_id": "postgresql-tutorial-from-claude",
+      "release_id": "postgresql-tutorial-from-claude@0",
+      "node_id": "cpg-atomic-return-capstone",
+      "capability_targets": [
+        {
+          "course_id": "postgresql-tutorial-from-claude",
+          "release_id": "postgresql-tutorial-from-claude@0",
+          "capability_id": "cpg-atomic-return-capstone-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Record a Return as One Atomic Unit",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
     }
   ],
   "nodes": [

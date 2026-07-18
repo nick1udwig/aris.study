@@ -154,6 +154,10 @@ func TestEfficientReviewSubsetLetsExtremeOverdueRiskBeatWeakCompression(t *testi
 	foundation.IntervalHours = 24
 	foundation.DueAt = now.Add(-30 * 24 * time.Hour)
 	profile.Reviews["foundation"] = foundation
+	reference := CapabilityRef{CourseID: "course", ReleaseID: "course@test", CapabilityID: "foundation-kp"}
+	record := profile.CapabilityMastery[reference.QualifiedID()]
+	record.NextReviewAt = foundation.DueAt
+	profile.CapabilityMastery[reference.QualifiedID()] = record
 	items, err := selectLocalQueueItems(course, graph, curriculum, profile, now, 9, 1)
 	if err != nil {
 		t.Fatalf("selectLocalQueueItems() error = %v", err)
@@ -244,6 +248,12 @@ func dueProfile(now time.Time, nodeIDs ...ID) LearnerProfile {
 	for _, nodeID := range nodeIDs {
 		profile.Mastery[nodeID] = MasteryRecord{IsMastered: true, UpdatedAt: now.Add(-48 * time.Hour)}
 		profile.Reviews[nodeID] = ReviewRecord{NodeID: nodeID, DueAt: now, IntervalHours: 24}
+		reference := CapabilityRef{CourseID: "course", ReleaseID: "course@test", CapabilityID: nodeID + "-kp"}
+		profile.CapabilityMastery[reference.QualifiedID()] = CapabilityMasteryRecord{
+			Capability: reference, RollupNode: NodeRef{CourseID: "course", NodeID: nodeID},
+			EligibleEvidenceCount: 1, Certified: true, NextReviewAt: now,
+			LastObservedAt: now.Add(-48 * time.Hour), LastIndependentAt: now.Add(-48 * time.Hour),
+		}
 	}
 	return profile
 }

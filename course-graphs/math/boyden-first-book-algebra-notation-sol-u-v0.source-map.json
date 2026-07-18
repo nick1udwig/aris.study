@@ -1,5 +1,7 @@
 {
+  "schema_version": 2,
   "course_id": "boyden-first-book-algebra-notation",
+  "release_id": "boyden-first-book-algebra-notation@0",
   "scope": [
     "../math/a-sources/algebra-boyden-first-book-13309.tex, chapter ALGEBRAIC NOTATION, lines 95-1504; stops before OPERATIONS at line 1505"
   ],

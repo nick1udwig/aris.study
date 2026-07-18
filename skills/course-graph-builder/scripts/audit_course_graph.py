@@ -20,6 +20,8 @@ RECALL_STEM_RE = re.compile(
     re.IGNORECASE,
 )
 COURSE_ORIENTATION_TAG = "course-orientation"
+COURSE_SCHEMA_VERSION = 2
+SOURCE_MAP_SCHEMA_VERSION = 2
 DEFINITION_TARGET_RE = re.compile(
     r"(?:^|(?<=[.!?])\s+)(?:an?|the)\s+(?:\*\*)?"
     r"([A-Za-z][A-Za-z0-9 _/()\-]{1,45}?)(?:\*\*)?\s+"
@@ -121,6 +123,7 @@ class Auditor:
         elif not nodes:
             self.error("$.nodes", "course must contain at least one lesson node")
 
+        self._audit_release_contract(data, nodes)
         self._collect_node_ids(nodes)
         for index, node in enumerate(nodes):
             self._audit_node(node, f"$.nodes[{index}]")
@@ -139,7 +142,14 @@ class Auditor:
         self._audit_cross_node_templates()
 
     def _audit_course_fields(self, data: dict[str, Any]) -> None:
+        if data.get("schema_version") != COURSE_SCHEMA_VERSION:
+            self.error(
+                "$.schema_version",
+                f"must be {COURSE_SCHEMA_VERSION}; convert pre-v2 graphs before authoring",
+            )
         self._audit_id(data.get("id"), "$.id", "course")
+        if not _nonempty_string(data.get("release_id")):
+            self.error("$.release_id", "immutable release ID is required")
         if not _nonempty_string(data.get("title")):
             self.error("$.title", "course title is required")
         description = data.get("description")
@@ -151,6 +161,122 @@ class Auditor:
         elif not _nonempty_string(source):
             self.warn("$.source", "source path/citation and declared scope are missing")
         self._audit_media_assets(data.get("media_assets", []))
+
+    def _audit_release_contract(self, data: dict[str, Any], nodes: list[Any]) -> None:
+        course_id = data.get("id")
+        release_id = data.get("release_id")
+        expected: dict[str, tuple[str, Any]] = {}
+        node_targets: dict[str, list[dict[str, Any]]] = {}
+        for node in nodes:
+            if not isinstance(node, dict) or not _nonempty_string(node.get("id")):
+                continue
+            node_id = node["id"]
+            targets: list[dict[str, Any]] = []
+            points = node.get("knowledge_points", [])
+            if not isinstance(points, list):
+                continue
+            for point in points:
+                if not isinstance(point, dict) or not _nonempty_string(point.get("id")):
+                    continue
+                point_id = point["id"]
+                expected[point_id] = (node_id, point.get("title"))
+                targets.append({
+                    "course_id": course_id,
+                    "release_id": release_id,
+                    "capability_id": point_id,
+                })
+            node_targets[node_id] = targets
+
+        capabilities = data.get("capabilities")
+        if not isinstance(capabilities, list):
+            self.error(
+                "$.capabilities",
+                "must explicitly declare one capability per knowledge point",
+            )
+            capabilities = []
+        if len(capabilities) != len(expected):
+            self.error(
+                "$.capabilities",
+                f"declares {len(capabilities)} capabilities for {len(expected)} knowledge points",
+            )
+        seen_capabilities: set[str] = set()
+        for index, capability in enumerate(capabilities):
+            location = f"$.capabilities[{index}]"
+            if not isinstance(capability, dict):
+                self.error(location, "capability must be an object")
+                continue
+            ref = capability.get("ref")
+            if not isinstance(ref, dict):
+                self.error(f"{location}.ref", "release-qualified capability reference is required")
+                continue
+            point_id = ref.get("capability_id")
+            if not isinstance(point_id, str):
+                self.error(f"{location}.ref.capability_id", "must be a string")
+                continue
+            if point_id in seen_capabilities:
+                self.error(f"{location}.ref.capability_id", f"duplicate capability {point_id!r}")
+            seen_capabilities.add(point_id)
+            owner = expected.get(point_id)
+            if owner is None:
+                self.error(f"{location}.ref.capability_id", "must name an authored knowledge point")
+                continue
+            if ref.get("course_id") != course_id or ref.get("release_id") != release_id:
+                self.error(f"{location}.ref", "must match the containing course release")
+            if capability.get("type") != "knowledge_point":
+                self.error(f"{location}.type", "must be 'knowledge_point'")
+            if capability.get("title") != owner[1]:
+                self.error(f"{location}.title", "must exactly match the knowledge-point title")
+            if capability.get("rollup_node") != {
+                "course_id": course_id,
+                "node_id": owner[0],
+            }:
+                self.error(f"{location}.rollup_node", "must match the containing lesson node")
+
+        activities = data.get("activities")
+        if not isinstance(activities, list):
+            self.error(
+                "$.activities", "must explicitly declare one lesson activity per node"
+            )
+            activities = []
+        lessons: dict[str, list[tuple[int, dict[str, Any]]]] = defaultdict(list)
+        for index, activity in enumerate(activities):
+            if not isinstance(activity, dict):
+                self.error(f"$.activities[{index}]", "activity must be an object")
+                continue
+            if activity.get("kind") == "lesson":
+                node_id = activity.get("node_id")
+                if not isinstance(node_id, str):
+                    self.error(f"$.activities[{index}].node_id", "must be a string")
+                    continue
+                lessons[node_id].append((index, activity))
+        for node_id, targets in node_targets.items():
+            entries = lessons.get(node_id, [])
+            if len(entries) != 1:
+                self.error("$.activities", f"node {node_id!r} requires exactly one lesson activity")
+                continue
+            index, activity = entries[0]
+            location = f"$.activities[{index}]"
+            if activity.get("id") != f"lesson:{course_id}:{node_id}":
+                self.error(f"{location}.id", "must use lesson:<course-id>:<node-id>")
+            if (
+                activity.get("version") != release_id
+                or activity.get("release_id") != release_id
+            ):
+                self.error(location, "version and release_id must match the course release")
+            if activity.get("course_id") != course_id:
+                self.error(f"{location}.course_id", "must match the containing course")
+            activity_targets = activity.get("capability_targets")
+            if not isinstance(activity_targets, list) or sorted(
+                activity_targets, key=lambda item: str(item)
+            ) != sorted(targets, key=lambda item: str(item)):
+                self.error(
+                    f"{location}.capability_targets",
+                    "must target exactly the node's capabilities",
+                )
+        for node_id, entries in lessons.items():
+            if node_id not in node_targets:
+                for index, _ in entries:
+                    self.error(f"$.activities[{index}].node_id", "lesson activity names an unknown node")
 
     def _audit_media_assets(self, assets: Any) -> None:
         if not isinstance(assets, list):
@@ -1044,8 +1170,12 @@ def _audit_source_map(path: Path, data: Any, course: dict[str, Any], auditor: Au
     if not isinstance(data, dict):
         auditor.error(location, "source map must be an object")
         return
+    if data.get("schema_version") != SOURCE_MAP_SCHEMA_VERSION:
+        auditor.error(f"{location}.schema_version", f"must be {SOURCE_MAP_SCHEMA_VERSION}")
     if data.get("course_id") != course.get("id"):
         auditor.error(f"{location}.course_id", "must match the course ID")
+    if data.get("release_id") != course.get("release_id"):
+        auditor.error(f"{location}.release_id", "must match the course release ID")
     if not isinstance(data.get("scope"), list) or not data.get("scope"):
         auditor.error(f"{location}.scope", "must be a non-empty array")
     learner_contract = data.get("learner_contract")

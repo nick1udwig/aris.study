@@ -2,8 +2,8 @@ package aristutor
 
 import "fmt"
 
-// MathAcademyWayCourse is the legacy hand-authored test fixture. Runtime
-// courses are discovered from the configured course-graphs directory.
+// MathAcademyWayCourse is the in-memory content fixture. writeTestCourse adds
+// the explicit release contract used by runtime course files.
 func MathAcademyWayCourse() Course {
 	return Course{
 		ID:          "tmaw",

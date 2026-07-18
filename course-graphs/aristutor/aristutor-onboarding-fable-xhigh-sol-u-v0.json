@@ -1,5 +1,7 @@
 {
+  "schema_version": 2,
   "id": "aristutor-onboarding-fable-xhigh-v0",
+  "release_id": "aristutor-onboarding-fable-xhigh-v0@0",
   "title": "Aristutor: A Maintainer's Guided Tour",
   "description": "Onboarding for developers joining the Aristutor repository. Finish this course and you can take a bounded change request — code or course content — name the component that owns it and the invariant it must preserve, and verify the change end-to-end with the repo's own tests, validators, and trajectory runs.",
   "source": "The Aristutor repository at commit c549786cfdff22a24eacb66787e061d512b4c434: README.md, docs/, Go sources under pkg/aristutor and cmd/aristutor, and the course-graphs discovery tree. Citations with exact line anchors live in the companion source map.",
@@ -29,12 +31,657 @@
       "caption": "A worked frontier: C and E may be studied now; D waits for E; A and B are behind the frontier."
     }
   ],
+  "capabilities": [
+    {
+      "ref": {
+        "course_id": "aristutor-onboarding-fable-xhigh-v0",
+        "release_id": "aristutor-onboarding-fable-xhigh-v0@0",
+        "capability_id": "aristutor-orientation-fxv0-core"
+      },
+      "type": "knowledge_point",
+      "title": "Every tutoring moment rests on one of three commitments",
+      "rollup_node": {
+        "course_id": "aristutor-onboarding-fable-xhigh-v0",
+        "node_id": "aristutor-orientation-fxv0"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "aristutor-onboarding-fable-xhigh-v0",
+        "release_id": "aristutor-onboarding-fable-xhigh-v0@0",
+        "capability_id": "aristutor-run-the-system-fxv0-core"
+      },
+      "type": "knowledge_point",
+      "title": "Choose the right entrypoint for a dev task",
+      "rollup_node": {
+        "course_id": "aristutor-onboarding-fable-xhigh-v0",
+        "node_id": "aristutor-run-the-system-fxv0"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "aristutor-onboarding-fable-xhigh-v0",
+        "release_id": "aristutor-onboarding-fable-xhigh-v0@0",
+        "capability_id": "aristutor-architecture-map-fxv0-core"
+      },
+      "type": "knowledge_point",
+      "title": "Map responsibilities to their owning components",
+      "rollup_node": {
+        "course_id": "aristutor-onboarding-fable-xhigh-v0",
+        "node_id": "aristutor-architecture-map-fxv0"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "aristutor-onboarding-fable-xhigh-v0",
+        "release_id": "aristutor-onboarding-fable-xhigh-v0@0",
+        "capability_id": "aristutor-course-graph-anatomy-fxv0-core"
+      },
+      "type": "knowledge_point",
+      "title": "Reading a course graph's three levels",
+      "rollup_node": {
+        "course_id": "aristutor-onboarding-fable-xhigh-v0",
+        "node_id": "aristutor-course-graph-anatomy-fxv0"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "aristutor-onboarding-fable-xhigh-v0",
+        "release_id": "aristutor-onboarding-fable-xhigh-v0@0",
+        "capability_id": "aristutor-graph-edges-fxv0-core"
+      },
+      "type": "knowledge_point",
+      "title": "Each edge kind has its own consequence",
+      "rollup_node": {
+        "course_id": "aristutor-onboarding-fable-xhigh-v0",
+        "node_id": "aristutor-graph-edges-fxv0"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "aristutor-onboarding-fable-xhigh-v0",
+        "release_id": "aristutor-onboarding-fable-xhigh-v0@0",
+        "capability_id": "aristutor-event-sourced-state-fxv0-core"
+      },
+      "type": "knowledge_point",
+      "title": "The log is the truth; projections are recomputable belief",
+      "rollup_node": {
+        "course_id": "aristutor-onboarding-fable-xhigh-v0",
+        "node_id": "aristutor-event-sourced-state-fxv0"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "aristutor-onboarding-fable-xhigh-v0",
+        "release_id": "aristutor-onboarding-fable-xhigh-v0@0",
+        "capability_id": "aristutor-frontier-mastery-fxv0-core"
+      },
+      "type": "knowledge_point",
+      "title": "Unmastered nodes whose prerequisites are all mastered",
+      "rollup_node": {
+        "course_id": "aristutor-onboarding-fable-xhigh-v0",
+        "node_id": "aristutor-frontier-mastery-fxv0"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "aristutor-onboarding-fable-xhigh-v0",
+        "release_id": "aristutor-onboarding-fable-xhigh-v0@0",
+        "capability_id": "aristutor-review-scheduling-fxv0-core"
+      },
+      "type": "knowledge_point",
+      "title": "How mastered material stays alive",
+      "rollup_node": {
+        "course_id": "aristutor-onboarding-fable-xhigh-v0",
+        "node_id": "aristutor-review-scheduling-fxv0"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "aristutor-onboarding-fable-xhigh-v0",
+        "release_id": "aristutor-onboarding-fable-xhigh-v0@0",
+        "capability_id": "aristutor-queue-and-planner-fxv0-core"
+      },
+      "type": "knowledge_point",
+      "title": "The floor's guarantees vs the boundary's judgment",
+      "rollup_node": {
+        "course_id": "aristutor-onboarding-fable-xhigh-v0",
+        "node_id": "aristutor-queue-and-planner-fxv0"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "aristutor-onboarding-fable-xhigh-v0",
+        "release_id": "aristutor-onboarding-fable-xhigh-v0@0",
+        "capability_id": "aristutor-golden-path-answer-fxv0-core"
+      },
+      "type": "knowledge_point",
+      "title": "Four hops with two discipline points",
+      "rollup_node": {
+        "course_id": "aristutor-onboarding-fable-xhigh-v0",
+        "node_id": "aristutor-golden-path-answer-fxv0"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "aristutor-onboarding-fable-xhigh-v0",
+        "release_id": "aristutor-onboarding-fable-xhigh-v0@0",
+        "capability_id": "aristutor-content-pipeline-fxv0-core"
+      },
+      "type": "knowledge_point",
+      "title": "The catalog is a projection of files on disk",
+      "rollup_node": {
+        "course_id": "aristutor-onboarding-fable-xhigh-v0",
+        "node_id": "aristutor-content-pipeline-fxv0"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "aristutor-onboarding-fable-xhigh-v0",
+        "release_id": "aristutor-onboarding-fable-xhigh-v0@0",
+        "capability_id": "aristutor-verification-toolkit-fxv0-core"
+      },
+      "type": "knowledge_point",
+      "title": "Pick the rung that exercises the change",
+      "rollup_node": {
+        "course_id": "aristutor-onboarding-fable-xhigh-v0",
+        "node_id": "aristutor-verification-toolkit-fxv0"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "aristutor-onboarding-fable-xhigh-v0",
+        "release_id": "aristutor-onboarding-fable-xhigh-v0@0",
+        "capability_id": "aristutor-first-contribution-fxv0-core"
+      },
+      "type": "knowledge_point",
+      "title": "The three-line change plan",
+      "rollup_node": {
+        "course_id": "aristutor-onboarding-fable-xhigh-v0",
+        "node_id": "aristutor-first-contribution-fxv0"
+      }
+    }
+  ],
+  "activities": [
+    {
+      "id": "lesson:aristutor-onboarding-fable-xhigh-v0:aristutor-orientation-fxv0",
+      "version": "aristutor-onboarding-fable-xhigh-v0@0",
+      "kind": "lesson",
+      "title": "Welcome to Aristutor: one loop with three commitments",
+      "instructions": "Given an everyday tutoring moment, identify which of Aristutor's three commitments it rests on: course truth in a graph, learner history as immutable events, or decisions behind a deterministic floor plus a model boundary.",
+      "course_id": "aristutor-onboarding-fable-xhigh-v0",
+      "release_id": "aristutor-onboarding-fable-xhigh-v0@0",
+      "node_id": "aristutor-orientation-fxv0",
+      "capability_targets": [
+        {
+          "course_id": "aristutor-onboarding-fable-xhigh-v0",
+          "release_id": "aristutor-onboarding-fable-xhigh-v0@0",
+          "capability_id": "aristutor-orientation-fxv0-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Welcome to Aristutor: one loop with three commitments",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:aristutor-onboarding-fable-xhigh-v0:aristutor-run-the-system-fxv0",
+      "version": "aristutor-onboarding-fable-xhigh-v0@0",
+      "kind": "lesson",
+      "title": "Run it: the day-one commands",
+      "instructions": "Choose and justify the right way to run Aristutor for a development task — serve, dev-serve, debug flags, or the CLI — and predict where courses and learner data live.",
+      "course_id": "aristutor-onboarding-fable-xhigh-v0",
+      "release_id": "aristutor-onboarding-fable-xhigh-v0@0",
+      "node_id": "aristutor-run-the-system-fxv0",
+      "capability_targets": [
+        {
+          "course_id": "aristutor-onboarding-fable-xhigh-v0",
+          "release_id": "aristutor-onboarding-fable-xhigh-v0@0",
+          "capability_id": "aristutor-run-the-system-fxv0-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Run it: the day-one commands",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:aristutor-onboarding-fable-xhigh-v0:aristutor-architecture-map-fxv0",
+      "version": "aristutor-onboarding-fable-xhigh-v0@0",
+      "kind": "lesson",
+      "title": "The ownership map",
+      "instructions": "Given a responsibility — grade an answer, persist an attempt, compute what is unlocked, serve the UI — name the component of the Aristutor repository that owns it.",
+      "course_id": "aristutor-onboarding-fable-xhigh-v0",
+      "release_id": "aristutor-onboarding-fable-xhigh-v0@0",
+      "node_id": "aristutor-architecture-map-fxv0",
+      "capability_targets": [
+        {
+          "course_id": "aristutor-onboarding-fable-xhigh-v0",
+          "release_id": "aristutor-onboarding-fable-xhigh-v0@0",
+          "capability_id": "aristutor-architecture-map-fxv0-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "The ownership map",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:aristutor-onboarding-fable-xhigh-v0:aristutor-course-graph-anatomy-fxv0",
+      "version": "aristutor-onboarding-fable-xhigh-v0@0",
+      "kind": "lesson",
+      "title": "Course truth I: anatomy of a course graph",
+      "instructions": "Read an Aristutor course JSON excerpt: identify nodes, knowledge points, problems and their two partitions, the orientation tag, and structural defects the loader rejects.",
+      "course_id": "aristutor-onboarding-fable-xhigh-v0",
+      "release_id": "aristutor-onboarding-fable-xhigh-v0@0",
+      "node_id": "aristutor-course-graph-anatomy-fxv0",
+      "capability_targets": [
+        {
+          "course_id": "aristutor-onboarding-fable-xhigh-v0",
+          "release_id": "aristutor-onboarding-fable-xhigh-v0@0",
+          "capability_id": "aristutor-course-graph-anatomy-fxv0-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Course truth I: anatomy of a course graph",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:aristutor-onboarding-fable-xhigh-v0:aristutor-graph-edges-fxv0",
+      "version": "aristutor-onboarding-fable-xhigh-v0@0",
+      "kind": "lesson",
+      "title": "Course truth II: edge semantics",
+      "instructions": "Classify Aristutor edge kinds and their consequences: prerequisite edges gate, associations do not, and encompassing edges send weighted review credit from later work back to earlier skills — including across course files.",
+      "course_id": "aristutor-onboarding-fable-xhigh-v0",
+      "release_id": "aristutor-onboarding-fable-xhigh-v0@0",
+      "node_id": "aristutor-graph-edges-fxv0",
+      "capability_targets": [
+        {
+          "course_id": "aristutor-onboarding-fable-xhigh-v0",
+          "release_id": "aristutor-onboarding-fable-xhigh-v0@0",
+          "capability_id": "aristutor-graph-edges-fxv0-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Course truth II: edge semantics",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:aristutor-onboarding-fable-xhigh-v0:aristutor-event-sourced-state-fxv0",
+      "version": "aristutor-onboarding-fable-xhigh-v0@0",
+      "kind": "lesson",
+      "title": "Learner truth: the immutable log with its projections",
+      "instructions": "Given a learner action, name the event appended and the projections that change; identify the event log as the source of truth and apply the append-then-project invariant to proposed changes.",
+      "course_id": "aristutor-onboarding-fable-xhigh-v0",
+      "release_id": "aristutor-onboarding-fable-xhigh-v0@0",
+      "node_id": "aristutor-event-sourced-state-fxv0",
+      "capability_targets": [
+        {
+          "course_id": "aristutor-onboarding-fable-xhigh-v0",
+          "release_id": "aristutor-onboarding-fable-xhigh-v0@0",
+          "capability_id": "aristutor-event-sourced-state-fxv0-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Learner truth: the immutable log with its projections",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:aristutor-onboarding-fable-xhigh-v0:aristutor-frontier-mastery-fxv0",
+      "version": "aristutor-onboarding-fable-xhigh-v0@0",
+      "kind": "lesson",
+      "title": "The knowledge frontier",
+      "instructions": "Compute a learner's frontier — the unmastered nodes whose prerequisites are all mastered — from a graph and a mastery set, including qualified cross-course prerequisites and the 80% mastery bar.",
+      "course_id": "aristutor-onboarding-fable-xhigh-v0",
+      "release_id": "aristutor-onboarding-fable-xhigh-v0@0",
+      "node_id": "aristutor-frontier-mastery-fxv0",
+      "capability_targets": [
+        {
+          "course_id": "aristutor-onboarding-fable-xhigh-v0",
+          "release_id": "aristutor-onboarding-fable-xhigh-v0@0",
+          "capability_id": "aristutor-frontier-mastery-fxv0-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "The knowledge frontier",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:aristutor-onboarding-fable-xhigh-v0:aristutor-review-scheduling-fxv0",
+      "version": "aristutor-onboarding-fable-xhigh-v0@0",
+      "kind": "lesson",
+      "title": "Review bookkeeping: keeping mastery alive",
+      "instructions": "Predict Aristutor's review behavior: intervals grow on success and contract on failure, reserved problems keep review honest, encompassing work earns discounted implicit credit, and due sets compress deterministically.",
+      "course_id": "aristutor-onboarding-fable-xhigh-v0",
+      "release_id": "aristutor-onboarding-fable-xhigh-v0@0",
+      "node_id": "aristutor-review-scheduling-fxv0",
+      "capability_targets": [
+        {
+          "course_id": "aristutor-onboarding-fable-xhigh-v0",
+          "release_id": "aristutor-onboarding-fable-xhigh-v0@0",
+          "capability_id": "aristutor-review-scheduling-fxv0-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Review bookkeeping: keeping mastery alive",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:aristutor-onboarding-fable-xhigh-v0:aristutor-queue-and-planner-fxv0",
+      "version": "aristutor-onboarding-fable-xhigh-v0@0",
+      "kind": "lesson",
+      "title": "Who decides: the deterministic floor before the planner boundary",
+      "instructions": "For a scheduling scenario, state what Aristutor's deterministic queue selector guarantees — remediation first, then due-review compression, then a frontier lesson with orientation priority — and what is delegated across the codex app-server boundary.",
+      "course_id": "aristutor-onboarding-fable-xhigh-v0",
+      "release_id": "aristutor-onboarding-fable-xhigh-v0@0",
+      "node_id": "aristutor-queue-and-planner-fxv0",
+      "capability_targets": [
+        {
+          "course_id": "aristutor-onboarding-fable-xhigh-v0",
+          "release_id": "aristutor-onboarding-fable-xhigh-v0@0",
+          "capability_id": "aristutor-queue-and-planner-fxv0-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Who decides: the deterministic floor before the planner boundary",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:aristutor-onboarding-fable-xhigh-v0:aristutor-golden-path-answer-fxv0",
+      "version": "aristutor-onboarding-fable-xhigh-v0@0",
+      "kind": "lesson",
+      "title": "The golden path: one answer end to end",
+      "instructions": "Trace a submitted answer through Aristutor — HTTP translation, grading by problem type, the transactional event append and projection update, and the selector's next decision — and localize bugs by where symptoms sit on that path.",
+      "course_id": "aristutor-onboarding-fable-xhigh-v0",
+      "release_id": "aristutor-onboarding-fable-xhigh-v0@0",
+      "node_id": "aristutor-golden-path-answer-fxv0",
+      "capability_targets": [
+        {
+          "course_id": "aristutor-onboarding-fable-xhigh-v0",
+          "release_id": "aristutor-onboarding-fable-xhigh-v0@0",
+          "capability_id": "aristutor-golden-path-answer-fxv0-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "The golden path: one answer end to end",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:aristutor-onboarding-fable-xhigh-v0:aristutor-content-pipeline-fxv0",
+      "version": "aristutor-onboarding-fable-xhigh-v0@0",
+      "kind": "lesson",
+      "title": "The content pipeline: from files to catalog",
+      "instructions": "Predict exactly which files under an Aristutor course directory become catalog entries — recursive discovery, the published *-sol-u-v0 rule, artifact exclusions, loud duplicate failures — and name the validators to run after any content edit.",
+      "course_id": "aristutor-onboarding-fable-xhigh-v0",
+      "release_id": "aristutor-onboarding-fable-xhigh-v0@0",
+      "node_id": "aristutor-content-pipeline-fxv0",
+      "capability_targets": [
+        {
+          "course_id": "aristutor-onboarding-fable-xhigh-v0",
+          "release_id": "aristutor-onboarding-fable-xhigh-v0@0",
+          "capability_id": "aristutor-content-pipeline-fxv0-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "The content pipeline: from files to catalog",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:aristutor-onboarding-fable-xhigh-v0:aristutor-verification-toolkit-fxv0",
+      "version": "aristutor-onboarding-fable-xhigh-v0@0",
+      "kind": "lesson",
+      "title": "Verify like the repo does",
+      "instructions": "Match an Aristutor change to the verification that actually exercises it: package tests, the two course validators, an embedded learner-trajectory run, the non-mutating tutor-harness, or a frontend build — and say why the others don't cover it.",
+      "course_id": "aristutor-onboarding-fable-xhigh-v0",
+      "release_id": "aristutor-onboarding-fable-xhigh-v0@0",
+      "node_id": "aristutor-verification-toolkit-fxv0",
+      "capability_targets": [
+        {
+          "course_id": "aristutor-onboarding-fable-xhigh-v0",
+          "release_id": "aristutor-onboarding-fable-xhigh-v0@0",
+          "capability_id": "aristutor-verification-toolkit-fxv0-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Verify like the repo does",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    },
+    {
+      "id": "lesson:aristutor-onboarding-fable-xhigh-v0:aristutor-first-contribution-fxv0",
+      "version": "aristutor-onboarding-fable-xhigh-v0@0",
+      "kind": "lesson",
+      "title": "Your first contribution: planned like an owner",
+      "instructions": "Given a bounded change request against the Aristutor repository, produce and defend a three-line plan: the owning files, the invariants the change must preserve, and the exact verification commands.",
+      "course_id": "aristutor-onboarding-fable-xhigh-v0",
+      "release_id": "aristutor-onboarding-fable-xhigh-v0@0",
+      "node_id": "aristutor-first-contribution-fxv0",
+      "capability_targets": [
+        {
+          "course_id": "aristutor-onboarding-fable-xhigh-v0",
+          "release_id": "aristutor-onboarding-fable-xhigh-v0@0",
+          "capability_id": "aristutor-first-contribution-fxv0-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Your first contribution: planned like an owner",
+          "estimated_minutes": 16,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 16
+    }
+  ],
   "nodes": [
     {
       "id": "aristutor-orientation-fxv0",
       "title": "Welcome to Aristutor: one loop with three commitments",
       "summary": "Given an everyday tutoring moment, identify which of Aristutor's three commitments it rests on: course truth in a graph, learner history as immutable events, or decisions behind a deterministic floor plus a model boundary.",
-      "tags": ["course-orientation", "aristutor", "repository-tour"],
+      "tags": [
+        "course-orientation",
+        "aristutor",
+        "repository-tour"
+      ],
       "knowledge_points": [
         {
           "id": "aristutor-orientation-fxv0-core",
@@ -52,10 +699,22 @@
               "type": "multiple_choice",
               "prompt": "Aristutor is a tutoring engine built on three commitments: (1) course truth lives in a graph of JSON files, (2) learner history is an immutable event log, and (3) decisions come from deterministic code plus a consulted model. A learner opens their tutoring app and lesson *Ablative Case* is locked with the note \"finish *Noun Declensions* first.\" Which commitment does that lock rest on?",
               "choices": [
-                {"id": "A", "text": "Learner history — the event log recorded that the learner skipped Noun Declensions"},
-                {"id": "B", "text": "Course truth — a prerequisite relationship declared in the course's graph data"},
-                {"id": "C", "text": "The model — it judged the learner unready during their last tutoring chat"},
-                {"id": "D", "text": "The frontend — the app caches lesson order and greys out later entries"}
+                {
+                  "id": "A",
+                  "text": "Learner history — the event log recorded that the learner skipped Noun Declensions"
+                },
+                {
+                  "id": "B",
+                  "text": "Course truth — a prerequisite relationship declared in the course's graph data"
+                },
+                {
+                  "id": "C",
+                  "text": "The model — it judged the learner unready during their last tutoring chat"
+                },
+                {
+                  "id": "D",
+                  "text": "The frontend — the app caches lesson order and greys out later entries"
+                }
               ],
               "correct_answer": "B",
               "rubric": "B. Gates are prerequisite edges in course data. History (A) supplies mastery state but does not declare which lesson requires which; the model (C) is consulted for judgment, never for what gates what; the frontend (D) displays state it is given.",
@@ -66,10 +725,22 @@
               "type": "multiple_choice",
               "prompt": "A tutoring system is described as having 'a deterministic floor plus a consulted model.' Its external model process goes down for a day. Based on that architecture, which capability should KEEP working while the model is unreachable?",
               "choices": [
-                {"id": "A", "text": "Conversational tutoring chat about a confusing example"},
-                {"id": "B", "text": "Grading a paragraph-length written answer against a rubric"},
-                {"id": "C", "text": "Determining which lessons are unlocked and which reviews are due"},
-                {"id": "D", "text": "None — a tutoring engine cannot function at all without its model"}
+                {
+                  "id": "A",
+                  "text": "Conversational tutoring chat about a confusing example"
+                },
+                {
+                  "id": "B",
+                  "text": "Grading a paragraph-length written answer against a rubric"
+                },
+                {
+                  "id": "C",
+                  "text": "Determining which lessons are unlocked and which reviews are due"
+                },
+                {
+                  "id": "D",
+                  "text": "None — a tutoring engine cannot function at all without its model"
+                }
               ],
               "correct_answer": "C",
               "rubric": "C. Unlocking and due-ness are the deterministic floor: computed by code from course data and learner history. Chat (A) and prose grading (B) are judgment calls that cross the model boundary and degrade when it is unavailable. D is the misconception the boundary exists to prevent.",
@@ -80,10 +751,22 @@
               "type": "multiple_choice",
               "prompt": "In a system whose learner history is an immutable, append-only record, a support engineer asks: \"Yesterday's grading run had a bug and marked ten answers wrong. Can we fix those learners?\" Which response respects the immutability commitment while actually fixing the learners?",
               "choices": [
-                {"id": "A", "text": "Edit the ten history records in place so they show the correct grades"},
-                {"id": "B", "text": "Delete the ten records; the system will forget the bad grading run"},
-                {"id": "C", "text": "Leave everything untouched — immutability means mistakes can never be corrected"},
-                {"id": "D", "text": "Record the correction as new information and recompute the beliefs derived from history"}
+                {
+                  "id": "A",
+                  "text": "Edit the ten history records in place so they show the correct grades"
+                },
+                {
+                  "id": "B",
+                  "text": "Delete the ten records; the system will forget the bad grading run"
+                },
+                {
+                  "id": "C",
+                  "text": "Leave everything untouched — immutability means mistakes can never be corrected"
+                },
+                {
+                  "id": "D",
+                  "text": "Record the correction as new information and recompute the beliefs derived from history"
+                }
               ],
               "correct_answer": "D",
               "rubric": "D. Immutability forbids rewriting what was recorded (A) and erasing it (B), but it does not forbid new information: corrections are appended and derived beliefs are recomputed. C confuses 'history cannot be rewritten' with 'mistakes cannot be corrected.'",
@@ -102,10 +785,22 @@
               "type": "multiple_choice",
               "prompt": "Aristutor's commitments: course truth in graph data; learner history as an immutable event log; decisions from a deterministic floor plus a consulted model. A learner taps \"report this page\" on a confusing problem, and the report — with its course, lesson, and problem context — is still retrievable months later, attached to that learner. Which commitment made that durability the default?",
               "choices": [
-                {"id": "A", "text": "Learner history — the report was appended to the learner's event record like any other action"},
-                {"id": "B", "text": "Course truth — the report was written into the course's JSON file next to the problem"},
-                {"id": "C", "text": "The decision boundary — the model summarized and archived the report"},
-                {"id": "D", "text": "None of them — reports need a separate ticketing system to survive"}
+                {
+                  "id": "A",
+                  "text": "Learner history — the report was appended to the learner's event record like any other action"
+                },
+                {
+                  "id": "B",
+                  "text": "Course truth — the report was written into the course's JSON file next to the problem"
+                },
+                {
+                  "id": "C",
+                  "text": "The decision boundary — the model summarized and archived the report"
+                },
+                {
+                  "id": "D",
+                  "text": "None of them — reports need a separate ticketing system to survive"
+                }
               ],
               "correct_answer": "A",
               "rubric": "A. A page report is something that happened to a learner, so it enters the append-only history with its context and is preserved by the same commitment that preserves attempts. B would mutate shared course data with per-learner information; C misassigns storage to the judgment boundary; D ignores that durability is the log's default.",
@@ -127,7 +822,10 @@
       "id": "aristutor-run-the-system-fxv0",
       "title": "Run it: the day-one commands",
       "summary": "Choose and justify the right way to run Aristutor for a development task — serve, dev-serve, debug flags, or the CLI — and predict where courses and learner data live.",
-      "tags": ["aristutor", "workflow"],
+      "tags": [
+        "aristutor",
+        "workflow"
+      ],
       "knowledge_points": [
         {
           "id": "aristutor-run-the-system-fxv0-core",
@@ -145,10 +843,22 @@
               "type": "multiple_choice",
               "prompt": "In the Aristutor repository, you are about to spend an afternoon alternating between edits to `frontends/learn/src/main.js` and edits to `pkg/aristutor/server.go`, checking each change in the browser. Which single command gives you the fastest loop for both kinds of edit?",
               "choices": [
-                {"id": "A", "text": "go run ./cmd/aristutor serve --addr 127.0.0.1:8080 --courses course-graphs"},
-                {"id": "B", "text": "npm run build && go run ./cmd/aristutor serve --web-dir frontends/learn/dist"},
-                {"id": "C", "text": "npm run dev:learn in one terminal, nothing else needed"},
-                {"id": "D", "text": "go run ./cmd/aristutor dev-serve --addr 127.0.0.1:8080 --debug-ui"}
+                {
+                  "id": "A",
+                  "text": "go run ./cmd/aristutor serve --addr 127.0.0.1:8080 --courses course-graphs"
+                },
+                {
+                  "id": "B",
+                  "text": "npm run build && go run ./cmd/aristutor serve --web-dir frontends/learn/dist"
+                },
+                {
+                  "id": "C",
+                  "text": "npm run dev:learn in one terminal, nothing else needed"
+                },
+                {
+                  "id": "D",
+                  "text": "go run ./cmd/aristutor dev-serve --addr 127.0.0.1:8080 --debug-ui"
+                }
               ],
               "correct_answer": "D",
               "rubric": "D. dev-serve runs Vite with hot reload for the frontend edit AND recompiles/restarts the Go backend when server.go changes. A serves but never recompiles Go automatically; B pins you to an optimized build you must rebuild by hand; C runs only the frontend with no backend recompilation (and no backend at all from this command).",
@@ -159,10 +869,22 @@
               "type": "multiple_choice",
               "prompt": "An Aristutor backend was started with `go run ./cmd/aristutor serve --addr 127.0.0.1:8080 --courses course-graphs`. A developer opens the learner-state page and complains that the scheduled-review timing details and the **Review now** control are missing, and that `/debug/node` returns 404. What is the most likely explanation?",
               "choices": [
-                {"id": "A", "text": "The backend was started without --debug-ui, so debug routes and controls are intentionally off"},
-                {"id": "B", "text": "The frontend build is stale; running npm run build:learn will restore the controls"},
-                {"id": "C", "text": "The course directory is missing, so debug data cannot be computed"},
-                {"id": "D", "text": "Review timing only appears after the learner has at least one due review"}
+                {
+                  "id": "A",
+                  "text": "The backend was started without --debug-ui, so debug routes and controls are intentionally off"
+                },
+                {
+                  "id": "B",
+                  "text": "The frontend build is stale; running npm run build:learn will restore the controls"
+                },
+                {
+                  "id": "C",
+                  "text": "The course directory is missing, so debug data cannot be computed"
+                },
+                {
+                  "id": "D",
+                  "text": "Review timing only appears after the learner has at least one due review"
+                }
               ],
               "correct_answer": "A",
               "rubric": "A. Debug UI features (review timing, Review now, /debug/* routes, skip-as-correct) exist only behind --debug-ui and return 404 when it is off. B, C, D are plausible-sounding but wrong: no build or data condition disables these routes; the flag does.",
@@ -173,10 +895,22 @@
               "type": "multiple_choice",
               "prompt": "You want to run the Aristutor backend as a pure JSON API — no learner web app served at all — while still loading courses from the default directory. Which invocation does that?",
               "choices": [
-                {"id": "A", "text": "go run ./cmd/aristutor serve --web-dir ''"},
-                {"id": "B", "text": "go run ./cmd/aristutor serve --courses ''"},
-                {"id": "C", "text": "go run ./cmd/aristutor serve --addr api-only"},
-                {"id": "D", "text": "go run ./cmd/aristutor dev-serve --no-frontend"}
+                {
+                  "id": "A",
+                  "text": "go run ./cmd/aristutor serve --web-dir ''"
+                },
+                {
+                  "id": "B",
+                  "text": "go run ./cmd/aristutor serve --courses ''"
+                },
+                {
+                  "id": "C",
+                  "text": "go run ./cmd/aristutor serve --addr api-only"
+                },
+                {
+                  "id": "D",
+                  "text": "go run ./cmd/aristutor dev-serve --no-frontend"
+                }
               ],
               "correct_answer": "A",
               "rubric": "A. The serve flag --web-dir names the learner frontend directory (default frontends/learn); an empty value disables web serving while the API keeps running. B would empty the course root, not the web dir; C misuses the listen-address flag; D is not how dev-serve works (dev-serve exists to run frontends).",
@@ -195,10 +929,22 @@
               "type": "multiple_choice",
               "prompt": "A curriculum team keeps its production course graphs in `/srv/coursework` instead of the Aristutor repository's default directory. During frontend development with `dev-serve`, they also want the backend to restart automatically when any of those graphs change. Which claim about `dev-serve` is correct?",
               "choices": [
-                {"id": "A", "text": "dev-serve cannot watch a custom directory; it only watches course-graphs/ in the repo"},
-                {"id": "B", "text": "Pass --courses /srv/coursework: serve flags are forwarded by dev-serve and the custom directory is watched"},
-                {"id": "C", "text": "Course files are only read at startup, so no watching is possible for any directory"},
-                {"id": "D", "text": "They must symlink /srv/coursework into frontends/learn so Vite can watch it"}
+                {
+                  "id": "A",
+                  "text": "dev-serve cannot watch a custom directory; it only watches course-graphs/ in the repo"
+                },
+                {
+                  "id": "B",
+                  "text": "Pass --courses /srv/coursework: serve flags are forwarded by dev-serve and the custom directory is watched"
+                },
+                {
+                  "id": "C",
+                  "text": "Course files are only read at startup, so no watching is possible for any directory"
+                },
+                {
+                  "id": "D",
+                  "text": "They must symlink /srv/coursework into frontends/learn so Vite can watch it"
+                }
               ],
               "correct_answer": "B",
               "rubric": "B. dev-serve forwards all normal serve flags, including a custom --courses directory, and watches it for changes alongside Go sources. A contradicts flag forwarding; C contradicts discovery-on-every-read and the watcher; D confuses the frontend bundler with backend course discovery.",
@@ -220,9 +966,16 @@
       "id": "aristutor-architecture-map-fxv0",
       "title": "The ownership map",
       "summary": "Given a responsibility — grade an answer, persist an attempt, compute what is unlocked, serve the UI — name the component of the Aristutor repository that owns it.",
-      "tags": ["aristutor", "architecture"],
+      "tags": [
+        "aristutor",
+        "architecture"
+      ],
       "media": [
-        {"asset_id": "aristutor-ownership-map-fxv0", "role": "lesson diagram", "presentation": "wide"}
+        {
+          "asset_id": "aristutor-ownership-map-fxv0",
+          "role": "lesson diagram",
+          "presentation": "wide"
+        }
       ],
       "knowledge_points": [
         {
@@ -241,10 +994,22 @@
               "type": "multiple_choice",
               "prompt": "Aristutor's backend separates: HTTP routes (server.go, translation only), a service layer (service.go, use-case orchestration), course-truth code (graph.go and friends), learner-truth code (events.go, sqlite_store.go), a deterministic scheduling floor (queue_selector.go, review_scheduler.go), and a model boundary (planner.go, evaluator.go, tutor.go). A change request reads: \"when several reviews are due, prefer the cheapest set of tasks that covers them all — and this must behave identically with the model offline.\" Which component owns that behavior?",
               "choices": [
-                {"id": "A", "text": "server.go — it sequences what each response contains"},
-                {"id": "B", "text": "planner.go — anything about preference is a judgment call"},
-                {"id": "C", "text": "events.go — review coverage is derived from the event log"},
-                {"id": "D", "text": "queue_selector.go — deterministic selection over due reviews is the scheduling floor"}
+                {
+                  "id": "A",
+                  "text": "server.go — it sequences what each response contains"
+                },
+                {
+                  "id": "B",
+                  "text": "planner.go — anything about preference is a judgment call"
+                },
+                {
+                  "id": "C",
+                  "text": "events.go — review coverage is derived from the event log"
+                },
+                {
+                  "id": "D",
+                  "text": "queue_selector.go — deterministic selection over due reviews is the scheduling floor"
+                }
               ],
               "correct_answer": "D",
               "rubric": "D. 'Must behave identically with the model offline' pins it to the deterministic floor, and choosing a covering set of review tasks is queue selection. A translates, never decides; B fails the always-holds test; C defines what happened, not what to serve next.",
@@ -255,10 +1020,22 @@
               "type": "multiple_choice",
               "prompt": "In a code review of an Aristutor pull request, you find this addition inside an HTTP handler in server.go: after decoding the request, the handler checks the learner's attempt history, decides the lesson is now mastered, and writes the mastery update. The tests pass. What is the architectural objection?",
               "choices": [
-                {"id": "A", "text": "Handlers must not allocate memory for request decoding"},
-                {"id": "B", "text": "Mastery decisions belong to the service/learner-truth path; handlers only translate requests and responses"},
-                {"id": "C", "text": "Mastery may only be changed by the external model, so the handler must call the planner"},
-                {"id": "D", "text": "The check belongs in the frontend so the user sees mastery instantly"}
+                {
+                  "id": "A",
+                  "text": "Handlers must not allocate memory for request decoding"
+                },
+                {
+                  "id": "B",
+                  "text": "Mastery decisions belong to the service/learner-truth path; handlers only translate requests and responses"
+                },
+                {
+                  "id": "C",
+                  "text": "Mastery may only be changed by the external model, so the handler must call the planner"
+                },
+                {
+                  "id": "D",
+                  "text": "The check belongs in the frontend so the user sees mastery instantly"
+                }
               ],
               "correct_answer": "B",
               "rubric": "B. The layering rule: server.go translates; deciding and persisting mastery is orchestrated by service.go through the event/projection path. A is invented; C inverts the model boundary (mastery is deterministic, never model-owned); D gives domain state to a client that owns none.",
@@ -269,10 +1046,22 @@
               "type": "multiple_choice",
               "prompt": "Aristutor validates, at course-load time, that an encompassing edge's weight does not exceed 1. A maintainer needs to extend that kind of load-time structural validation. In which region of the codebase does this responsibility live?",
               "choices": [
-                {"id": "A", "text": "Course truth — the graph loading/validation code (graph.go, curriculum_graph.go, store.go)"},
-                {"id": "B", "text": "The scheduling floor — queue_selector.go rejects bad weights when selecting"},
-                {"id": "C", "text": "The model boundary — the planner sanity-checks the graphs it plans over"},
-                {"id": "D", "text": "The learner-truth store — sqlite_store.go validates rows before writing them"}
+                {
+                  "id": "A",
+                  "text": "Course truth — the graph loading/validation code (graph.go, curriculum_graph.go, store.go)"
+                },
+                {
+                  "id": "B",
+                  "text": "The scheduling floor — queue_selector.go rejects bad weights when selecting"
+                },
+                {
+                  "id": "C",
+                  "text": "The model boundary — the planner sanity-checks the graphs it plans over"
+                },
+                {
+                  "id": "D",
+                  "text": "The learner-truth store — sqlite_store.go validates rows before writing them"
+                }
               ],
               "correct_answer": "A",
               "rubric": "A. Structural validity of course data is course truth's job, enforced when graphs are loaded and assembled. B/C would let invalid data live in the catalog and be re-checked at every use; D validates learner rows, not course structure.",
@@ -291,10 +1080,22 @@
               "type": "multiple_choice",
               "prompt": "Aristutor separates a deterministic scheduling floor from a consulted model boundary. A product idea reads: \"when a learner asks the tutor a question mid-problem, answer conversationally, using the lesson's content as context.\" A second idea reads: \"never present a lesson whose prerequisites are unmastered, even if the tutor conversation suggests the learner is ready.\" Which placement is correct?",
               "choices": [
-                {"id": "A", "text": "Both belong to the model boundary — they both involve the tutor"},
-                {"id": "B", "text": "Both belong to the deterministic floor — scheduling is always deterministic"},
-                {"id": "C", "text": "Conversation crosses the model boundary; the prerequisite guarantee belongs to the deterministic floor and cannot be overridden by the model"},
-                {"id": "D", "text": "Conversation is deterministic; the prerequisite check is the model's judgment call"}
+                {
+                  "id": "A",
+                  "text": "Both belong to the model boundary — they both involve the tutor"
+                },
+                {
+                  "id": "B",
+                  "text": "Both belong to the deterministic floor — scheduling is always deterministic"
+                },
+                {
+                  "id": "C",
+                  "text": "Conversation crosses the model boundary; the prerequisite guarantee belongs to the deterministic floor and cannot be overridden by the model"
+                },
+                {
+                  "id": "D",
+                  "text": "Conversation is deterministic; the prerequisite check is the model's judgment call"
+                }
               ],
               "correct_answer": "C",
               "rubric": "C. Conversational answering is a judgment call (tutor.go, across the boundary); 'never present unless prerequisites mastered' is a guarantee, and guarantees live in deterministic code that the model's output cannot override. A and B collapse the distinction; D inverts it.",
@@ -316,7 +1117,10 @@
       "id": "aristutor-course-graph-anatomy-fxv0",
       "title": "Course truth I: anatomy of a course graph",
       "summary": "Read an Aristutor course JSON excerpt: identify nodes, knowledge points, problems and their two partitions, the orientation tag, and structural defects the loader rejects.",
-      "tags": ["aristutor", "course-graphs"],
+      "tags": [
+        "aristutor",
+        "course-graphs"
+      ],
       "knowledge_points": [
         {
           "id": "aristutor-course-graph-anatomy-fxv0-core",
@@ -334,10 +1138,22 @@
               "type": "multiple_choice",
               "prompt": "An Aristutor course JSON contains this knowledge point (abbreviated):\n\n```json\n{\n  \"id\": \"case-endings-core\",\n  \"problems\": [\n    {\"id\": \"p1\", \"type\": \"multiple_choice\", \"reserved_for_review\": false},\n    {\"id\": \"p2\", \"type\": \"written\", \"reserved_for_review\": false},\n    {\"id\": \"p3\", \"type\": \"multiple_choice\", \"reserved_for_review\": false},\n    {\"id\": \"p4\", \"type\": \"written\", \"reserved_for_review\": false}\n  ]\n}\n```\n\nWhat happens when Aristutor loads this course, given that this node carries no special tags?",
               "choices": [
-                {"id": "A", "text": "It loads; review sessions will reuse the four problems with reduced hints"},
-                {"id": "B", "text": "It loads, but the node is silently excluded from review scheduling"},
-                {"id": "C", "text": "The load fails: every assessable knowledge point needs both acquisition and reserved-review problems"},
-                {"id": "D", "text": "The load fails: written and multiple-choice problems cannot share one bank"}
+                {
+                  "id": "A",
+                  "text": "It loads; review sessions will reuse the four problems with reduced hints"
+                },
+                {
+                  "id": "B",
+                  "text": "It loads, but the node is silently excluded from review scheduling"
+                },
+                {
+                  "id": "C",
+                  "text": "The load fails: every assessable knowledge point needs both acquisition and reserved-review problems"
+                },
+                {
+                  "id": "D",
+                  "text": "The load fails: written and multiple-choice problems cannot share one bank"
+                }
               ],
               "correct_answer": "C",
               "rubric": "C. Partition validation requires at least one problem on each side of reserved_for_review; a one-sided bank is invalid course data and the load fails. A describes what the partition exists to prevent (review must use fresh cases); B invents silent exclusion; D is false — banks mix types freely.",
@@ -348,10 +1164,22 @@
               "type": "multiple_choice",
               "prompt": "In Aristutor's course schema, a lesson node contains one or more knowledge points, and each knowledge point contains problems. Unlocking, mastery, and review scheduling are all keyed on ONE of these levels. A colleague asks: \"if I split one big knowledge point into two inside the same node, does the learner now unlock or review them separately?\" What is the correct answer?",
               "choices": [
-                {"id": "A", "text": "Yes — each knowledge point gets its own unlock gate and review clock"},
-                {"id": "B", "text": "No — the node is the scheduling unit; the two knowledge points are still unlocked, mastered, and reviewed together as one lesson"},
-                {"id": "C", "text": "Only unlocking is per-node; review clocks are per-problem"},
-                {"id": "D", "text": "It depends on whether the problems are written or multiple choice"}
+                {
+                  "id": "A",
+                  "text": "Yes — each knowledge point gets its own unlock gate and review clock"
+                },
+                {
+                  "id": "B",
+                  "text": "No — the node is the scheduling unit; the two knowledge points are still unlocked, mastered, and reviewed together as one lesson"
+                },
+                {
+                  "id": "C",
+                  "text": "Only unlocking is per-node; review clocks are per-problem"
+                },
+                {
+                  "id": "D",
+                  "text": "It depends on whether the problems are written or multiple choice"
+                }
               ],
               "correct_answer": "B",
               "rubric": "B. The node is the unit of unlocking, mastery, and review; knowledge points structure assessment within the lesson but do not get their own gates or review schedules. A is the natural but wrong intuition; C invents per-problem clocks; D confuses grading mechanics with scheduling granularity.",
@@ -362,10 +1190,22 @@
               "type": "multiple_choice",
               "prompt": "A course author migrating content into Aristutor leaves this fragment inside one knowledge point of a 40-node course file:\n\n```json\n\"questions\": [\"What is a token?\", \"Name two token kinds.\"]\n```\n\nEverything else in the file is valid. What happens when the backend next reads its course directory?",
               "choices": [
-                {"id": "A", "text": "The file loads; unrecognized fields are ignored for forward compatibility"},
-                {"id": "B", "text": "The file loads, and the strings are auto-converted into written problems"},
-                {"id": "C", "text": "Only the affected knowledge point is dropped; the other nodes load"},
-                {"id": "D", "text": "Loading this course fails: the decoder rejects unknown fields, and assessments exist only as structured problems"}
+                {
+                  "id": "A",
+                  "text": "The file loads; unrecognized fields are ignored for forward compatibility"
+                },
+                {
+                  "id": "B",
+                  "text": "The file loads, and the strings are auto-converted into written problems"
+                },
+                {
+                  "id": "C",
+                  "text": "Only the affected knowledge point is dropped; the other nodes load"
+                },
+                {
+                  "id": "D",
+                  "text": "Loading this course fails: the decoder rejects unknown fields, and assessments exist only as structured problems"
+                }
               ],
               "correct_answer": "D",
               "rubric": "D. Course decoding is strict — DisallowUnknownFields-style rejection — so an unknown 'questions' field fails the course's load; assessments must be structured problems with IDs, types, and explicit partitions. A describes lenient decoders Aristutor deliberately avoids; B and C invent conversions and partial loads that do not exist.",
@@ -384,10 +1224,22 @@
               "type": "multiple_choice",
               "prompt": "Aristutor tolerates a `course-orientation` node with zero problems as a non-assessable welcome page, and requires both problem partitions on every assessable knowledge point. An author's course has an orientation-tagged first node whose single knowledge point contains exactly three problems, all marked `reserved_for_review: false`. Every other node has full valid banks. What does the loader do with this course?",
               "choices": [
-                {"id": "A", "text": "Rejects it — the orientation exemption applies only to a node with no problems at all, so this knowledge point is validated normally and its one-sided bank fails"},
-                {"id": "B", "text": "Accepts it — orientation nodes are always exempt from partition validation, problems or not"},
-                {"id": "C", "text": "Accepts it, but silently drops the three problems so the node becomes non-assessable"},
-                {"id": "D", "text": "Rejects it — orientation nodes may never contain problems"}
+                {
+                  "id": "A",
+                  "text": "Rejects it — the orientation exemption applies only to a node with no problems at all, so this knowledge point is validated normally and its one-sided bank fails"
+                },
+                {
+                  "id": "B",
+                  "text": "Accepts it — orientation nodes are always exempt from partition validation, problems or not"
+                },
+                {
+                  "id": "C",
+                  "text": "Accepts it, but silently drops the three problems so the node becomes non-assessable"
+                },
+                {
+                  "id": "D",
+                  "text": "Rejects it — orientation nodes may never contain problems"
+                }
               ],
               "correct_answer": "A",
               "rubric": "A. The exemption's condition is zero problems: an orientation that carries any problems is an assessable node like any other, and a bank with no reserved_for_review: true side fails partition validation. B overgeneralizes the exemption past its condition; C invents silent repair; D inverts the rule — orientations with full valid banks are normal and common.",
@@ -409,12 +1261,17 @@
       "id": "aristutor-graph-edges-fxv0",
       "title": "Course truth II: edge semantics",
       "summary": "Classify Aristutor edge kinds and their consequences: prerequisite edges gate, associations do not, and encompassing edges send weighted review credit from later work back to earlier skills — including across course files.",
-      "tags": ["aristutor", "course-graphs"],
+      "tags": [
+        "aristutor",
+        "course-graphs"
+      ],
       "knowledge_points": [
         {
           "id": "aristutor-graph-edges-fxv0-core",
           "title": "Each edge kind has its own consequence",
-          "key_prerequisites": ["aristutor-course-graph-anatomy-fxv0"],
+          "key_prerequisites": [
+            "aristutor-course-graph-anatomy-fxv0"
+          ],
           "exposition": "Edges give the graph its meaning. Three kinds:\n\n| Kind | Meaning | Discipline |\n| --- | --- | --- |\n| `prerequisite` | Hard gate: `from` must be mastered before `to` unlocks | The catalog-wide prerequisite graph must stay acyclic |\n| `association` | Related; gates nothing | Indexed in both directions |\n| `encompassing` | Completing the later, richer `from` node implicitly reviews the earlier skill `to` | `weight` in (0, 1]: the fraction of the earlier skill the later work exercises |\n\nThe tempting mistake is reading every arrow as a gate. Only `prerequisite` gates. `encompassing` is review bookkeeping: when a learner successfully completes a node, the runtime walks that node's encompassing edges (multiplying weights along chains) and grants discounted review credit to each already-mastered earlier skill it reaches — advanced work quietly keeps foundations fresh. Direction therefore matters mechanically: credit flows *from the node just completed* to the nodes it points at. Write the edge from the richer, later node back to the earlier skill; write it backwards and finishing the basics would \"review\" advanced material the learner has barely met.\n\nEdges can also cross course files: `inter_course_edges` use qualified `{course_id, node_id}` endpoints. Each such edge must be declared by exactly one of its endpoint courses, must connect two different courses, and joins the same catalog-wide discipline — cross-course prerequisites gate the frontier exactly like local ones, and the assembled prerequisite graph must remain acyclic across all loaded files. Duplicate declarations are rejected at load.",
           "example": "Mini-graph: `basics → drills` (prerequisite), `drills → basics` (encompassing, weight 0.8), `basics — glossary` (association). What must be mastered before *drills* unlocks? Only *basics* — the one prerequisite. What does completing *drills* do? It grants 0.8-weighted review credit to *basics*, pushing its next review out. Does *glossary* gate or credit anything? No — association is context, not mechanics.",
           "examples": [
@@ -428,10 +1285,22 @@
               "type": "multiple_choice",
               "prompt": "An Aristutor course declares these edges (from → to):\n\n```json\n[\n  {\"from\": \"scales\", \"to\": \"arpeggios\", \"kind\": \"prerequisite\"},\n  {\"from\": \"arpeggios\", \"to\": \"scales\", \"kind\": \"encompassing\", \"weight\": 0.7},\n  {\"from\": \"scales\", \"to\": \"music-history\", \"kind\": \"association\"}\n]\n```\n\nA learner has mastered nothing yet. Which lessons are gated (i.e., cannot be studied until something else is mastered)?",
               "choices": [
-                {"id": "A", "text": "Only arpeggios — it waits for scales; music-history is ungated because association does not gate"},
-                {"id": "B", "text": "arpeggios and music-history — both have an incoming edge from scales"},
-                {"id": "C", "text": "arpeggios and scales — the encompassing edge gates scales behind arpeggios"},
-                {"id": "D", "text": "Nothing — gating only happens through inter_course_edges"}
+                {
+                  "id": "A",
+                  "text": "Only arpeggios — it waits for scales; music-history is ungated because association does not gate"
+                },
+                {
+                  "id": "B",
+                  "text": "arpeggios and music-history — both have an incoming edge from scales"
+                },
+                {
+                  "id": "C",
+                  "text": "arpeggios and scales — the encompassing edge gates scales behind arpeggios"
+                },
+                {
+                  "id": "D",
+                  "text": "Nothing — gating only happens through inter_course_edges"
+                }
               ],
               "correct_answer": "A",
               "rubric": "A. Only prerequisite edges gate: arpeggios needs scales. The association to music-history relates without gating, and the encompassing edge is review bookkeeping, not a gate. B treats every arrow as a gate; C treats encompassing as gating; D is invented.",
@@ -442,10 +1311,22 @@
               "type": "multiple_choice",
               "prompt": "In an Aristutor course, *fractions* is a prerequisite of *ratios*. An author adds `{\"from\": \"fractions\", \"to\": \"ratios\", \"kind\": \"encompassing\", \"weight\": 0.8}`. Aristutor's runtime grants review credit by walking the encompassing edges OUT of a node the learner just completed. What does this edge actually do, and why is it wrong?",
               "choices": [
-                {"id": "A", "text": "It grants ratios-review credit whenever fractions is completed — crediting the advanced skill for practicing its own prerequisite, which is backwards"},
-                {"id": "B", "text": "It creates a prerequisite cycle between fractions and ratios, so the course fails to load"},
-                {"id": "C", "text": "Nothing — encompassing edges between prerequisite-linked nodes are ignored at load time"},
-                {"id": "D", "text": "It correctly grants fractions-review credit whenever ratios is completed; the edge is fine"}
+                {
+                  "id": "A",
+                  "text": "It grants ratios-review credit whenever fractions is completed — crediting the advanced skill for practicing its own prerequisite, which is backwards"
+                },
+                {
+                  "id": "B",
+                  "text": "It creates a prerequisite cycle between fractions and ratios, so the course fails to load"
+                },
+                {
+                  "id": "C",
+                  "text": "Nothing — encompassing edges between prerequisite-linked nodes are ignored at load time"
+                },
+                {
+                  "id": "D",
+                  "text": "It correctly grants fractions-review credit whenever ratios is completed; the edge is fine"
+                }
               ],
               "correct_answer": "A",
               "rubric": "A. Credit flows from the completed 'from' node to the 'to' nodes it points at, so this edge credits ratios whenever fractions is finished — backwards: doing basic work does not review advanced material. The intended edge is ratios → fractions. B confuses edge kinds (only prerequisite edges participate in cycle checks); C invents an ignore rule; D reverses the mechanics.",
@@ -456,10 +1337,22 @@
               "type": "multiple_choice",
               "prompt": "An Aristutor encompassing edge `essay-writing → paragraph-structure` carries `\"weight\": 0.5`. Which statement best captures what that 0.5 means for a learner who just completed *essay-writing* successfully (and has *paragraph-structure* mastered)?",
               "choices": [
-                {"id": "A", "text": "Half of essay-writing's problems are copied into paragraph-structure's review bank"},
-                {"id": "B", "text": "paragraph-structure unlocks when the learner is halfway through essay-writing"},
-                {"id": "C", "text": "The learner must score at least 50% on essay-writing before any credit flows"},
-                {"id": "D", "text": "Essay work exercises about half of the paragraph skill, so paragraph-structure receives partial (discounted) review credit rather than a full review's worth"}
+                {
+                  "id": "A",
+                  "text": "Half of essay-writing's problems are copied into paragraph-structure's review bank"
+                },
+                {
+                  "id": "B",
+                  "text": "paragraph-structure unlocks when the learner is halfway through essay-writing"
+                },
+                {
+                  "id": "C",
+                  "text": "The learner must score at least 50% on essay-writing before any credit flows"
+                },
+                {
+                  "id": "D",
+                  "text": "Essay work exercises about half of the paragraph skill, so paragraph-structure receives partial (discounted) review credit rather than a full review's worth"
+                }
               ],
               "correct_answer": "D",
               "rubric": "D. Weight expresses what fraction of the earlier skill the later work exercises; credit is granted proportionally (and further discounted by timing). A invents problem copying; B turns weight into a gate parameter; C turns it into a score threshold.",
@@ -478,10 +1371,22 @@
               "type": "multiple_choice",
               "prompt": "Course `algebra-i` wants its node `linear-equations` to require mastery of `arithmetic-fluency`, a node that lives in a different course file, `number-sense`. In Aristutor, which declaration is valid?",
               "choices": [
-                {"id": "A", "text": "Add {\"from\": \"arithmetic-fluency\", \"to\": \"linear-equations\", \"kind\": \"prerequisite\"} to algebra-i's ordinary edges array"},
-                {"id": "B", "text": "Declare an inter_course_edge with qualified endpoints {course_id: number-sense, node_id: arithmetic-fluency} → {course_id: algebra-i, node_id: linear-equations}, in exactly one of the two course files"},
-                {"id": "C", "text": "Declare the same inter_course_edge in both course files so each catalog half sees it"},
-                {"id": "D", "text": "Cross-course requirements are impossible; copy the arithmetic node into algebra-i"}
+                {
+                  "id": "A",
+                  "text": "Add {\"from\": \"arithmetic-fluency\", \"to\": \"linear-equations\", \"kind\": \"prerequisite\"} to algebra-i's ordinary edges array"
+                },
+                {
+                  "id": "B",
+                  "text": "Declare an inter_course_edge with qualified endpoints {course_id: number-sense, node_id: arithmetic-fluency} → {course_id: algebra-i, node_id: linear-equations}, in exactly one of the two course files"
+                },
+                {
+                  "id": "C",
+                  "text": "Declare the same inter_course_edge in both course files so each catalog half sees it"
+                },
+                {
+                  "id": "D",
+                  "text": "Cross-course requirements are impossible; copy the arithmetic node into algebra-i"
+                }
               ],
               "correct_answer": "B",
               "rubric": "B. Cross-file relationships use inter_course_edges with qualified {course_id, node_id} endpoints, declared by exactly one endpoint course. A's ordinary edge would reference a missing local node and fail; C creates a duplicate declaration, which the catalog rejects; D is defeatist and would collide node IDs anyway.",
@@ -503,12 +1408,17 @@
       "id": "aristutor-event-sourced-state-fxv0",
       "title": "Learner truth: the immutable log with its projections",
       "summary": "Given a learner action, name the event appended and the projections that change; identify the event log as the source of truth and apply the append-then-project invariant to proposed changes.",
-      "tags": ["aristutor", "learner-state"],
+      "tags": [
+        "aristutor",
+        "learner-state"
+      ],
       "knowledge_points": [
         {
           "id": "aristutor-event-sourced-state-fxv0-core",
           "title": "The log is the truth; projections are recomputable belief",
-          "key_prerequisites": ["aristutor-course-graph-anatomy-fxv0"],
+          "key_prerequisites": [
+            "aristutor-course-graph-anatomy-fxv0"
+          ],
           "exposition": "Everything Aristutor believes about a learner reduces to one table: an append-only event log in SQLite at `.aristutor/aristutor.db`. Answered a problem → `problem_answered`. Asked the tutor → `tutor_asked`. Reported a page → `page_reported`. Finished a lesson → `lesson_completed` or `lesson_failed`. Even queue creation is recorded, as `queue_planned`. Events are appended once and never updated.\n\nReplaying raw history for every question would be slow, so the store also maintains **projections** — normalized SQL tables for mastery, review schedules, queues, sessions, attempts, chats, notes, and reports. Here is the part worth memorizing: when an event is appended, *one SQLite transaction* inserts the event row and then updates the projections **by applying that event with the same code replay uses**. Projections cannot drift from replay semantics, because they are computed by replay, one event at a time.\n\nThat gives you the invariant every state-touching change must preserve: **new information rides an event; projections follow from events; history is never edited.** Why so strict? Because \"what happened\" is the only thing the system cannot recompute. Mastery can be rebuilt from attempts; attempts can never be rebuilt from mastery.\n\nOne legacy door: if an old `.aristutor/events.jsonl` file exists and the SQL event table is *empty*, the file is imported automatically and left untouched as a backup.",
           "example": "A learner answers a multiple-choice problem. One `problem_answered` event is appended, carrying the problem ID, the answer, whether it was satisfactory, and which evaluator judged it. In the same transaction, the attempts projection gains a row and dependent state updates. If you later ask \"why does the system believe this?\", the event is the answer — the projection merely caches it.",
           "examples": [
@@ -522,10 +1432,22 @@
               "type": "multiple_choice",
               "prompt": "Aristutor stores an append-only event log plus projection tables (mastery, attempts, review schedules, …) in SQLite. The mastery table and the event log disagree about a learner: replaying the events yields 'mastered', the table says 'not mastered'. Which statement is correct?",
               "choices": [
-                {"id": "A", "text": "The table is the truth — projections are authoritative because they are newer"},
-                {"id": "B", "text": "The event log is the truth — projections are recomputable belief, so this is a projection bug to fix by recomputation from the log"},
-                {"id": "C", "text": "Neither is authoritative — a human must decide which record to keep"},
-                {"id": "D", "text": "Such disagreement is impossible in any system, so the replay must be wrong"}
+                {
+                  "id": "A",
+                  "text": "The table is the truth — projections are authoritative because they are newer"
+                },
+                {
+                  "id": "B",
+                  "text": "The event log is the truth — projections are recomputable belief, so this is a projection bug to fix by recomputation from the log"
+                },
+                {
+                  "id": "C",
+                  "text": "Neither is authoritative — a human must decide which record to keep"
+                },
+                {
+                  "id": "D",
+                  "text": "Such disagreement is impossible in any system, so the replay must be wrong"
+                }
               ],
               "correct_answer": "B",
               "rubric": "B. The log is the source of truth; projections are caches computed from it, so a disagreement is by definition a projection defect, repaired by recomputing from the log. A inverts the hierarchy; C ignores that one side is defined as derived; D overclaims — bugs can desynchronize a cache, which is why the hierarchy matters.",
@@ -536,10 +1458,22 @@
               "type": "multiple_choice",
               "prompt": "In Aristutor, appending a learner event and updating the projections derived from it happens in which arrangement?",
               "choices": [
-                {"id": "A", "text": "The event is appended; a background job rebuilds projections every few minutes"},
-                {"id": "B", "text": "Projections are written first for responsiveness; the event is appended afterwards"},
-                {"id": "C", "text": "Events and projections live in separate databases synchronized nightly"},
-                {"id": "D", "text": "One SQLite transaction inserts the event row, then applies that event to the projections using the same code replay uses"}
+                {
+                  "id": "A",
+                  "text": "The event is appended; a background job rebuilds projections every few minutes"
+                },
+                {
+                  "id": "B",
+                  "text": "Projections are written first for responsiveness; the event is appended afterwards"
+                },
+                {
+                  "id": "C",
+                  "text": "Events and projections live in separate databases synchronized nightly"
+                },
+                {
+                  "id": "D",
+                  "text": "One SQLite transaction inserts the event row, then applies that event to the projections using the same code replay uses"
+                }
               ],
               "correct_answer": "D",
               "rubric": "D. Append and projection update are one transaction, and the projector is literally the replay function applied to the new event — which is why projections cannot drift from replay semantics. A and C introduce lag that does not exist; B inverts the truth-before-belief order.",
@@ -550,10 +1484,22 @@
               "type": "multiple_choice",
               "prompt": "A privacy request arrives: a learner wants a specific tutor-chat exchange removed from an Aristutor deployment. An engineer proposes `UPDATE events SET payload_json = '{}' WHERE id = 'evt_123'`. Under the event-sourcing model, what is the principled objection, and what shape should a compliant solution take?",
               "choices": [
-                {"id": "A", "text": "No objection — payloads are mutable as long as the event row itself is not deleted"},
-                {"id": "B", "text": "The objection is performance: updating one row locks the whole table"},
-                {"id": "C", "text": "Nothing can ever be removed from an event-sourced system, so the request must be refused"},
-                {"id": "D", "text": "History must not be silently rewritten; removal needs its own explicit, auditable mechanism (recorded as new information), not an in-place edit"}
+                {
+                  "id": "A",
+                  "text": "No objection — payloads are mutable as long as the event row itself is not deleted"
+                },
+                {
+                  "id": "B",
+                  "text": "The objection is performance: updating one row locks the whole table"
+                },
+                {
+                  "id": "C",
+                  "text": "Nothing can ever be removed from an event-sourced system, so the request must be refused"
+                },
+                {
+                  "id": "D",
+                  "text": "History must not be silently rewritten; removal needs its own explicit, auditable mechanism (recorded as new information), not an in-place edit"
+                }
               ],
               "correct_answer": "D",
               "rubric": "D. The invariant is append-only history: an in-place payload edit silently rewrites what happened and desynchronizes anything derived from it. A compliant path records the redaction explicitly so the change itself is part of history. A misreads immutability as row-existence only; B is not the principled issue; C confuses immutability with inability to honor removal — the mechanism just must be explicit.",
@@ -572,10 +1518,22 @@
               "type": "multiple_choice",
               "prompt": "Aristutor automatically imports a legacy `.aristutor/events.jsonl` file into SQLite when the SQL event table is empty, keeping the file as a backup. An operator restores an old `events.jsonl` into the data directory of a deployment whose SQLite database already contains months of learner events, expecting the old events to merge in on the next start. What actually happens, and why is that the safe behavior?",
               "choices": [
-                {"id": "A", "text": "The legacy events are appended after the existing ones, since the log is append-only anyway"},
-                {"id": "B", "text": "Nothing is imported — the automatic import fires only into an empty event table, which prevents a restored file from silently double-writing or interleaving history"},
-                {"id": "C", "text": "The database is wiped and rebuilt from the file, since the file is the older, more authoritative record"},
-                {"id": "D", "text": "The store refuses to start while both an events.jsonl and a non-empty event table exist"}
+                {
+                  "id": "A",
+                  "text": "The legacy events are appended after the existing ones, since the log is append-only anyway"
+                },
+                {
+                  "id": "B",
+                  "text": "Nothing is imported — the automatic import fires only into an empty event table, which prevents a restored file from silently double-writing or interleaving history"
+                },
+                {
+                  "id": "C",
+                  "text": "The database is wiped and rebuilt from the file, since the file is the older, more authoritative record"
+                },
+                {
+                  "id": "D",
+                  "text": "The store refuses to start while both an events.jsonl and a non-empty event table exist"
+                }
               ],
               "correct_answer": "B",
               "rubric": "B. The empty-table condition is the entire safety mechanism: an automatic import into a populated log could duplicate or interleave events that projections have already been built from. A misapplies append-only (append-only constrains edits, not automatic merges of unknown provenance); C inverts authority — the live log is the truth; D invents a startup refusal.",
@@ -597,15 +1555,25 @@
       "id": "aristutor-frontier-mastery-fxv0",
       "title": "The knowledge frontier",
       "summary": "Compute a learner's frontier — the unmastered nodes whose prerequisites are all mastered — from a graph and a mastery set, including qualified cross-course prerequisites and the 80% mastery bar.",
-      "tags": ["aristutor", "scheduling"],
+      "tags": [
+        "aristutor",
+        "scheduling"
+      ],
       "media": [
-        {"asset_id": "aristutor-frontier-minigraph-fxv0", "role": "lesson diagram", "presentation": "wide"}
+        {
+          "asset_id": "aristutor-frontier-minigraph-fxv0",
+          "role": "lesson diagram",
+          "presentation": "wide"
+        }
       ],
       "knowledge_points": [
         {
           "id": "aristutor-frontier-mastery-fxv0-core",
           "title": "Unmastered nodes whose prerequisites are all mastered",
-          "key_prerequisites": ["aristutor-graph-edges-fxv0", "aristutor-event-sourced-state-fxv0"],
+          "key_prerequisites": [
+            "aristutor-graph-edges-fxv0",
+            "aristutor-event-sourced-state-fxv0"
+          ],
           "exposition": "The frontier answers one question: *what may this learner study right now?* A node is on the frontier when the learner has **not mastered it** and **every prerequisite feeding it is mastered**. Nodes with no prerequisites — roots — are frontier candidates from day one. Mastered nodes sit behind the frontier; nodes with any unmastered prerequisite lie beyond it. Association and encompassing edges never move it: only prerequisite edges gate.\n\nThe runtime computes this on the *assembled catalog*, so a qualified cross-course prerequisite gates exactly like a local one — mastering everything inside a course does not unlock a node that still waits on another course's lesson.\n\nWhat counts as \"mastered\"? Completion evidence must clear the bar: a lesson passes when `correct × 5 ≥ total × 4` — that is, at least 80% — and stronger completion streaks are demanded when attempt-level evidence is available. Below the bar, the node stays unmastered, keeps gating its dependents, and the failure is recorded (repeated localized failures have consequences you will meet in the queue lesson).\n\nWork the diagram: A and B mastered; C needs only A, so C is on the frontier; E is an unmastered root, also frontier; D needs B *and* E, and E is unmastered, so D is locked. Most \"scheduling bugs\" reported against Aristutor are really frontier inputs gone wrong — a mistaken edge in course truth, or mastery evidence that did not clear the bar.",
           "example": "Using the lesson diagram: mastered = {A, B}. C's only prerequisite is A (mastered) → C is on the frontier. E has no prerequisites and is unmastered → frontier. D's prerequisites are B (mastered) and E (unmastered) → D is locked until E is mastered. The frontier is exactly {C, E}.",
           "examples": [
@@ -619,10 +1587,22 @@
               "type": "multiple_choice",
               "prompt": "An Aristutor course has prerequisite edges (from → to): P → R, Q → R, Q → S. There are no other edges. The learner has mastered exactly {P, Q}. Using the frontier rule — unmastered nodes whose prerequisites are all mastered — what is the frontier?",
               "choices": [
-                {"id": "A", "text": "{R} only — S still needs P"},
-                {"id": "B", "text": "{R, S} — both have all prerequisites mastered and neither is mastered"},
-                {"id": "C", "text": "{P, Q, R, S} — everything is available once any node is mastered"},
-                {"id": "D", "text": "{S} only — R has two prerequisites, which always gate longer"}
+                {
+                  "id": "A",
+                  "text": "{R} only — S still needs P"
+                },
+                {
+                  "id": "B",
+                  "text": "{R, S} — both have all prerequisites mastered and neither is mastered"
+                },
+                {
+                  "id": "C",
+                  "text": "{P, Q, R, S} — everything is available once any node is mastered"
+                },
+                {
+                  "id": "D",
+                  "text": "{S} only — R has two prerequisites, which always gate longer"
+                }
               ],
               "correct_answer": "B",
               "rubric": "B. R needs P and Q — both mastered. S needs only Q — mastered. Both are unmastered, so the frontier is {R, S}. A invents a P → S edge; C forgets that mastered nodes leave the frontier and gates exist; D invents a two-prerequisite penalty.",
@@ -633,10 +1613,22 @@
               "type": "multiple_choice",
               "prompt": "Node `w` in Aristutor course `writing` has exactly two prerequisites: local node `outlines` (mastered) and, via a qualified inter-course edge, node `close-reading` in course `reading` (NOT mastered). The learner asks why `w` is still locked despite finishing everything in `writing`. What is the correct explanation?",
               "choices": [
-                {"id": "A", "text": "A bug — prerequisites in other course files cannot affect this course's frontier"},
-                {"id": "B", "text": "w is locked only because the review of outlines is due"},
-                {"id": "C", "text": "The frontier is computed on the assembled catalog, so the cross-course prerequisite close-reading gates w exactly like a local edge"},
-                {"id": "D", "text": "Cross-course edges only add review credit; something else must be locking w"}
+                {
+                  "id": "A",
+                  "text": "A bug — prerequisites in other course files cannot affect this course's frontier"
+                },
+                {
+                  "id": "B",
+                  "text": "w is locked only because the review of outlines is due"
+                },
+                {
+                  "id": "C",
+                  "text": "The frontier is computed on the assembled catalog, so the cross-course prerequisite close-reading gates w exactly like a local edge"
+                },
+                {
+                  "id": "D",
+                  "text": "Cross-course edges only add review credit; something else must be locking w"
+                }
               ],
               "correct_answer": "C",
               "rubric": "C. Cross-course prerequisites are hard gates in the assembled catalog graph. A denies the mechanism; B confuses review due-ness (which never locks lessons) with gating; D describes encompassing edges, not prerequisite ones.",
@@ -647,10 +1639,22 @@
               "type": "multiple_choice",
               "prompt": "In an Aristutor course, node `styles` has exactly one incoming edge: `{\"from\": \"color-theory\", \"to\": \"styles\", \"kind\": \"association\"}`. The learner has mastered nothing in the course. Is `styles` on the learner's frontier?",
               "choices": [
-                {"id": "A", "text": "No — the association edge gates styles behind color-theory"},
-                {"id": "B", "text": "No — a brand-new learner has an empty frontier until placement runs"},
-                {"id": "C", "text": "Only if color-theory is also on the frontier at the same time"},
-                {"id": "D", "text": "Yes — associations never gate, so styles has no prerequisites and is a frontier root"}
+                {
+                  "id": "A",
+                  "text": "No — the association edge gates styles behind color-theory"
+                },
+                {
+                  "id": "B",
+                  "text": "No — a brand-new learner has an empty frontier until placement runs"
+                },
+                {
+                  "id": "C",
+                  "text": "Only if color-theory is also on the frontier at the same time"
+                },
+                {
+                  "id": "D",
+                  "text": "Yes — associations never gate, so styles has no prerequisites and is a frontier root"
+                }
               ],
               "correct_answer": "D",
               "rubric": "D. Only prerequisite edges gate; with no incoming prerequisite edges, styles is a root and any unmastered root is on the frontier — from the very first session. A treats association as a gate; B invents a placement precondition; C invents co-frontier coupling.",
@@ -669,10 +1673,22 @@
               "type": "multiple_choice",
               "prompt": "Prerequisite edges in an Aristutor catalog (from → to): m1 → m3, m2 → m3, m2 → m4, and a cross-course edge {other-course, x} → m4. The learner has mastered {m1, m2} locally and nothing in other-course. Which nodes are on the frontier?",
               "choices": [
-                {"id": "A", "text": "{m3} — m4 still waits on the cross-course prerequisite x"},
-                {"id": "B", "text": "{m3, m4} — cross-course edges do not gate"},
-                {"id": "C", "text": "{m4} — m3 is blocked because it has two prerequisites"},
-                {"id": "D", "text": "{} — nothing unlocks while any prerequisite anywhere is unmastered"}
+                {
+                  "id": "A",
+                  "text": "{m3} — m4 still waits on the cross-course prerequisite x"
+                },
+                {
+                  "id": "B",
+                  "text": "{m3, m4} — cross-course edges do not gate"
+                },
+                {
+                  "id": "C",
+                  "text": "{m4} — m3 is blocked because it has two prerequisites"
+                },
+                {
+                  "id": "D",
+                  "text": "{} — nothing unlocks while any prerequisite anywhere is unmastered"
+                }
               ],
               "correct_answer": "A",
               "rubric": "A. m3 needs m1 and m2, both mastered → frontier. m4 needs m2 (mastered) and cross-course x (unmastered) → locked. B wrongly softens cross-course gates; C invents a count penalty; D overgeneralizes gating from per-node to global.",
@@ -694,12 +1710,19 @@
       "id": "aristutor-review-scheduling-fxv0",
       "title": "Review bookkeeping: keeping mastery alive",
       "summary": "Predict Aristutor's review behavior: intervals grow on success and contract on failure, reserved problems keep review honest, encompassing work earns discounted implicit credit, and due sets compress deterministically.",
-      "tags": ["aristutor", "scheduling", "spaced-repetition"],
+      "tags": [
+        "aristutor",
+        "scheduling",
+        "spaced-repetition"
+      ],
       "knowledge_points": [
         {
           "id": "aristutor-review-scheduling-fxv0-core",
           "title": "How mastered material stays alive",
-          "key_prerequisites": ["aristutor-graph-edges-fxv0", "aristutor-frontier-mastery-fxv0"],
+          "key_prerequisites": [
+            "aristutor-graph-edges-fxv0",
+            "aristutor-frontier-mastery-fxv0"
+          ],
           "exposition": "Mastery is not the end; memory decays. For every mastered (assessable) node, Aristutor keeps a review record — when to check again — and four mechanics govern it:\n\n1. **Spacing.** The first review lands roughly a day out (scaled by how strong the completion was). Each successful, honest review multiplies the interval upward; a failed review contracts the interval sharply and schedules a quick retry, and repeated lapses lower the ease with which intervals grow back.\n2. **Honesty conditions.** A review only counts as a *success* if the evidence clears the bar (≥80%, with a satisfactory finishing streak) **and the learner did not look up the reference**. A looked-up review still updates the record — it is just not treated as effortful recall.\n3. **Reserved problems.** Review, remediation practice, and retests serve only the `reserved_for_review: true` partition — fresh cases never shown during first learning. Re-answering a familiar problem tests recognition, not retention; that is the partition's whole purpose.\n4. **Implicit credit.** When a learner successfully completes richer work, its encompassing edges grant *discounted* credit to each already-mastered earlier skill: the edge weight times a readiness factor (early practice earns fractional credit; practice at or past the scheduled interval earns full credit). Advanced work quietly pushes foundations' due dates out.\n\nWhen several reviews are due at once, the deterministic selector **compresses** the set: it greedily picks the candidates with the highest urgency-weighted coverage per estimated cost, where coverage flows through encompassing edges. One well-chosen task can retire several due topics. No model is consulted for any of this.",
           "example": "Rich node R carries encompassing edges R → A (weight 0.8) and R → B (weight 0.4); A and B are both mastered, with reviews coming due. The learner completes R successfully. A receives strong implicit credit (0.8, scaled by timing) and its due date moves out substantially; B receives modest credit (0.4) and moves out slightly. Neither needed its own review session today — that is repetition compression working through course truth.",
           "examples": [
@@ -713,10 +1736,22 @@
               "type": "multiple_choice",
               "prompt": "In Aristutor, a learner sits down for a scheduled review of a mastered lesson whose knowledge point has six problems: four marked `reserved_for_review: false` and two marked `reserved_for_review: true`. Which problems can the review session serve, and why is it designed that way?",
               "choices": [
-                {"id": "A", "text": "All six — review should sample the full bank for coverage"},
-                {"id": "B", "text": "The four acquisition problems — the learner has seen them, so grading is fairer"},
-                {"id": "C", "text": "The two reserved problems — fresh cases test retention, while re-answering familiar problems would only test recognition"},
-                {"id": "D", "text": "Whichever the planning model selects for this learner"}
+                {
+                  "id": "A",
+                  "text": "All six — review should sample the full bank for coverage"
+                },
+                {
+                  "id": "B",
+                  "text": "The four acquisition problems — the learner has seen them, so grading is fairer"
+                },
+                {
+                  "id": "C",
+                  "text": "The two reserved problems — fresh cases test retention, while re-answering familiar problems would only test recognition"
+                },
+                {
+                  "id": "D",
+                  "text": "Whichever the planning model selects for this learner"
+                }
               ],
               "correct_answer": "C",
               "rubric": "C. Review, remediation practice, and retests draw exclusively on the reserved partition; the point of withholding cases is that retrieval is tested on genuinely fresh material. A and B defeat that purpose; D assigns to the model a projection the deterministic runtime owns.",
@@ -727,10 +1762,22 @@
               "type": "multiple_choice",
               "prompt": "Aristutor node `proofs` has encompassing edges `proofs → algebra` (weight 0.9) and `proofs → notation` (weight 0.3). The learner has `algebra` and `notation` mastered, both with reviews approaching. The learner successfully completes `proofs`. What happens to the two earlier skills' review schedules?",
               "choices": [
-                {"id": "A", "text": "Both are unaffected — only an explicit review session can move a due date"},
-                {"id": "B", "text": "algebra's due date moves out substantially and notation's slightly — each receives credit scaled by its edge weight (and timing)"},
-                {"id": "C", "text": "Both reviews are cancelled permanently — encompassing work replaces them"},
-                {"id": "D", "text": "notation benefits more than algebra, because lighter coverage means the skill is more fragile"}
+                {
+                  "id": "A",
+                  "text": "Both are unaffected — only an explicit review session can move a due date"
+                },
+                {
+                  "id": "B",
+                  "text": "algebra's due date moves out substantially and notation's slightly — each receives credit scaled by its edge weight (and timing)"
+                },
+                {
+                  "id": "C",
+                  "text": "Both reviews are cancelled permanently — encompassing work replaces them"
+                },
+                {
+                  "id": "D",
+                  "text": "notation benefits more than algebra, because lighter coverage means the skill is more fragile"
+                }
               ],
               "correct_answer": "B",
               "rubric": "B. Implicit credit is proportional to edge weight (discounted further by how early it arrives relative to the scheduled interval): 0.9 moves algebra's due date out substantially, 0.3 nudges notation. A denies the implicit-credit mechanism; C confuses postponement with cancellation — spacing continues; D inverts the proportionality.",
@@ -741,10 +1788,22 @@
               "type": "multiple_choice",
               "prompt": "Three Aristutor topics are due for review: t1, t2, t3, all similar in urgency. The candidates are: reviewing t1 directly (covers t1, ~4 problems of cost); reviewing t2 directly (covers t2, ~4 problems); reviewing t3 directly (covers t3, ~4 problems); or the frontier lesson `capstone` (~6 problems of cost) whose encompassing edges cover t1 (0.9) and t2 (0.8). How does the deterministic selector approach this?",
               "choices": [
-                {"id": "A", "text": "Greedily pick the highest urgency-weighted coverage per cost — here capstone likely goes first, retiring most of t1 and t2 in one task, then t3 is covered"},
-                {"id": "B", "text": "Always serve due reviews as three separate direct sessions, oldest first"},
-                {"id": "C", "text": "Ask the planning model which combination feels most pedagogically apt"},
-                {"id": "D", "text": "Randomly shuffle the three reviews to reduce interference"}
+                {
+                  "id": "A",
+                  "text": "Greedily pick the highest urgency-weighted coverage per cost — here capstone likely goes first, retiring most of t1 and t2 in one task, then t3 is covered"
+                },
+                {
+                  "id": "B",
+                  "text": "Always serve due reviews as three separate direct sessions, oldest first"
+                },
+                {
+                  "id": "C",
+                  "text": "Ask the planning model which combination feels most pedagogically apt"
+                },
+                {
+                  "id": "D",
+                  "text": "Randomly shuffle the three reviews to reduce interference"
+                }
               ],
               "correct_answer": "A",
               "rubric": "A. Review-set compression is a greedy, deterministic optimization: urgency-weighted coverage (flowing through encompassing edges) divided by estimated problem cost; a frontier lesson with strong coverage can beat direct reviews. B describes the naive behavior compression replaces; C moves a floor decision across the model boundary; D confuses selection with interleaving heuristics.",
@@ -763,10 +1822,22 @@
               "type": "multiple_choice",
               "prompt": "Two Aristutor learners each had lesson `ratios` mastered with a review interval that had grown to about two weeks. On Monday both sit the scheduled review: learner P passes strongly, closed book; learner Q fails badly, closed book. Compare what the scheduler now holds for each learner's `ratios` record.",
               "choices": [
-                {"id": "A", "text": "P: next review roughly a month out; Q: next attempt within the hour, with the two-week interval cut to a fraction, a lapse recorded, and slower regrowth afterwards"},
-                {"id": "B", "text": "Both keep the two-week interval — a single session never changes an established schedule"},
-                {"id": "C", "text": "P: interval unchanged; Q: mastery deleted, requiring the full lesson again immediately"},
-                {"id": "D", "text": "P: next review sooner (success proves the topic is active); Q: next review later (to give time to relearn)"}
+                {
+                  "id": "A",
+                  "text": "P: next review roughly a month out; Q: next attempt within the hour, with the two-week interval cut to a fraction, a lapse recorded, and slower regrowth afterwards"
+                },
+                {
+                  "id": "B",
+                  "text": "Both keep the two-week interval — a single session never changes an established schedule"
+                },
+                {
+                  "id": "C",
+                  "text": "P: interval unchanged; Q: mastery deleted, requiring the full lesson again immediately"
+                },
+                {
+                  "id": "D",
+                  "text": "P: next review sooner (success proves the topic is active); Q: next review later (to give time to relearn)"
+                }
               ],
               "correct_answer": "A",
               "rubric": "A. Success multiplies the interval upward (two weeks grows toward a month or more); failure contracts it to a fraction, schedules a near-term retry, records the lapse, and dampens future growth. B denies adaptivity; C overstates failure (a failed review alone does not demote mastery outside remediation contexts) and understates success; D inverts both directions.",
@@ -788,12 +1859,19 @@
       "id": "aristutor-queue-and-planner-fxv0",
       "title": "Who decides: the deterministic floor before the planner boundary",
       "summary": "For a scheduling scenario, state what Aristutor's deterministic queue selector guarantees — remediation first, then due-review compression, then a frontier lesson with orientation priority — and what is delegated across the codex app-server boundary.",
-      "tags": ["aristutor", "scheduling", "planner"],
+      "tags": [
+        "aristutor",
+        "scheduling",
+        "planner"
+      ],
       "knowledge_points": [
         {
           "id": "aristutor-queue-and-planner-fxv0-core",
           "title": "The floor's guarantees vs the boundary's judgment",
-          "key_prerequisites": ["aristutor-frontier-mastery-fxv0", "aristutor-review-scheduling-fxv0"],
+          "key_prerequisites": [
+            "aristutor-frontier-mastery-fxv0",
+            "aristutor-review-scheduling-fxv0"
+          ],
           "exposition": "Two deciders share the \"what next\" job, and the split is the point.\n\n**The deterministic queue selector** (pure Go, no model) guarantees the floor, in strict precedence:\n\n1. **Open remediation first.** When repeated localized failure (twice on the same node + knowledge point) has opened a durable remediation case, its next steps — retrieve or relearn the implicated key prerequisites, then a clean retest of the target — are served before *any* unrelated work, and the failed target itself is blocked until recovered through that retest. Two failed clean retests escalate the case rather than looping forever.\n2. **Due reviews next**, compressed as you learned in the review lesson.\n3. **Otherwise a frontier lesson** — with an unmastered `course-orientation` node presented before other frontier roots.\n\nThe floor also owns attempt integrity: answer evidence is scoped to a queue, and once a lesson or retest attempt in that queue has *failed*, the queue is rotated before more work is served — a retry starts clean and cannot inherit the failed attempt's completed problems or scoring evidence.\n\n**The planner boundary** (an external `codex app-server` process, spoken to by `planner.go`) is *consulted* for judgment: enriching and replenishing the queue beyond the floor, tutoring conversations, and evaluating written answers. Defaults are configuration, not destiny: queue planning uses model `gpt-5.6-sol` at effort `xhigh`; tutoring and written evaluation use `gpt-5.6-sol` at `medium`.\n\nThe maintainer's procedure: if a behavior must *always* hold — gates, due-ness, remediation priority, orientation-first, attempt closure — it lives in the selector and schedulers; if it is a judgment call over language or nuance, it crosses the boundary.",
           "example": "The model process is down and a learner opens the app. What still works? Everything the floor owns: the frontier is computed, due reviews are compressed and served, an unmastered orientation still goes first, open remediation still interrupts. What degrades? Queue nuance beyond the floor, tutor chat, and written-answer grading — the consulted judgments.",
           "examples": [
@@ -807,10 +1885,22 @@
               "type": "multiple_choice",
               "prompt": "An Aristutor deployment's external model process crashes overnight. In the morning, a learner with no open remediation, two due reviews, and several unlocked lessons opens the app. What happens?",
               "choices": [
-                {"id": "A", "text": "The app shows an error — no work can be selected without the planning model"},
-                {"id": "B", "text": "Lessons work but reviews are skipped, because review selection is the model's job"},
-                {"id": "C", "text": "The learner is switched to a read-only mode until the model returns"},
-                {"id": "D", "text": "The deterministic floor serves the due reviews (compressed), then frontier lessons; tutoring chat and written-answer grading are what degrade"}
+                {
+                  "id": "A",
+                  "text": "The app shows an error — no work can be selected without the planning model"
+                },
+                {
+                  "id": "B",
+                  "text": "Lessons work but reviews are skipped, because review selection is the model's job"
+                },
+                {
+                  "id": "C",
+                  "text": "The learner is switched to a read-only mode until the model returns"
+                },
+                {
+                  "id": "D",
+                  "text": "The deterministic floor serves the due reviews (compressed), then frontier lessons; tutoring chat and written-answer grading are what degrade"
+                }
               ],
               "correct_answer": "D",
               "rubric": "D. Frontier computation, due-review compression, orientation priority, and remediation interruption are pure Go — the floor. The consulted judgments (queue nuance, tutor chat, written grading) degrade. A, B, C each assign a floor guarantee to the model.",
@@ -821,10 +1911,22 @@
               "type": "multiple_choice",
               "prompt": "An Aristutor learner has an open remediation case (target: `equations`, one incomplete prerequisite: `arithmetic`) and, separately, three unrelated queued lessons they were looking forward to. What does the deterministic selector serve next, and what happens to `equations` in the meantime?",
               "choices": [
-                {"id": "A", "text": "The remediation step (arithmetic practice) is served before the unrelated lessons, and equations stays blocked until recovered through its clean retest"},
-                {"id": "B", "text": "The three queued lessons run first — queues are first-in, first-out"},
-                {"id": "C", "text": "equations is served immediately for another direct attempt, since it is the actual weakness"},
-                {"id": "D", "text": "The planner model weighs learner motivation and may defer remediation indefinitely"}
+                {
+                  "id": "A",
+                  "text": "The remediation step (arithmetic practice) is served before the unrelated lessons, and equations stays blocked until recovered through its clean retest"
+                },
+                {
+                  "id": "B",
+                  "text": "The three queued lessons run first — queues are first-in, first-out"
+                },
+                {
+                  "id": "C",
+                  "text": "equations is served immediately for another direct attempt, since it is the actual weakness"
+                },
+                {
+                  "id": "D",
+                  "text": "The planner model weighs learner motivation and may defer remediation indefinitely"
+                }
               ],
               "correct_answer": "A",
               "rubric": "A. Open remediation interrupts unrelated work: prerequisites first, then a clean retest of the target, which is otherwise blocked. B lets the queue outrank the guarantee; C skips the prerequisite step and the retest discipline; D moves a floor guarantee across the model boundary.",
@@ -835,10 +1937,22 @@
               "type": "multiple_choice",
               "prompt": "An Aristutor learner fails a lesson attempt after completing 3 of its 6 problems correctly within queue Q1. They retry the lesson later. Which statement describes attempt scoping correctly?",
               "choices": [
-                {"id": "A", "text": "The 3 completed problems carry over; the retry needs only the remaining 3"},
-                {"id": "B", "text": "The failed attempt's evidence is scoped to Q1; the queue rotates, and the retry starts clean in a fresh queue with no inherited completions or scoring"},
-                {"id": "C", "text": "The retry is blocked for 24 hours to enforce spacing"},
-                {"id": "D", "text": "The retry serves only the 3 problems the learner got wrong"}
+                {
+                  "id": "A",
+                  "text": "The 3 completed problems carry over; the retry needs only the remaining 3"
+                },
+                {
+                  "id": "B",
+                  "text": "The failed attempt's evidence is scoped to Q1; the queue rotates, and the retry starts clean in a fresh queue with no inherited completions or scoring"
+                },
+                {
+                  "id": "C",
+                  "text": "The retry is blocked for 24 hours to enforce spacing"
+                },
+                {
+                  "id": "D",
+                  "text": "The retry serves only the 3 problems the learner got wrong"
+                }
               ],
               "correct_answer": "B",
               "rubric": "B. Answer evidence and completed-problem markers are queue-scoped; once a lesson attempt in a queue fails, the queue must rotate before more work is served, so a retry cannot inherit completions or cumulative scoring. A and D describe the partial-credit grinding this design prevents; C invents a cooldown.",
@@ -857,10 +1971,22 @@
               "type": "multiple_choice",
               "prompt": "A brand-new Aristutor learner opens a course that has an (unmastered) orientation node, no due reviews, and no remediation history. Separately, a different learner in the same course has two due reviews and the same unmastered orientation. Applying the selector's precedence — remediation, then due reviews, then a frontier lesson with orientation first — what does each learner see next?",
               "choices": [
-                {"id": "A", "text": "Both see the orientation — the orientation tag outranks everything"},
-                {"id": "B", "text": "The new learner sees the orientation; the second learner sees review work first, with the orientation following once the due set is handled"},
-                {"id": "C", "text": "Both see reviews — reviews always outrank lessons, and the new learner reviews the orientation itself"},
-                {"id": "D", "text": "The planner model decides both cases; the floor has no opinion"}
+                {
+                  "id": "A",
+                  "text": "Both see the orientation — the orientation tag outranks everything"
+                },
+                {
+                  "id": "B",
+                  "text": "The new learner sees the orientation; the second learner sees review work first, with the orientation following once the due set is handled"
+                },
+                {
+                  "id": "C",
+                  "text": "Both see reviews — reviews always outrank lessons, and the new learner reviews the orientation itself"
+                },
+                {
+                  "id": "D",
+                  "text": "The planner model decides both cases; the floor has no opinion"
+                }
               ],
               "correct_answer": "B",
               "rubric": "B. Orientation priority applies within frontier-lesson selection, which sits below due-review compression in the precedence: the new learner (no due reviews) gets the orientation; the learner with due reviews gets review work first. A overranks the tag; C misapplies reviews to an unmastered node (nothing mastered = nothing to review); D denies the floor.",
@@ -882,15 +2008,26 @@
       "id": "aristutor-golden-path-answer-fxv0",
       "title": "The golden path: one answer end to end",
       "summary": "Trace a submitted answer through Aristutor — HTTP translation, grading by problem type, the transactional event append and projection update, and the selector's next decision — and localize bugs by where symptoms sit on that path.",
-      "tags": ["aristutor", "architecture", "data-flow"],
+      "tags": [
+        "aristutor",
+        "architecture",
+        "data-flow"
+      ],
       "media": [
-        {"asset_id": "aristutor-golden-path-fxv0", "role": "lesson diagram", "presentation": "wide"}
+        {
+          "asset_id": "aristutor-golden-path-fxv0",
+          "role": "lesson diagram",
+          "presentation": "wide"
+        }
       ],
       "knowledge_points": [
         {
           "id": "aristutor-golden-path-answer-fxv0-core",
           "title": "Four hops with two discipline points",
-          "key_prerequisites": ["aristutor-event-sourced-state-fxv0", "aristutor-architecture-map-fxv0"],
+          "key_prerequisites": [
+            "aristutor-event-sourced-state-fxv0",
+            "aristutor-architecture-map-fxv0"
+          ],
           "exposition": "Trace the representative moment from the orientation, now with real components (follow the sequence diagram):\n\n1. **Submit.** The learner app POSTs the answer; the HTTP layer (`server.go`) translates the request and hands a submission to the service, which checks it belongs to the active queue.\n2. **Grade.** The service (`service.go`) dispatches by problem type. `multiple_choice` is graded **by code** against `correct_answer` — the model has no vote on correctness. `written` crosses the model boundary: the evaluator sends problem, rubric, and answer to `codex app-server`. One subtlety: a *wrong* multiple-choice answer may still get a model-generated Socratic hint — feedback is generated across the boundary while correctness stays code-owned (the evaluator field reads `code+model` in that case).\n3. **Record and project.** The graded attempt becomes a `problem_answered` event. One SQLite transaction inserts the event row, then applies the event to the projections — attempts, and on lesson completion, mastery and the review schedule.\n4. **Advance.** The deterministic selector consults frontier, due reviews, and open remediation, and the learner sees the next page.\n\nTwo discipline points make this path safe to change: **grading precedes the event** (the event records a graded fact, evaluator and all), and **the event precedes the projections inside one transaction** (truth before belief). When a symptom appears, place it on the path: an attempt row *exists* but mastery never moves → the fault is after the append, in projection/completion logic; *nothing* was recorded at all → the fault is before or at the append (validation, grading error, wrong queue).",
           "example": "A correct multiple-choice answer, hop by hop: the learner app POSTs → `server.go` decodes and calls the service → the service confirms the problem belongs to the active queue and grades it in code (evaluator `\"code\"`) → a `problem_answered` event with `satisfactory: true` is appended and projected in one transaction → the selector serves the next item. For a written answer, only hop 2 changes: grading crosses the model boundary; everything downstream is identical.",
           "examples": [
@@ -904,10 +2041,22 @@
               "type": "multiple_choice",
               "prompt": "Order these five moments of Aristutor's answer-handling path for a written answer: (1) projections (attempts/mastery/review) updated; (2) the evaluator sends problem, rubric, and answer across the model boundary; (3) the learner app POSTs the answer and the HTTP layer translates it; (4) the problem_answered event row is inserted; (5) the deterministic selector chooses the next work item.",
               "choices": [
-                {"id": "A", "text": "3 → 2 → 4 → 1 → 5"},
-                {"id": "B", "text": "3 → 4 → 2 → 1 → 5"},
-                {"id": "C", "text": "3 → 2 → 1 → 4 → 5"},
-                {"id": "D", "text": "2 → 3 → 4 → 5 → 1"}
+                {
+                  "id": "A",
+                  "text": "3 → 2 → 4 → 1 → 5"
+                },
+                {
+                  "id": "B",
+                  "text": "3 → 4 → 2 → 1 → 5"
+                },
+                {
+                  "id": "C",
+                  "text": "3 → 2 → 1 → 4 → 5"
+                },
+                {
+                  "id": "D",
+                  "text": "2 → 3 → 4 → 5 → 1"
+                }
               ],
               "correct_answer": "A",
               "rubric": "A. Submit/translate (3), grade (2 — the event must record a graded fact), append the event (4), project in the same transaction (1), then advance (5). B appends before grading — the event would have nothing to record; C projects belief before recording truth; D grades before anything was submitted.",
@@ -918,10 +2067,22 @@
               "type": "multiple_choice",
               "prompt": "An Aristutor learner answers a multiple-choice problem incorrectly, and the response they see contains a thoughtful Socratic hint. A teammate concludes: \"so the model grades multiple choice after all.\" Which is the accurate account?",
               "choices": [
-                {"id": "A", "text": "Correct conclusion — hints prove the model decided the answer was wrong"},
-                {"id": "B", "text": "The hint is selected from a static list; no model is ever involved with multiple choice"},
-                {"id": "C", "text": "Multiple choice is graded by the model only when the answer is wrong"},
-                {"id": "D", "text": "Correctness was decided by code against correct_answer; only the hint/feedback text was generated across the model boundary (evaluator 'code+model')"}
+                {
+                  "id": "A",
+                  "text": "Correct conclusion — hints prove the model decided the answer was wrong"
+                },
+                {
+                  "id": "B",
+                  "text": "The hint is selected from a static list; no model is ever involved with multiple choice"
+                },
+                {
+                  "id": "C",
+                  "text": "Multiple choice is graded by the model only when the answer is wrong"
+                },
+                {
+                  "id": "D",
+                  "text": "Correctness was decided by code against correct_answer; only the hint/feedback text was generated across the model boundary (evaluator 'code+model')"
+                }
               ],
               "correct_answer": "D",
               "rubric": "D. Multiple-choice correctness is always code-graded; on a wrong answer the system may additionally ask the model for a Socratic hint, and the recorded evaluator reflects both ('code+model'). A and C give the model authority over correctness it never has; B denies the hint generation that does occur.",
@@ -932,10 +2093,22 @@
               "type": "multiple_choice",
               "prompt": "Symptom in an Aristutor deployment: learners' answer submissions return success, attempt rows appear in the attempts projection, but finishing lessons never updates mastery. Using the golden path (submit → grade → append event + project → advance), where should you start reading code?",
               "choices": [
-                {"id": "A", "text": "The HTTP handler — the request is probably decoded wrong"},
-                {"id": "B", "text": "The grading dispatch — the evaluator must be returning errors"},
-                {"id": "C", "text": "After the append: completion evidence evaluation and the projection of lesson-completion events into mastery"},
-                {"id": "D", "text": "The frontend — it is probably caching the old mastery display"}
+                {
+                  "id": "A",
+                  "text": "The HTTP handler — the request is probably decoded wrong"
+                },
+                {
+                  "id": "B",
+                  "text": "The grading dispatch — the evaluator must be returning errors"
+                },
+                {
+                  "id": "C",
+                  "text": "After the append: completion evidence evaluation and the projection of lesson-completion events into mastery"
+                },
+                {
+                  "id": "D",
+                  "text": "The frontend — it is probably caching the old mastery display"
+                }
               ],
               "correct_answer": "C",
               "rubric": "C. Existing attempt rows prove submission, grading, and the event append all ran; the break is downstream, where completion evidence becomes mastery in the projection/finish path. A and B are exonerated by the evidence; D would not explain server-side mastery staying unchanged.",
@@ -954,10 +2127,22 @@
               "type": "multiple_choice",
               "prompt": "Symptom: an Aristutor learner taps submit on a problem and gets an error; afterwards there is NO problem_answered event and NO attempt row for that submission. Which of these is a consistent explanation?",
               "choices": [
-                {"id": "A", "text": "The projection step crashed after the event was appended"},
-                {"id": "B", "text": "The submission failed validation before grading — for example, the problem was not part of the learner's active queue item"},
-                {"id": "C", "text": "The event was appended but the SQLite transaction was rolled back after committing"},
-                {"id": "D", "text": "Mastery projection is lagging behind the event log by design"}
+                {
+                  "id": "A",
+                  "text": "The projection step crashed after the event was appended"
+                },
+                {
+                  "id": "B",
+                  "text": "The submission failed validation before grading — for example, the problem was not part of the learner's active queue item"
+                },
+                {
+                  "id": "C",
+                  "text": "The event was appended but the SQLite transaction was rolled back after committing"
+                },
+                {
+                  "id": "D",
+                  "text": "Mastery projection is lagging behind the event log by design"
+                }
               ],
               "correct_answer": "B",
               "rubric": "B. Nothing recorded means the path broke before or at the append — validation (wrong queue/problem), or a grading error for written answers. A would leave the event row (and in the one-transaction design, a projection crash rolls back the event too — still inconsistent with 'event exists'); C is self-contradictory (committed transactions don't roll back); D invents lag the transactional design excludes.",
@@ -979,12 +2164,19 @@
       "id": "aristutor-content-pipeline-fxv0",
       "title": "The content pipeline: from files to catalog",
       "summary": "Predict exactly which files under an Aristutor course directory become catalog entries — recursive discovery, the published *-sol-u-v0 rule, artifact exclusions, loud duplicate failures — and name the validators to run after any content edit.",
-      "tags": ["aristutor", "course-graphs", "workflow"],
+      "tags": [
+        "aristutor",
+        "course-graphs",
+        "workflow"
+      ],
       "knowledge_points": [
         {
           "id": "aristutor-content-pipeline-fxv0-core",
           "title": "The catalog is a projection of files on disk",
-          "key_prerequisites": ["aristutor-course-graph-anatomy-fxv0", "aristutor-run-the-system-fxv0"],
+          "key_prerequisites": [
+            "aristutor-course-graph-anatomy-fxv0",
+            "aristutor-run-the-system-fxv0"
+          ],
           "exposition": "The learner's course library is not configured anywhere — it is a *projection of files*. On every read, the backend recursively discovers and validates course JSON under `course-graphs/` (or the directory passed with `--courses`). The rules you must be able to apply:\n\n- **No built-ins.** An empty directory means an empty library. (The compact Go graph in `seed_test.go` is a test fixture, never a runtime fallback.)\n- **Artifacts are never courses.** Files ending in `.source-map.json` (citation sidecars) and the legacy `builtin-baseline.json` are excluded from discovery; hidden directories are skipped.\n- **Published beats comparison, per directory.** If a directory contains one or more `*-sol-u-v0.json` files, *only those* load from that directory; other `.json` files there are treated as comparison iterations and skipped. A directory with no `-sol-u-v0` file loads all its non-artifact `.json` files.\n- **Duplicates fail loudly.** Two loaded files claiming one course ID fail the *entire* load, with both paths named — no silent override. In fact any invalid loaded file fails the whole read: one broken course breaks the library, which is why validation before commit is not optional.\n- Directories outside the course root (for example `historical-course-graphs/`) are simply not discovered.\n\nAfter any content edit, validation is two commands:\n\n```sh\ngo run ./cmd/aristutor validate-course --file <file>\ngo run ./cmd/aristutor validate-catalog --courses course-graphs\n```\n\nThe first checks one graph; the second assembles the whole catalog — catalog-wide node-ID uniqueness, inter-course endpoints, and cross-file prerequisite acyclicity — exactly the checks a single file cannot see. The authoring workflow itself is documented in `docs/course-graph-authoring.md`, with a repeatable project skill under `skills/`.",
           "example": "This repository's own `course-graphs/aristutor/` directory is the live case: `aristutor-theory-and-practice-sol-u-v0.json` loads (canonical), while `aristutor-theory-and-practice-sol-u-v1.json` — sitting right beside it with the *same course ID* — is skipped as a comparison iteration. The publishing rule is exactly what lets both files coexist: if both loaded, the duplicate course ID would fail the whole library.",
           "examples": [
@@ -998,10 +2190,22 @@
               "type": "multiple_choice",
               "prompt": "An Aristutor course directory `course-graphs/chemistry/` contains exactly these files:\n\n```text\nchem-sol-u-v0.json\nchem-sol-u-v1.json\nchem-experimental.json\nchem-sol-u-v0.source-map.json\n```\n\nApplying Aristutor's discovery rules, which files become catalog entries from this directory?",
               "choices": [
-                {"id": "A", "text": "All four files"},
-                {"id": "B", "text": "chem-sol-u-v0.json, chem-sol-u-v1.json, and chem-experimental.json — everything except the sidecar"},
-                {"id": "C", "text": "Only chem-sol-u-v0.json — a canonical *-sol-u-v0 file exists, so comparison iterations are skipped, and sidecars are never courses"},
-                {"id": "D", "text": "chem-sol-u-v0.json and chem-sol-u-v1.json — both carry the sol-u marker"}
+                {
+                  "id": "A",
+                  "text": "All four files"
+                },
+                {
+                  "id": "B",
+                  "text": "chem-sol-u-v0.json, chem-sol-u-v1.json, and chem-experimental.json — everything except the sidecar"
+                },
+                {
+                  "id": "C",
+                  "text": "Only chem-sol-u-v0.json — a canonical *-sol-u-v0 file exists, so comparison iterations are skipped, and sidecars are never courses"
+                },
+                {
+                  "id": "D",
+                  "text": "chem-sol-u-v0.json and chem-sol-u-v1.json — both carry the sol-u marker"
+                }
               ],
               "correct_answer": "C",
               "rubric": "C. The canonical rule keys on the -sol-u-v0 suffix specifically: when present in a directory, only those files load there. v1 and experimental are comparison iterations; the .source-map.json is an artifact excluded always. B applies only when NO canonical file exists; D misreads the suffix rule.",
@@ -1012,10 +2216,22 @@
               "type": "multiple_choice",
               "prompt": "Two loaded Aristutor course files — `course-graphs/latin/intro.json` and `course-graphs/archive/latin-old.json` (no canonical files shadow either) — both declare `\"id\": \"intro-latin\"`. What happens when the backend next reads the course directory?",
               "choices": [
-                {"id": "A", "text": "The lexicographically first file wins; the other is ignored with a warning"},
-                {"id": "B", "text": "The entire course load fails with an error naming the duplicate ID and both file paths"},
-                {"id": "C", "text": "Both load; learners see two courses named identically"},
-                {"id": "D", "text": "The newer file (by modification time) silently replaces the older"}
+                {
+                  "id": "A",
+                  "text": "The lexicographically first file wins; the other is ignored with a warning"
+                },
+                {
+                  "id": "B",
+                  "text": "The entire course load fails with an error naming the duplicate ID and both file paths"
+                },
+                {
+                  "id": "C",
+                  "text": "Both load; learners see two courses named identically"
+                },
+                {
+                  "id": "D",
+                  "text": "The newer file (by modification time) silently replaces the older"
+                }
               ],
               "correct_answer": "B",
               "rubric": "B. Duplicate course IDs fail the whole load, and the error names both source paths so the fix is immediate. A, C, D are all forms of the silent-override behavior the loader deliberately refuses.",
@@ -1026,10 +2242,22 @@
               "type": "multiple_choice",
               "prompt": "You edited prerequisite edges in one Aristutor course file, including an inter-course edge to a node in another course file. `go run ./cmd/aristutor validate-course --file <your file>` passes. Why must you still run `validate-catalog` before shipping?",
               "choices": [
-                {"id": "A", "text": "You don't — validate-course is strictly stronger than validate-catalog"},
-                {"id": "B", "text": "validate-catalog formats the JSON consistently; it is a style check"},
-                {"id": "C", "text": "Only the catalog pass can verify the external endpoint exists, catch catalog-wide node-ID collisions, and detect prerequisite cycles that span files"},
-                {"id": "D", "text": "validate-catalog uploads the catalog to the learners; skipping it means nothing deploys"}
+                {
+                  "id": "A",
+                  "text": "You don't — validate-course is strictly stronger than validate-catalog"
+                },
+                {
+                  "id": "B",
+                  "text": "validate-catalog formats the JSON consistently; it is a style check"
+                },
+                {
+                  "id": "C",
+                  "text": "Only the catalog pass can verify the external endpoint exists, catch catalog-wide node-ID collisions, and detect prerequisite cycles that span files"
+                },
+                {
+                  "id": "D",
+                  "text": "validate-catalog uploads the catalog to the learners; skipping it means nothing deploys"
+                }
               ],
               "correct_answer": "C",
               "rubric": "C. A single-file check cannot see other files: cross-course endpoints, node-ID uniqueness across the catalog, and cross-file prerequisite cycles only exist in the assembled graph. A inverts the relationship; B and D invent behaviors.",
@@ -1048,10 +2276,22 @@
               "type": "multiple_choice",
               "prompt": "A directory `course-graphs/music/` contains exactly: `harmony.json`, `rhythm.json`, and `harmony.source-map.json`. There is no file ending in `-sol-u-v0.json` anywhere in it. Which files load as catalog entries from this directory?",
               "choices": [
-                {"id": "A", "text": "harmony.json and rhythm.json — no canonical file exists, so all non-artifact JSON loads; the sidecar never does"},
-                {"id": "B", "text": "None — a directory without a *-sol-u-v0.json file is unpublished"},
-                {"id": "C", "text": "Only harmony.json — its sidecar marks it as the published graph"},
-                {"id": "D", "text": "All three files, since discovery is recursive and takes every .json"}
+                {
+                  "id": "A",
+                  "text": "harmony.json and rhythm.json — no canonical file exists, so all non-artifact JSON loads; the sidecar never does"
+                },
+                {
+                  "id": "B",
+                  "text": "None — a directory without a *-sol-u-v0.json file is unpublished"
+                },
+                {
+                  "id": "C",
+                  "text": "Only harmony.json — its sidecar marks it as the published graph"
+                },
+                {
+                  "id": "D",
+                  "text": "All three files, since discovery is recursive and takes every .json"
+                }
               ],
               "correct_answer": "A",
               "rubric": "A. The canonical rule only bites when a -sol-u-v0 file is present; otherwise every .json except artifacts (sidecars, builtin-baseline.json) loads. B inverts the rule into a publication requirement; C misreads sidecars as publication markers; D forgets the artifact exclusion.",
@@ -1073,12 +2313,19 @@
       "id": "aristutor-verification-toolkit-fxv0",
       "title": "Verify like the repo does",
       "summary": "Match an Aristutor change to the verification that actually exercises it: package tests, the two course validators, an embedded learner-trajectory run, the non-mutating tutor-harness, or a frontend build — and say why the others don't cover it.",
-      "tags": ["aristutor", "testing", "workflow"],
+      "tags": [
+        "aristutor",
+        "testing",
+        "workflow"
+      ],
       "knowledge_points": [
         {
           "id": "aristutor-verification-toolkit-fxv0-core",
           "title": "Pick the rung that exercises the change",
-          "key_prerequisites": ["aristutor-run-the-system-fxv0", "aristutor-architecture-map-fxv0"],
+          "key_prerequisites": [
+            "aristutor-run-the-system-fxv0",
+            "aristutor-architecture-map-fxv0"
+          ],
           "exposition": "Aristutor ships its own verification ladder; the maintainer's skill is matching the rung to the change.\n\n| Change touches | Verify with |\n| --- | --- |\n| Go logic (graph, store, schedulers, service, server) | `go test ./...` — package suites live next to each file |\n| Course JSON | `validate-course --file <f>`, then `validate-catalog --courses course-graphs` |\n| The learner workflow end to end | `learner-trajectory --file trajectories/learners/<scenario>.json` |\n| Tutor/evaluator behavior across models | `tutor-harness --trajectory … --models …` |\n| Frontends | `npm run build` (all workspaces) |\n\nThe two trajectory tools deserve special attention, because newcomers under-use them:\n\n- **`learner-trajectory`** (embedded mode) needs **no server and no model**: it creates a temporary SQLite database, uses deterministic planner/evaluator/tutor adapters, and dispatches requests through the *production HTTP router* without opening a network port. Nine checked-in scenarios — strong, medium, and weak learner behaviors across Latin, algebra, compilers, LLVM, Aristutor internals, and the Math Academy Way — cover placement, written-only grading, multi-knowledge-point lessons, contextual reports, media, reference-assisted and closed-book review, prerequisite relearning, direct retest, recovery, and escalation. Each step prints PASS/FAIL; `--api http://…` switches to exercising a live backend instead.\n- **`tutor-harness`** replays one *fixed* trajectory of asks and answers against one or more models **without writing learner events** — it exists to compare model behavior, producing side-by-side HTML and JSON reports.\n\nRule of thumb: unit tests prove the piece; a trajectory proves the loop; the harness proves the model; the validators prove the content.",
           "example": "Change: a tweak to review compression in `queue_selector.go`. The ladder: run the package tests (`go test ./...` — the selector and scheduler suites), then run a learner-trajectory scenario that exercises review and remediation to prove the loop end to end. The validators are irrelevant (no content changed) and the tutor-harness is irrelevant (no model behavior changed).",
           "examples": [
@@ -1092,10 +2339,22 @@
               "type": "multiple_choice",
               "prompt": "You changed the interval-growth arithmetic in Aristutor's `review_scheduler.go`. Which verification pair most directly proves the change is right, at the piece level and at the loop level?",
               "choices": [
-                {"id": "A", "text": "validate-catalog for the piece; npm run build for the loop"},
-                {"id": "B", "text": "go test ./... for the piece; a learner-trajectory scenario exercising review/lapses for the loop"},
-                {"id": "C", "text": "tutor-harness for the piece; validate-course for the loop"},
-                {"id": "D", "text": "Manual clicking in dev-serve for both"}
+                {
+                  "id": "A",
+                  "text": "validate-catalog for the piece; npm run build for the loop"
+                },
+                {
+                  "id": "B",
+                  "text": "go test ./... for the piece; a learner-trajectory scenario exercising review/lapses for the loop"
+                },
+                {
+                  "id": "C",
+                  "text": "tutor-harness for the piece; validate-course for the loop"
+                },
+                {
+                  "id": "D",
+                  "text": "Manual clicking in dev-serve for both"
+                }
               ],
               "correct_answer": "B",
               "rubric": "B. Go logic → package tests prove the arithmetic; the embedded trajectory drives the production handler and projections through real review behavior. A verifies content and frontend bundles that didn't change; C aims model comparison and content validation at a scheduler change; D is unrepeatable spot-checking.",
@@ -1106,10 +2365,22 @@
               "type": "multiple_choice",
               "prompt": "A teammate blocks a CI proposal with: \"learner-trajectory can't run in CI — it needs a running Aristutor server on a port and a live model API.\" What is true of the tool's embedded mode?",
               "choices": [
-                {"id": "A", "text": "They are right on both counts"},
-                {"id": "B", "text": "It needs no server but does require a model API key for written answers"},
-                {"id": "C", "text": "It needs neither: it dispatches through the production HTTP router in-process against a temporary SQLite DB, with deterministic planner/evaluator/tutor adapters"},
-                {"id": "D", "text": "It needs a server, but any static file server will do"}
+                {
+                  "id": "A",
+                  "text": "They are right on both counts"
+                },
+                {
+                  "id": "B",
+                  "text": "It needs no server but does require a model API key for written answers"
+                },
+                {
+                  "id": "C",
+                  "text": "It needs neither: it dispatches through the production HTTP router in-process against a temporary SQLite DB, with deterministic planner/evaluator/tutor adapters"
+                },
+                {
+                  "id": "D",
+                  "text": "It needs a server, but any static file server will do"
+                }
               ],
               "correct_answer": "C",
               "rubric": "C. Embedded mode's whole point: production router without a network port, temp database, deterministic model adapters — runnable anywhere Go runs, including CI. B half-corrects (the deterministic evaluator adapter covers written answers); A and D keep the myth alive.",
@@ -1120,10 +2391,22 @@
               "type": "multiple_choice",
               "prompt": "The team wants to know whether a new model produces better Socratic redirection than the current default on the SAME learner inputs, without touching anyone's learner state. Which Aristutor tool is built for exactly this, and what is its key property?",
               "choices": [
-                {"id": "A", "text": "learner-trajectory with --api — it mutates a scratch learner per model"},
-                {"id": "B", "text": "tutor-harness — it replays one fixed trajectory against multiple models and writes no learner events, producing side-by-side reports"},
-                {"id": "C", "text": "generate-queue with different seeds — queue variety reveals tutor quality"},
-                {"id": "D", "text": "validate-catalog — model quality is a catalog property"}
+                {
+                  "id": "A",
+                  "text": "learner-trajectory with --api — it mutates a scratch learner per model"
+                },
+                {
+                  "id": "B",
+                  "text": "tutor-harness — it replays one fixed trajectory against multiple models and writes no learner events, producing side-by-side reports"
+                },
+                {
+                  "id": "C",
+                  "text": "generate-queue with different seeds — queue variety reveals tutor quality"
+                },
+                {
+                  "id": "D",
+                  "text": "validate-catalog — model quality is a catalog property"
+                }
               ],
               "correct_answer": "B",
               "rubric": "B. Fixed inputs + multiple models + no learner-event writes + side-by-side HTML/JSON output is tutor-harness's definition. A can exercise a live model but mutates state and doesn't compare models on aligned steps; C and D are category errors.",
@@ -1142,10 +2425,22 @@
               "type": "multiple_choice",
               "prompt": "A prompt template used for written-answer evaluation in Aristutor is reworded. Unit tests still pass (they don't call a model). What is the appropriate additional verification, and why not a learner-trajectory run?",
               "choices": [
-                {"id": "A", "text": "tutor-harness against the affected model(s) — embedded trajectories use deterministic evaluator adapters, so they cannot observe a prompt-quality change"},
-                {"id": "B", "text": "validate-catalog — prompts are course content"},
-                {"id": "C", "text": "An embedded learner-trajectory run — it exercises the real evaluator prompt"},
-                {"id": "D", "text": "npm run build — prompt templates are bundled with the frontend"}
+                {
+                  "id": "A",
+                  "text": "tutor-harness against the affected model(s) — embedded trajectories use deterministic evaluator adapters, so they cannot observe a prompt-quality change"
+                },
+                {
+                  "id": "B",
+                  "text": "validate-catalog — prompts are course content"
+                },
+                {
+                  "id": "C",
+                  "text": "An embedded learner-trajectory run — it exercises the real evaluator prompt"
+                },
+                {
+                  "id": "D",
+                  "text": "npm run build — prompt templates are bundled with the frontend"
+                }
               ],
               "correct_answer": "A",
               "rubric": "A. Prompt quality is model-facing behavior: the harness replays fixed inputs against real models and shows outputs side by side. C fails because embedded mode deliberately swaps in deterministic adapters — the changed prompt is exactly what it does NOT exercise (live --api mode would, but then you're comparing by hand); B and D are category errors.",
@@ -1167,12 +2462,19 @@
       "id": "aristutor-first-contribution-fxv0",
       "title": "Your first contribution: planned like an owner",
       "summary": "Given a bounded change request against the Aristutor repository, produce and defend a three-line plan: the owning files, the invariants the change must preserve, and the exact verification commands.",
-      "tags": ["aristutor", "workflow", "capstone"],
+      "tags": [
+        "aristutor",
+        "workflow",
+        "capstone"
+      ],
       "knowledge_points": [
         {
           "id": "aristutor-first-contribution-fxv0-core",
           "title": "The three-line change plan",
-          "key_prerequisites": ["aristutor-golden-path-answer-fxv0", "aristutor-verification-toolkit-fxv0"],
+          "key_prerequisites": [
+            "aristutor-golden-path-answer-fxv0",
+            "aristutor-verification-toolkit-fxv0"
+          ],
           "exposition": "The plan format you will defend in review has three lines:\n\n1. **Owner:** which files or components the change lives in — from the ownership map, located on the golden path.\n2. **Invariants:** what must still hold. The recurring four: the event log stays append-only and precedes projections (one transaction); the prerequisite graph stays a valid catalog-wide DAG; every assessable knowledge point keeps both problem partitions; the deterministic floor keeps its guarantees (remediation first, honest due-ness, orientation priority, failed attempts close their queue scope).\n3. **Verification:** the exact rungs of the ladder that would catch you being wrong.\n\nWorked change, end to end — expressly hypothetical: *\"record how long the report's page was open when a learner files a page report.\"* **Owner:** the datum rides the page-report payload — the report type and its validation in the service, the event that already carries the report, the projection that stores it, and the learner app measuring the duration; the HTTP handler only carries the field. **Invariants:** append-then-project (the new field enters via the event, never a projection-first write); report validation stays strict. **Verification:** `go test ./...` (store, service, server suites), then the learner-trajectory scenario that files a contextual report. **The anti-plan to reject:** \"add a column to the reports projection table and UPDATE it from the handler after filing\" — a projection-first write, owned by a layer that must not decide, invisible to replay.\n\nWhen the request touches course content, the plan shifts shape but not discipline: owner = the JSON file(s); invariants = catalog validity (DAG, IDs, partitions); verification = both validators, plus a trajectory when a checked-in scenario traverses the course. And when a request quietly crosses the model boundary (\"make written grading stricter\"), the owner is the evaluator boundary and its prompt/configuration — and only the tutor-harness can actually show the behavioral difference.",
           "example": "Content-side change: \"the Latin course gates too aggressively — relax one prerequisite into a non-gating relationship.\" Owner: the Latin course JSON's edges array (change the edge kind from prerequisite to association, with an honest label). Invariants: the assembled catalog must stay a valid DAG, and no node may end up requiring knowledge its problems assume (the gate existed for a reason — check the witness before deleting it). Verification: validate-course on the file, validate-catalog for cross-file effects, and the Latin trajectory scenario as insurance. No Go code changes, no Go tests needed.",
           "examples": [
@@ -1186,10 +2488,22 @@
               "type": "multiple_choice",
               "prompt": "Bounded change request for Aristutor: \"when a learner files a page report, also record which browser they used.\" Which owner set is right for the plan's first line?",
               "choices": [
-                {"id": "A", "text": "The reports projection table only — add a column and populate it at query time"},
-                {"id": "B", "text": "The HTTP handler only — it sees the User-Agent header, so it should store it directly"},
-                {"id": "C", "text": "The page-report payload/type and service validation, the event that carries the report, its projection, and the client sending the field — with the handler merely carrying it"},
-                {"id": "D", "text": "The planner boundary — reports are learner feedback, and feedback is judgment"}
+                {
+                  "id": "A",
+                  "text": "The reports projection table only — add a column and populate it at query time"
+                },
+                {
+                  "id": "B",
+                  "text": "The HTTP handler only — it sees the User-Agent header, so it should store it directly"
+                },
+                {
+                  "id": "C",
+                  "text": "The page-report payload/type and service validation, the event that carries the report, its projection, and the client sending the field — with the handler merely carrying it"
+                },
+                {
+                  "id": "D",
+                  "text": "The planner boundary — reports are learner feedback, and feedback is judgment"
+                }
               ],
               "correct_answer": "C",
               "rubric": "C. New per-report data rides the report payload through the event path: type + validation, event, projection, client; the handler carries but does not own. A is a projection-first write invisible to replay; B owns persistence in a translation layer; D confuses learner-truth recording with model judgment.",
@@ -1200,10 +2514,22 @@
               "type": "multiple_choice",
               "prompt": "A proposed Aristutor patch fixes 'stuck mastery' like this: a new admin HTTP endpoint runs `UPDATE mastery SET is_mastered = 1 WHERE learner_id = ? AND node_id = ?`. Which TWO invariants does this violate? Pick the option that names both.",
               "choices": [
-                {"id": "A", "text": "Append-only history with projections derived from events (belief written with no recording of truth), and layering (a handler-adjacent endpoint owning a domain decision)"},
-                {"id": "B", "text": "The catalog DAG rule and the problem-partition rule"},
-                {"id": "C", "text": "The orientation-first rule and the duplicate-course-ID rule"},
-                {"id": "D", "text": "No invariants — admin endpoints are exempt from event sourcing"}
+                {
+                  "id": "A",
+                  "text": "Append-only history with projections derived from events (belief written with no recording of truth), and layering (a handler-adjacent endpoint owning a domain decision)"
+                },
+                {
+                  "id": "B",
+                  "text": "The catalog DAG rule and the problem-partition rule"
+                },
+                {
+                  "id": "C",
+                  "text": "The orientation-first rule and the duplicate-course-ID rule"
+                },
+                {
+                  "id": "D",
+                  "text": "No invariants — admin endpoints are exempt from event sourcing"
+                }
               ],
               "correct_answer": "A",
               "rubric": "A. Directly writing a projection creates belief no event explains — replay would erase or contradict it — and it locates a domain decision at the HTTP edge. B and C name real invariants that are untouched here; D is the exemption fantasy that erodes the whole model.",
@@ -1214,10 +2540,22 @@
               "type": "multiple_choice",
               "prompt": "An Aristutor contributor rewires several prerequisite edges inside one course file and adds one inter-course prerequisite to another course. `go test ./...` passes (no Go changed). What is the minimal verification that can still prove the change safe, and what specifically would its absence miss?",
               "choices": [
-                {"id": "A", "text": "npm run build — without it, the graph viewer may render stale edges"},
-                {"id": "B", "text": "Re-running go test ./... with -count=2 — flaky tests hide edge errors"},
-                {"id": "C", "text": "A tutor-harness run — edge rewiring changes model behavior"},
-                {"id": "D", "text": "validate-course on the edited file plus validate-catalog — skipping the catalog pass would miss cross-file cycles, a dangling external endpoint, or an ID collision"}
+                {
+                  "id": "A",
+                  "text": "npm run build — without it, the graph viewer may render stale edges"
+                },
+                {
+                  "id": "B",
+                  "text": "Re-running go test ./... with -count=2 — flaky tests hide edge errors"
+                },
+                {
+                  "id": "C",
+                  "text": "A tutor-harness run — edge rewiring changes model behavior"
+                },
+                {
+                  "id": "D",
+                  "text": "validate-course on the edited file plus validate-catalog — skipping the catalog pass would miss cross-file cycles, a dangling external endpoint, or an ID collision"
+                }
               ],
               "correct_answer": "D",
               "rubric": "D. Content changes are proven by the validators, and the inter-course edge makes the catalog pass non-optional: cycles across files, endpoint existence, and catalog-wide IDs are invisible to single-file checks. A, B, C aim tools at things this change cannot break.",
@@ -1236,10 +2574,22 @@
               "type": "multiple_choice",
               "prompt": "Aristutor change request: \"our written-answer grading feels too lenient — tighten it.\" One engineer estimates it as a small deterministic change with unit tests. What does the three-line plan actually look like?",
               "choices": [
-                {"id": "A", "text": "Owner: the code-grading function for answers; Invariants: grading stays deterministic; Verification: go test ./..."},
-                {"id": "B", "text": "Owner: the rubric fields in every course file; Invariants: partitions; Verification: validate-catalog"},
-                {"id": "C", "text": "Owner: the evaluator boundary (prompt construction/configuration for written evaluation); Invariants: multiple-choice grading stays code-owned, evaluations still recorded on events; Verification: tutor-harness comparing old vs new behavior on fixed answers"},
-                {"id": "D", "text": "Owner: the queue selector; Invariants: floor precedence; Verification: a learner-trajectory run"}
+                {
+                  "id": "A",
+                  "text": "Owner: the code-grading function for answers; Invariants: grading stays deterministic; Verification: go test ./..."
+                },
+                {
+                  "id": "B",
+                  "text": "Owner: the rubric fields in every course file; Invariants: partitions; Verification: validate-catalog"
+                },
+                {
+                  "id": "C",
+                  "text": "Owner: the evaluator boundary (prompt construction/configuration for written evaluation); Invariants: multiple-choice grading stays code-owned, evaluations still recorded on events; Verification: tutor-harness comparing old vs new behavior on fixed answers"
+                },
+                {
+                  "id": "D",
+                  "text": "Owner: the queue selector; Invariants: floor precedence; Verification: a learner-trajectory run"
+                }
               ],
               "correct_answer": "C",
               "rubric": "C. 'Stricter written grading' crosses the model boundary: it lives in evaluator prompt/config, must not leak into code-owned multiple-choice correctness, and only a fixed-input model comparison (tutor-harness) can demonstrate the behavioral change. A misidentifies written grading as deterministic; B blames content; D blames scheduling.",
@@ -1264,168 +2614,216 @@
       "to": "aristutor-graph-edges-fxv0",
       "kind": "prerequisite",
       "weight": 1,
-      "metadata": {"label": "Classifying an edge requires identifying its endpoints as nodes and interpreting encompassing weights against the problems those nodes schedule — the anatomy lesson's vocabulary."}
+      "metadata": {
+        "label": "Classifying an edge requires identifying its endpoints as nodes and interpreting encompassing weights against the problems those nodes schedule — the anatomy lesson's vocabulary."
+      }
     },
     {
       "from": "aristutor-course-graph-anatomy-fxv0",
       "to": "aristutor-event-sourced-state-fxv0",
       "kind": "prerequisite",
       "weight": 1,
-      "metadata": {"label": "Naming what a problem_answered event references (node, knowledge point, problem IDs and partitions) requires the course-structure vocabulary taught in anatomy."}
+      "metadata": {
+        "label": "Naming what a problem_answered event references (node, knowledge point, problem IDs and partitions) requires the course-structure vocabulary taught in anatomy."
+      }
     },
     {
       "from": "aristutor-course-graph-anatomy-fxv0",
       "to": "aristutor-content-pipeline-fxv0",
       "kind": "prerequisite",
       "weight": 1,
-      "metadata": {"label": "Predicting what the loader accepts or rejects (partitions, strict fields, media references) presupposes knowing the structures being validated."}
+      "metadata": {
+        "label": "Predicting what the loader accepts or rejects (partitions, strict fields, media references) presupposes knowing the structures being validated."
+      }
     },
     {
       "from": "aristutor-run-the-system-fxv0",
       "to": "aristutor-content-pipeline-fxv0",
       "kind": "prerequisite",
       "weight": 1,
-      "metadata": {"label": "Running validate-course and validate-catalog requires the go run ./cmd/aristutor invocation pattern and the --courses flag taught in run-the-system."}
+      "metadata": {
+        "label": "Running validate-course and validate-catalog requires the go run ./cmd/aristutor invocation pattern and the --courses flag taught in run-the-system."
+      }
     },
     {
       "from": "aristutor-run-the-system-fxv0",
       "to": "aristutor-verification-toolkit-fxv0",
       "kind": "prerequisite",
       "weight": 1,
-      "metadata": {"label": "Every rung of the verification ladder is invoked through the repo's entrypoints (the Go CLI, npm scripts) taught in run-the-system."}
+      "metadata": {
+        "label": "Every rung of the verification ladder is invoked through the repo's entrypoints (the Go CLI, npm scripts) taught in run-the-system."
+      }
     },
     {
       "from": "aristutor-architecture-map-fxv0",
       "to": "aristutor-verification-toolkit-fxv0",
       "kind": "prerequisite",
       "weight": 1,
-      "metadata": {"label": "Matching a verification rung to a change requires first naming which layer the change touches — the ownership-map capability."}
+      "metadata": {
+        "label": "Matching a verification rung to a change requires first naming which layer the change touches — the ownership-map capability."
+      }
     },
     {
       "from": "aristutor-graph-edges-fxv0",
       "to": "aristutor-frontier-mastery-fxv0",
       "kind": "prerequisite",
       "weight": 1,
-      "metadata": {"label": "Computing the frontier requires classifying each incoming edge: only prerequisite edges gate, associations and encompassings do not — the edge-kinds capability."}
+      "metadata": {
+        "label": "Computing the frontier requires classifying each incoming edge: only prerequisite edges gate, associations and encompassings do not — the edge-kinds capability."
+      }
     },
     {
       "from": "aristutor-event-sourced-state-fxv0",
       "to": "aristutor-frontier-mastery-fxv0",
       "kind": "prerequisite",
       "weight": 1,
-      "metadata": {"label": "The frontier's second input is the mastery set, which the learner must understand as a projection of completion events."}
+      "metadata": {
+        "label": "The frontier's second input is the mastery set, which the learner must understand as a projection of completion events."
+      }
     },
     {
       "from": "aristutor-frontier-mastery-fxv0",
       "to": "aristutor-review-scheduling-fxv0",
       "kind": "prerequisite",
       "weight": 1,
-      "metadata": {"label": "Review records exist only for mastered nodes, so reasoning about what is due starts from mastery and the 80% bar taught in the frontier lesson."}
+      "metadata": {
+        "label": "Review records exist only for mastered nodes, so reasoning about what is due starts from mastery and the 80% bar taught in the frontier lesson."
+      }
     },
     {
       "from": "aristutor-review-scheduling-fxv0",
       "to": "aristutor-queue-and-planner-fxv0",
       "kind": "prerequisite",
       "weight": 1,
-      "metadata": {"label": "Due reviews and their compression are queue inputs; selector precedence scenarios require the review-bookkeeping capability."}
+      "metadata": {
+        "label": "Due reviews and their compression are queue inputs; selector precedence scenarios require the review-bookkeeping capability."
+      }
     },
     {
       "from": "aristutor-architecture-map-fxv0",
       "to": "aristutor-golden-path-answer-fxv0",
       "kind": "prerequisite",
       "weight": 1,
-      "metadata": {"label": "Each hop of the trace names an owning component (server.go, service.go, evaluator, store, selector) — the ownership-map capability."}
+      "metadata": {
+        "label": "Each hop of the trace names an owning component (server.go, service.go, evaluator, store, selector) — the ownership-map capability."
+      }
     },
     {
       "from": "aristutor-queue-and-planner-fxv0",
       "to": "aristutor-golden-path-answer-fxv0",
       "kind": "prerequisite",
       "weight": 1,
-      "metadata": {"label": "The trace's final hop — advancing to the next work item — requires the selector-precedence capability, and the debug-skip boundary leans on floor-vs-boundary reasoning."}
+      "metadata": {
+        "label": "The trace's final hop — advancing to the next work item — requires the selector-precedence capability, and the debug-skip boundary leans on floor-vs-boundary reasoning."
+      }
     },
     {
       "from": "aristutor-golden-path-answer-fxv0",
       "to": "aristutor-first-contribution-fxv0",
       "kind": "prerequisite",
       "weight": 1,
-      "metadata": {"label": "A change plan's owner line locates the change on the traced answer path; plan problems require placing new data and decisions on that path."}
+      "metadata": {
+        "label": "A change plan's owner line locates the change on the traced answer path; plan problems require placing new data and decisions on that path."
+      }
     },
     {
       "from": "aristutor-verification-toolkit-fxv0",
       "to": "aristutor-first-contribution-fxv0",
       "kind": "prerequisite",
       "weight": 1,
-      "metadata": {"label": "A change plan's third line names the exact verification rungs; plan problems require matching tools to changes as taught in the toolkit lesson."}
+      "metadata": {
+        "label": "A change plan's third line names the exact verification rungs; plan problems require matching tools to changes as taught in the toolkit lesson."
+      }
     },
     {
       "from": "aristutor-content-pipeline-fxv0",
       "to": "aristutor-first-contribution-fxv0",
       "kind": "prerequisite",
       "weight": 1,
-      "metadata": {"label": "Content-side plans (and the load-time-validation capstone problem) require the discovery and validator capabilities: one failing file fails the library, and the catalog pass sees what single files cannot."}
+      "metadata": {
+        "label": "Content-side plans (and the load-time-validation capstone problem) require the discovery and validator capabilities: one failing file fails the library, and the catalog pass sees what single files cannot."
+      }
     },
     {
       "from": "aristutor-content-pipeline-fxv0",
       "to": "aristutor-verification-toolkit-fxv0",
       "kind": "association",
       "weight": 1,
-      "metadata": {"label": "Both lessons cover the change workflow's proof obligations — validators for content, tests and trajectories for code — and are studied near each other without either gating the other."}
+      "metadata": {
+        "label": "Both lessons cover the change workflow's proof obligations — validators for content, tests and trajectories for code — and are studied near each other without either gating the other."
+      }
     },
     {
       "from": "aristutor-frontier-mastery-fxv0",
       "to": "aristutor-graph-edges-fxv0",
       "kind": "encompassing",
       "weight": 0.7,
-      "metadata": {"label": "Every frontier problem classifies incoming edges (gate vs non-gate) before computing membership, substantially exercising edge-kind discrimination."}
+      "metadata": {
+        "label": "Every frontier problem classifies incoming edges (gate vs non-gate) before computing membership, substantially exercising edge-kind discrimination."
+      }
     },
     {
       "from": "aristutor-review-scheduling-fxv0",
       "to": "aristutor-graph-edges-fxv0",
       "kind": "encompassing",
       "weight": 0.5,
-      "metadata": {"label": "Credit-propagation and honest-edge problems read encompassing direction and weights, meaningfully but not exclusively exercising edge semantics."}
+      "metadata": {
+        "label": "Credit-propagation and honest-edge problems read encompassing direction and weights, meaningfully but not exclusively exercising edge semantics."
+      }
     },
     {
       "from": "aristutor-queue-and-planner-fxv0",
       "to": "aristutor-frontier-mastery-fxv0",
       "kind": "encompassing",
       "weight": 0.5,
-      "metadata": {"label": "Selector-precedence problems require frontier-membership reasoning for lesson candidacy, though frontier computation is not their main decision."}
+      "metadata": {
+        "label": "Selector-precedence problems require frontier-membership reasoning for lesson candidacy, though frontier computation is not their main decision."
+      }
     },
     {
       "from": "aristutor-golden-path-answer-fxv0",
       "to": "aristutor-event-sourced-state-fxv0",
       "kind": "encompassing",
       "weight": 0.8,
-      "metadata": {"label": "Trace and bug-localization problems necessarily apply the append-then-project invariant and event/projection discrimination."}
+      "metadata": {
+        "label": "Trace and bug-localization problems necessarily apply the append-then-project invariant and event/projection discrimination."
+      }
     },
     {
       "from": "aristutor-golden-path-answer-fxv0",
       "to": "aristutor-architecture-map-fxv0",
       "kind": "encompassing",
       "weight": 0.7,
-      "metadata": {"label": "Every trace hop is named by its owning component, substantially exercising the ownership-map capability."}
+      "metadata": {
+        "label": "Every trace hop is named by its owning component, substantially exercising the ownership-map capability."
+      }
     },
     {
       "from": "aristutor-first-contribution-fxv0",
       "to": "aristutor-verification-toolkit-fxv0",
       "kind": "encompassing",
       "weight": 0.8,
-      "metadata": {"label": "Every plan problem's third line selects verification rungs with justification, substantially exercising the toolkit capability."}
+      "metadata": {
+        "label": "Every plan problem's third line selects verification rungs with justification, substantially exercising the toolkit capability."
+      }
     },
     {
       "from": "aristutor-first-contribution-fxv0",
       "to": "aristutor-golden-path-answer-fxv0",
       "kind": "encompassing",
       "weight": 0.6,
-      "metadata": {"label": "Owner-line reasoning locates changes on the answer path (event, projection, handler, evaluator), meaningfully exercising the trace capability."}
+      "metadata": {
+        "label": "Owner-line reasoning locates changes on the answer path (event, projection, handler, evaluator), meaningfully exercising the trace capability."
+      }
     },
     {
       "from": "aristutor-first-contribution-fxv0",
       "to": "aristutor-event-sourced-state-fxv0",
       "kind": "encompassing",
       "weight": 0.6,
-      "metadata": {"label": "Anti-plan diagnosis problems (projection-first writes, handler-owned persistence) apply the append-then-project invariant directly."}
+      "metadata": {
+        "label": "Anti-plan diagnosis problems (projection-first writes, handler-owned persistence) apply the append-then-project invariant directly."
+      }
     }
   ],
   "inter_course_edges": []

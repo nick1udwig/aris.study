@@ -451,14 +451,7 @@ func (g *Graph) Roots() []ID {
 func (g *Graph) DueReviewIDs(profile LearnerProfile, now time.Time) []ID {
 	due := []ID{}
 	for id := range g.Nodes {
-		if capabilityDue, projected := capabilityReviewDueForNode(profile, g.Course.ID, id, now); projected {
-			if capabilityDue {
-				due = append(due, id)
-			}
-			continue
-		}
-		review, ok := profile.Reviews[id]
-		if ok && masteredSet(profile)[id] && !review.DueAt.IsZero() && !review.DueAt.After(now) {
+		if nodeCapabilityReviewDue(profile, g.Course.ID, id, now) {
 			due = append(due, id)
 		}
 	}

@@ -1,5 +1,7 @@
 {
+  "schema_version": 2,
   "course_id": "the-super-tiny-compiler",
+  "release_id": "the-super-tiny-compiler@0",
   "source_revision": {
     "upstream_url": "https://github.com/jamiebuilds/the-super-tiny-compiler",
     "commit": "d8d40130459d1537f6117a927947cd46c83182b0",

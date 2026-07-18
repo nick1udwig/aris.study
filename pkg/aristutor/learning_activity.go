@@ -12,8 +12,7 @@ import (
 )
 
 // ActivityKind is intentionally broader than a lesson screen. It gives every
-// learning mode the same durable contract while adapters keep authored course
-// graphs working unchanged.
+// learning mode the same durable contract.
 type ActivityKind string
 
 const (
@@ -129,6 +128,11 @@ func (definition ActivityDefinition) Validate() error {
 			return fmt.Errorf("duplicate activity stage %q", stage.ID)
 		}
 		seen[stage.ID] = true
+		switch stage.Kind {
+		case StageOrient, StageAttempt, StageCoach, StageRevise, StageReflect, StageAssess, StageTransfer:
+		default:
+			return fmt.Errorf("activity stage %q has unsupported kind %q", stage.ID, stage.Kind)
+		}
 		if stage.EstimatedMinutes < 0 || stage.EstimatedMinutes > 480 || stage.DelayedHours < 0 {
 			return fmt.Errorf("activity stage %q has invalid timing", stage.ID)
 		}
@@ -224,40 +228,6 @@ func (rubric StructuredRubric) Validate() error {
 		return fmt.Errorf("rubric criterion weights must sum to 1, got %.3f", weight)
 	}
 	return nil
-}
-
-// LegacyActivityFromNode is the compatibility boundary for Proposal 1. It
-// makes the old lesson graph a first-class generic activity without changing
-// the authored JSON or the learner's existing screen sequence.
-func LegacyActivityFromNode(course Course, releaseID ID, node LessonNode, item QueueItem) ActivityDefinition {
-	minutes := 2
-	var targets []CapabilityRef
-	for _, knowledgePoint := range node.KnowledgePoints {
-		minutes += 2 + len(knowledgePoint.Problems)*2
-		targets = append(targets, CapabilityRef{
-			CourseID: course.ID, ReleaseID: releaseID, CapabilityID: knowledgePoint.ID,
-		})
-	}
-	novelty := NoveltyAcquisition
-	stageKind := StageAttempt
-	independent := false
-	if item.Type == QueueReview || item.Type == QueueRetest {
-		novelty = NoveltyRetrieval
-		stageKind = StageAssess
-		independent = true
-	}
-	return ActivityDefinition{
-		ID: ID(fmt.Sprintf("legacy:%s:%s", course.ID, node.ID)), Version: string(releaseID),
-		Kind: ActivityLesson, Title: node.Title, Instructions: node.Summary,
-		CourseID: course.ID, ReleaseID: releaseID, NodeID: node.ID,
-		CapabilityTargets: targets,
-		Stages: []ActivityStage{{
-			ID: "lesson", Kind: stageKind, Title: node.Title, EstimatedMinutes: minutes,
-			Independent: independent, Novelty: novelty, Required: true,
-		}},
-		Support:          SupportPolicy{MaxAssistanceLevel: 3, AllowedKinds: []string{"hint", "explanation", "example"}},
-		EstimatedMinutes: minutes,
-	}
 }
 
 func canonicalJSONFingerprint(value any) (string, error) {

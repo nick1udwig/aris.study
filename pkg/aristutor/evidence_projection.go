@@ -190,12 +190,10 @@ func updateEvidenceEstimate(previous float64, previousCount int, score float64) 
 	return clamp01(previous*0.65 + score*0.35)
 }
 
-// capabilityReviewDueForNode is the migration boundary between the legacy
-// node review clock and capability evidence. Once a node has any qualified
-// capability projection, only eligible capability states can make it due.
-// Assisted success intentionally returns as a clean-confirmation task even
-// though it cannot certify mastery on its own.
-func capabilityReviewDueForNode(profile LearnerProfile, courseID, nodeID ID, now time.Time) (due, projected bool) {
+// nodeCapabilityReviewDue makes release-qualified capability evidence the
+// sole review clock. Assisted success intentionally returns as a
+// clean-confirmation task even though it cannot certify mastery on its own.
+func nodeCapabilityReviewDue(profile LearnerProfile, courseID, nodeID ID, now time.Time) bool {
 	for _, record := range profile.CapabilityMastery {
 		if record.RollupNode.CourseID != courseID || record.RollupNode.NodeID != nodeID {
 			continue
@@ -203,13 +201,12 @@ func capabilityReviewDueForNode(profile LearnerProfile, courseID, nodeID ID, now
 		if record.EligibleEvidenceCount == 0 {
 			continue
 		}
-		projected = true
 		if (record.Certified || record.NeedsCleanConfirmation) &&
 			!record.NextReviewAt.IsZero() && !record.NextReviewAt.After(now) {
-			due = true
+			return true
 		}
 	}
-	return due, projected
+	return false
 }
 
 func clamp01(value float64) float64 {

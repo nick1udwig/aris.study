@@ -1,5 +1,7 @@
 {
+  "schema_version": 2,
   "course_id": "llvm-kaleidoscope-frontend",
+  "release_id": "llvm-kaleidoscope-frontend@0",
   "source_revision": "llvm-project 0730f680b6ac237ee1c81b2c55a741ba7065ee97",
   "upstream_index": "https://raw.githubusercontent.com/llvm/llvm-project/main/llvm/docs/tutorial/MyFirstLanguageFrontend/index.rst",
   "scope": [

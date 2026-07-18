@@ -1,5 +1,7 @@
 {
+  "schema_version": 2,
   "course_id": "dooge-latin-beginners-early",
+  "release_id": "dooge-latin-beginners-early@0",
   "scope": [
     "Part I §§1–13 (lines 550–778): alphabet, text-described sound values, syllables, vowel quantity, syllable quantity",
     "Part II Lessons I–VIII §§19–69 (lines 913–1900): first principles, complete first declension, adjective agreement, early dialogue forms, word order"

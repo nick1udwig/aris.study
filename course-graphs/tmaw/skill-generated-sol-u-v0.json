@@ -1,5 +1,7 @@
 {
+  "schema_version": 2,
   "id": "the-math-academy-way",
+  "release_id": "the-math-academy-way@0",
   "title": "The Math Academy Way",
   "description": "Evaluate and apply the working draft's account of talent development, learning science, adaptive curriculum design, coaching, technical models, and Math Academy operations.",
   "source": "course-sources/the-math-academy-way.md, instructional body Chapters 1-32 and FAQs (lines 946-6980; in-progress sections included only as written)",
@@ -435,6 +437,3587 @@
         "color_dependency": "none; labels, position, shape, and line style carry meaning",
         "instructional_use": "first worked example during acquisition"
       }
+    }
+  ],
+  "capabilities": [
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "tutoring-challenge-core"
+      },
+      "type": "knowledge_point",
+      "title": "The scalable tutoring problem",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "tutoring-challenge"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "individualized-talent-development-core"
+      },
+      "type": "knowledge_point",
+      "title": "Variable pace under a fixed mastery bar",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "individualized-talent-development"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "staged-talent-development-core"
+      },
+      "type": "knowledge_point",
+      "title": "Stage-appropriate training",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "staged-talent-development"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "learning-strategy-portfolio-core"
+      },
+      "type": "knowledge_point",
+      "title": "Distinct strategies target distinct failures",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "learning-strategy-portfolio"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "strategy-adoption-barriers-core"
+      },
+      "type": "knowledge_point",
+      "title": "Immediate comfort can mislead adoption",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "strategy-adoption-barriers"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "technology-learning-enabler-core"
+      },
+      "type": "knowledge_point",
+      "title": "Automation removes coordination limits",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "technology-learning-enabler"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "source-four-x-claim-core"
+      },
+      "type": "knowledge_point",
+      "title": "A speedup claim needs a defined comparison",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "source-four-x-claim"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "memory-flow-core"
+      },
+      "type": "knowledge_point",
+      "title": "Learning changes long-term memory",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "memory-flow"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "working-memory-bottleneck-core"
+      },
+      "type": "knowledge_point",
+      "title": "Overload blocks successful processing",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "working-memory-bottleneck"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "prerequisite-knowledge-graphs-core"
+      },
+      "type": "knowledge_point",
+      "title": "Dependencies organize a course",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "prerequisite-knowledge-graphs"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "graph-based-personalization-core"
+      },
+      "type": "knowledge_point",
+      "title": "Graph links drive learner-specific decisions",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "graph-based-personalization"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "learning-accountability-core"
+      },
+      "type": "knowledge_point",
+      "title": "Incentives shape system outcomes",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "learning-accountability"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "objective-mastery-evidence-core"
+      },
+      "type": "knowledge_point",
+      "title": "Performance standards make progress detectable",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "objective-mastery-evidence"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "objective-measurement-argument-core"
+      },
+      "type": "knowledge_point",
+      "title": "Explicit goals permit objective progress checks",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "objective-measurement-argument"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "reciprocal-learning-accountability-core"
+      },
+      "type": "knowledge_point",
+      "title": "Complementary standards create reciprocal accountability",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "reciprocal-learning-accountability"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "neuromyth-screening-core"
+      },
+      "type": "knowledge_point",
+      "title": "A neurofact does not prove a teaching claim",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "neuromyth-screening"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "learning-style-myth-core"
+      },
+      "type": "knowledge_point",
+      "title": "Preference is not a matching effect",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "learning-style-myth"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "working-memory-variation-core"
+      },
+      "type": "knowledge_point",
+      "title": "Capacity changes processing demands",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "working-memory-variation"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "variable-practice-allocation-core"
+      },
+      "type": "knowledge_point",
+      "title": "Equal outcomes can require unequal practice",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "variable-practice-allocation"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "potential-abstraction-ceiling-core"
+      },
+      "type": "knowledge_point",
+      "title": "Observed attainment is not identical to potential",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "potential-abstraction-ceiling"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "struggle-cause-diagnosis-core"
+      },
+      "type": "knowledge_point",
+      "title": "Different causes require different repairs",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "struggle-cause-diagnosis"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "direct-instruction-core"
+      },
+      "type": "knowledge_point",
+      "title": "Novices benefit from explicit guidance",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "direct-instruction"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "effortful-practice-core"
+      },
+      "type": "knowledge_point",
+      "title": "Learning cannot be made effort-free",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "effortful-practice"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "acceleration-readiness-core"
+      },
+      "type": "knowledge_point",
+      "title": "Prerequisite mastery determines readiness",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "acceleration-readiness"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "acceleration-value-core"
+      },
+      "type": "knowledge_point",
+      "title": "Early mastery expands later options",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "acceleration-value"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "active-learning-core"
+      },
+      "type": "knowledge_point",
+      "title": "Performance creates learning evidence",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "active-learning"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "individual-engagement-core"
+      },
+      "type": "knowledge_point",
+      "title": "Group activity can hide passive learners",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "individual-engagement"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "guided-active-cycle-core"
+      },
+      "type": "knowledge_point",
+      "title": "Instruction alternates guidance with practice",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "guided-active-cycle"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "deliberate-practice-core"
+      },
+      "type": "knowledge_point",
+      "title": "Practice targets weaknesses at the ability edge",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "deliberate-practice"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "strain-adaptation-core"
+      },
+      "type": "knowledge_point",
+      "title": "Productive strain requires recovery",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "strain-adaptation"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "compounding-expertise-core"
+      },
+      "type": "knowledge_point",
+      "title": "Small improvements accumulate",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "compounding-expertise"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "mastery-learning-core"
+      },
+      "type": "knowledge_point",
+      "title": "Prerequisites gate dependent learning",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "mastery-learning"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "knowledge-frontier-core"
+      },
+      "type": "knowledge_point",
+      "title": "Reachable tasks form a productive zone",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "knowledge-frontier"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "micro-scaffolding-core"
+      },
+      "type": "knowledge_point",
+      "title": "Small steps prevent cognitive overload",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "micro-scaffolding"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "expertise-reversal-core"
+      },
+      "type": "knowledge_point",
+      "title": "Guidance value changes with expertise",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "expertise-reversal"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "automaticity-core"
+      },
+      "type": "knowledge_point",
+      "title": "Fluent components free working memory",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "automaticity"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "automaticity-transfer-core"
+      },
+      "type": "knowledge_point",
+      "title": "Fluency supports creative transfer",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "automaticity-transfer"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "layering-core"
+      },
+      "type": "knowledge_point",
+      "title": "New skills reinforce mastered components",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "layering"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "non-interference-core"
+      },
+      "type": "knowledge_point",
+      "title": "Separate confusable new knowledge",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "non-interference"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "spacing-effect-core"
+      },
+      "type": "knowledge_point",
+      "title": "Well-timed reviews slow memory decay",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "spacing-effect"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "adaptive-spaced-repetition-core"
+      },
+      "type": "knowledge_point",
+      "title": "Schedules respond to learner-topic performance",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "adaptive-spaced-repetition"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "repetition-compression-core"
+      },
+      "type": "knowledge_point",
+      "title": "One task can cover several due memories",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "repetition-compression"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "interleaving-core"
+      },
+      "type": "knowledge_point",
+      "title": "Mixed cases train strategy selection",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "interleaving"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "interleaving-scales-core"
+      },
+      "type": "knowledge_point",
+      "title": "Mixing operates at multiple scales",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "interleaving-scales"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "retrieval-practice-core"
+      },
+      "type": "knowledge_point",
+      "title": "Unassisted recall strengthens memory",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "retrieval-practice"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "appropriate-timed-testing-core"
+      },
+      "type": "knowledge_point",
+      "title": "Timing follows untimed proficiency",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "appropriate-timed-testing"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "targeted-remediation-core"
+      },
+      "type": "knowledge_point",
+      "title": "Strengthen the weakness without lowering the bar",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "targeted-remediation"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "remediation-modes-core"
+      },
+      "type": "knowledge_point",
+      "title": "Intervention evidence classifies remediation",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "remediation-modes"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "learning-aligned-gamification-core"
+      },
+      "type": "knowledge_point",
+      "title": "Game rules must reward the learning goal",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "learning-aligned-gamification"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "xp-performance-incentives-core"
+      },
+      "type": "knowledge_point",
+      "title": "XP rewards quantity under quality constraints",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "xp-performance-incentives"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "technology-individualization-core"
+      },
+      "type": "knowledge_point",
+      "title": "Heterogeneous profiles require automated coordination",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "technology-individualization"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "parental-support-core"
+      },
+      "type": "knowledge_point",
+      "title": "Adults sustain deliberate practice",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "parental-support"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "practice-self-management-core"
+      },
+      "type": "knowledge_point",
+      "title": "Tools support rather than replace retrieval",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "practice-self-management"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "habit-formation-core"
+      },
+      "type": "knowledge_point",
+      "title": "Stable cues make practice automatic",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "habit-formation"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "motivation-incentives-core"
+      },
+      "type": "knowledge_point",
+      "title": "Performance depends on total motivation",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "motivation-incentives"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "effective-coaching-core"
+      },
+      "type": "knowledge_point",
+      "title": "Credible feedback guides the next attempt",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "effective-coaching"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "fire-repetition-flow-core"
+      },
+      "type": "knowledge_point",
+      "title": "Evidence propagates through component links",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "fire-repetition-flow"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "encompassing-weight-model-core"
+      },
+      "type": "knowledge_point",
+      "title": "Weights approximate implicit practice coverage",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "encompassing-weight-model"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "student-topic-learning-speed-core"
+      },
+      "type": "knowledge_point",
+      "title": "Ability competes with topic difficulty",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "student-topic-learning-speed"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "adaptive-diagnostics-core"
+      },
+      "type": "knowledge_point",
+      "title": "Graph inference reduces diagnostic length",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "adaptive-diagnostics"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "diagnostic-confidence-core"
+      },
+      "type": "knowledge_point",
+      "title": "Conflicting evidence creates conditional mastery",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "diagnostic-confidence"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "learning-efficiency-core"
+      },
+      "type": "knowledge_point",
+      "title": "Performance dominates pace effects",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "learning-efficiency"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "core-topic-prioritization-core"
+      },
+      "type": "knowledge_point",
+      "title": "Prerequisite reach determines instructional priority",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "core-topic-prioritization"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "lesson-structure-operations-core"
+      },
+      "type": "knowledge_point",
+      "title": "Adaptive KPs build difficulty",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "lesson-structure-operations"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "review-evidence-sequences-core"
+      },
+      "type": "knowledge_point",
+      "title": "Order changes the meaning of equal scores",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "review-evidence-sequences"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "retry-remediation-policy-core"
+      },
+      "type": "knowledge_point",
+      "title": "Evidence strength controls profile rollback",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "retry-remediation-policy"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "dashboard-selection-policy-core"
+      },
+      "type": "knowledge_point",
+      "title": "Dynamic optimization coexists with task stability",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "dashboard-selection-policy"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "sustainable-practice-schedules-core"
+      },
+      "type": "knowledge_point",
+      "title": "Frequency preserves continuity",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "sustainable-practice-schedules"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "diagnostic-conduct-core"
+      },
+      "type": "knowledge_point",
+      "title": "Honest unassisted performance protects placement",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "diagnostic-conduct"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "curriculum-sequencing-policy-core"
+      },
+      "type": "knowledge_point",
+      "title": "Concrete fluency can scaffold later proof",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "curriculum-sequencing-policy"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "foundation-mode-policy-core"
+      },
+      "type": "knowledge_point",
+      "title": "Remediate only foundations tied to the current goal",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "foundation-mode-policy"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "platform-mastery-controls-core"
+      },
+      "type": "knowledge_point",
+      "title": "Unprimed evidence outranks learner-selected shortcuts",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "platform-mastery-controls"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-math-academy-way",
+        "release_id": "the-math-academy-way@0",
+        "capability_id": "product-scope-policies-core"
+      },
+      "type": "knowledge_point",
+      "title": "The product targets effortful self-service mastery",
+      "rollup_node": {
+        "course_id": "the-math-academy-way",
+        "node_id": "product-scope-policies"
+      }
+    }
+  ],
+  "activities": [
+    {
+      "id": "lesson:the-math-academy-way:tutoring-challenge",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Bloom's Tutoring Challenge",
+      "instructions": "Interpret the two-sigma result as a challenge to reproduce individualized learning gains at scalable cost.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "tutoring-challenge",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "tutoring-challenge-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Bloom's Tutoring Challenge",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:individualized-talent-development",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Individualized Talent Development",
+      "instructions": "Distinguish talent development from age-grouped schooling through personalized tasks, variable pace, and a stable mastery criterion.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "individualized-talent-development",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "individualized-talent-development-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Individualized Talent Development",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:staged-talent-development",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Stages of Talent Development",
+      "instructions": "Place a learner in Bloom's exploration, refinement, or frontier stage and select suitable activity.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "staged-talent-development",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "staged-talent-development-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Stages of Talent Development",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:learning-strategy-portfolio",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "A Learning-Strategy Portfolio",
+      "instructions": "Match major cognitive learning strategies to the learning failure each is designed to address.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "learning-strategy-portfolio",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "learning-strategy-portfolio-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "A Learning-Strategy Portfolio",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:strategy-adoption-barriers",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Barriers to Strategy Adoption",
+      "instructions": "Diagnose how tradition, labor convenience, and the illusion of comprehension can preserve weaker instructional practice.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "strategy-adoption-barriers",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "strategy-adoption-barriers-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Barriers to Strategy Adoption",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:technology-learning-enabler",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Technology as a Learning Enabler",
+      "instructions": "Identify which evidence-based practices become feasible only when software performs individualized scheduling, feedback, and bookkeeping at scale.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "technology-learning-enabler",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "technology-learning-enabler-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Technology as a Learning Enabler",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:source-four-x-claim",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "The Source's Fourfold Claim",
+      "instructions": "Interpret the authors' claim of fourfold learning acceleration by identifying its learner, material, time, and comparison assumptions.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "source-four-x-claim",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "source-four-x-claim-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "The Source's Fourfold Claim",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:memory-flow",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Information Flow Through Memory",
+      "instructions": "Trace information from sensory registration through working-memory processing into retrievable long-term knowledge.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "memory-flow",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "memory-flow-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Information Flow Through Memory",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:working-memory-bottleneck",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "The Working-Memory Bottleneck",
+      "instructions": "Diagnose overload by comparing simultaneous novel demands with available working-memory capacity.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "working-memory-bottleneck",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "working-memory-bottleneck-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "The Working-Memory Bottleneck",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:prerequisite-knowledge-graphs",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Prerequisite Knowledge Graphs",
+      "instructions": "Represent topics as nodes linked only when one capability is genuinely required to learn another.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "prerequisite-knowledge-graphs",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "prerequisite-knowledge-graphs-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Prerequisite Knowledge Graphs",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:graph-based-personalization",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Graph-Based Personalization",
+      "instructions": "Use a learner's frontier plus graph link types to choose new work, remediation, implicit review, and diagnostic probes.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "graph-based-personalization",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "graph-based-personalization-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Graph-Based Personalization",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:learning-accountability",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Accountability for Learning",
+      "instructions": "Analyze whether an educational system rewards demonstrated learning or merely visible activity.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "learning-accountability",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "learning-accountability-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Accountability for Learning",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:objective-mastery-evidence",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Objective Evidence of Mastery",
+      "instructions": "Interpret divergence between course grades and stable external performance as a threat to valid mastery evidence.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "objective-mastery-evidence",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "objective-mastery-evidence-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Objective Evidence of Mastery",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:objective-measurement-argument",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "The Objective-Measurement Argument",
+      "instructions": "Evaluate the authors' critique of radical constructivism while preserving careful attention to learner reasoning and broader forms of learning.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "objective-measurement-argument",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "objective-measurement-argument-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "The Objective-Measurement Argument",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:reciprocal-learning-accountability",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Reciprocal Product Accountability",
+      "instructions": "Design a two-sided accountability loop in which learners demonstrate real work and the provider must make that work teachable.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "reciprocal-learning-accountability",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "reciprocal-learning-accountability-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Reciprocal Product Accountability",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:neuromyth-screening",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Screening Neuromyths",
+      "instructions": "Identify when scientific language has stretched a research kernel into an unsupported classroom prescription.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "neuromyth-screening",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "neuromyth-screening-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Screening Neuromyths",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:learning-style-myth",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "The Learning-Style Myth",
+      "instructions": "Distinguish presentation preferences from evidence that matching a preferred modality improves learning.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "learning-style-myth",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "learning-style-myth-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "The Learning-Style Myth",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:working-memory-variation",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Variation in Working Memory",
+      "instructions": "Predict how working-memory differences affect effort, abstraction, and learning speed without invoking learning styles.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "working-memory-variation",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "working-memory-variation-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Variation in Working Memory",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:variable-practice-allocation",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Variable Practice Allocation",
+      "instructions": "Vary practice amount so learners can reach a common standard despite differing acquisition rates.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "variable-practice-allocation",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "variable-practice-allocation-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Variable Practice Allocation",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:potential-abstraction-ceiling",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Mathematical Potential",
+      "instructions": "Reason cautiously about limits, rising abstraction demands, and the finite effort available for advanced mathematics.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "potential-abstraction-ceiling",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "potential-abstraction-ceiling-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Mathematical Potential",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:struggle-cause-diagnosis",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Diagnosing Student Struggle",
+      "instructions": "Distinguish missing foundations, ineffective practice, insufficient practice, and disengagement before inferring inability.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "struggle-cause-diagnosis",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "struggle-cause-diagnosis-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Diagnosing Student Struggle",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:direct-instruction",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Direct Instruction",
+      "instructions": "Choose explicit guidance when unguided search would consume novice working memory without efficiently building domain knowledge.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "direct-instruction",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "direct-instruction-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Direct Instruction",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:effortful-practice",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Effortful Practice",
+      "instructions": "Distinguish productive cognitive effort from needless difficulty while retaining testing, repetition, and computation.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "effortful-practice",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "effortful-practice-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Effortful Practice",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:acceleration-readiness",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Readiness for Acceleration",
+      "instructions": "Judge advanced placement from prerequisite mastery rather than age or an assumption that faster coverage must be shallow.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "acceleration-readiness",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "acceleration-readiness-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Readiness for Acceleration",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:acceleration-value",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "The Value of Acceleration",
+      "instructions": "Evaluate acceleration through continuity, retained competence, reduced future risk, and earlier quantitative opportunities.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "acceleration-value",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "acceleration-value-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "The Value of Acceleration",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:active-learning",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Active Learning",
+      "instructions": "Distinguish active domain performance from passive exposure and immediate familiarity.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "active-learning",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "active-learning-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Active Learning",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:individual-engagement",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Individual Active Engagement",
+      "instructions": "Verify that every learner performs every intended capability rather than inferring activity from a busy group.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "individual-engagement",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "individual-engagement-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Individual Active Engagement",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:guided-active-cycle",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Guided Active Cycles",
+      "instructions": "Combine direct instruction with rapid individual practice rather than treating active learning as unguided discovery.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "guided-active-cycle",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "guided-active-cycle-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Guided Active Cycles",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:deliberate-practice",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Deliberate Practice",
+      "instructions": "Distinguish mindful action-feedback-refinement from repetition inside an already comfortable repertoire.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "deliberate-practice",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "deliberate-practice-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Deliberate Practice",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:strain-adaptation",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "The Strain-Adaptation Cycle",
+      "instructions": "Use challenging practice plus recovery to create adaptation without confusing discomfort with harm or effectiveness by itself.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "strain-adaptation",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "strain-adaptation-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "The Strain-Adaptation Cycle",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:compounding-expertise",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Compounding Expertise",
+      "instructions": "Explain how sustained incremental refinements create expertise while motivational supplements remain secondary to practice.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "compounding-expertise",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "compounding-expertise-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Compounding Expertise",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:mastery-learning",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Mastery Learning",
+      "instructions": "Require demonstrated baseline mastery of prerequisites before dependent work while allowing learners different practice amounts.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "mastery-learning",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "mastery-learning-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Mastery Learning",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:knowledge-frontier",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "The Knowledge Frontier",
+      "instructions": "Identify tasks just beyond mastered knowledge whose prerequisites are complete and whose step size remains manageable.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "knowledge-frontier",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "knowledge-frontier-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "The Knowledge Frontier",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:micro-scaffolding",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Micro-Scaffolding",
+      "instructions": "Decompose a complex capability into short, increasing knowledge points that preserve the final standard.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "micro-scaffolding",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "micro-scaffolding-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Micro-Scaffolding",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:expertise-reversal",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "The Expertise Reversal Effect",
+      "instructions": "Fade supports when they cease reducing load and begin creating redundancy for more expert learners.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "expertise-reversal",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "expertise-reversal-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "The Expertise Reversal Effect",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:automaticity",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Automaticity",
+      "instructions": "Predict how automatic low-level skills release limited processing capacity for complex reasoning.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "automaticity",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "automaticity-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Automaticity",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:automaticity-transfer",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Automaticity as a Gatekeeper",
+      "instructions": "Explain why a large automated repertoire supports creativity, higher-order thinking, and mathematical literacy.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "automaticity-transfer",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "automaticity-transfer-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Automaticity as a Gatekeeper",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:layering",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Layering Knowledge",
+      "instructions": "Use advanced work to strengthen and reorganize prerequisite knowledge after baseline mastery is secure.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "layering",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "layering-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Layering Knowledge",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:non-interference",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Non-Interference",
+      "instructions": "Reduce associative interference by spacing highly similar new material and pairing it initially with dissimilar work.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "non-interference",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "non-interference-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Non-Interference",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:spacing-effect",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "The Spacing Effect",
+      "instructions": "Predict how successful reviews distributed across sessions lengthen retention compared with massed repetition.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "spacing-effect",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "spacing-effect-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "The Spacing Effect",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:adaptive-spaced-repetition",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Adaptive Spaced Repetition",
+      "instructions": "Adjust review intervals to each learner-topic pair and distinguish spaced repetition from fixed curriculum spiraling.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "adaptive-spaced-repetition",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "adaptive-spaced-repetition-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Adaptive Spaced Repetition",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:repetition-compression",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Repetition Compression",
+      "instructions": "Choose advanced or frontier tasks that necessarily exercise multiple due topics while preserving adequate evidence.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "repetition-compression",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "repetition-compression-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Repetition Compression",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:interleaving",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Interleaved Practice",
+      "instructions": "Replace excessive blocking with mixed practice that requires learners to identify the applicable method.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "interleaving",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "interleaving-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Interleaved Practice",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:interleaving-scales",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Interleaving at Two Scales",
+      "instructions": "Distinguish micro-interleaving inside a topic from macro-interleaving across the broader curriculum.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "interleaving-scales",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "interleaving-scales-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Interleaving at Two Scales",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:retrieval-practice",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Retrieval Practice",
+      "instructions": "Use testing as a learning event and consult references only after a genuine retrieval attempt.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "retrieval-practice",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "retrieval-practice-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Retrieval Practice",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:appropriate-timed-testing",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Appropriate Timed Testing",
+      "instructions": "Use low-stakes timed retrieval only after accurate untimed performance and pair it with feedback plus remediation.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "appropriate-timed-testing",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "appropriate-timed-testing-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Appropriate Timed Testing",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:targeted-remediation",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Targeted Remediation",
+      "instructions": "Localize a learner's failure to a topic or component skill and prepare an independent reattempt at the original standard.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "targeted-remediation",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "targeted-remediation-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Targeted Remediation",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:remediation-modes",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Modes of Remediation",
+      "instructions": "Classify corrective, preventative, foundational, and content remediation from the evidence and intervention target.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "remediation-modes",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "remediation-modes-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Modes of Remediation",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:learning-aligned-gamification",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Learning-Aligned Gamification",
+      "instructions": "Evaluate whether points, competition, and rewards increase engagement without creating a shortcut around learning.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "learning-aligned-gamification",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "learning-aligned-gamification-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Learning-Aligned Gamification",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:xp-performance-incentives",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "XP Performance Incentives",
+      "instructions": "Interpret XP as focused-work equivalence and design rewards or penalties that make legitimate effort the efficient strategy.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "xp-performance-incentives",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "xp-performance-incentives-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "XP Performance Incentives",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:technology-individualization",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Technology for Individualization",
+      "instructions": "Explain why fully applying the strategy portfolio to many heterogeneous learners exceeds unaided teacher bandwidth.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "technology-individualization",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "technology-individualization-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Technology for Individualization",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:parental-support",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Parental Support",
+      "instructions": "Design adult support that combines meaningful incentives, daily accountability, relationship, and gradually reduced supervision.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "parental-support",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "parental-support-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Parental Support",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:practice-self-management",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Focused Practice Conduct",
+      "instructions": "Choose when to write work, consult references, read feedback, and remove distractions during a learning task.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "practice-self-management",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "practice-self-management-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Focused Practice Conduct",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:habit-formation",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Practice Habit Formation",
+      "instructions": "Build a repeatable study habit through stable context, specific plans, low-friction setup, and gradual automaticity.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "habit-formation",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "habit-formation-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Practice Habit Formation",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:motivation-incentives",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Motivation Through Incentives",
+      "instructions": "Choose intrinsic or extrinsic supports from the desired performance while avoiding the assumption that enjoyment alone predicts results.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "motivation-incentives",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "motivation-incentives-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Motivation Through Incentives",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:effective-coaching",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Effective Coaching",
+      "instructions": "Deliver explanation, demonstration, imitation, repetition, praise, and correction in a transparent learner-specific climate.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "effective-coaching",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "effective-coaching-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Effective Coaching",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:fire-repetition-flow",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "FIRe Repetition Flow",
+      "instructions": "Trace positive and negative repetition evidence through full or partial encompassing relationships in Math Academy's described FIRe model.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "fire-repetition-flow",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "fire-repetition-flow-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "FIRe Repetition Flow",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:encompassing-weight-model",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Encompassing Weights",
+      "instructions": "Assign a defensible encompassing weight only when an advanced task actually samples an earlier skill.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "encompassing-weight-model",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "encompassing-weight-model-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Encompassing Weights",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:student-topic-learning-speed",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Student-Topic Learning Speed",
+      "instructions": "Interpret review speed as a learner-topic quantity informed by recent individual accuracy and population-level topic difficulty.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "student-topic-learning-speed",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "student-topic-learning-speed-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Student-Topic Learning Speed",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:adaptive-diagnostics",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Adaptive Diagnostic Inference",
+      "instructions": "Use prerequisite evidence and graph compression to infer a starting knowledge frontier with far fewer questions than exhaustive testing.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "adaptive-diagnostics",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "adaptive-diagnostics-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Adaptive Diagnostic Inference",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:diagnostic-confidence",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Diagnostic Confidence",
+      "instructions": "Use signed confidence, response time, conditional completion, mastery zones, and targeted questions to manage uncertain placement.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "diagnostic-confidence",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "diagnostic-confidence-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Diagnostic Confidence",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:learning-efficiency",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Learning Efficiency",
+      "instructions": "Interpret theoretical efficiency limits, repetition compression, work quality, and pace in the source's technical model.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "learning-efficiency",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "learning-efficiency-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Learning Efficiency",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:core-topic-prioritization",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Core Topic Prioritization",
+      "instructions": "Prioritize prerequisite-dense core topics early while preserving supplemental coverage or declaring a streamlined goal.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "core-topic-prioritization",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "core-topic-prioritization-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Core Topic Prioritization",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:lesson-structure-operations",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Lesson Structure Operations",
+      "instructions": "Trace a lesson from introduction through worked-example KPs whose practice count adapts before difficulty increases.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "lesson-structure-operations",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "lesson-structure-operations-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Lesson Structure Operations",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:review-evidence-sequences",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Review Evidence Sequences",
+      "instructions": "Interpret multi-question review evidence from coverage, consistency, answer order, and robustness against guessing rather than aggregate count alone.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "review-evidence-sequences",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "review-evidence-sequences-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Review Evidence Sequences",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:retry-remediation-policy",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Retry Remediation Policy",
+      "instructions": "Choose a break, reattempt, key-prerequisite review, or profile rollback from repeated-failure evidence without creating an easy-work exploit.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "retry-remediation-policy",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "retry-remediation-policy-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Retry Remediation Policy",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:dashboard-selection-policy",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Dashboard Selection Policy",
+      "instructions": "Interpret disappearing reviews, lesson priority, displayed ordering, and stable task menus as consequences of bounded dynamic optimization.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "dashboard-selection-policy",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "dashboard-selection-policy-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Dashboard Selection Policy",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:sustainable-practice-schedules",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Sustainable Practice Schedules",
+      "instructions": "Choose a frequent, sustainable practice pace and interpret review load, breaks, estimated dates, and opportunity cost realistically.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "sustainable-practice-schedules",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "sustainable-practice-schedules-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Sustainable Practice Schedules",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:diagnostic-conduct",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Diagnostic Conduct",
+      "instructions": "Take and interpret a placement diagnostic so responses reflect comfortable independent capability rather than luck, outside help, or maximal struggle.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "diagnostic-conduct",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "diagnostic-conduct-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Diagnostic Conduct",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:curriculum-sequencing-policy",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Curriculum Sequencing Policy",
+      "instructions": "Evaluate curriculum depth from aggregate scoped coverage while placing concepts, procedures, computation, and proof in prerequisite order.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "curriculum-sequencing-policy",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "curriculum-sequencing-policy-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Curriculum Sequencing Policy",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:foundation-mode-policy",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Foundation Mode Policy",
+      "instructions": "Choose targeted prerequisites over holistic gap filling when unrelated foundations would delay meaningful progress without shortening the total pathway.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "foundation-mode-policy",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "foundation-mode-policy-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Foundation Mode Policy",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:platform-mastery-controls",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Platform Mastery Controls",
+      "instructions": "Evaluate task choice, profile editing, quiz previews, mistake practice, and an 'I don't know' control against independent mastery and exploit resistance.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "platform-mastery-controls",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "platform-mastery-controls-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Platform Mastery Controls",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-math-academy-way:product-scope-policies",
+      "version": "the-math-academy-way@0",
+      "kind": "lesson",
+      "title": "Product Scope Policies",
+      "instructions": "Determine whether a learner request fits the product's stated audience, self-service design, and assessment constraints.",
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "node_id": "product-scope-policies",
+      "capability_targets": [
+        {
+          "course_id": "the-math-academy-way",
+          "release_id": "the-math-academy-way@0",
+          "capability_id": "product-scope-policies-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Product Scope Policies",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
     }
   ],
   "nodes": [

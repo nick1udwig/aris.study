@@ -1,5 +1,7 @@
 {
+  "schema_version": 2,
   "id": "llvm-kaleidoscope-frontend",
+  "release_id": "llvm-kaleidoscope-frontend@0",
   "title": "LLVM Kaleidoscope Frontend",
   "description": "Build and reason about the Kaleidoscope language frontend from lexical analysis through parsing, LLVM IR, optimization, JIT execution, control flow, mutable state, object files, and source-level debug metadata.",
   "source": "course-sources/llvm-kaleidoscope/llvm/docs/tutorial/MyFirstLanguageFrontend/index.rst and LangImpl01.rst-LangImpl10.rst at llvm-project commit 0730f680b6ac237ee1c81b2c55a741ba7065ee97; embedded Kaleidoscope Chapter2-Chapter9 listings included",
@@ -371,6 +373,3685 @@
         "color_dependency": "none; labels, position, shape, and line style carry meaning",
         "instructional_use": "first worked example during acquisition"
       }
+    }
+  ],
+  "capabilities": [
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-value-model-core"
+      },
+      "type": "knowledge_point",
+      "title": "Uniform double expressions",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-value-model"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-token-contract-core"
+      },
+      "type": "knowledge_point",
+      "title": "Token code metadata",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-token-contract"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-identifier-lexing-core"
+      },
+      "type": "knowledge_point",
+      "title": "Identifier keyword recognition",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-identifier-lexing"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-number-lexing-core"
+      },
+      "type": "knowledge_point",
+      "title": "Permissive decimal scanning",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-number-lexing"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-comment-fallback-lexing-core"
+      },
+      "type": "knowledge_point",
+      "title": "Comment fallback termination",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-comment-fallback-lexing"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-ast-abstraction-core"
+      },
+      "type": "knowledge_point",
+      "title": "Syntax-free behavioral structure",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-ast-abstraction"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-expression-ast-core"
+      },
+      "type": "knowledge_point",
+      "title": "Construct-specific expression nodes",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-expression-ast"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-function-ast-core"
+      },
+      "type": "knowledge_point",
+      "title": "Prototype body composition",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-function-ast"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-parser-state-core"
+      },
+      "type": "knowledge_point",
+      "title": "Single-token parser state",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-parser-state"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-production-consumption-core"
+      },
+      "type": "knowledge_point",
+      "title": "Exact production consumption",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-production-consumption"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-identifier-expression-parsing-core"
+      },
+      "type": "knowledge_point",
+      "title": "Identifier call disambiguation",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-identifier-expression-parsing"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-primary-dispatch-core"
+      },
+      "type": "knowledge_point",
+      "title": "Token-directed primary routing",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-primary-dispatch"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-precedence-table-core"
+      },
+      "type": "knowledge_point",
+      "title": "Declared binding strength",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-precedence-table"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-precedence-climbing-core"
+      },
+      "type": "knowledge_point",
+      "title": "Tighter-RHS recursion",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-precedence-climbing"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-function-form-parsing-core"
+      },
+      "type": "knowledge_point",
+      "title": "Function-form composition",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-function-form-parsing"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-top-level-driver-core"
+      },
+      "type": "knowledge_point",
+      "title": "Top-level form dispatch",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-top-level-driver"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-codegen-state-core"
+      },
+      "type": "knowledge_point",
+      "title": "Codegen object roles",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-codegen-state"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-ssa-values-core"
+      },
+      "type": "knowledge_point",
+      "title": "Immutable SSA result identity",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-ssa-values"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-constant-codegen-core"
+      },
+      "type": "knowledge_point",
+      "title": "Canonical floating constants",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-constant-codegen"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-variable-codegen-core"
+      },
+      "type": "knowledge_point",
+      "title": "Scoped value lookup",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-variable-codegen"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-arithmetic-codegen-core"
+      },
+      "type": "knowledge_point",
+      "title": "Recursive arithmetic emission",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-arithmetic-codegen"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-comparison-codegen-core"
+      },
+      "type": "knowledge_point",
+      "title": "Unsigned boolean conversion",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-comparison-codegen"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-prototype-codegen-core"
+      },
+      "type": "knowledge_point",
+      "title": "Function declaration construction",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-prototype-codegen"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-call-codegen-core"
+      },
+      "type": "knowledge_point",
+      "title": "Checked call emission",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-call-codegen"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-function-codegen-core"
+      },
+      "type": "knowledge_point",
+      "title": "Verified function assembly",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-function-codegen"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-codegen-rollback-core"
+      },
+      "type": "knowledge_point",
+      "title": "Partial function cleanup",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-codegen-rollback"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-build-configuration-core"
+      },
+      "type": "knowledge_point",
+      "title": "Version-matched link configuration",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-build-configuration"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-builder-folding-core"
+      },
+      "type": "knowledge_point",
+      "title": "Local construction-time folding",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-builder-folding"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-pass-kinds-core"
+      },
+      "type": "knowledge_point",
+      "title": "Pass scope classification",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-pass-kinds"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-function-pass-pipeline-core"
+      },
+      "type": "knowledge_point",
+      "title": "Registered cleanup pipeline",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-function-pass-pipeline"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-jit-target-setup-core"
+      },
+      "type": "knowledge_point",
+      "title": "Native target initialization",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-jit-target-setup"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-jit-expression-lifecycle-core"
+      },
+      "type": "knowledge_point",
+      "title": "Ephemeral expression execution",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-jit-expression-lifecycle"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-jit-module-lifetime-core"
+      },
+      "type": "knowledge_point",
+      "title": "Allocation-unit isolation",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-jit-module-lifetime"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-cross-module-prototypes-core"
+      },
+      "type": "knowledge_point",
+      "title": "Prototype-backed declaration recovery",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-cross-module-prototypes"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-host-symbol-resolution-core"
+      },
+      "type": "knowledge_point",
+      "title": "JIT host lookup policy",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-host-symbol-resolution"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-extension-slice-core"
+      },
+      "type": "knowledge_point",
+      "title": "End-to-end construct propagation",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-extension-slice"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-if-semantics-core"
+      },
+      "type": "knowledge_point",
+      "title": "Value-producing conditional choice",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-if-semantics"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-if-front-end-core"
+      },
+      "type": "knowledge_point",
+      "title": "Conditional syntax propagation",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-if-front-end"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-if-cfg-phi-core"
+      },
+      "type": "knowledge_point",
+      "title": "Predecessor-keyed result merge",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-if-cfg-phi"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-if-codegen-blocks-core"
+      },
+      "type": "knowledge_point",
+      "title": "Nested block insertion discipline",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-if-codegen-blocks"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-for-semantics-core"
+      },
+      "type": "knowledge_point",
+      "title": "Tutorial loop execution contract",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-for-semantics"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-for-front-end-core"
+      },
+      "type": "knowledge_point",
+      "title": "Loop syntax propagation",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-for-front-end"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-loop-phi-core"
+      },
+      "type": "knowledge_point",
+      "title": "Induction value recurrence",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-loop-phi"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-loop-scope-cleanup-core"
+      },
+      "type": "knowledge_point",
+      "title": "Temporary induction binding",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-loop-scope-cleanup"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-dynamic-operators-core"
+      },
+      "type": "knowledge_point",
+      "title": "Runtime-extensible operator syntax",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-dynamic-operators"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-binary-operator-prototypes-core"
+      },
+      "type": "knowledge_point",
+      "title": "Binary prototype validation",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-binary-operator-prototypes"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-binary-operator-codegen-core"
+      },
+      "type": "knowledge_point",
+      "title": "Operator call registration",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-binary-operator-codegen"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-unary-parsing-core"
+      },
+      "type": "knowledge_point",
+      "title": "Recursive prefix grouping",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-unary-parsing"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-unary-codegen-core"
+      },
+      "type": "knowledge_point",
+      "title": "Unary function lowering",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-unary-codegen"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-operator-library-semantics-core"
+      },
+      "type": "knowledge_point",
+      "title": "Eager operator function behavior",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-operator-library-semantics"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-composed-programs-core"
+      },
+      "type": "knowledge_point",
+      "title": "Feature-composition trace",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-composed-programs"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-mutable-ssa-core"
+      },
+      "type": "knowledge_point",
+      "title": "Path-dependent value merging",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-mutable-ssa"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-memory-lowering-core"
+      },
+      "type": "knowledge_point",
+      "title": "Alloca load store lowering",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-memory-lowering"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-mem2reg-eligibility-core"
+      },
+      "type": "knowledge_point",
+      "title": "Promotable alloca conditions",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-mem2reg-eligibility"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-alloca-symbol-table-core"
+      },
+      "type": "knowledge_point",
+      "title": "Address-based variable bindings",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-alloca-symbol-table"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-mutable-binding-refactor-core"
+      },
+      "type": "knowledge_point",
+      "title": "Existing binding storage conversion",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-mutable-binding-refactor"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-assignment-codegen-core"
+      },
+      "type": "knowledge_point",
+      "title": "Variable destination store",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-assignment-codegen"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-var-in-parsing-core"
+      },
+      "type": "knowledge_point",
+      "title": "Var-in syntax capture",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-var-in-parsing"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-var-in-scope-core"
+      },
+      "type": "knowledge_point",
+      "title": "Ordered lexical binding installation",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-var-in-scope"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-target-selection-core"
+      },
+      "type": "knowledge_point",
+      "title": "Target triple lookup",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-target-selection"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-target-machine-core"
+      },
+      "type": "knowledge_point",
+      "title": "Machine description configuration",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-target-machine"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-module-target-config-core"
+      },
+      "type": "knowledge_point",
+      "title": "Module layout annotation",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-module-target-config"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-object-emission-core"
+      },
+      "type": "knowledge_point",
+      "title": "Target emission pass execution",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-object-emission"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-object-linking-core"
+      },
+      "type": "knowledge_point",
+      "title": "C ABI caller compatibility",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-object-linking"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-debugging-contract-core"
+      },
+      "type": "knowledge_point",
+      "title": "Binary-to-source mapping",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-debugging-contract"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-debug-aot-mode-core"
+      },
+      "type": "knowledge_point",
+      "title": "Standalone debug compilation mode",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-debug-aot-mode"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-compile-unit-metadata-core"
+      },
+      "type": "knowledge_point",
+      "title": "Compile-unit metadata setup",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-compile-unit-metadata"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-function-debug-metadata-core"
+      },
+      "type": "knowledge_point",
+      "title": "Subprogram attachment",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-function-debug-metadata"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-source-location-tracking-core"
+      },
+      "type": "knowledge_point",
+      "title": "Token-start location propagation",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-source-location-tracking"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-debug-scope-locations-core"
+      },
+      "type": "knowledge_point",
+      "title": "Scoped builder location state",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-debug-scope-locations"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-variable-debug-metadata-core"
+      },
+      "type": "knowledge_point",
+      "title": "Argument variable declaration record",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-variable-debug-metadata"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-target-independence-core"
+      },
+      "type": "knowledge_point",
+      "title": "Portable IR boundary",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-target-independence"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-safety-layering-core"
+      },
+      "type": "knowledge_point",
+      "title": "Frontend runtime safety responsibility",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-safety-layering"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-language-specific-optimization-core"
+      },
+      "type": "knowledge_point",
+      "title": "Semantic optimization placement",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-language-specific-optimization"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "release_id": "llvm-kaleidoscope-frontend@0",
+        "capability_id": "llvm-kaleidoscope-extension-architecture-core"
+      },
+      "type": "knowledge_point",
+      "title": "Feature implementation placement",
+      "rollup_node": {
+        "course_id": "llvm-kaleidoscope-frontend",
+        "node_id": "llvm-kaleidoscope-extension-architecture"
+      }
+    }
+  ],
+  "activities": [
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-value-model",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Kaleidoscope Value Model",
+      "instructions": "Interpret basic Kaleidoscope source under its uniform expression-valued double contract.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-value-model",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-value-model-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Kaleidoscope Value Model",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-token-contract",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Lexer Token Contract",
+      "instructions": "Translate source characters into token codes plus the metadata consumed by the parser.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-token-contract",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-token-contract-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Lexer Token Contract",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-identifier-lexing",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Identifier Lexing",
+      "instructions": "Scan maximal identifier spellings and distinguish reserved words after capture.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-identifier-lexing",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-identifier-lexing-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Identifier Lexing",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-number-lexing",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Numeric Literal Lexing",
+      "instructions": "Trace the permissive numeric scanner and identify malformed spellings it fails to reject.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-number-lexing",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-number-lexing-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Numeric Literal Lexing",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-comment-fallback-lexing",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Lexer Terminal Cases",
+      "instructions": "Handle comments, end-of-file, and unmatched characters without losing the next source token.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-comment-fallback-lexing",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-comment-fallback-lexing-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Lexer Terminal Cases",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-ast-abstraction",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "AST Semantic Abstraction",
+      "instructions": "Separate source spelling from the behavior-preserving structure needed by later compiler stages.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-ast-abstraction",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-ast-abstraction-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "AST Semantic Abstraction",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-expression-ast",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Expression AST Schema",
+      "instructions": "Choose the expression-node shape that preserves each basic Kaleidoscope construct.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-expression-ast",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-expression-ast-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Expression AST Schema",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-function-ast",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Function AST Schema",
+      "instructions": "Represent a callable interface separately from the expression that implements it.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-function-ast",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-function-ast-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Function AST Schema",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-parser-state",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Parser Lookahead State",
+      "instructions": "Maintain one current token and propagate parser errors without corrupting production boundaries.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-parser-state",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-parser-state-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Parser Lookahead State",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-production-consumption",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Production Boundary Discipline",
+      "instructions": "Consume exactly one recursive-descent production while leaving its first outside token current.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-production-consumption",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-production-consumption-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Production Boundary Discipline",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-identifier-expression-parsing",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Identifier Expression Parsing",
+      "instructions": "Use one-token lookahead to distinguish a variable reference from a checked argument-list call.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-identifier-expression-parsing",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-identifier-expression-parsing-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Identifier Expression Parsing",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-primary-dispatch",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Primary Expression Dispatch",
+      "instructions": "Route each primary-leading token to exactly one production parser and reject unsupported starts.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-primary-dispatch",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-primary-dispatch-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Primary Expression Dispatch",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-precedence-table",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Operator Precedence Lookup",
+      "instructions": "Classify the pending token as a declared binary operator with a usable binding strength.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-precedence-table",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-precedence-table-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Operator Precedence Lookup",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-precedence-climbing",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Precedence Climbing",
+      "instructions": "Build the correct binary-expression tree by recursively grouping only tighter pending operators.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-precedence-climbing",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-precedence-climbing-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Precedence Climbing",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-function-form-parsing",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Function Form Parsing",
+      "instructions": "Compose prototypes and expressions into definitions, externs, or anonymous top-level functions.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-function-form-parsing",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-function-form-parsing-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Function Form Parsing",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-top-level-driver",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Top-Level Parser Driver",
+      "instructions": "Dispatch complete input forms and use semicolons to mark interactive expression boundaries.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-top-level-driver",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-top-level-driver-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Top-Level Parser Driver",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-codegen-state",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "LLVM Codegen State",
+      "instructions": "Select the LLVM state object that owns, inserts, contains, or names generated IR.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-codegen-state",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-codegen-state-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "LLVM Codegen State",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-ssa-values",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "LLVM SSA Values",
+      "instructions": "Interpret an LLVM `Value` as an immutable SSA result produced when its defining instruction executes.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-ssa-values",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-ssa-values-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "LLVM SSA Values",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-constant-codegen",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Floating Constant Codegen",
+      "instructions": "Lower a numeric AST value to the canonical LLVM floating-point constant representation.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-constant-codegen",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-constant-codegen-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Floating Constant Codegen",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-variable-codegen",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Variable Reference Codegen",
+      "instructions": "Resolve a source variable name to its current LLVM value or report an undeclared reference.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-variable-codegen",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-variable-codegen-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Variable Reference Codegen",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-arithmetic-codegen",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Arithmetic Instruction Codegen",
+      "instructions": "Recursively lower a binary arithmetic node to the correctly typed LLVM floating instruction.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-arithmetic-codegen",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-arithmetic-codegen-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Arithmetic Instruction Codegen",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-comparison-codegen",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Comparison Result Normalization",
+      "instructions": "Lower `<` to an LLVM comparison and normalize its one-bit result to a Kaleidoscope double.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-comparison-codegen",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-comparison-codegen-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Comparison Result Normalization",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-prototype-codegen",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Prototype IR Generation",
+      "instructions": "Create a module-registered LLVM function declaration whose type and names match a Kaleidoscope prototype.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-prototype-codegen",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-prototype-codegen-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Prototype IR Generation",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-call-codegen",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Call Instruction Codegen",
+      "instructions": "Resolve a callee, verify arity, generate ordered arguments, and emit an LLVM call.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-call-codegen",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-call-codegen-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Call Instruction Codegen",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-function-codegen",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Function Body Codegen",
+      "instructions": "Turn a function AST into a verified single-entry LLVM function with correctly scoped parameters and return value.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-function-codegen",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-function-codegen-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Function Body Codegen",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-codegen-rollback",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Codegen Failure Rollback",
+      "instructions": "Remove a partially generated function after body failure and recognize the remaining prototype-signature hazard.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-codegen-rollback",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-codegen-rollback-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Codegen Failure Rollback",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-build-configuration",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "LLVM Build Configuration",
+      "instructions": "Choose matching LLVM documentation and link flags for the tutorial capability being compiled.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-build-configuration",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-build-configuration-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "LLVM Build Configuration",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-builder-folding",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "IRBuilder Constant Folding",
+      "instructions": "Distinguish inline constant folding during instruction creation from optimizations needing broader IR context.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-builder-folding",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-builder-folding-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "IRBuilder Constant Folding",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-pass-kinds",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "LLVM Pass Selection",
+      "instructions": "Choose pass scope and pass role to match the available program context and requested result.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-pass-kinds",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-pass-kinds-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "LLVM Pass Selection",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-function-pass-pipeline",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Function Pass Pipeline",
+      "instructions": "Configure analysis managers and run a targeted cleanup sequence on each verified generated function.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-function-pass-pipeline",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-function-pass-pipeline-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Function Pass Pipeline",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-jit-target-setup",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Native JIT Setup",
+      "instructions": "Initialize native code support and align each generated module with the JIT data layout.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-jit-target-setup",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-jit-target-setup-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Native JIT Setup",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-jit-expression-lifecycle",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "JIT Expression Lifecycle",
+      "instructions": "Compile, invoke, and release one anonymous top-level expression without modifying a submitted module.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-jit-expression-lifecycle",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-jit-expression-lifecycle-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "JIT Expression Lifecycle",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-jit-module-lifetime",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "JIT Module Lifetime Isolation",
+      "instructions": "Partition persistent definitions from disposable expressions and respect modern duplicate-symbol constraints.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-jit-module-lifetime",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-jit-module-lifetime-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "JIT Module Lifetime Isolation",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-cross-module-prototypes",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Cross-Module Prototype Recovery",
+      "instructions": "Regenerate declarations in a fresh module from persistent prototype ASTs before emitting calls or definitions.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-cross-module-prototypes",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-cross-module-prototypes-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Cross-Module Prototype Recovery",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-host-symbol-resolution",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Host Symbol Resolution",
+      "instructions": "Explain how declared external calls reach JIT modules or exported process functions under the resolver policy.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-host-symbol-resolution",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-host-symbol-resolution-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Host Symbol Resolution",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-extension-slice",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Language Extension Slice",
+      "instructions": "Propagate one new expression construct through lexical recognition, AST storage, parser entry, and LLVM emission.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-extension-slice",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-extension-slice-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Language Extension Slice",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-if-semantics",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Conditional Expression Semantics",
+      "instructions": "Evaluate one branch from a numeric condition and return that branch value as the expression result.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-if-semantics",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-if-semantics-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Conditional Expression Semantics",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-if-front-end",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Conditional Frontend Extension",
+      "instructions": "Recognize conditional keywords and construct one three-child expression node from the complete grammar.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-if-front-end",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-if-front-end-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Conditional Frontend Extension",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-if-cfg-phi",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Conditional CFG Merge",
+      "instructions": "Read the branch graph and choose the conditional result with predecessor-keyed PHI inputs.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-if-cfg-phi",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-if-cfg-phi-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Conditional CFG Merge",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-if-codegen-blocks",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Conditional Block Emission",
+      "instructions": "Manage insertion points, explicit terminators, forward blocks, and nested-codegen block updates while emitting a conditional.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-if-codegen-blocks",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-if-codegen-blocks-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Conditional Block Emission",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-for-semantics",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Loop Expression Semantics",
+      "instructions": "Execute the tutorial loop with a scoped induction variable, optional step, post-body condition, and fixed result.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-for-semantics",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-for-semantics-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Loop Expression Semantics",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-for-front-end",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Loop Frontend Extension",
+      "instructions": "Parse the loop header, optional step, scoped body, and corresponding five-field AST node.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-for-front-end",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-for-front-end-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Loop Frontend Extension",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-loop-phi",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Loop Induction PHI",
+      "instructions": "Construct a loop header PHI from preheader start value and backedge next value.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-loop-phi",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-loop-phi-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Loop Induction PHI",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-loop-scope-cleanup",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Loop Scope Cleanup",
+      "instructions": "Bind the loop variable during body generation, preserve shadowed state, finish control flow, and restore the outer scope.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-loop-scope-cleanup",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-loop-scope-cleanup-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Loop Scope Cleanup",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-dynamic-operators",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Dynamic Operator Grammar",
+      "instructions": "Treat user-defined operator declarations as runtime extensions to the parser grammar rather than fixed overloads.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-dynamic-operators",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-dynamic-operators-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Dynamic Operator Grammar",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-binary-operator-prototypes",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Binary Operator Prototypes",
+      "instructions": "Parse an operator definition into a two-argument prototype with a validated optional precedence.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-binary-operator-prototypes",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-binary-operator-prototypes-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Binary Operator Prototypes",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-binary-operator-codegen",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Binary Operator Codegen",
+      "instructions": "Lower non-builtin binary nodes to calls and install a successful definition in the parser precedence table.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-binary-operator-codegen",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-binary-operator-codegen-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Binary Operator Codegen",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-unary-parsing",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Unary Operator Parsing",
+      "instructions": "Parse prefix operator chains recursively before binary precedence processing.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-unary-parsing",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-unary-parsing-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Unary Operator Parsing",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-unary-codegen",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Unary Operator Codegen",
+      "instructions": "Validate a one-operand operator prototype and lower each unary AST node to its named function call.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-unary-codegen",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-unary-codegen-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Unary Operator Codegen",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-operator-library-semantics",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Operator Library Semantics",
+      "instructions": "Analyze user-defined logical and sequencing operators as ordinary eager function calls.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-operator-library-semantics",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-operator-library-semantics-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Operator Library Semantics",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-composed-programs",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Composed Kaleidoscope Programs",
+      "instructions": "Trace a larger program that combines recursion, loops, operator libraries, conditionals, and host output.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-composed-programs",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-composed-programs-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Composed Kaleidoscope Programs",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-mutable-ssa",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Mutable SSA Challenge",
+      "instructions": "Explain why path-dependent source assignments require value merging even though LLVM register definitions remain immutable.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-mutable-ssa",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-mutable-ssa-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Mutable SSA Challenge",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-memory-lowering",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Mutable Memory Lowering",
+      "instructions": "Represent each mutable local with an addressable stack slot plus explicit load and store instructions.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-memory-lowering",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-memory-lowering-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Mutable Memory Lowering",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-mem2reg-eligibility",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Mem2Reg Eligibility",
+      "instructions": "Decide whether a stack variable can be promoted to SSA and choose a broader pass when its shape exceeds mem2reg.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-mem2reg-eligibility",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-mem2reg-eligibility-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Mem2Reg Eligibility",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-alloca-symbol-table",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Alloca Symbol Table",
+      "instructions": "Refactor source-name lookup to store entry-block addresses and emit a load for each variable reference.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-alloca-symbol-table",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-alloca-symbol-table-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Alloca Symbol Table",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-mutable-binding-refactor",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Mutable Binding Refactor",
+      "instructions": "Initialize argument and induction-variable stack slots while preserving body mutation and lexical shadowing.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-mutable-binding-refactor",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-mutable-binding-refactor-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Mutable Binding Refactor",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-assignment-codegen",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Assignment Operator Codegen",
+      "instructions": "Special-case low-precedence assignment so only a named variable destination is stored and the assigned value is returned.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-assignment-codegen",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-assignment-codegen-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Assignment Operator Codegen",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-var-in-parsing",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Local Binding Parsing",
+      "instructions": "Parse one or more optionally initialized local names plus the expression evaluated in their scope.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-var-in-parsing",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-var-in-parsing-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Local Binding Parsing",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-var-in-scope",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Local Binding Scope",
+      "instructions": "Initialize local slots in declaration order, expose them only in scope, restore shadowed bindings, and return the body value.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-var-in-scope",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-var-in-scope-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Local Binding Scope",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-target-selection",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "LLVM Target Selection",
+      "instructions": "Obtain and validate a target triple after initializing the target registries required for object emission.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-target-selection",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-target-selection-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "LLVM Target Selection",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-target-machine",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "LLVM Target Machine",
+      "instructions": "Create a concrete machine description from target triple, CPU, feature, option, and relocation choices.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-target-machine",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-target-machine-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "LLVM Target Machine",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-module-target-config",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Module Target Configuration",
+      "instructions": "Attach target triple and data layout to the LLVM module before optimization and emission.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-module-target-config",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-module-target-config-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Module Target Configuration",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-object-emission",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Object File Emission",
+      "instructions": "Open a destination safely and run the target emission pass pipeline to produce a flushed object file.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-object-emission",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-object-emission-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Object File Emission",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-object-linking",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Object ABI Linking",
+      "instructions": "Verify emitted code by linking a C-compatible caller whose declaration exactly matches the generated function.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-object-linking",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-object-linking-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Object ABI Linking",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-debugging-contract",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Source Debugging Contract",
+      "instructions": "Identify the metadata needed to map optimized machine state back to source functions, variables, types, and locations.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-debugging-contract",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-debugging-contract-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Source Debugging Contract",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-debug-aot-mode",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Debuggable AOT Mode",
+      "instructions": "Convert the interactive compiler into a simple one-input standalone IR producer for source-debugging experiments.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-debug-aot-mode",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-debug-aot-mode-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Debuggable AOT Mode",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-compile-unit-metadata",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "DWARF Compile Unit",
+      "instructions": "Create and finalize module-level debug metadata with a file, producer, language/ABI choice, and cached double type.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-compile-unit-metadata",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-compile-unit-metadata-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "DWARF Compile Unit",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-function-debug-metadata",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Function Debug Metadata",
+      "instructions": "Describe each generated function as a DWARF subprogram and attach it to the corresponding LLVM Function.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-function-debug-metadata",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-function-debug-metadata-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Function Debug Metadata",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-source-location-tracking",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Source Location Tracking",
+      "instructions": "Capture token-start line and column positions and preserve the relevant location on every expression AST node.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-source-location-tracking",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-source-location-tracking-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Source Location Tracking",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-debug-scope-locations",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Instruction Debug Locations",
+      "instructions": "Set the IRBuilder debug location from each AST node and maintain the nearest lexical scope with a balanced stack.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-debug-scope-locations",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-debug-scope-locations-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Instruction Debug Locations",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-variable-debug-metadata",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Parameter Debug Metadata",
+      "instructions": "Describe each argument variable at its alloca and keep prologue instructions outside ordinary source stepping.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-variable-debug-metadata",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-variable-debug-metadata-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Parameter Debug Metadata",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-target-independence",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "IR Target Independence",
+      "instructions": "Judge whether a language frontend preserves portability or bakes target assumptions into its generated IR.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-target-independence",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-target-independence-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "IR Target Independence",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-safety-layering",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Language Safety Layering",
+      "instructions": "Place memory and execution safety guarantees above LLVM IR rather than assuming the IR enforces them.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-safety-layering",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-safety-layering-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Language Safety Layering",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-language-specific-optimization",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Language-Specific Optimization",
+      "instructions": "Preserve or reintroduce source semantics at the layer where a high-level optimization can still prove its rewrite.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-language-specific-optimization",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-language-specific-optimization-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Language-Specific Optimization",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:llvm-kaleidoscope-frontend:llvm-kaleidoscope-extension-architecture",
+      "version": "llvm-kaleidoscope-frontend@0",
+      "kind": "lesson",
+      "title": "Frontend Extension Architecture",
+      "instructions": "Place a proposed language feature in frontend IR, runtime, target-aware lowering, or control transformation according to its operational needs.",
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "node_id": "llvm-kaleidoscope-extension-architecture",
+      "capability_targets": [
+        {
+          "course_id": "llvm-kaleidoscope-frontend",
+          "release_id": "llvm-kaleidoscope-frontend@0",
+          "capability_id": "llvm-kaleidoscope-extension-architecture-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Frontend Extension Architecture",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
     }
   ],
   "nodes": [

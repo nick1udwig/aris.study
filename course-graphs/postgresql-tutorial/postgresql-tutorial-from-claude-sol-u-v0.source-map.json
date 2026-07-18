@@ -1,5 +1,7 @@
 {
+  "schema_version": 2,
   "course_id": "postgresql-tutorial-from-claude",
+  "release_id": "postgresql-tutorial-from-claude@0",
   "candidate_version": "sol-m-from-claude-v0",
   "scope": [
     "A teach-first beginner course on PostgreSQL table/query fundamentals, multi-table operational reports, guarded updates, and whole-unit transaction decisions.",

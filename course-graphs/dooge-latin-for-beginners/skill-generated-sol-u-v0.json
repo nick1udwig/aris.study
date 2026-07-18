@@ -1,8 +1,2826 @@
 {
+  "schema_version": 2,
   "id": "dooge-latin-beginners-early",
+  "release_id": "dooge-latin-beginners-early@0",
   "title": "Latin for Beginners: Early Unit",
   "description": "A partial, text-only course graph covering D'Ooge Part I §§1–13 and Part II Lessons I–VIII §§19–69. It teaches print-based pronunciation analysis, early sentence structure, first-declension forms, case relations, adjective agreement, questions, and word-order interpretation; it does not claim coverage of accent §§14–18 or Lessons IX–LXXIX.",
   "source": "course-sources/dooge-latin-for-beginners.txt; exact scope: Part I §§1–13 (lines 550–778) and Part II Lessons I–VIII §§19–69 (lines 913–1900).",
+  "capabilities": [
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "latin-letter-inventory"
+      },
+      "type": "knowledge_point",
+      "title": "Latin letter inventory",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "latin-alphabet"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "latin-consonantal-i"
+      },
+      "type": "knowledge_point",
+      "title": "Consonantal i",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "latin-alphabet"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "latin-vowel-length-quality"
+      },
+      "type": "knowledge_point",
+      "title": "Marked vowel quality",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "latin-vowel-values"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "latin-diphthong-sound-mapping"
+      },
+      "type": "knowledge_point",
+      "title": "Diphthong value mapping",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "latin-vowel-values"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "latin-diphthong-values"
+      },
+      "type": "knowledge_point",
+      "title": "Diphthong nuclei",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "latin-diphthong-nuclei"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "latin-hard-stops"
+      },
+      "type": "knowledge_point",
+      "title": "Invariant hard stops",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "latin-consonant-values"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "latin-stable-s-t"
+      },
+      "type": "knowledge_point",
+      "title": "Stable s-t values",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "latin-consonant-values"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "latin-consonant-groups"
+      },
+      "type": "knowledge_point",
+      "title": "Consonant-group reference use",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "latin-consonant-values"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "latin-semivowel-values"
+      },
+      "type": "knowledge_point",
+      "title": "Consonantal i-v values",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "latin-consonantal-glides"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "latin-consonantal-u-groups"
+      },
+      "type": "knowledge_point",
+      "title": "Consonantal u groups",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "latin-consonantal-glides"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "latin-syllable-nuclei"
+      },
+      "type": "knowledge_point",
+      "title": "Vowel-nucleus counting",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "latin-syllable-count"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "latin-single-consonant-division"
+      },
+      "type": "knowledge_point",
+      "title": "Single-consonant division",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "latin-syllable-division"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "latin-liquid-cluster-division"
+      },
+      "type": "knowledge_point",
+      "title": "Stop-liquid cluster division",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "latin-syllable-division"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "latin-other-cluster-division"
+      },
+      "type": "knowledge_point",
+      "title": "Other cluster division",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "latin-syllable-division"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "latin-syllable-position-names"
+      },
+      "type": "knowledge_point",
+      "title": "Syllable position labels",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "latin-syllable-division"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "latin-continuous-syllabification"
+      },
+      "type": "knowledge_point",
+      "title": "Continuous-text syllabification",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "latin-syllable-division"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "latin-quantity-marks"
+      },
+      "type": "knowledge_point",
+      "title": "Quantity marking convention",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "latin-vowel-quantity"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "latin-short-vowel-environments"
+      },
+      "type": "knowledge_point",
+      "title": "Internal short-vowel environments",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "latin-vowel-quantity"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "latin-final-short-vowel-environments"
+      },
+      "type": "knowledge_point",
+      "title": "Final short-vowel environments",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "latin-vowel-quantity"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "latin-long-vowel-environments"
+      },
+      "type": "knowledge_point",
+      "title": "Long-vowel environments",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "latin-vowel-quantity"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "latin-short-syllables"
+      },
+      "type": "knowledge_point",
+      "title": "Short open syllables",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "latin-syllable-quantity"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "latin-long-syllable-nuclei"
+      },
+      "type": "knowledge_point",
+      "title": "Long nucleus syllables",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "latin-syllable-quantity"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "latin-long-syllable-position"
+      },
+      "type": "knowledge_point",
+      "title": "Long closed syllables",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "latin-syllable-quantity"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "latin-quantity-duration-model"
+      },
+      "type": "knowledge_point",
+      "title": "Relative syllable duration",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "latin-syllable-quantity"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "sentence-subject-predicate-core"
+      },
+      "type": "knowledge_point",
+      "title": "Subject-predicate split",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "sentence-subject-predicate"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "sentence-direct-object-core"
+      },
+      "type": "knowledge_point",
+      "title": "Transitive action receiver",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "sentence-direct-object"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "sentence-copula-core"
+      },
+      "type": "knowledge_point",
+      "title": "Copula without object",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "sentence-copula"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "latin-article-omission-core"
+      },
+      "type": "knowledge_point",
+      "title": "Contextual English articles",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "latin-article-omission"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "inflection-categories-core"
+      },
+      "type": "knowledge_point",
+      "title": "Declension or conjugation",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "inflection-categories"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "first-declension-number-core"
+      },
+      "type": "knowledge_point",
+      "title": "Nominative -a to -ae",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "first-declension-number"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "third-person-endings-core"
+      },
+      "type": "knowledge_point",
+      "title": "Third-person -t or -nt",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "third-person-endings"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "latin-present-translation-range"
+      },
+      "type": "knowledge_point",
+      "title": "English present renderings",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "third-person-endings"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "latin-pronoun-omission-core"
+      },
+      "type": "knowledge_point",
+      "title": "Recoverable pronoun information",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "latin-pronoun-omission"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "subject-verb-agreement-core"
+      },
+      "type": "knowledge_point",
+      "title": "Finite-verb number matching",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "subject-verb-agreement"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "case-role-order-core"
+      },
+      "type": "knowledge_point",
+      "title": "Role-bearing noun endings",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "case-role-order"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "english-latin-case-bridge"
+      },
+      "type": "knowledge_point",
+      "title": "English role-question bridge",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "case-role-order"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "first-declension-membership"
+      },
+      "type": "knowledge_point",
+      "title": "Ā-declension membership",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "first-declension-classification"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "first-declension-nominative-forms"
+      },
+      "type": "knowledge_point",
+      "title": "Nominative forms",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "first-declension-core-forms"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "first-declension-genitive-forms"
+      },
+      "type": "knowledge_point",
+      "title": "Genitive forms",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "first-declension-core-forms"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "first-declension-accusative-forms"
+      },
+      "type": "knowledge_point",
+      "title": "Accusative forms",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "first-declension-core-forms"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "first-declension-form-ambiguity"
+      },
+      "type": "knowledge_point",
+      "title": "Isolated-form ambiguity",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "first-declension-core-forms"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "nominative-subject-case-core"
+      },
+      "type": "knowledge_point",
+      "title": "Nominative subject rule",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "nominative-subject-case"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "accusative-object-case-core"
+      },
+      "type": "knowledge_point",
+      "title": "Accusative object rule",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "accusative-object-case"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "genitive-possession-case-core"
+      },
+      "type": "knowledge_point",
+      "title": "Possessor in the genitive",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "genitive-possession-case"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "core-case-translation-synthesis"
+      },
+      "type": "knowledge_point",
+      "title": "Three-case sentence synthesis",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "core-case-translation"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "first-declension-dative-forms-core"
+      },
+      "type": "knowledge_point",
+      "title": "Dative -ae or -īs",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "first-declension-dative-forms"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "dative-feeling-quality-relation"
+      },
+      "type": "knowledge_point",
+      "title": "Directed feeling-quality relation",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "dative-directed-relation"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "dative-benefit-injury-relation"
+      },
+      "type": "knowledge_point",
+      "title": "Benefit-injury target",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "dative-directed-relation"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "dative-purpose-fitness-relation"
+      },
+      "type": "knowledge_point",
+      "title": "Purpose-fitness target",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "dative-directed-relation"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "dative-indirect-object-core"
+      },
+      "type": "knowledge_point",
+      "title": "Recipient in the dative",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "dative-indirect-object"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "first-declension-ablative-forms-core"
+      },
+      "type": "knowledge_point",
+      "title": "Ablative -ā or -īs",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "first-declension-ablative-forms"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "ablative-separation-relation"
+      },
+      "type": "knowledge_point",
+      "title": "Separation source relation",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "ablative-relations"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "ablative-association-relation"
+      },
+      "type": "knowledge_point",
+      "title": "Accompaniment relation",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "ablative-relations"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "ablative-means-relation"
+      },
+      "type": "knowledge_point",
+      "title": "Means relation",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "ablative-relations"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "ablative-place-setting-relation"
+      },
+      "type": "knowledge_point",
+      "title": "Place setting relation",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "ablative-relations"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "ablative-time-setting-relation"
+      },
+      "type": "knowledge_point",
+      "title": "Time setting relation",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "ablative-relations"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "preposition-case-government"
+      },
+      "type": "knowledge_point",
+      "title": "Prepositional case government",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "latin-ablative-prepositions"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "ablative-preposition-variants"
+      },
+      "type": "knowledge_point",
+      "title": "Ablative variant selection",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "latin-ablative-prepositions"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "latin-adjective-attachment-core"
+      },
+      "type": "knowledge_point",
+      "title": "Case-number attachment",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "latin-adjective-attachment"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "latin-adjective-predication-core"
+      },
+      "type": "knowledge_point",
+      "title": "Predicate or attributive use",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "latin-adjective-predication"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "latin-vocative-address-core"
+      },
+      "type": "knowledge_point",
+      "title": "Direct-address vocative",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "latin-vocative-address"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "latin-polar-question-formation"
+      },
+      "type": "knowledge_point",
+      "title": "Enclitic -ne question",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "latin-polar-questions"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "latin-polar-question-response"
+      },
+      "type": "knowledge_point",
+      "title": "Verb-echo response",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "latin-polar-questions"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "first-declension-base-core"
+      },
+      "type": "knowledge_point",
+      "title": "Stable base extraction",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "first-declension-base"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "first-declension-paradigm-core"
+      },
+      "type": "knowledge_point",
+      "title": "Case-number paradigm selection",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "first-declension-paradigm"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "first-declension-conversation-synthesis"
+      },
+      "type": "knowledge_point",
+      "title": "Fact-based Latin responses",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "first-declension-conversation"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "natural-grammatical-gender"
+      },
+      "type": "knowledge_point",
+      "title": "Grammatical gender classification",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "latin-grammatical-gender"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "first-declension-gender-rule"
+      },
+      "type": "knowledge_point",
+      "title": "First-declension gender rule",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "first-declension-gender"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "adjective-gender-number-case"
+      },
+      "type": "knowledge_point",
+      "title": "Three-feature adjective agreement",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "first-declension-adjectives"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "feminine-adjective-inflection"
+      },
+      "type": "knowledge_point",
+      "title": "Feminine adjective paradigm",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "first-declension-adjectives"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "dea-filia-abus-exception"
+      },
+      "type": "knowledge_point",
+      "title": "Dea-fīlia -ābus exception",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "first-declension-adjectives"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "latin-default-clause-order"
+      },
+      "type": "knowledge_point",
+      "title": "Default clause template",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "latin-clause-order"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "latin-edge-emphasis"
+      },
+      "type": "knowledge_point",
+      "title": "Clause-edge emphasis",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "latin-clause-order"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "latin-possessor-placement"
+      },
+      "type": "knowledge_point",
+      "title": "Postpositive possessor pattern",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "latin-possessor-order"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "latin-adjective-placement"
+      },
+      "type": "knowledge_point",
+      "title": "Adjective placement scale",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "latin-adjective-order"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "latin-interrogative-placement"
+      },
+      "type": "knowledge_point",
+      "title": "Interrogative-first pattern",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "latin-interrogative-order"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "dooge-latin-beginners-early",
+        "release_id": "dooge-latin-beginners-early@0",
+        "capability_id": "latin-copula-placement"
+      },
+      "type": "knowledge_point",
+      "title": "Flexible copula placement",
+      "rollup_node": {
+        "course_id": "dooge-latin-beginners-early",
+        "node_id": "latin-copula-order"
+      }
+    }
+  ],
+  "activities": [
+    {
+      "id": "lesson:dooge-latin-beginners-early:latin-alphabet",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "Latin Alphabet",
+      "instructions": "Classify printed Latin letters by their inventory role and identify consonantal i from its local context.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "latin-alphabet",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "latin-letter-inventory"
+        },
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "latin-consonantal-i"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Latin Alphabet",
+          "estimated_minutes": 14,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 14
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:latin-vowel-values",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "Latin Vowel Values",
+      "instructions": "Match printed vowel markings and diphthong spellings to the text's classical pronunciation descriptions.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "latin-vowel-values",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "latin-vowel-length-quality"
+        },
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "latin-diphthong-sound-mapping"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Latin Vowel Values",
+          "estimated_minutes": 14,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 14
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:latin-diphthong-nuclei",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "Latin Diphthong Nuclei",
+      "instructions": "Recognize a printed diphthong as two heard vowel elements within one syllable nucleus.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "latin-diphthong-nuclei",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "latin-diphthong-values"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Latin Diphthong Nuclei",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:latin-consonant-values",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "Latin Consonant Values",
+      "instructions": "Apply the source's exceptional consonant mappings to printed Latin words without importing misleading English values.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "latin-consonant-values",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "latin-hard-stops"
+        },
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "latin-stable-s-t"
+        },
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "latin-consonant-groups"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Latin Consonant Values",
+          "estimated_minutes": 20,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 20
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:latin-consonantal-glides",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "Latin Consonantal Glides",
+      "instructions": "Identify consonantal i, v, or u and exclude a consonantal glide from the vowel-nucleus count.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "latin-consonantal-glides",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "latin-semivowel-values"
+        },
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "latin-consonantal-u-groups"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Latin Consonantal Glides",
+          "estimated_minutes": 14,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 14
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:latin-syllable-count",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "Latin Syllable Count",
+      "instructions": "Count syllables from vowel nuclei while treating diphthongs and consonantal glides correctly.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "latin-syllable-count",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "latin-syllable-nuclei"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Latin Syllable Count",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:latin-syllable-division",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "Latin Syllable Division",
+      "instructions": "Place syllable boundaries from the source's intervocalic-consonant rules and label syllables by position.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "latin-syllable-division",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "latin-single-consonant-division"
+        },
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "latin-liquid-cluster-division"
+        },
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "latin-other-cluster-division"
+        },
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "latin-syllable-position-names"
+        },
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "latin-continuous-syllabification"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Latin Syllable Division",
+          "estimated_minutes": 32,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 32
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:latin-vowel-quantity",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "Latin Vowel Quantity",
+      "instructions": "Infer printed vowel quantity from markings and the source's local spelling conditions.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "latin-vowel-quantity",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "latin-quantity-marks"
+        },
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "latin-short-vowel-environments"
+        },
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "latin-final-short-vowel-environments"
+        },
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "latin-long-vowel-environments"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Latin Vowel Quantity",
+          "estimated_minutes": 26,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 26
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:latin-syllable-quantity",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "Latin Syllable Quantity",
+      "instructions": "Classify a syllable as long or short from its nucleus and closing consonants without conflating syllable length with vowel quality.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "latin-syllable-quantity",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "latin-short-syllables"
+        },
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "latin-long-syllable-nuclei"
+        },
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "latin-long-syllable-position"
+        },
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "latin-quantity-duration-model"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Latin Syllable Quantity",
+          "estimated_minutes": 26,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 26
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:sentence-subject-predicate",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "Sentence Core",
+      "instructions": "Separate the subject from what a simple sentence predicates about that subject.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "sentence-subject-predicate",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "sentence-subject-predicate-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Sentence Core",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:sentence-direct-object",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "Direct Object",
+      "instructions": "Distinguish the receiver of a transitive action from the subject and from sentences with no direct object.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "sentence-direct-object",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "sentence-direct-object-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Direct Object",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:sentence-copula",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "Copular Link",
+      "instructions": "Recognize forms of esse as links to predicate meaning rather than as transitive action verbs.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "sentence-copula",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "sentence-copula-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Copular Link",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:latin-article-omission",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "Latin Article Omission",
+      "instructions": "Supply an English article from context when a bare Latin noun has no article form.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "latin-article-omission",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "latin-article-omission-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Latin Article Omission",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:inflection-categories",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "Inflection Categories",
+      "instructions": "Classify a form change by the word class being inflected.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "inflection-categories",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "inflection-categories-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Inflection Categories",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:first-declension-number",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "First-Declension Number",
+      "instructions": "Convert the early -a noun pattern between singular and plural forms.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "first-declension-number",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "first-declension-number-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "First-Declension Number",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:third-person-endings",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "Introductory Present Forms",
+      "instructions": "Interpret introduced third-person forms for number and idiomatic English present-tense phrasing.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "third-person-endings",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "third-person-endings-core"
+        },
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "latin-present-translation-range"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Introductory Present Forms",
+          "estimated_minutes": 14,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 14
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:latin-pronoun-omission",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "Latin Pronoun Omission",
+      "instructions": "Recover an unexpressed subject or possessor only when the form and context make it clear.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "latin-pronoun-omission",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "latin-pronoun-omission-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Latin Pronoun Omission",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:subject-verb-agreement",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "Subject-Verb Agreement",
+      "instructions": "Select a finite verb form whose person and number match its subject.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "subject-verb-agreement",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "subject-verb-agreement-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Subject-Verb Agreement",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:case-role-order",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "Case-Coded Roles",
+      "instructions": "Relate English role questions to Latin case endings, then use those endings rather than position to recover sentence roles.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "case-role-order",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "case-role-order-core"
+        },
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "english-latin-case-bridge"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Case-Coded Roles",
+          "estimated_minutes": 14,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 14
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:first-declension-classification",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "First-Declension Classification",
+      "instructions": "Classify a nominative singular -a headword as a member of the First or Ā-Declension.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "first-declension-classification",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "first-declension-membership"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "First-Declension Classification",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:first-declension-core-forms",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "Early First-Declension Forms",
+      "instructions": "Identify nominative, genitive, or accusative first-declension forms from number and ending.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "first-declension-core-forms",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "first-declension-nominative-forms"
+        },
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "first-declension-genitive-forms"
+        },
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "first-declension-accusative-forms"
+        },
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "first-declension-form-ambiguity"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Early First-Declension Forms",
+          "estimated_minutes": 26,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 26
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:nominative-subject-case",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "Nominative Subject Case",
+      "instructions": "Assign the nominative case to the subject of a finite verb.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "nominative-subject-case",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "nominative-subject-case-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Nominative Subject Case",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:accusative-object-case",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "Accusative Object Case",
+      "instructions": "Assign the accusative case to the direct object of a transitive verb.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "accusative-object-case",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "accusative-object-case-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Accusative Object Case",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:genitive-possession-case",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "Genitive Possession",
+      "instructions": "Mark the owner or possessor with a genitive first-declension form.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "genitive-possession-case",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "genitive-possession-case-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Genitive Possession",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:core-case-translation",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "Core-Case Translation",
+      "instructions": "Translate and answer short Latin clauses that coordinate nominative, accusative, and possessive genitive roles.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "core-case-translation",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "core-case-translation-synthesis"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Core-Case Translation",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:first-declension-dative-forms",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "First-Declension Dative Forms",
+      "instructions": "Produce dative singular or plural endings and disambiguate homonymous forms from context.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "first-declension-dative-forms",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "first-declension-dative-forms-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "First-Declension Dative Forms",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:dative-directed-relation",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "Dative Directed Relation",
+      "instructions": "Distinguish a nonspatial directed relation expressed by the dative from motion through space.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "dative-directed-relation",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "dative-feeling-quality-relation"
+        },
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "dative-benefit-injury-relation"
+        },
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "dative-purpose-fitness-relation"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Dative Directed Relation",
+          "estimated_minutes": 20,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 20
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:dative-indirect-object",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "Dative Indirect Object",
+      "instructions": "Mark the recipient of a two-object verb in the dative while keeping the transferred item accusative.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "dative-indirect-object",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "dative-indirect-object-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Dative Indirect Object",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:first-declension-ablative-forms",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "First-Declension Ablative Forms",
+      "instructions": "Produce ablative singular or plural endings while preserving the quantity contrast with nominative -a.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "first-declension-ablative-forms",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "first-declension-ablative-forms-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "First-Declension Ablative Forms",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:ablative-relations",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "Ablative Relations",
+      "instructions": "Classify an ablative phrase by its separation, association, or setting relation.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "ablative-relations",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "ablative-separation-relation"
+        },
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "ablative-association-relation"
+        },
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "ablative-means-relation"
+        },
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "ablative-place-setting-relation"
+        },
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "ablative-time-setting-relation"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Ablative Relations",
+          "estimated_minutes": 32,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 32
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:latin-ablative-prepositions",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "Ablative Prepositions",
+      "instructions": "Choose an introduced ablative-governing preposition and its phonological variant for a concrete relation.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "latin-ablative-prepositions",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "preposition-case-government"
+        },
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "ablative-preposition-variants"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Ablative Prepositions",
+          "estimated_minutes": 14,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 14
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:latin-adjective-attachment",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "Adjective Attachment",
+      "instructions": "Use matching first-declension endings to connect an adjective with the noun it describes.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "latin-adjective-attachment",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "latin-adjective-attachment-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Adjective Attachment",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:latin-adjective-predication",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "Adjective Predication",
+      "instructions": "Distinguish a predicate adjective linked by a copula from an attributive adjective inside a noun phrase.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "latin-adjective-predication",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "latin-adjective-predication-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Adjective Predication",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:latin-vocative-address",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "Vocative Address",
+      "instructions": "Recognize a directly addressed first-declension name as vocative despite its flexible position.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "latin-vocative-address",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "latin-vocative-address-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Vocative Address",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:latin-polar-questions",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "Latin Polar Questions",
+      "instructions": "Form an unmarked yes-or-no question with -ne and answer it by repeating or negating its verb.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "latin-polar-questions",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "latin-polar-question-formation"
+        },
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "latin-polar-question-response"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Latin Polar Questions",
+          "estimated_minutes": 14,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 14
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:first-declension-base",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "First-Declension Base",
+      "instructions": "Separate the stable word base from a changing first-declension termination.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "first-declension-base",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "first-declension-base-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "First-Declension Base",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:first-declension-paradigm",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "First-Declension Paradigm",
+      "instructions": "Select a first-declension termination from a requested case-number combination and interpret its general use.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "first-declension-paradigm",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "first-declension-paradigm-core"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "First-Declension Paradigm",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:first-declension-conversation",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "First-Declension Conversation",
+      "instructions": "Answer short content or polar questions by selecting the case form licensed by supplied facts.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "first-declension-conversation",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "first-declension-conversation-synthesis"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "First-Declension Conversation",
+          "estimated_minutes": 10,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 10
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:latin-grammatical-gender",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "Latin Grammatical Gender",
+      "instructions": "Determine whether a noun's gender follows real-world sex or a learned grammatical classification.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "latin-grammatical-gender",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "natural-grammatical-gender"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Latin Grammatical Gender",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:first-declension-gender",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "First-Declension Gender",
+      "instructions": "Apply the feminine default and male-denoting exception to a first-declension noun.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "first-declension-gender",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "first-declension-gender-rule"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "First-Declension Gender",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:first-declension-adjectives",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "First-Declension Adjectives",
+      "instructions": "Inflect a feminine adjective to match its first-declension noun, including the -ābus noun exception.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "first-declension-adjectives",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "adjective-gender-number-case"
+        },
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "feminine-adjective-inflection"
+        },
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "dea-filia-abus-exception"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "First-Declension Adjectives",
+          "estimated_minutes": 20,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 20
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:latin-clause-order",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "Latin Clause Order",
+      "instructions": "Interpret ordinary clause placement and deviations as information structure while preserving case-coded roles.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "latin-clause-order",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "latin-default-clause-order"
+        },
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "latin-edge-emphasis"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Latin Clause Order",
+          "estimated_minutes": 14,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 14
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:latin-possessor-order",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "Latin Possessor Order",
+      "instructions": "Use possessor placement to distinguish neutral reference from marked emphasis.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "latin-possessor-order",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "latin-possessor-placement"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Latin Possessor Order",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:latin-adjective-order",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "Latin Adjective Order",
+      "instructions": "Use adjective placement to infer neutral, stronger, or clause-edge emphasis.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "latin-adjective-order",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "latin-adjective-placement"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Latin Adjective Order",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:latin-interrogative-order",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "Latin Interrogative Order",
+      "instructions": "Place an interrogative first while preserving its case-coded role.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "latin-interrogative-order",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "latin-interrogative-placement"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Latin Interrogative Order",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    },
+    {
+      "id": "lesson:dooge-latin-beginners-early:latin-copula-order",
+      "version": "dooge-latin-beginners-early@0",
+      "kind": "lesson",
+      "title": "Latin Copula Order",
+      "instructions": "Move a low-emphasis copula away from final position without changing predication.",
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "node_id": "latin-copula-order",
+      "capability_targets": [
+        {
+          "course_id": "dooge-latin-beginners-early",
+          "release_id": "dooge-latin-beginners-early@0",
+          "capability_id": "latin-copula-placement"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Latin Copula Order",
+          "estimated_minutes": 8,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 8
+    }
+  ],
   "nodes": [
     {
       "id": "latin-alphabet",
