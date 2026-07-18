@@ -73,6 +73,11 @@ type Repository interface {
 	AssessmentJob(id ID) (AssessmentJob, error)
 	AssessmentJobs(learnerID ID) ([]AssessmentJob, error)
 	ClaimNextAssessmentJob(workerID string, at time.Time) (AssessmentJob, bool, error)
+	PublishCalibrationCase(calibration AssessmentCalibrationCase) error
+	CalibrationCase(id ID) (AssessmentCalibrationCase, error)
+	CalibrationCases() ([]AssessmentCalibrationCase, error)
+	RecordCalibrationRun(run AssessmentCalibrationRun) error
+	CalibrationRuns(assessor string) ([]AssessmentCalibrationRun, error)
 	ContentAnalytics(filter ContentAnalyticsFilter) ([]ContentMetric, error)
 	ContentSignals(filter ContentSignalFilter) ([]ContentSignal, error)
 	ClaimIdempotency(scope, key, requestHash string, at time.Time) (IdempotencyResult, bool, error)

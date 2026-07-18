@@ -488,6 +488,7 @@ const (
 	EventAssessmentQueued           EventType = "assessment_queued"
 	EventActivityAssessed           EventType = "activity_assessed"
 	EventAssessmentFailed           EventType = "assessment_failed"
+	EventAssessmentAdjudicated      EventType = "assessment_adjudicated"
 )
 
 type Event struct {

@@ -351,7 +351,7 @@ func (api httpAPI) assessments(w http.ResponseWriter, r *http.Request, learnerID
 			return
 		}
 		for index := range jobs {
-			jobs[index] = learnerFacingAssessment(jobs[index])
+			jobs[index] = api.learnerFacingAssessment(jobs[index])
 		}
 		writeJSON(w, http.StatusOK, map[string]any{"assessments": jobs})
 	case http.MethodPost:
@@ -365,7 +365,7 @@ func (api httpAPI) assessments(w http.ResponseWriter, r *http.Request, learnerID
 			writeError(w, err)
 			return
 		}
-		writeJSON(w, http.StatusAccepted, learnerFacingAssessment(job))
+		writeJSON(w, http.StatusAccepted, api.learnerFacingAssessment(job))
 	default:
 		w.WriteHeader(http.StatusMethodNotAllowed)
 	}
@@ -381,7 +381,7 @@ func (api httpAPI) assessment(w http.ResponseWriter, r *http.Request, learnerID,
 		writeError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, learnerFacingAssessment(job))
+	writeJSON(w, http.StatusOK, api.learnerFacingAssessment(job))
 }
 
 func learnerFacingActivity(definition ActivityDefinition) ActivityDefinition {
@@ -396,7 +396,24 @@ func learnerFacingAttempt(attempt ActivityAttempt) ActivityAttempt {
 	return attempt
 }
 
-func learnerFacingAssessment(job AssessmentJob) AssessmentJob {
+func (api httpAPI) learnerFacingAssessment(job AssessmentJob) AssessmentJob {
 	job.Rubric = StructuredRubric{}
+	attempt, err := api.service.Store.ActivityAttempt(job.AttemptID)
+	if err == nil && attempt.Definition.Kind == ActivityStudio && job.Kind == "blind" {
+		submissions, submissionErr := api.service.Store.StageSubmissions(attempt.ID)
+		transferSubmitted := false
+		if submissionErr == nil {
+			for _, submission := range submissions {
+				if submission.StageID == "transfer" {
+					transferSubmitted = true
+					break
+				}
+			}
+		}
+		if !transferSubmitted && job.Result != nil {
+			job.Result = nil
+			job.FeedbackWithheld = true
+		}
+	}
 	return job
 }

@@ -3808,6 +3808,40 @@ body:has(.image-viewer) {
   line-height: 1.7;
 }
 
+.studio-guidance,
+.assessment-gate,
+.delayed-stage {
+  max-width: 720px;
+  margin: 28px 0;
+  padding: 22px 24px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--page) 42%, var(--paper));
+}
+
+.studio-guidance {
+  border-left: 3px solid var(--accent);
+}
+
+.studio-guidance p:not(.kicker),
+.assessment-gate p,
+.delayed-stage p {
+  color: var(--ink-soft);
+  line-height: 1.65;
+}
+
+.assessment-gate,
+.delayed-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.assessment-gate.needs-review {
+  border-color: color-mix(in srgb, #a34a36 45%, var(--line));
+  background: color-mix(in srgb, #a34a36 7%, var(--paper));
+}
+
 @media (max-width: 980px) {
   .activity-workspace-main {
     grid-template-columns: 170px minmax(0, 1fr);

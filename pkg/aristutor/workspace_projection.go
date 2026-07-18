@@ -155,6 +155,31 @@ func projectWorkspaceEvent(tx *sql.Tx, event Event) error {
 			return err
 		}
 		return requireOneRow(result, "running assessment job", payload.JobID)
+	case EventAssessmentAdjudicated:
+		var payload AssessmentAdjudicatedPayload
+		if err := decodePayload(event.Payload, &payload); err != nil {
+			return err
+		}
+		adjudication := payload.Adjudication
+		original, _ := json.Marshal(adjudication.OriginalResult)
+		final, _ := json.Marshal(adjudication.FinalResult)
+		if _, err := tx.Exec(`INSERT INTO assessment_adjudications(id, event_id, job_id,
+			learner_id, adjudicator_id, rationale, original_result_json, final_result_json, created_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, adjudication.ID, event.ID, adjudication.JobID,
+			adjudication.LearnerID, adjudication.AdjudicatorID, adjudication.Rationale,
+			string(original), string(final), formatSQLTime(adjudication.CreatedAt)); err != nil {
+			return err
+		}
+		result, err := tx.Exec(`UPDATE assessment_jobs SET status = 'completed', result_json = ?,
+			error = '', completed_at = ? WHERE id = ? AND status IN ('needs_review', 'failed')`,
+			string(final), formatSQLTime(event.At), adjudication.JobID)
+		if err != nil {
+			return err
+		}
+		if err := requireOneRow(result, "reviewable assessment job", adjudication.JobID); err != nil {
+			return err
+		}
+		return projectActivityEvidence(tx, event, payload.Evidence)
 	default:
 		return nil
 	}

@@ -69,3 +69,38 @@ test("source packet controls have programmatic names", async ({ page }) => {
   await expect(page.getByRole("checkbox", { name: /§1 Opening/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Save and continue" })).toBeEnabled();
 });
+
+test("Studio seals blind feedback and renders delayed transfer as a real gate", async ({ page }) => {
+  const artifact = {
+    artifact: { id: "a1", current_revision_id: "r1" },
+    revisions: [{ id: "r1", body: "My revision", content_hash: "abcdef123456" }],
+  };
+  const stages = [
+    { id: "initial", kind: "attempt", title: "Initial" },
+    { id: "coach", kind: "coach", title: "Coach" },
+    { id: "revision", kind: "revise", title: "Revision" },
+    { id: "critic", kind: "reflect", title: "Critic" },
+    { id: "blind", kind: "assess", title: "Blind assessment", requires_assessment: true },
+    { id: "transfer", kind: "transfer", title: "Delayed transfer", independent: true },
+  ];
+  await page.setContent(renderActivityWorkspace({
+    attempt: { id: "studio", status: "active", current_stage_index: 4, definition: { kind: "studio", title: "Studio", stages, support: {} } },
+    artifact,
+    assessment: { status: "completed", feedback_withheld: true, result: { summary: "SECRET SCORE FEEDBACK" } },
+  }));
+  await expect(page.getByText("Blind assessment sealed")).toBeVisible();
+  await expect(page.getByText("SECRET SCORE FEEDBACK")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Continue to delayed transfer" })).toBeEnabled();
+
+  await page.setContent(renderActivityWorkspace({
+    attempt: {
+      id: "studio", status: "active", current_stage_index: 5,
+      stage_available_at: "2099-01-01T00:00:00Z",
+      definition: { kind: "studio", title: "Studio", stages, support: {} },
+    },
+    artifact,
+  }));
+  await expect(page.getByText("Spacing interval in progress")).toBeVisible();
+  await expect(page.getByRole("textbox")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Check availability" })).toBeEnabled();
+});

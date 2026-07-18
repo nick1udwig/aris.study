@@ -80,6 +80,7 @@ const state = {
   activeArtifact: null,
   activeDialogue: null,
   activeAssessment: null,
+  studioGuidance: null,
   workspacePending: "",
   workspaceError: "",
   productPending: "",
@@ -208,6 +209,7 @@ function render() {
         packet: state.activePacket,
         artifact: state.activeArtifact,
         assessment: state.activeAssessment,
+        guidance: state.studioGuidance,
         pending: state.workspacePending,
         error: state.workspaceError,
       });
@@ -1544,6 +1546,18 @@ async function handleClick(event) {
     case "queue-assessment":
       await queueWorkspaceAssessment();
       break;
+    case "queue-stage-assessment":
+      await queueWorkspaceAssessment("blind");
+      break;
+    case "refresh-assessment":
+      await refreshWorkspaceAssessment();
+      break;
+    case "advance-assessment":
+      await advanceAssessedStage();
+      break;
+    case "refresh-attempt":
+      await openActivityAttempt(state.activeAttempt?.id || "");
+      break;
     case "knowledge-map":
       await openKnowledgeMap();
       break;
@@ -1981,6 +1995,7 @@ async function openActivityAttempt(attemptID) {
   state.activeArtifact = null;
   state.activeDialogue = null;
   state.activeAssessment = null;
+  state.studioGuidance = null;
   state.workspacePending = "load-workspace";
   state.workspaceError = "";
   renderAndTop();
@@ -2021,6 +2036,19 @@ async function submitWorkspaceResponse(form) {
   state.workspaceError = "";
   render();
   try {
+    const isStudioIntervention = attempt.definition?.kind === "studio" && ["coach", "reflect"].includes(stage.kind);
+    if (isStudioIntervention) {
+      const result = await api.studioIntervention(learnerID, attempt.id, { message: response });
+      state.activeAttempt = result.attempt;
+      state.activeDialogue = result.dialogue;
+      state.studioGuidance = result.guidance;
+      state.activePacket = await loadActivityPacket(state.activeAttempt);
+      state.activityAttempts = [
+        state.activeAttempt,
+        ...state.activityAttempts.filter((item) => item.id !== state.activeAttempt.id),
+      ];
+      return;
+    }
     let artifactRevisionID = "";
     let dialogueID = "";
     if (stage.requires_artifact) {
@@ -2069,6 +2097,20 @@ async function submitWorkspaceResponse(form) {
       dialogue_id: dialogueID,
       assistance_cost: assistanceCost,
     });
+    if (attempt.definition?.kind === "studio" && stage.kind === "revise") {
+      state.activeAssessment = await api.queueAssessment(learnerID, {
+        attempt_id: attempt.id,
+        artifact_revision_id: artifactRevisionID,
+        kind: "blind",
+      });
+    }
+    if (attempt.definition?.kind === "studio" && stage.kind === "transfer") {
+      state.activeAssessment = await api.queueAssessment(learnerID, {
+        attempt_id: attempt.id,
+        artifact_revision_id: artifactRevisionID,
+        kind: "transfer",
+      });
+    }
     if (activityStageState(state.activeAttempt).complete && state.activeAttempt.status !== "completed") {
       state.activeAttempt = await api.completeActivityAttempt(learnerID, attempt.id);
     }
@@ -2098,7 +2140,7 @@ async function loadActivityPacket(attempt) {
   };
 }
 
-async function queueWorkspaceAssessment() {
+async function queueWorkspaceAssessment(kind = "blind") {
   const attempt = state.activeAttempt;
   const revision = currentArtifactRevision(state.activeArtifact);
   if (!attempt || !revision || state.workspacePending) return;
@@ -2109,8 +2151,53 @@ async function queueWorkspaceAssessment() {
     state.activeAssessment = await api.queueAssessment(learnerID, {
       attempt_id: attempt.id,
       artifact_revision_id: revision.id,
-      kind: "blind",
+      kind,
     });
+  } catch (error) {
+    state.workspaceError = errorMessage(error);
+  } finally {
+    state.workspacePending = "";
+    render();
+  }
+}
+
+async function refreshWorkspaceAssessment() {
+  const attempt = state.activeAttempt;
+  if (!attempt || state.workspacePending) return;
+  state.workspacePending = "refresh-assessment";
+  state.workspaceError = "";
+  render();
+  try {
+    const response = await api.assessments(learnerID);
+    state.activeAssessment = (response?.assessments || [])
+      .find((item) => item.attempt_id === attempt.id) || null;
+  } catch (error) {
+    state.workspaceError = errorMessage(error);
+  } finally {
+    state.workspacePending = "";
+    render();
+  }
+}
+
+async function advanceAssessedStage() {
+  const attempt = state.activeAttempt;
+  const stage = activityStageState(attempt).stage;
+  const revision = currentArtifactRevision(state.activeArtifact);
+  if (!attempt || stage?.kind !== "assess" || !revision || state.activeAssessment?.status !== "completed" || state.workspacePending) return;
+  state.workspacePending = "submit-stage";
+  state.workspaceError = "";
+  render();
+  try {
+    state.activeAttempt = await api.submitActivityStage(learnerID, attempt.id, {
+      stage_id: stage.id,
+      artifact_revision_id: revision.id,
+      assistance_cost: 0,
+    });
+    state.activePacket = await loadActivityPacket(state.activeAttempt);
+    state.activityAttempts = [
+      state.activeAttempt,
+      ...state.activityAttempts.filter((item) => item.id !== state.activeAttempt.id),
+    ];
   } catch (error) {
     state.workspaceError = errorMessage(error);
   } finally {
