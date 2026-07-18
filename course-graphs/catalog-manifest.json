@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "canonical_builder": "skills/course-graph-builder",
+  "quality_policy": {
+    "minimum_problems_per_capability": 6,
+    "minimum_review_problems": 2,
+    "strict": true
+  },
+  "releases": [
+    {
+      "course_id": "aristutor-onboarding-fable-xhigh-v0",
+      "release_id": "aristutor-onboarding-fable-xhigh-v0@0",
+      "graph_path": "aristutor/aristutor-onboarding-fable-xhigh-sol-u-v0.json",
+      "source_map_path": "aristutor/aristutor-onboarding-fable-xhigh-sol-u-v0.source-map.json",
+      "status": "grandfathered",
+      "graph_sha256": "b716003b1925d3c4b45a66d460d01bd64cccc08e948aa8f2df5aad8c8425ccb3",
+      "source_map_sha256": "8db1e8b0317d2b3daa87fa65df4731d2805359d7c5f1f9ef4deb18d7a931c466",
+      "quality_exceptions": ["content-debt:aristutor-onboarding-fable-xhigh-v0:strict-4-plus-2-audit"]
+    },
+    {
+      "course_id": "aristutor-theory-and-practice",
+      "release_id": "aristutor-theory-and-practice@0",
+      "graph_path": "aristutor/aristutor-theory-and-practice-sol-u-v0.json",
+      "source_map_path": "aristutor/aristutor-theory-and-practice-sol-u-v0.source-map.json",
+      "status": "grandfathered",
+      "graph_sha256": "3be3a7fcac008d927b807b2312dc748bdd96cdb5e6b6830f14765030ad088c77",
+      "source_map_sha256": "81ce3a0c0b3cf2aebc212fbf117978c264d258601d5f069f20d112c746714e32",
+      "quality_exceptions": ["content-debt:aristutor-theory-and-practice:strict-4-plus-2-audit"]
+    },
+    {
+      "course_id": "dooge-latin-beginners-early",
+      "release_id": "dooge-latin-beginners-early@0",
+      "graph_path": "dooge-latin-for-beginners/skill-generated-sol-u-v0.json",
+      "source_map_path": "dooge-latin-for-beginners/skill-generated-sol-u-v0.source-map.json",
+      "status": "grandfathered",
+      "graph_sha256": "1461532bce61cd7586bf412b840e218024a1d651bbdaf5d9e189d1441304233d",
+      "source_map_sha256": "90bcdce6aa0330bea8af6b1cafd33757375b54f7fcb7b4bc02c8c33bc7f043c2",
+      "quality_exceptions": ["content-debt:dooge-latin-beginners-early:strict-4-plus-2-audit"]
+    },
+    {
+      "course_id": "llvm-kaleidoscope-frontend",
+      "release_id": "llvm-kaleidoscope-frontend@0",
+      "graph_path": "llvm-kaleidoscope/llvm-kaleidoscope-sol-u-v0.json",
+      "source_map_path": "llvm-kaleidoscope/llvm-kaleidoscope-sol-u-v0.source-map.json",
+      "status": "grandfathered",
+      "graph_sha256": "0a542b80dd403113e01f17ef80fb8dad415f4dd6044083a7107cea65958df903",
+      "source_map_sha256": "c471def9eb69b04273ffb28d327de5793d783d008e894eb913e1ae7149d1ccd5",
+      "quality_exceptions": ["content-debt:llvm-kaleidoscope-frontend:strict-4-plus-2-audit"]
+    },
+    {
+      "course_id": "boyden-first-book-algebra-notation",
+      "release_id": "boyden-first-book-algebra-notation@0",
+      "graph_path": "math/boyden-first-book-algebra-notation-sol-u-v0.json",
+      "source_map_path": "math/boyden-first-book-algebra-notation-sol-u-v0.source-map.json",
+      "status": "grandfathered",
+      "graph_sha256": "d8538e1bb01c357b7e748d4fd6c85528e8d10797dc6cc3cf02d1d0821be29275",
+      "source_map_sha256": "087f573334aef7f224659f67134c39fed478e7cb7f01864704fca098bfb71e62",
+      "quality_exceptions": ["content-debt:boyden-first-book-algebra-notation:strict-4-plus-2-audit"]
+    },
+    {
+      "course_id": "postgresql-tutorial-agent-first",
+      "release_id": "postgresql-tutorial-agent-first@0",
+      "graph_path": "postgresql-tutorial/postgresql-tutorial-agent-first-sol-u-v0.json",
+      "source_map_path": "postgresql-tutorial/postgresql-tutorial-agent-first-sol-u-v0.source-map.json",
+      "status": "grandfathered",
+      "graph_sha256": "19afbe4e31b2be7ef570119a753f6f6a27c76b9d10297acacb783b6d856f656d",
+      "source_map_sha256": "df10ff7a739b480be9adbe3f9331e222e63f45abe401e77d7afdd06d7d3ee806",
+      "quality_exceptions": ["content-debt:postgresql-tutorial-agent-first:strict-4-plus-2-audit"]
+    },
+    {
+      "course_id": "postgresql-tutorial-fable-xhigh-v0",
+      "release_id": "postgresql-tutorial-fable-xhigh-v0@0",
+      "graph_path": "postgresql-tutorial/postgresql-tutorial-fable-xhigh-sol-u-v0.json",
+      "source_map_path": "postgresql-tutorial/postgresql-tutorial-fable-xhigh-sol-u-v0.source-map.json",
+      "status": "grandfathered",
+      "graph_sha256": "d623b4c39c1f411686f1a5c023ca576e3db62f2f4c849a44f075dd301e578818",
+      "source_map_sha256": "ab3b7366352fd0638180ff1799a0f4ee9c55f40e99ed14f2e97f6f31ae8259c8",
+      "quality_exceptions": ["content-debt:postgresql-tutorial-fable-xhigh-v0:strict-4-plus-2-audit"]
+    },
+    {
+      "course_id": "postgresql-tutorial-from-claude",
+      "release_id": "postgresql-tutorial-from-claude@0",
+      "graph_path": "postgresql-tutorial/postgresql-tutorial-from-claude-sol-u-v0.json",
+      "source_map_path": "postgresql-tutorial/postgresql-tutorial-from-claude-sol-u-v0.source-map.json",
+      "status": "grandfathered",
+      "graph_sha256": "2951553726f8dbc3504044e92cc95c68a2c6b6e2075622cdd57656fefbce9f16",
+      "source_map_sha256": "02e07a3207e6fb1adc21c81a4f4c4d64614658943c11bb89b6046b011c3dc9a9",
+      "quality_exceptions": ["content-debt:postgresql-tutorial-from-claude:strict-4-plus-2-audit"]
+    },
+    {
+      "course_id": "postgresql-tutorial",
+      "release_id": "postgresql-tutorial@0",
+      "graph_path": "postgresql-tutorial/postgresql-tutorial-sol-u-v0.json",
+      "source_map_path": "postgresql-tutorial/postgresql-tutorial-sol-u-v0.source-map.json",
+      "status": "grandfathered",
+      "graph_sha256": "0998f2656742df3e82b73ef59fb5e4e5a6a97df64e140af1d87b26788ff406e8",
+      "source_map_sha256": "6b4cdc86a20d0c96e00b044513213844a5df02f199a84d8039d1baa6e889277f",
+      "quality_exceptions": ["content-debt:postgresql-tutorial:strict-4-plus-2-audit"]
+    },
+    {
+      "course_id": "the-super-tiny-compiler",
+      "release_id": "the-super-tiny-compiler@0",
+      "graph_path": "the-super-tiny-compiler/the-super-tiny-compiler-sol-u-v0.json",
+      "source_map_path": "the-super-tiny-compiler/the-super-tiny-compiler-sol-u-v0.source-map.json",
+      "status": "grandfathered",
+      "graph_sha256": "9c6777bdb887c50a0e5ebbc7ad4e6378519c6112fcc4077859c9e7f935ac7044",
+      "source_map_sha256": "43caf60beb75312c5640e680c912f7a72468ae436dc2a984a4f773be7bef3001",
+      "quality_exceptions": ["content-debt:the-super-tiny-compiler:strict-4-plus-2-audit"]
+    },
+    {
+      "course_id": "the-math-academy-way",
+      "release_id": "the-math-academy-way@0",
+      "graph_path": "tmaw/skill-generated-sol-u-v0.json",
+      "source_map_path": "tmaw/skill-generated-sol-u-v0.source-map.json",
+      "status": "grandfathered",
+      "graph_sha256": "609e38a9db4deb21687fe4de6be0a0c051edcc082ddfb7c48491a299dcea3c33",
+      "source_map_sha256": "7d185506dc0aabd7ecfd82686dd413c2646311f496c7112db5920c2734f23aea",
+      "quality_exceptions": ["content-debt:the-math-academy-way:strict-4-plus-2-audit"]
+    }
+  ]
+}

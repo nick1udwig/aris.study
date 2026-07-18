@@ -144,10 +144,11 @@ not running on `http://127.0.0.1:8080`.
 
 ## Course Graphs
 
-There are no built-in or pre-installed courses. On every read, the backend
-recursively discovers and validates the course JSON under `course-graphs/` (or
-the directory passed with `serve --courses`). The learner course library is a
-projection of those files.
+There are no built-in or pre-installed courses. The checked-in runtime catalog
+is frozen by `course-graphs/catalog-manifest.json`; each release names exact
+graph and source-map hashes. Managed catalogs reject in-place graph writes.
+Catalogs without a manifest retain recursive discovery for local development
+and tests.
 
 Generated `*-sol-u-v0.json` files are the published graphs in a directory. If
 one or more are present, comparison iterations in that same directory are not
@@ -158,7 +159,8 @@ in the error instead of silently overriding one graph.
 Course graph authoring is documented in `docs/course-graph-authoring.md`. The
 project skill at `skills/course-graph-builder` defines the repeatable workflow
 for converting textbooks, notes, and other course resources into Aristutor
-course graphs.
+course graphs and is the normative publication workflow. Run
+`python3 scripts/verify_catalog.py` before publishing content.
 
 Older ingestion comparison artifacts can live under
 `historical-course-graphs/`; that directory is not part of runtime discovery.

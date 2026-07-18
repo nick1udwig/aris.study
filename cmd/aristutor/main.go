@@ -447,6 +447,22 @@ func validateCatalog(args []string) error {
 		interCourseEdges += len(course.InterCourseEdges)
 	}
 	fmt.Printf("valid course catalog: %d course(s), %d node(s), %d internal edge(s), %d inter-course edge(s)\n", len(courses), nodes, internalEdges, interCourseEdges)
+	if _, statErr := os.Stat(aristutor.CatalogManifestPath(*coursesDir)); statErr == nil {
+		manifest, manifestErr := aristutor.LoadCourseCatalogManifest(*coursesDir)
+		if manifestErr != nil {
+			return manifestErr
+		}
+		published, grandfathered := 0, 0
+		for _, release := range manifest.Releases {
+			switch release.Status {
+			case aristutor.CourseReleasePublished:
+				published++
+			case aristutor.CourseReleaseGrandfathered:
+				grandfathered++
+			}
+		}
+		fmt.Printf("release manifest: %d published, %d grandfathered; canonical builder %s\n", published, grandfathered, manifest.CanonicalBuilder)
+	}
 	return nil
 }
 
