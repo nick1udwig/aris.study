@@ -78,6 +78,9 @@ const state = {
   works: [],
   readingGuides: [],
   readingRecommendations: null,
+  catalogSearch: null,
+  catalogSearchQuery: "",
+  catalogSearchPending: false,
   activeAttempt: null,
   activePacket: null,
   activeArtifact: null,
@@ -298,6 +301,8 @@ function renderDashboard() {
           <p>Aristutor has balanced due retrieval, recovery, your goals, and the time you chose. The policy is visible, and the choice remains yours.</p>
         </section>
 
+        ${renderCatalogSearch()}
+
         ${renderTodayPlan()}
 
         <div class="dashboard-grid">
@@ -372,6 +377,31 @@ function renderDashboard() {
   `;
 }
 
+function renderCatalogSearch() {
+  const results = state.catalogSearch?.results || [];
+  return `<section class="catalog-search" aria-labelledby="catalog-search-title">
+    <div><p class="kicker">Courses · Studio · Great Works</p><h2 id="catalog-search-title">What do you want to understand?</h2><p>Search the whole learning catalog. Results show whether to start, resume, review prerequisites, or simply browse.</p></div>
+    <form data-catalog-search-form role="search"><label class="sr-only" for="catalog-search-query">Search the learning catalog</label><input id="catalog-search-query" name="query" type="search" minlength="2" maxlength="200" value="${escapeAttribute(state.catalogSearchQuery)}" placeholder="Try “memory”, “Latin”, or a work’s title" required><button class="button primary-button" type="submit" ${state.catalogSearchPending ? "disabled" : ""}>${state.catalogSearchPending ? "Searching…" : "Search"}</button></form>
+    ${state.catalogSearch ? `<div class="catalog-search-results" aria-live="polite"><div class="catalog-search-summary"><strong>${results.length} result${results.length === 1 ? "" : "s"} for “${escapeHTML(state.catalogSearch.query)}”</strong><span>${escapeHTML(state.catalogSearch.policy_version || "deterministic search")}</span></div>${results.length ? results.map(renderCatalogSearchResult).join("") : `<p>No published course, workspace, or rights-cleared work matched. Try a broader concept.</p>`}</div>` : ""}
+  </section>`;
+}
+
+function renderCatalogSearchResult(result) {
+  let action = "";
+  let label = "Inspect readiness";
+  if (result.action === "course") {
+    action = "open-course";
+    label = "Open course";
+  } else if (result.action === "activity" && result.attempt_id) {
+    action = "open-attempt";
+    label = "Resume workspace";
+  } else if (result.action === "activity") {
+    action = "start-activity";
+    label = "Begin workspace";
+  }
+  return `<article class="catalog-search-result"><div><p class="workspace-card-kind">${escapeHTML(result.kind || "result")}</p><h3>${escapeHTML(result.title)}</h3>${result.subtitle ? `<p class="catalog-search-subtitle">${escapeHTML(result.subtitle)}</p>` : ""}<p>${escapeHTML(result.description || result.why || "")}</p><details><summary>Why and readiness</summary><p>${escapeHTML(result.why || "")}</p><p><strong>Readiness:</strong> ${escapeHTML(result.readiness || "")}</p></details></div><button class="button" ${action ? `data-action="${action}"` : "disabled"} data-course-id="${escapeAttribute(result.course_id || "")}" data-attempt-id="${escapeAttribute(result.attempt_id || "")}" data-activity-id="${escapeAttribute(result.activity_id || "")}" data-activity-version="${escapeAttribute(result.activity_version || "")}" type="button">${label}</button></article>`;
+}
+
 function renderTodayPlan() {
   const plan = state.today;
   if (!plan) {
@@ -420,7 +450,9 @@ function renderTodayPlan() {
 
 function renderTodayCandidate(candidate, primary, alternative) {
   const busy = state.productPending === `today:${candidate.id}`;
-  const type = candidate.needs_clean_confirmation
+  const type = candidate.surface === "activity"
+    ? `${capitalize(String(candidate.activity_kind || "activity").replaceAll("_", " "))}${candidate.resume ? " · resume" : ""}`
+    : candidate.needs_clean_confirmation
     ? "No-help confirmation"
     : candidate.resume
       ? "Resume"
@@ -433,7 +465,7 @@ function renderTodayCandidate(candidate, primary, alternative) {
           ${candidate.hard_constraint ? `<span class="today-priority">Protected</span>` : ""}
         </div>
         <h3>${renderInlineRichText(candidate.node_title || candidate.node_id)}</h3>
-        <p class="today-course">${renderInlineRichText(candidate.course_title || candidate.course_id)}</p>
+        <p class="today-course">${renderInlineRichText(candidate.course_title || candidate.course_id || "Learning workspaces")}</p>
         <p>${escapeHTML(candidate.why_now || "")}</p>
         <details class="recommendation-details">
           <summary>Why this is eligible</summary>
@@ -1927,6 +1959,11 @@ async function handleSubmit(event) {
     await saveLearningContract(form);
     return;
   }
+  if (form.matches("[data-catalog-search-form]")) {
+    event.preventDefault();
+    await searchCatalog(form);
+    return;
+  }
   if (form.matches("[data-reading-annotation-form]")) {
     event.preventDefault();
     await submitReadingAnnotation(form);
@@ -2003,6 +2040,25 @@ async function startActivity(activityID, activityVersion) {
   } finally {
     state.workspacePending = "";
     render();
+  }
+}
+
+async function searchCatalog(form) {
+  if (state.catalogSearchPending) return;
+  const query = String(new FormData(form).get("query") || "").trim();
+  if (query.length < 2) return;
+  state.catalogSearchQuery = query;
+  state.catalogSearchPending = true;
+  state.productError = "";
+  render();
+  try {
+    state.catalogSearch = await api.search(learnerID, query);
+  } catch (error) {
+    state.productError = errorMessage(error);
+  } finally {
+    state.catalogSearchPending = false;
+    render();
+    requestAnimationFrame(() => root.querySelector(".catalog-search-results")?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
   }
 }
 
@@ -2483,14 +2539,22 @@ async function startTodayCandidate(candidateID) {
   state.productError = "";
   render();
   try {
-    await api.startToday(learnerID, {
+    const result = await api.startToday(learnerID, {
       candidate_id: candidateID,
       plan_minutes: state.today?.requested_minutes || state.learningContract?.default_session_minutes || 20,
       override_reason: candidateID === firstID ? "" : "Learner selected a valid alternative from Today.",
     });
     state.productPending = "";
     await refreshProfile();
-    await openCourse(candidate.course_id);
+    if (result?.activity_attempt?.id || candidate.surface === "activity") {
+      const attemptID = result?.activity_attempt?.id || candidate.attempt_id;
+      if (result?.activity_attempt) {
+        state.activityAttempts = [result.activity_attempt, ...state.activityAttempts.filter((item) => item.id !== result.activity_attempt.id)];
+      }
+      await openActivityAttempt(attemptID);
+    } else {
+      await openCourse(candidate.course_id);
+    }
   } catch (error) {
     state.productError = errorMessage(error);
   } finally {
