@@ -69,7 +69,8 @@ type StudyAssignment struct {
 }
 
 type StudyAssignedPayload struct {
-	Assignment StudyAssignment `json:"assignment"`
+	Assignment        StudyAssignment `json:"assignment"`
+	MaximumSampleSize int             `json:"maximum_sample_size"`
 }
 
 type StudyWithdrawnPayload struct {
@@ -194,6 +195,13 @@ func (s Service) AssignLearningStudy(learnerID, studyID ID, request StudyAssignm
 	if !request.Consent {
 		return StudyParticipation{}, errors.New("explicit learner consent is required")
 	}
+	assignments, err := s.Store.AssignmentsForStudy(study.ID, study.Version)
+	if err != nil {
+		return StudyParticipation{}, err
+	}
+	if len(assignments) >= study.MaximumSampleSize {
+		return StudyParticipation{}, errors.New("study reached its preregistered maximum sample size")
+	}
 	if _, err := s.Store.Learner(learnerID); err != nil {
 		return StudyParticipation{}, err
 	}
@@ -206,7 +214,9 @@ func (s Service) AssignLearningStudy(learnerID, studyID ID, request StudyAssignm
 		StudyID: study.ID, StudyVersion: study.Version, LearnerID: learnerID,
 		VariantID: variant.ID, AssignedAt: now,
 	}
-	event, err := NewEvent(EventStudyAssigned, learnerID, "", "", "", StudyAssignedPayload{Assignment: assignment})
+	event, err := NewEvent(EventStudyAssigned, learnerID, "", "", "", StudyAssignedPayload{
+		Assignment: assignment, MaximumSampleSize: study.MaximumSampleSize,
+	})
 	if err != nil {
 		return StudyParticipation{}, err
 	}

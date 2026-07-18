@@ -88,6 +88,85 @@ func TestLearningStudyRejectsMasteryLikeUntypedConfiguration(t *testing.T) {
 	}
 }
 
+func TestLearningStudyWithholdsSequentialLooksAndReportsAggregateLearningOutcome(t *testing.T) {
+	store := newTestStore(t)
+	service := NewService(store, stubPlanner{})
+	now := time.Date(2026, 7, 17, 12, 0, 0, 0, time.UTC)
+	service.Clock = fixedTestClock{at: now}
+	study := validLearningStudy(now)
+	study.MaximumSampleSize = 20
+	study.EndsAt = now.Add(24 * time.Hour)
+	if _, err := service.PublishLearningStudy(study); err != nil {
+		t.Fatal(err)
+	}
+	for index := 0; index < 19; index++ {
+		learnerID := ID("study-learner-" + string(rune('a'+index)))
+		if _, err := service.CreateLearner(learnerID); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := service.AssignLearningStudy(learnerID, study.ID, StudyAssignmentRequest{Version: study.Version, Consent: true}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	collecting, err := service.LearningStudyResult(study.ID, study.Version)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !collecting.MetricWithheld || collecting.Status != StudyCollecting || collecting.TreatmentEffect != nil {
+		t.Fatalf("sequential result was exposed: %+v", collecting)
+	}
+
+	learnerID := ID("study-learner-t")
+	if _, err := service.CreateLearner(learnerID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.AssignLearningStudy(learnerID, study.ID, StudyAssignmentRequest{Version: study.Version, Consent: true}); err != nil {
+		t.Fatal(err)
+	}
+	assignments, err := store.AssignmentsForStudy(study.ID, study.Version)
+	if err != nil {
+		t.Fatal(err)
+	}
+	variantCounts := map[ID]int{}
+	for index, assignment := range assignments {
+		variantCounts[assignment.VariantID]++
+		observation := validTestEvidence(CapabilityRef{CourseID: "tmaw", ReleaseID: "tmaw@development", CapabilityID: "active-learning-core"})
+		observation.RollupNode = NodeRef{CourseID: "tmaw", NodeID: "active-learning"}
+		observation.ActivityID = ID("study-problem-" + string(rune('a'+index)))
+		observation.Eligible = assignment.VariantID == study.TreatmentVariantID || index%2 == 0
+		event, err := NewEvent(EventProblemAnswered, assignment.LearnerID, "tmaw", "study-session", "active-learning", ProblemAnsweredPayload{
+			KnowledgePointID: "active-learning-core", ProblemID: observation.ActivityID,
+			Satisfactory: true, DurationMS: int64(time.Hour / time.Millisecond),
+			ContentVersion: "study-content-v1", Evidence: []EvidenceObservationPayload{observation},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		event.ID = ID("study-outcome-" + string(rune('a'+index)))
+		event.At = now.Add(time.Minute)
+		if err := store.AppendEvent(event); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if variantCounts[study.ControlVariantID] == 0 || variantCounts[study.TreatmentVariantID] == 0 {
+		t.Fatalf("test allocation did not cover both variants: %+v", variantCounts)
+	}
+	service.Clock = fixedTestClock{at: now.Add(2 * time.Minute)}
+	result, err := service.LearningStudyResult(study.ID, study.Version)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.MetricWithheld || result.Status != StudyAnalysisReady || result.TreatmentEffect == nil || result.Noninferior == nil || !*result.Noninferior {
+		t.Fatalf("aggregate result = %+v", result)
+	}
+	if _, err := service.CreateLearner("over-cap"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.AssignLearningStudy("over-cap", study.ID, StudyAssignmentRequest{Version: study.Version, Consent: true}); err == nil || !strings.Contains(err.Error(), "maximum") {
+		t.Fatalf("study exceeded maximum sample: %v", err)
+	}
+}
+
 func validLearningStudy(now time.Time) LearningStudy {
 	return LearningStudy{
 		ID: "explanation-study", Version: "v1", Title: "Explanation ordering",

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"time"
 )
 
 func (s Store) PublishLearningStudy(study LearningStudy) error {
@@ -30,6 +31,44 @@ func (s Store) PublishLearningStudy(study LearningStudy) error {
 		return fmt.Errorf("publish immutable learning study %q@%s: %w", study.ID, study.Version, err)
 	}
 	return nil
+}
+
+func (s Store) LearningOutcomeWindow(learnerID ID, from, to time.Time) (LearningOutcomeWindow, error) {
+	db, err := s.database()
+	if err != nil {
+		return LearningOutcomeWindow{}, err
+	}
+	if learnerID == "" || from.IsZero() || !to.After(from) {
+		return LearningOutcomeWindow{}, errors.New("learning outcome window requires a learner and increasing time bounds")
+	}
+	fromText, toText := formatSQLTime(from), formatSQLTime(to)
+	var window LearningOutcomeWindow
+	if err := db.QueryRow(`SELECT COUNT(*),
+		COALESCE(SUM(CASE WHEN eligible = 1 THEN 1 ELSE 0 END), 0),
+		COALESCE(SUM(CASE WHEN novelty = 'transfer' AND independent = 1
+			AND retrieval_delay_hours >= 24 THEN 1 ELSE 0 END), 0),
+		COALESCE(SUM(CASE WHEN novelty = 'transfer' AND independent = 1
+			AND retrieval_delay_hours >= 24 AND eligible = 1
+			AND outcome = 'satisfactory' THEN 1 ELSE 0 END), 0)
+		FROM capability_observations WHERE learner_id = ? AND observed_at >= ? AND observed_at < ?`,
+		learnerID, fromText, toText).Scan(&window.EvidenceObservations, &window.EligibleEvidence,
+		&window.DelayedTransferAttempts, &window.DelayedTransferSuccesses); err != nil {
+		return LearningOutcomeWindow{}, err
+	}
+	var problemDuration, workspaceDuration int64
+	if err := db.QueryRow(`SELECT COALESCE(SUM(duration_ms), 0) FROM problem_attempts
+		WHERE learner_id = ? AND created_at >= ? AND created_at < ?`, learnerID, fromText, toText).Scan(&problemDuration); err != nil {
+		return LearningOutcomeWindow{}, err
+	}
+	if err := db.QueryRow(`SELECT COALESCE(SUM(submission.duration_ms), 0)
+		FROM activity_stage_submissions submission
+		JOIN activity_attempts attempt ON attempt.id = submission.attempt_id
+		WHERE attempt.learner_id = ? AND submission.submitted_at >= ? AND submission.submitted_at < ?`,
+		learnerID, fromText, toText).Scan(&workspaceDuration); err != nil {
+		return LearningOutcomeWindow{}, err
+	}
+	window.LearningDurationMS = problemDuration + workspaceDuration
+	return window, nil
 }
 
 func (s Store) LearningStudy(id ID, version string) (LearningStudy, error) {
@@ -119,8 +158,16 @@ func projectStudyEvent(tx *sql.Tx, event Event) error {
 	}
 	assignment := payload.Assignment
 	if assignment.LearnerID != event.LearnerID || assignment.StudyID == "" ||
-		assignment.StudyVersion == "" || assignment.VariantID == "" {
+		assignment.StudyVersion == "" || assignment.VariantID == "" || payload.MaximumSampleSize < 1 {
 		return errors.New("invalid study assignment event")
+	}
+	var assigned int
+	if err := tx.QueryRow(`SELECT COUNT(*) FROM study_assignments
+		WHERE study_id = ? AND study_version = ?`, assignment.StudyID, assignment.StudyVersion).Scan(&assigned); err != nil {
+		return err
+	}
+	if assigned >= payload.MaximumSampleSize {
+		return errors.New("study reached its preregistered maximum sample size")
 	}
 	_, err := tx.Exec(`INSERT INTO study_assignments(study_id, study_version,
 		learner_id, variant_id, event_id, assigned_at) VALUES (?, ?, ?, ?, ?, ?)`,

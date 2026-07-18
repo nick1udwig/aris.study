@@ -33,7 +33,20 @@ func (api httpAPI) adminStudies(w http.ResponseWriter, r *http.Request) {
 
 func (api httpAPI) adminStudy(w http.ResponseWriter, r *http.Request) {
 	parts := splitPath(strings.TrimPrefix(r.URL.Path, "/admin/studies/"))
-	if len(parts) != 1 || r.Method != http.MethodGet {
+	if r.Method != http.MethodGet {
+		http.NotFound(w, r)
+		return
+	}
+	if len(parts) == 2 && parts[1] == "results" {
+		result, err := api.service.LearningStudyResult(ID(parts[0]), r.URL.Query().Get("version"))
+		if err != nil {
+			writeError(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, result)
+		return
+	}
+	if len(parts) != 1 {
 		http.NotFound(w, r)
 		return
 	}
