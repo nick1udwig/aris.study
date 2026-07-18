@@ -38,18 +38,19 @@ const (
 )
 
 type ActivityStage struct {
-	ID               ID                `json:"id"`
-	Kind             ActivityStageKind `json:"kind"`
-	Title            string            `json:"title"`
-	Instructions     string            `json:"instructions,omitempty"`
-	EstimatedMinutes int               `json:"estimated_minutes,omitempty"`
-	RequiresArtifact bool              `json:"requires_artifact,omitempty"`
-	RequiresDialogue bool              `json:"requires_dialogue,omitempty"`
-	Independent      bool              `json:"independent,omitempty"`
-	DelayedHours     float64           `json:"delayed_hours,omitempty"`
-	Novelty          NoveltyClass      `json:"novelty,omitempty"`
-	WithholdFeedback bool              `json:"withhold_feedback,omitempty"`
-	Required         bool              `json:"required"`
+	ID                 ID                `json:"id"`
+	Kind               ActivityStageKind `json:"kind"`
+	Title              string            `json:"title"`
+	Instructions       string            `json:"instructions,omitempty"`
+	EstimatedMinutes   int               `json:"estimated_minutes,omitempty"`
+	RequiresArtifact   bool              `json:"requires_artifact,omitempty"`
+	RequiresDialogue   bool              `json:"requires_dialogue,omitempty"`
+	RequiresAssessment bool              `json:"requires_assessment,omitempty"`
+	Independent        bool              `json:"independent,omitempty"`
+	DelayedHours       float64           `json:"delayed_hours,omitempty"`
+	Novelty            NoveltyClass      `json:"novelty,omitempty"`
+	WithholdFeedback   bool              `json:"withhold_feedback,omitempty"`
+	Required           bool              `json:"required"`
 }
 
 type SupportPolicy struct {
@@ -139,10 +140,46 @@ func (definition ActivityDefinition) Validate() error {
 			return err
 		}
 	}
+	if definition.Kind == ActivityStudio {
+		if definition.Rubric == nil {
+			return errors.New("studio activities require a structured rubric")
+		}
+		if err := validateStudioStages(definition.Stages); err != nil {
+			return err
+		}
+	}
 	for _, target := range definition.CapabilityTargets {
 		if target.CourseID == "" || target.ReleaseID == "" || target.CapabilityID == "" {
 			return errors.New("activity capability targets must be release-qualified")
 		}
+	}
+	return nil
+}
+
+func validateStudioStages(stages []ActivityStage) error {
+	required := []ActivityStageKind{StageAttempt, StageCoach, StageRevise, StageReflect, StageAssess, StageTransfer}
+	if len(stages) != len(required) {
+		return fmt.Errorf("studio activities require exactly %d bounded stages", len(required))
+	}
+	for index, kind := range required {
+		if stages[index].Kind != kind {
+			return fmt.Errorf("studio stage %d must be %q, got %q", index+1, kind, stages[index].Kind)
+		}
+		if !stages[index].Required {
+			return fmt.Errorf("studio stage %q must be required", stages[index].ID)
+		}
+	}
+	if !stages[0].RequiresArtifact || !stages[0].Independent {
+		return errors.New("studio initial attempt must require an independent artifact")
+	}
+	if !stages[1].RequiresDialogue || !stages[3].RequiresDialogue {
+		return errors.New("studio coach and critic stages must require bounded dialogue")
+	}
+	if !stages[2].RequiresArtifact || !stages[4].RequiresArtifact || !stages[4].RequiresAssessment {
+		return errors.New("studio revision and blind-assessment stages must preserve and assess an artifact")
+	}
+	if !stages[5].RequiresArtifact || !stages[5].Independent || stages[5].DelayedHours < 24 || stages[5].Novelty != NoveltyTransfer {
+		return errors.New("studio transfer must be an independent artifact delayed by at least 24 hours and marked transfer")
 	}
 	return nil
 }
