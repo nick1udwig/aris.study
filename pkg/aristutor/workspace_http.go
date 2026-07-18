@@ -214,6 +214,10 @@ func (api httpAPI) activityAttempt(w http.ResponseWriter, r *http.Request, learn
 		writeJSON(w, http.StatusOK, access)
 		return
 	}
+	if len(rest) == 1 && rest[0] == "annotations" {
+		api.readingAnnotations(w, r, learnerID, attemptID)
+		return
+	}
 	if len(rest) == 1 && rest[0] == "stages" && r.Method == http.MethodPost {
 		var request SubmitActivityStageRequest
 		if err := readJSON(r, &request); err != nil {
@@ -411,6 +415,26 @@ func (api httpAPI) learnerFacingAssessment(job AssessmentJob) AssessmentJob {
 			}
 		}
 		if !transferSubmitted && job.Result != nil {
+			job.Result = nil
+			job.FeedbackWithheld = true
+		}
+	}
+	if err == nil && attempt.Definition.Kind == ActivityReading && job.Kind == "reading_after" {
+		guide, guideErr := api.service.Store.ReadingGuideByActivity(attempt.ActivityID, attempt.ActivityVersion)
+		delayedSubmitted := false
+		if guideErr == nil && len(guide.Steps) > 0 {
+			submissions, submissionErr := api.service.Store.StageSubmissions(attempt.ID)
+			if submissionErr == nil {
+				delayedID := guide.Steps[len(guide.Steps)-1].ID
+				for _, submission := range submissions {
+					if submission.StageID == delayedID {
+						delayedSubmitted = true
+						break
+					}
+				}
+			}
+		}
+		if !delayedSubmitted && job.Result != nil {
 			job.Result = nil
 			job.FeedbackWithheld = true
 		}

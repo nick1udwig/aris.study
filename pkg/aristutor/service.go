@@ -63,6 +63,11 @@ type Repository interface {
 	PublishActivityDefinition(definition ActivityDefinition) error
 	ActivityDefinition(id ID, version string) (ActivityDefinition, error)
 	ActivityDefinitions() ([]ActivityDefinition, error)
+	PublishReadingGuide(guide ReadingGuide, definition ActivityDefinition) error
+	ReadingGuide(id ID, version string) (ReadingGuide, error)
+	ReadingGuideByActivity(id ID, version string) (ReadingGuide, error)
+	ReadingGuides() ([]ReadingGuide, error)
+	ReadingAnnotations(learnerID, attemptID ID) ([]ReadingAnnotation, error)
 	ActivityAttempt(id ID) (ActivityAttempt, error)
 	ActivityAttempts(learnerID ID) ([]ActivityAttempt, error)
 	StageSubmissions(attemptID ID) ([]StageSubmission, error)

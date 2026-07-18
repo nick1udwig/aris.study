@@ -112,6 +112,20 @@ func projectWorkspaceEvent(tx *sql.Tx, event Event) error {
 			event.ID, turn.DialogueID, turn.Role, turn.Content, string(citations),
 			formatSQLTime(turn.CreatedAt))
 		return err
+	case EventReadingAnnotationAdded:
+		var payload ReadingAnnotationAddedPayload
+		if err := decodePayload(event.Payload, &payload); err != nil {
+			return err
+		}
+		annotation := payload.Annotation
+		_, err := tx.Exec(`INSERT INTO reading_annotations(id, event_id, learner_id,
+			attempt_id, step_id, edition_id, segment_id, locator, start_offset, end_offset,
+			quote_hash, kind, body, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			annotation.ID, event.ID, annotation.LearnerID, annotation.AttemptID,
+			annotation.StepID, annotation.EditionID, annotation.SegmentID, annotation.Locator,
+			annotation.StartOffset, annotation.EndOffset, annotation.QuoteHash,
+			annotation.Kind, annotation.Body, formatSQLTime(annotation.CreatedAt))
+		return err
 	case EventAssessmentQueued:
 		var job AssessmentJob
 		if err := decodePayload(event.Payload, &job); err != nil {

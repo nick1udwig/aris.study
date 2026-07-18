@@ -17,7 +17,7 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-const sqliteSchemaVersion = 10
+const sqliteSchemaVersion = 11
 const sqlTimeLayout = "2006-01-02T15:04:05.000000000Z07:00"
 
 type storeState struct {
@@ -253,6 +253,63 @@ var sqliteMigrations = map[int][]string{
 	},
 	9:  sqliteSchemaV9,
 	10: sqliteSchemaV10,
+	11: sqliteSchemaV11,
+}
+
+var sqliteSchemaV11 = []string{
+	`CREATE TABLE reading_guides (
+		id TEXT NOT NULL,
+		version TEXT NOT NULL,
+		title TEXT NOT NULL,
+		description TEXT NOT NULL DEFAULT '',
+		work_id TEXT NOT NULL,
+		edition_id TEXT NOT NULL,
+		activity_id TEXT NOT NULL,
+		activity_version TEXT NOT NULL,
+		source_packet_id TEXT NOT NULL,
+		course_id TEXT NOT NULL DEFAULT '',
+		release_id TEXT NOT NULL DEFAULT '',
+		node_id TEXT NOT NULL DEFAULT '',
+		capability_targets_json TEXT NOT NULL DEFAULT '[]',
+		prerequisite_capabilities_json TEXT NOT NULL DEFAULT '[]',
+		themes_json TEXT NOT NULL DEFAULT '[]',
+		difficulty INTEGER NOT NULL,
+		steps_json TEXT NOT NULL,
+		rubric_json TEXT NOT NULL,
+		created_at TEXT NOT NULL,
+		PRIMARY KEY (id, version),
+		UNIQUE (activity_id, activity_version),
+		FOREIGN KEY (work_id) REFERENCES works(id) ON DELETE RESTRICT,
+		FOREIGN KEY (edition_id) REFERENCES editions(id) ON DELETE RESTRICT,
+		FOREIGN KEY (source_packet_id) REFERENCES source_packets(id) ON DELETE RESTRICT,
+		CHECK (difficulty BETWEEN 1 AND 5)
+	)`,
+	`CREATE INDEX reading_guides_work_idx ON reading_guides(work_id, created_at)`,
+	`CREATE TABLE reading_annotations (
+		id TEXT PRIMARY KEY,
+		event_id TEXT NOT NULL UNIQUE,
+		learner_id TEXT NOT NULL,
+		attempt_id TEXT NOT NULL,
+		step_id TEXT NOT NULL,
+		edition_id TEXT NOT NULL,
+		segment_id TEXT NOT NULL,
+		locator TEXT NOT NULL,
+		start_offset INTEGER NOT NULL,
+		end_offset INTEGER NOT NULL,
+		quote_hash TEXT NOT NULL,
+		kind TEXT NOT NULL,
+		body TEXT NOT NULL,
+		created_at TEXT NOT NULL,
+		FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE,
+		FOREIGN KEY (learner_id) REFERENCES learners(id) ON DELETE CASCADE,
+		FOREIGN KEY (attempt_id) REFERENCES activity_attempts(id) ON DELETE CASCADE,
+		FOREIGN KEY (edition_id) REFERENCES editions(id) ON DELETE RESTRICT,
+		FOREIGN KEY (segment_id) REFERENCES segments(id) ON DELETE RESTRICT,
+		CHECK (start_offset >= 0 AND end_offset > start_offset),
+		CHECK (kind IN ('marginalia', 'question', 'claim', 'evidence', 'vocabulary'))
+	)`,
+	`CREATE INDEX reading_annotations_attempt_idx ON reading_annotations(learner_id, attempt_id, created_at, id)`,
+	`CREATE INDEX reading_annotations_segment_idx ON reading_annotations(edition_id, segment_id, created_at)`,
 }
 
 var sqliteSchemaV10 = []string{
@@ -934,7 +991,8 @@ func projectQueryableEvent(tx *sql.Tx, event Event) error {
 		return nil
 	case EventActivityAttemptStarted, EventActivityStageSubmitted, EventActivityAttemptCompleted,
 		EventArtifactRevisionCreated, EventDialogueStarted, EventDialogueTurnAdded,
-		EventAssessmentQueued, EventActivityAssessed, EventAssessmentFailed, EventAssessmentAdjudicated:
+		EventAssessmentQueued, EventActivityAssessed, EventAssessmentFailed, EventAssessmentAdjudicated,
+		EventReadingAnnotationAdded:
 		return projectWorkspaceEvent(tx, event)
 	default:
 		return nil

@@ -405,6 +405,23 @@ func (s Service) assessmentEvidence(attempt ActivityAttempt, job AssessmentJob, 
 		}
 	}
 	delay := revision.CreatedAt.Sub(firstRevisionAt).Hours()
+	if stage.DelayedHours > 0 {
+		for index, candidate := range attempt.Definition.Stages {
+			if candidate.ID != stage.ID || index == 0 {
+				continue
+			}
+			previousID := attempt.Definition.Stages[index-1].ID
+			for _, submission := range submissions {
+				if submission.StageID == previousID {
+					delay = revision.CreatedAt.Sub(submission.SubmittedAt).Hours()
+					if delay < 0 {
+						delay = 0
+					}
+				}
+			}
+			break
+		}
+	}
 	criterionByID := map[ID]RubricCriterion{}
 	for _, criterion := range job.Rubric.Criteria {
 		criterionByID[criterion.ID] = criterion

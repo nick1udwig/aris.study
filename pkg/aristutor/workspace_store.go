@@ -281,11 +281,19 @@ func (s Store) PublishActivityDefinition(definition ActivityDefinition) error {
 	if err != nil {
 		return err
 	}
+	return insertActivityDefinition(db, definition)
+}
+
+type sqlExecutor interface {
+	Exec(query string, args ...any) (sql.Result, error)
+}
+
+func insertActivityDefinition(executor sqlExecutor, definition ActivityDefinition) error {
 	targets, _ := json.Marshal(definition.CapabilityTargets)
 	stages, _ := json.Marshal(definition.Stages)
 	support, _ := json.Marshal(definition.Support)
 	rubric, _ := json.Marshal(definition.Rubric)
-	_, err = db.Exec(`INSERT INTO activity_definitions(id, version, kind, title, instructions,
+	_, err := executor.Exec(`INSERT INTO activity_definitions(id, version, kind, title, instructions,
 		course_id, release_id, node_id, capability_targets_json, stages_json, source_packet_id,
 		support_policy_json, rubric_json, estimated_minutes, created_at)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, definition.ID,
