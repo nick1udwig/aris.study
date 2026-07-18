@@ -41,6 +41,10 @@ The default database is `.aristutor/aristutor.db`. The current schema contains:
   satisfactory row;
 - `tutor_chats`: learner/tutor exchanges with nullable course, node,
   knowledge-point, and problem context;
+- `assistance_events`: active-attempt reference, scaffold, tutor, and hint
+  observations used to distinguish coached from independent work;
+- `idempotency_records`: durable mutation request hashes and replayable
+  responses, scoped to an authenticated principal and route;
 - `content_reports`: learner-reported content errors with a triage status,
   resolution note, and resolution time; and
 - `content_quality_signals`: a view that presents chats and reports through one
@@ -240,19 +244,37 @@ does not decide mastery or review timing.
 
 Two failures localized to the same node and knowledge point open one durable
 `RemediationCase`. The case records its trigger, qualified target, authored key
-prerequisites, completed steps, target-retest attempts, timestamps, and one of
-three states: `open`, `recovered`, or `escalated`. Qualified prerequisite
+prerequisites, completed steps, target-retest attempts, owner, next action,
+adjudication history, timestamps, and one of four states: `open`, `recovered`,
+`escalated`, or `resolved`. Qualified prerequisite
 references allow a case to span courses in a connected curriculum graph; each
 course queue materializes the steps belonging to that course.
 
 Successful prerequisite lessons or unassisted reviews close their steps. A
 successful target retest marks the case recovered and clears the target's
 failure counter. A failed target retest keeps the case open once; the second
-failed retest marks it escalated so the system stops recycling an ineffective
-plan and exposes the need for human or content intervention. Remediation state
+failed retest assigns it to system remediation triage and marks it escalated so
+the system stops recycling an ineffective plan. A tenant-authorized content or
+system administrator can record an alternate representation, prerequisite
+split, content defect, evaluator dispute, human review, temporary bypass,
+recovery, or curriculum migration through
+`POST /remediations/{case}/resolution`. Remediation state
 and each queue item's case ID persist in SQLite and are visible on the learner
 profile, while the causal failures, reviews, completions, and case opening
 remain in the event log.
+
+## Assistance is evidence
+
+Reference openings, source visibility, tutor dialogue, evaluator hints, and
+each rung of the scaffold ladder are immutable `assistance_recorded` events.
+They are bound to the active session, queue, node, knowledge point, and problem
+and carry level, actor, content-reveal, and content-version fields. Review and
+diagnostic completion queries these stored events; a client-supplied
+`looked_up` value cannot create independent retrieval credit.
+
+The learner UI writes
+`POST /learners/{learner}/courses/{course}/assistance` before revealing a
+reference. Tutor and evaluator assistance is written by the server.
 
 Explicit queue items remain scoped to the selected course in this MVP. The
 catalog graph already uses qualified cross-course endpoints for frontier gates

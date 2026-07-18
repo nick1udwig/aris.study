@@ -39,6 +39,7 @@ func newHTTPHandler(service Service, frontendDir string) http.Handler {
 	mux.HandleFunc("/analytics/content", api.contentAnalytics)
 	mux.HandleFunc("/analytics/signals", api.contentSignals)
 	mux.HandleFunc("/content-reports/", api.contentReport)
+	mux.HandleFunc("/remediations/", api.remediationResolution)
 	mux.HandleFunc("/admin/courses", api.adminCourses)
 	mux.HandleFunc("/admin/courses/", api.adminCourse)
 	if strings.TrimSpace(frontendDir) != "" {
@@ -307,6 +308,8 @@ func (api httpAPI) learners(w http.ResponseWriter, r *http.Request) {
 			api.lessonBet(w, r, learnerID, courseID)
 		case "answer":
 			api.answer(w, r, learnerID, courseID)
+		case "assistance":
+			api.assistance(w, r, learnerID, courseID)
 		case "debug-skip-problem":
 			api.debugSkipProblem(w, r, learnerID, courseID)
 		case "ask":
@@ -516,6 +519,10 @@ func (api httpAPI) answer(w http.ResponseWriter, r *http.Request, learnerID, cou
 	}
 	submission.LearnerID = learnerID
 	submission.CourseID = courseID
+	if submission.QueueID == "" {
+		writeError(w, errors.New("queue_id is required for an active attempt"))
+		return
+	}
 	result, err := api.service.SubmitAnswer(r.Context(), submission)
 	if err != nil {
 		writeError(w, err)
@@ -561,6 +568,10 @@ func (api httpAPI) ask(w http.ResponseWriter, r *http.Request, learnerID, course
 	}
 	question.LearnerID = learnerID
 	question.CourseID = courseID
+	if question.QueueID == "" {
+		writeError(w, errors.New("queue_id is required for attempt-scoped tutoring"))
+		return
+	}
 	answer, err := api.service.AskTutor(r.Context(), question)
 	if err != nil {
 		writeError(w, err)
@@ -568,6 +579,31 @@ func (api httpAPI) ask(w http.ResponseWriter, r *http.Request, learnerID, course
 	}
 	answer.AgentTrace = AgentTrace{}
 	writeJSON(w, http.StatusOK, answer)
+}
+
+func (api httpAPI) assistance(w http.ResponseWriter, r *http.Request, learnerID, courseID ID) {
+	if r.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	var request AssistanceRequest
+	if err := readJSON(r, &request); err != nil {
+		writeError(w, err)
+		return
+	}
+	principal, ok := PrincipalFromContext(r.Context())
+	if !ok {
+		writeAuthError(w, http.StatusUnauthorized, ErrUnauthenticated)
+		return
+	}
+	request.LearnerID = learnerID
+	request.CourseID = courseID
+	event, err := api.service.RecordAssistance(request, string(principal.Role)+":"+string(principal.ID))
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, event)
 }
 
 func (api httpAPI) generalAsk(w http.ResponseWriter, r *http.Request, learnerID ID) {
@@ -906,6 +942,43 @@ func (api httpAPI) contentReport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"id": parts[0], "status": strings.ToLower(strings.TrimSpace(payload.Status))})
+}
+
+func (api httpAPI) remediationResolution(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	parts := splitPath(strings.TrimPrefix(r.URL.Path, "/remediations/"))
+	if len(parts) != 2 || parts[1] != "resolution" {
+		http.NotFound(w, r)
+		return
+	}
+	var request RemediationResolutionRequest
+	if err := readJSON(r, &request); err != nil {
+		writeError(w, err)
+		return
+	}
+	principal, ok := PrincipalFromContext(r.Context())
+	if !ok {
+		writeAuthError(w, http.StatusUnauthorized, ErrUnauthenticated)
+		return
+	}
+	profile, err := api.service.Learner(request.LearnerID)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	if principal.Role != RoleSystemAdmin && profile.TenantID != principal.TenantID {
+		writeAuthError(w, http.StatusForbidden, errors.New("principal cannot adjudicate another tenant"))
+		return
+	}
+	remediation, err := api.service.ResolveRemediation(ID(parts[0]), request, principal.ID)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, remediation)
 }
 
 func queryInt(r *http.Request, name string) (int, error) {

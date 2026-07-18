@@ -45,6 +45,7 @@ type Repository interface {
 	ProblemAttemptStats(learnerID, courseID, sessionID, queueID, nodeID ID) (ProblemAttemptStats, error)
 	ProblemAttemptStatsForMode(learnerID, courseID, sessionID, queueID, nodeID ID, practiceMode string) (ProblemAttemptStats, error)
 	ProblemAttemptStatsExcludingMode(learnerID, courseID, sessionID, queueID, nodeID ID, practiceMode string) (ProblemAttemptStats, error)
+	AssistanceForAttempt(learnerID, courseID, sessionID, queueID, nodeID ID) ([]AssistanceEvent, error)
 	ContentAnalytics(filter ContentAnalyticsFilter) ([]ContentMetric, error)
 	ContentSignals(filter ContentSignalFilter) ([]ContentSignal, error)
 	ClaimIdempotency(scope, key, requestHash string, at time.Time) (IdempotencyResult, bool, error)
@@ -1704,6 +1705,17 @@ func (s Service) SubmitAnswer(ctx context.Context, submission AnswerSubmission) 
 	if err := s.Store.AppendEvent(event); err != nil {
 		return AnswerEvaluation{}, err
 	}
+	if submission.QueueID != "" && strings.TrimSpace(result.Hint) != "" {
+		if _, assistanceErr := s.RecordAssistance(AssistanceRequest{
+			LearnerID: submission.LearnerID, CourseID: submission.CourseID,
+			SessionID: submission.SessionID, QueueID: submission.QueueID, NodeID: submission.NodeID,
+			KnowledgePointID: submission.KnowledgePointID, ProblemID: submission.ProblemID,
+			Kind: AssistanceEvaluatorHint, Level: 2, Target: "retry reasoning",
+			ContentRevealed: false,
+		}, "evaluator:"+result.Evaluator); assistanceErr != nil {
+			s.Logger.Errorf("record evaluator assistance learner=%s queue=%s problem=%s error=%v", submission.LearnerID, submission.QueueID, submission.ProblemID, assistanceErr)
+		}
+	}
 	s.Logger.Debugf("event appended type=%s learner=%s node=%s kp=%s problem=%s satisfactory=%t evaluator=%s", event.Type, submission.LearnerID, submission.NodeID, submission.KnowledgePointID, submission.ProblemID, result.Satisfactory, result.Evaluator)
 	return result, nil
 }
@@ -1861,6 +1873,17 @@ func (s Service) AskTutor(ctx context.Context, question TutorQuestion) (TutorAns
 	}
 	if err := s.Store.AppendEvent(event); err != nil {
 		return TutorAnswer{}, err
+	}
+	if question.QueueID != "" {
+		if _, assistanceErr := s.RecordAssistance(AssistanceRequest{
+			LearnerID: question.LearnerID, CourseID: question.CourseID,
+			SessionID: question.SessionID, QueueID: question.QueueID, NodeID: question.NodeID,
+			KnowledgePointID: question.KnowledgePointID, ProblemID: question.ProblemID,
+			Kind: AssistanceTutorDialogue, Level: 2, Target: "lesson understanding",
+			ContentRevealed: true,
+		}, "tutor:"+answer.Tutor); assistanceErr != nil {
+			s.Logger.Errorf("record tutor assistance learner=%s queue=%s node=%s error=%v", question.LearnerID, question.QueueID, question.NodeID, assistanceErr)
+		}
 	}
 	s.Logger.Debugf("event appended type=%s learner=%s course=%s node=%s tutor=%s", event.Type, question.LearnerID, question.CourseID, question.NodeID, answer.Tutor)
 	return answer, nil
@@ -2129,6 +2152,14 @@ func (s Service) FinishQueueItemWithEvidence(learnerID, courseID, sessionID ID, 
 		correct, total = stats.CompletedProblems, expected
 	}
 	averageDuration := stats.AverageDurationMS()
+	lookedUp := evidence.LookedUp
+	if evidence.RequireStoredEvidence {
+		assistance, assistanceErr := s.Store.AssistanceForAttempt(learnerID, courseID, sessionID, queueID, item.NodeID)
+		if assistanceErr != nil {
+			return LearnerProfile{}, assistanceErr
+		}
+		lookedUp, _ = assistanceSummary(assistance)
+	}
 	passed := completionEvidencePasses(correct, total, stats)
 	if lessonBetActive && !passed {
 		return LearnerProfile{}, errors.New("complete every lesson bet problem before finishing")
@@ -2141,7 +2172,7 @@ func (s Service) FinishQueueItemWithEvidence(learnerID, courseID, sessionID ID, 
 			Attempts:                stats.Attempts,
 			Mistakes:                stats.Mistakes,
 			TrailingSatisfactory:    stats.TrailingSatisfactory,
-			LookedUp:                evidence.LookedUp,
+			LookedUp:                lookedUp,
 			AverageDurationMS:       averageDuration,
 			TimedAttempts:           stats.TimedAttempts,
 			AutomaticityThresholdMS: automaticityThresholdMS(workNode),
@@ -2165,7 +2196,7 @@ func (s Service) FinishQueueItemWithEvidence(learnerID, courseID, sessionID ID, 
 		diagnostic := learner.Diagnostics[courseID]
 		complete := diagnostic.QuestionsAnswered+1 >= diagnostic.MaxQuestions
 		event, eventErr := NewEvent(EventDiagnosticAnswered, learnerID, courseID, sessionID, item.NodeID, DiagnosticAnsweredPayload{
-			Passed: passed && !evidence.LookedUp, AverageDurationMS: averageDuration,
+			Passed: passed && !lookedUp, AverageDurationMS: averageDuration,
 			TimedAttempts: stats.TimedAttempts, Complete: complete,
 		})
 		if eventErr != nil {
@@ -2300,7 +2331,7 @@ func (s Service) maybeStartRemediation(learnerID, courseID, sessionID, nodeID, k
 		return nil
 	}
 	for _, remediation := range learner.Remediations {
-		if remediation.Target.CourseID == courseID && remediation.Target.NodeID == nodeID && remediation.Status != RemediationRecovered {
+		if remediation.Target.CourseID == courseID && remediation.Target.NodeID == nodeID && remediationIsUnresolved(remediation.Status) {
 			return nil
 		}
 	}

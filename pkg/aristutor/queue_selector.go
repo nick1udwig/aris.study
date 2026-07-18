@@ -77,7 +77,7 @@ func frontierWithoutUnresolvedRemediationTargets(frontier []ID, profile LearnerP
 	for _, nodeID := range frontier {
 		blocked := false
 		for _, remediation := range profile.Remediations {
-			if remediation.Status != RemediationRecovered && remediation.Target.CourseID == courseID && remediation.Target.NodeID == nodeID {
+			if remediationIsUnresolved(remediation.Status) && remediation.Target.CourseID == courseID && remediation.Target.NodeID == nodeID {
 				blocked = true
 				break
 			}

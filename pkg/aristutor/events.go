@@ -220,7 +220,7 @@ func ApplyEvent(profile *LearnerProfile, courses map[ID]Course, event Event) err
 			return errors.New("remediation case id is required")
 		}
 		for _, existing := range profile.Remediations {
-			if existing.Status != RemediationRecovered && existing.Target == payload.Target {
+			if remediationIsUnresolved(existing.Status) && existing.Target == payload.Target {
 				// Concurrent failure handlers may both try to open the same case.
 				// Keep the projection idempotent while retaining both audit events.
 				return nil
@@ -240,9 +240,48 @@ func ApplyEvent(profile *LearnerProfile, courses map[ID]Course, event Event) err
 			Prerequisites:          append([]NodeRef(nil), payload.Prerequisites...),
 			CompletedPrerequisites: completed,
 			LastOutcome:            "remediation opened",
+			OwnerID:                "system-remediation-triage",
+			NextAction:             "complete prerequisite intervention and retest",
 			TriggeredAt:            event.At,
 			UpdatedAt:              event.At,
 		}
+	case EventRemediationResolved:
+		var payload RemediationResolvedPayload
+		if err := decodePayload(event.Payload, &payload); err != nil {
+			return err
+		}
+		remediation, ok := profile.Remediations[payload.CaseID]
+		if !ok {
+			return fmt.Errorf("remediation case %q not found", payload.CaseID)
+		}
+		remediation.OwnerID = payload.OwnerID
+		remediation.NextAction = strings.TrimSpace(payload.NextAction)
+		remediation.ResolutionKind = payload.Kind
+		remediation.ResolutionRationale = strings.TrimSpace(payload.Rationale)
+		remediation.ResolvedBy = payload.ResolvedBy
+		remediation.ResolvedAt = event.At
+		remediation.Replacement = payload.Replacement
+		remediation.BypassUntil = payload.BypassUntil
+		remediation.UpdatedAt = event.At
+		remediation.LastOutcome = "adjudicated: " + string(payload.Kind)
+		switch payload.Kind {
+		case ResolutionAlternateRepresentation, ResolutionPrerequisiteSplit:
+			remediation.Status = RemediationOpen
+			remediation.RetestAttempts = 0
+			remediation.CompletedAt = time.Time{}
+		case ResolutionContentDefect, ResolutionEvaluatorDispute, ResolutionHumanReview:
+			remediation.Status = RemediationEscalated
+			remediation.CompletedAt = time.Time{}
+		case ResolutionRecovered:
+			remediation.Status = RemediationRecovered
+			remediation.CompletedAt = event.At
+		case ResolutionTemporaryBypass, ResolutionCurriculumMigration:
+			remediation.Status = RemediationResolved
+			remediation.CompletedAt = event.At
+		default:
+			return fmt.Errorf("unsupported remediation resolution kind %q", payload.Kind)
+		}
+		profile.Remediations[payload.CaseID] = remediation
 	case EventNoteAdded:
 		var payload NoteAddedPayload
 		if err := decodePayload(event.Payload, &payload); err != nil {
@@ -418,6 +457,8 @@ func applyFailure(profile *LearnerProfile, courses map[ID]Course, courseID, node
 					remediation.Status = RemediationEscalated
 					remediation.CompletedAt = at
 					remediation.LastOutcome = "escalated after two failed target retests"
+					remediation.OwnerID = "system-remediation-triage"
+					remediation.NextAction = "human adjudication required before another target retest"
 				}
 			} else {
 				remediation.LastOutcome = "prerequisite practice failed"
@@ -494,7 +535,7 @@ func markRemediationPrerequisiteFailure(profile *LearnerProfile, courseID, nodeI
 
 func markRemediationSuccess(profile *LearnerProfile, courseID, nodeID ID, at time.Time, preferredCaseID ID) {
 	for caseID, remediation := range profile.Remediations {
-		if remediation.Status == RemediationRecovered {
+		if !remediationIsUnresolved(remediation.Status) {
 			continue
 		}
 		matchedPrerequisite := false
@@ -522,6 +563,10 @@ func markRemediationSuccess(profile *LearnerProfile, courseID, nodeID ID, at tim
 		}
 		profile.Remediations[caseID] = remediation
 	}
+}
+
+func remediationIsUnresolved(status RemediationStatus) bool {
+	return status == RemediationOpen || status == RemediationEscalated
 }
 
 func remediationPrerequisitesComplete(remediation RemediationCase) bool {

@@ -17,7 +17,7 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-const sqliteSchemaVersion = 6
+const sqliteSchemaVersion = 7
 const sqlTimeLayout = "2006-01-02T15:04:05.000000000Z07:00"
 
 type storeState struct {
@@ -179,6 +179,32 @@ var sqliteMigrations = map[int][]string{
 			CHECK (state IN ('pending', 'completed'))
 		)`,
 		`CREATE INDEX idempotency_updated_idx ON idempotency_records(updated_at)`,
+	},
+	7: {
+		`CREATE TABLE assistance_events (
+			id TEXT PRIMARY KEY,
+			event_id TEXT NOT NULL UNIQUE,
+			learner_id TEXT NOT NULL,
+			course_id TEXT NOT NULL,
+			session_id TEXT NOT NULL DEFAULT '',
+			queue_id TEXT NOT NULL,
+			node_id TEXT NOT NULL,
+			knowledge_point_id TEXT NOT NULL DEFAULT '',
+			problem_id TEXT NOT NULL DEFAULT '',
+			kind TEXT NOT NULL,
+			level INTEGER NOT NULL,
+			target TEXT NOT NULL DEFAULT '',
+			content_revealed INTEGER NOT NULL DEFAULT 0,
+			actor TEXT NOT NULL,
+			content_version TEXT NOT NULL DEFAULT '',
+			created_at TEXT NOT NULL,
+			FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE,
+			FOREIGN KEY (learner_id) REFERENCES learners(id) ON DELETE CASCADE,
+			CHECK (level BETWEEN 1 AND 5)
+		)`,
+		`CREATE INDEX assistance_attempt_idx ON assistance_events(
+			learner_id, course_id, session_id, queue_id, node_id, created_at
+		)`,
 	},
 }
 
@@ -453,7 +479,7 @@ func (s Store) appendEvent(event Event, expectedPlanningRevision *int64) (bool, 
 
 func eventAffectsQueuePlanning(eventType EventType) bool {
 	switch eventType {
-	case EventQueuePlanned, EventContentServed, EventWorkProgressed, EventLessonBetStarted, EventProblemAnswered, EventLessonCompleted, EventLessonFailed, EventReviewCompleted, EventDiagnosticStarted, EventDiagnosticAnswered, EventDiagnosticCancelled, EventRemediationStarted:
+	case EventQueuePlanned, EventContentServed, EventWorkProgressed, EventLessonBetStarted, EventProblemAnswered, EventAssistanceRecorded, EventLessonCompleted, EventLessonFailed, EventReviewCompleted, EventDiagnosticStarted, EventDiagnosticAnswered, EventDiagnosticCancelled, EventRemediationStarted, EventRemediationResolved:
 		return true
 	default:
 		return false
@@ -513,6 +539,24 @@ func projectQueryableEvent(tx *sql.Tx, event Event) error {
 			event.SessionID, payload.QueueID, event.NodeID, payload.KnowledgePointID,
 			payload.ProblemID, payload.Answer, boolInt(payload.Satisfactory), payload.Feedback,
 			payload.Hint, payload.Evaluator, payload.DurationMS, payload.ContentVersion, payload.PracticeMode, formatSQLTime(event.At),
+		)
+		return err
+	case EventAssistanceRecorded:
+		var payload AssistanceRecordedPayload
+		if err := decodePayload(event.Payload, &payload); err != nil {
+			return err
+		}
+		_, err := tx.Exec(`
+			INSERT INTO assistance_events(
+				id, event_id, learner_id, course_id, session_id, queue_id, node_id,
+				knowledge_point_id, problem_id, kind, level, target, content_revealed,
+				actor, content_version, created_at
+			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			ID("assist_"+string(event.ID)), event.ID, event.LearnerID, event.CourseID,
+			event.SessionID, payload.QueueID, event.NodeID, payload.KnowledgePointID,
+			payload.ProblemID, payload.Kind, payload.Level, payload.Target,
+			boolInt(payload.ContentRevealed), payload.Actor, payload.ContentVersion,
+			formatSQLTime(event.At),
 		)
 		return err
 	case EventTutorAsked:
@@ -659,6 +703,17 @@ func loadLearner(reader sqlReader, learnerID ID) (LearnerProfile, error) {
 	}
 	if learningState.Remediations != nil {
 		profile.Remediations = learningState.Remediations
+		for caseID, remediation := range profile.Remediations {
+			if remediationIsUnresolved(remediation.Status) && remediation.OwnerID == "" {
+				remediation.OwnerID = "system-remediation-triage"
+				if remediation.Status == RemediationEscalated {
+					remediation.NextAction = "human adjudication required before another target retest"
+				} else {
+					remediation.NextAction = "complete prerequisite intervention and retest"
+				}
+				profile.Remediations[caseID] = remediation
+			}
+		}
 	}
 	if learningState.LessonBets != nil {
 		profile.LessonBets = learningState.LessonBets

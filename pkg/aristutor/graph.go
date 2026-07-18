@@ -319,7 +319,7 @@ func (g *Graph) ValidateQueue(queue LessonQueue, profile LearnerProfile, now tim
 
 func isUnresolvedRemediationTarget(profile LearnerProfile, courseID, nodeID ID) bool {
 	for _, remediation := range profile.Remediations {
-		if remediation.Status != RemediationRecovered && remediation.Target.CourseID == courseID && remediation.Target.NodeID == nodeID {
+		if remediationIsUnresolved(remediation.Status) && remediation.Target.CourseID == courseID && remediation.Target.NodeID == nodeID {
 			return true
 		}
 	}
