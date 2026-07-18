@@ -39,6 +39,22 @@ export function currentArtifactRevision(artifact) {
   return (artifact?.revisions || []).find((revision) => revision.id === revisionID) || null;
 }
 
+/** Select the artifact relevant to the current stage without exposing an earlier
+ * response as the starting text for independent delayed reading retrieval. */
+export function activityArtifactForStage(attempt, artifacts) {
+  const { stage } = activityStageState(attempt);
+  const details = Array.isArray(artifacts) ? artifacts : [];
+  if (!stage) return details[0] || null;
+  const matching = details.find((artifact) => currentArtifactRevision(artifact)?.stage_id === stage?.id);
+  if (matching) return matching;
+  if (attempt?.definition?.kind === "reading") return null;
+  return details[0] || null;
+}
+
+export function annotationCountForStage(annotations, stageID) {
+  return (annotations || []).filter((annotation) => annotation.step_id === stageID).length;
+}
+
 export function sourcesAreVisible(attempt, packet) {
   if (!packet || packet.closed_for_stage) return false;
   const { stage } = activityStageState(attempt);

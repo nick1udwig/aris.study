@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-import { renderActivityWorkspace } from "../src/activity-workspace.js";
+import { readingSelectionOffsets, renderActivityWorkspace } from "../src/activity-workspace.js";
 
 test("activity workspace exposes a keyboard-usable closed-book boundary", async ({ page }) => {
   const html = renderActivityWorkspace({
@@ -103,4 +103,60 @@ test("Studio seals blind feedback and renders delayed transfer as a real gate", 
   await expect(page.getByText("Spacing interval in progress")).toBeVisible();
   await expect(page.getByRole("textbox")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Check availability" })).toBeEnabled();
+});
+
+test("Reading Room reveals bounded segments and creates Unicode-safe selection anchors", async ({ page }) => {
+  const attempt = {
+    id: "reading", status: "active", current_stage_index: 0,
+    definition: {
+      kind: "reading", title: "The Odyssey", support: {},
+      stages: [{ id: "during-1", kind: "attempt", title: "Opening passage", requires_annotations: 1 }],
+    },
+  };
+  const html = renderActivityWorkspace({
+    attempt,
+    packet: {
+      id: "packet", title: "Rights-cleared edition", version: "v1", withheld_count: 2,
+      segments: [{ id: "s1", edition_id: "edition", stable_locator: "book-1", title: "Opening", body: "💡μνήμη begins here" }],
+    },
+    guide: { steps: [{ id: "during-1", segment_ids: ["s1"], annotation_prompts: ["Which phrase changes your prediction?"] }] },
+  });
+  await page.setContent(html);
+
+  await expect(page.getByText("Which phrase changes your prediction?")).toBeVisible();
+  await expect(page.getByText("2 later segment(s) are intentionally withheld.")).toBeVisible();
+  await expect(page.getByRole("group", { name: "Anchor a note to highlighted text" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save and continue" })).toBeDisabled();
+  await expect(page.getByText("FUTURE SPOILER")).toHaveCount(0);
+
+  const functionSource = readingSelectionOffsets.toString();
+  const offsets = await page.locator("[data-reading-segment-body]").evaluate((node, source) => {
+    const text = node.firstChild;
+    const range = document.createRange();
+    range.setStart(text, 0);
+    range.setEnd(text, 7);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    const selectionOffsets = (0, eval)(`(${source})`);
+    return selectionOffsets(node, selection);
+  }, functionSource);
+  expect(offsets).toEqual({ startOffset: 0, endOffset: 6, quote: "💡μνήμη" });
+});
+
+test("Reading Room visibly seals immediate feedback during delayed retrieval", async ({ page }) => {
+  await page.setContent(renderActivityWorkspace({
+    attempt: {
+      id: "reading", status: "active", current_stage_index: 1,
+      definition: {
+        kind: "reading", title: "Great Work", support: { require_closed_book: true },
+        stages: [{ id: "after", kind: "reflect", title: "Interpret" }, { id: "delayed", kind: "transfer", title: "Reconstruct", independent: true }],
+      },
+    },
+    packet: { closed_for_stage: true, closed_reason: "Sources are closed during this independent stage.", segments: [] },
+    assessment: { status: "completed", feedback_withheld: true },
+  }));
+  await expect(page.getByText("Your immediate interpretation is assessed and sealed.")).toBeVisible();
+  await expect(page.getByText("Sources closed for this stage")).toBeVisible();
+  await expect(page.getByLabel("Your response")).toBeEditable();
 });
