@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="560" viewBox="0 0 960 560" role="img" aria-labelledby="title desc">
+  <title id="title">Conflicting diagnostic evidence</title>
+  <desc id="desc">In chain A to B to C, A is answered incorrectly in 0.6 expected time, C correctly in 4 expected time, and B is untested.</desc>
+  <rect width="100%" height="100%" fill="#f8fafc"/>
+  <style>
+    text { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    .title { font-size: 28px; font-weight: 750; }
+    .subtitle { font-size: 15px; fill: #475569; }
+    .axis { font-size: 14px; fill: #475569; }
+    .label { font-size: 16px; font-weight: 650; }
+    .value { font-size: 15px; font-weight: 750; }
+    .small { font-size: 13px; fill: #475569; }
+  </style>
+  <text class="title" x="48" y="48">Conflicting diagnostic evidence</text>
+  <text class="subtitle" x="48" y="76">Prerequisite chain with response outcome and duration</text>
+  <line x1="250" y1="270" x2="445" y2="270" stroke="#0f172a" stroke-width="3"/>
+  <polygon points="445,270 433,263 433,277" fill="#0f172a"/>
+  
+  <line x1="515" y1="270" x2="710" y2="270" stroke="#0f172a" stroke-width="3"/>
+  <polygon points="710,270 698,263 698,277" fill="#0f172a"/>
+  
+  <circle cx="205" cy="270" r="38" fill="white" stroke="#0f172a" stroke-width="3"/>
+  <text x="205" y="277" text-anchor="middle" font-size="21" font-weight="800" fill="#0f172a">A</text>
+  
+  <circle cx="480" cy="270" r="38" fill="white" stroke="#0f172a" stroke-width="3"/>
+  <text x="480" y="277" text-anchor="middle" font-size="21" font-weight="800" fill="#0f172a">B</text>
+  
+  <circle cx="755" cy="270" r="38" fill="white" stroke="#0f172a" stroke-width="3"/>
+  <text x="755" y="277" text-anchor="middle" font-size="21" font-weight="800" fill="#0f172a">C</text>
+  
+  <rect x="105" y="360" width="250" height="105" rx="14" fill="#fecaca" stroke="#b91c1c" stroke-width="2"/>
+  <text class="label" x="130" y="395">A • direct response</text>
+  <text class="axis" x="130" y="427">Incorrect • 0.6× expected time</text>
+  <text class="small" x="130" y="452">Fast negative evidence</text>
+  <rect x="605" y="360" width="250" height="105" rx="14" fill="#99f6e4" stroke="#0f766e" stroke-width="2"/>
+  <text class="label" x="630" y="395">C • direct response</text>
+  <text class="axis" x="630" y="427">Correct • 4.0× expected time</text>
+  <text class="small" x="630" y="452">Slow positive evidence</text>
+  <rect x="405" y="125" width="150" height="60" rx="12" fill="white" stroke="#cbd5e1"/>
+  <text class="axis" x="480" y="150" text-anchor="middle">B untested</text>
+  <text class="small" x="480" y="174" text-anchor="middle">A → B → C</text>
+</svg>

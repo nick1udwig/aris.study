@@ -1,0 +1,817 @@
+{
+  "id": "dooge-latin-beginners-v2-skill",
+  "title": "Latin for Beginners: V2 Skill Graph",
+  "description": "A quality-improved Aristutor course graph generated from an early unit of D'Ooge's Latin for Beginners using the updated course-graph-builder rubric.",
+  "source": "course-sources/dooge-latin-for-beginners.txt; scoped to Part I pronunciation §§1-13 and Part II Lessons I-VIII §§19-69.",
+  "nodes": [
+    {
+      "id": "latin-classical-sounds",
+      "title": "Classical Latin Sounds",
+      "summary": "Recognize several high-impact differences between English letter values and classical Latin pronunciation.",
+      "knowledge_points": [
+        {
+          "id": "latin-classical-sounds-core",
+          "title": "Latin letters do not always sound like English letters",
+          "exposition": "Classical Latin uses a familiar alphabet, but some letters keep values that English readers may not expect. Latin has no w or j in the alphabet, i can be a consonant before a vowel in the same syllable, c and g are always hard, v sounds like English w, and diphthongs such as ae and au are heard in one syllable.",
+          "example": "In Iulius, the first i is consonantal because it comes before a vowel. In cibus, c has the hard sound of c in cat. In vinum, v is pronounced like English w.",
+          "problems": [
+            {
+              "id": "latin-classical-sounds-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "A learner writes these pronunciation notes:\n1. cena begins like English cent.\n2. vinum begins like English wine.\n3. taedae treats ae as one syllable.\nWhich note needs correction?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "1 only"
+                },
+                {
+                  "id": "B",
+                  "text": "2 only"
+                },
+                {
+                  "id": "C",
+                  "text": "3 only"
+                },
+                {
+                  "id": "D",
+                  "text": "1 and 3"
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The correct answer identifies the hard c rule while preserving the Latin v and diphthong rules."
+            },
+            {
+              "id": "latin-classical-sounds-core-written1",
+              "type": "written",
+              "prompt": "A learner says, \"In Iulius, both i letters are vowels.\" Repair the explanation in one or two sentences.",
+              "rubric": "A satisfactory answer distinguishes consonantal i before a vowel from vocalic i elsewhere in the word.",
+              "sample_answer": "The first i in Iulius is consonantal because it comes before a vowel in the same syllable; the later i is a vowel."
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "latin",
+        "pronunciation"
+      ]
+    },
+    {
+      "id": "latin-syllables-quantity-accent",
+      "title": "Syllables, Quantity, and Accent",
+      "summary": "Use vowels, diphthongs, and consonant placement to divide simple Latin words into syllables.",
+      "knowledge_points": [
+        {
+          "id": "latin-syllables-quantity-accent-core",
+          "title": "Counting and dividing Latin syllables",
+          "exposition": "A Latin word has as many syllables as it has vowels and diphthongs. A single consonant between two vowels goes with the second vowel. In most consonant groups, the first consonant goes with the preceding vowel, though a consonant followed by l or r usually stays with that l or r. Quantity marks the time value of vowels and syllables.",
+          "example": "The word memoria divides as me-mo-ri-a because each vowel makes a syllable and each single consonant moves to the following vowel.",
+          "problems": [
+            {
+              "id": "latin-syllables-quantity-accent-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "Choose the line that applies the syllable rules best.\nArtifact:\n- memoria\n- aestate",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "me-mo-ri-a; aes-ta-te"
+                },
+                {
+                  "id": "B",
+                  "text": "mem-or-ia; a-es-ta-te"
+                },
+                {
+                  "id": "C",
+                  "text": "me-mor-ia; aes-tat-e"
+                },
+                {
+                  "id": "D",
+                  "text": "memo-ria; ae-sta-te"
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The correct answer counts each vowel or diphthong and treats ae as one syllable."
+            },
+            {
+              "id": "latin-syllables-quantity-accent-core-written1",
+              "type": "written",
+              "prompt": "A learner divides magnus as ma-gnus because \"a consonant between vowels goes with the second vowel.\" Diagnose the mistake and give a better division.",
+              "rubric": "A satisfactory answer notices that gn is a consonant group, not a single consonant, and divides mag-nus.",
+              "sample_answer": "The rule for one consonant does not apply to gn because it is a group. Divide it mag-nus."
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "latin",
+        "pronunciation"
+      ]
+    },
+    {
+      "id": "latin-sentence-roles",
+      "title": "Subject, Predicate, and Object",
+      "summary": "Identify the subject, predicate, verb, and direct object in very simple Latin sentences with support.",
+      "knowledge_points": [
+        {
+          "id": "latin-sentence-roles-core",
+          "title": "Simple sentence roles",
+          "exposition": "A simple sentence states one thought about a subject. The predicate says something about the subject and usually contains a verb. A transitive verb can also have a direct object, the person or thing that receives the action. The verb to be can act as a copula linking the subject to a predicate word.",
+          "example": "In Nauta pugnat, nauta is the subject and pugnat is the predicate verb. In Puella aquam portat, puella is the subject, portat is the verb, and aquam is the direct object.",
+          "problems": [
+            {
+              "id": "latin-sentence-roles-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "Use the gloss table to analyze the sentence.\nGloss: puella = girl; aquam = water; portat = carries.\nSentence: Puella aquam portat.\nWhich analysis is best?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "puella is subject, aquam is direct object, portat is the predicate verb"
+                },
+                {
+                  "id": "B",
+                  "text": "aquam is subject, puella is direct object, portat is the predicate verb"
+                },
+                {
+                  "id": "C",
+                  "text": "portat is subject, puella is predicate, aquam is the verb"
+                },
+                {
+                  "id": "D",
+                  "text": "puella and aquam are both verbs because both are Latin words"
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should map subject, action, and receiver of the action in the new sentence."
+            },
+            {
+              "id": "latin-sentence-roles-core-written1",
+              "type": "written",
+              "prompt": "A learner says aquam is the predicate because it sits in the middle of Puella aquam portat. Explain why that analysis fails.",
+              "rubric": "A satisfactory answer says that the predicate centers on the verb portat and that aquam is the thing carried.",
+              "sample_answer": "The predicate contains what is said about the subject, here the verb portat. Aquam names what is carried, so it is the direct object."
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "latin",
+        "grammar"
+      ]
+    },
+    {
+      "id": "latin-no-articles-implied-pronouns",
+      "title": "No Articles and Often Implied Pronouns",
+      "summary": "Translate simple Latin without forcing English articles or pronouns into the Latin itself.",
+      "knowledge_points": [
+        {
+          "id": "latin-no-articles-implied-pronouns-core",
+          "title": "Latin leaves some English helper words unspoken",
+          "exposition": "Latin has no word for the English articles a, an, and the. It also often omits personal or possessive pronouns when the meaning is clear from context or the verb ending.",
+          "example": "Agricola can mean farmer, a farmer, or the farmer. Amat can mean he loves, she loves, or it loves when context supplies the subject.",
+          "problems": [
+            {
+              "id": "latin-no-articles-implied-pronouns-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "A learner translates Nauta pugnat as The sailor fights. Another translates it as A sailor fights. With no additional context, what feedback is best?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Only the first is possible because Latin marks the definite article."
+                },
+                {
+                  "id": "B",
+                  "text": "Only the second is possible because Latin marks the indefinite article."
+                },
+                {
+                  "id": "C",
+                  "text": "Both article choices can be possible; context decides whether English needs a or the."
+                },
+                {
+                  "id": "D",
+                  "text": "Neither is possible because Latin nouns cannot be subjects without a pronoun."
+                }
+              ],
+              "correct_answer": "C",
+              "rubric": "The answer should avoid adding an article distinction that Latin itself does not encode."
+            },
+            {
+              "id": "latin-no-articles-implied-pronouns-core-written1",
+              "type": "written",
+              "prompt": "Give two context-dependent English translations of Amat puellam, and say what information the Latin verb ending supplies.",
+              "rubric": "A satisfactory answer gives two plausible subject/article choices and notes that -t supplies a third-person singular subject.",
+              "sample_answer": "It could be \"He loves the girl\" or \"She loves a girl,\" depending on context. The -t ending supplies a third-person singular subject."
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "latin",
+        "translation"
+      ]
+    },
+    {
+      "id": "latin-inflection",
+      "title": "Inflection",
+      "summary": "Explain how Latin word endings change to show number, case, person, or use.",
+      "knowledge_points": [
+        {
+          "id": "latin-inflection-core",
+          "title": "Endings carry grammatical information",
+          "exposition": "Inflection means changing a word's form to show a change in meaning or use. The inflection of a noun, adjective, or pronoun is declension. The inflection of a verb is conjugation.",
+          "example": "Nauta and nautae show different noun forms. Pugnat and pugnant show different verb forms.",
+          "problems": [
+            {
+              "id": "latin-inflection-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "Classify the two pairs.\nPair 1: nauta -> nautae\nPair 2: pugnat -> pugnant\nWhich classification is best?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Pair 1 is noun declension; Pair 2 is verb conjugation."
+                },
+                {
+                  "id": "B",
+                  "text": "Pair 1 is verb conjugation; Pair 2 is noun declension."
+                },
+                {
+                  "id": "C",
+                  "text": "Both pairs are noun declension because both change endings."
+                },
+                {
+                  "id": "D",
+                  "text": "Both pairs are verb conjugation because both show action."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should discriminate noun/adjective/pronoun inflection from verb inflection."
+            },
+            {
+              "id": "latin-inflection-core-written1",
+              "type": "written",
+              "prompt": "In Puellae amant, explain how the two endings work together to signal a plural subject and plural verb.",
+              "rubric": "A satisfactory answer identifies -ae on puellae as plural noun marking in this context and -nt on amant as plural verb marking.",
+              "sample_answer": "Puellae uses the plural noun ending here, and amant uses the -nt plural verb ending, so the sentence has plural girls as the subject."
+            }
+          ],
+          "key_prerequisites": [
+            "latin-sentence-roles"
+          ]
+        }
+      ],
+      "tags": [
+        "latin",
+        "grammar"
+      ]
+    },
+    {
+      "id": "latin-number-agreement",
+      "title": "Number and Verb Agreement",
+      "summary": "Match singular and plural first-declension subjects with third-person verb endings.",
+      "knowledge_points": [
+        {
+          "id": "latin-number-agreement-core",
+          "title": "Subjects and finite verbs agree in number",
+          "exposition": "First-declension nouns ending in -a are singular, while their plural often ends in -ae. A third-person singular active verb ends in -t, and a third-person plural active verb ends in -nt. A finite verb agrees with its subject in person and number.",
+          "example": "Nauta pugnat means the sailor fights. Nautae pugnant means the sailors fight.",
+          "problems": [
+            {
+              "id": "latin-number-agreement-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "A learner writes Puellae amat for The girls love. What is the specific agreement problem?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "The subject is plural, but the verb ending is singular."
+                },
+                {
+                  "id": "B",
+                  "text": "The subject is singular, but the verb ending is plural."
+                },
+                {
+                  "id": "C",
+                  "text": "The sentence uses an article that Latin does not allow."
+                },
+                {
+                  "id": "D",
+                  "text": "The verb is an accusative direct object."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should connect plural -ae with the need for plural -nt."
+            },
+            {
+              "id": "latin-number-agreement-core-written1",
+              "type": "written",
+              "prompt": "Transform Nauta pugnat into The sailors fight, and explain both changes.",
+              "rubric": "A satisfactory answer changes nauta to nautae and pugnat to pugnant, explaining noun number and verb agreement.",
+              "sample_answer": "Nautae pugnant: nauta becomes nautae for sailors, and pugnat becomes pugnant so the verb agrees with the plural subject."
+            }
+          ],
+          "key_prerequisites": [
+            "latin-inflection",
+            "latin-no-articles-implied-pronouns"
+          ]
+        }
+      ],
+      "tags": [
+        "latin",
+        "grammar"
+      ]
+    },
+    {
+      "id": "latin-core-cases",
+      "title": "Nominative, Genitive, and Accusative",
+      "summary": "Use first-declension case endings to distinguish subject, possessor, and direct object.",
+      "knowledge_points": [
+        {
+          "id": "latin-core-cases-core",
+          "title": "Cases mark sentence use",
+          "exposition": "Latin nouns change case to show how they are used in a sentence. The nominative marks the subject, the genitive marks possession, and the accusative marks the direct object. In first-declension nouns, common endings include nominative singular -a, genitive singular -ae, accusative singular -am, genitive plural -arum, and accusative plural -as.",
+          "example": "In Filia agricolae nautam amat, filia is nominative subject, agricolae is genitive possessor, and nautam is accusative direct object.",
+          "problems": [
+            {
+              "id": "latin-core-cases-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "Use endings, not word order, to compare the two sentences.\n1. Dominam filia amat.\n2. Filia dominam amat.\nWhich statement is true?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Both mean that the daughter loves the lady."
+                },
+                {
+                  "id": "B",
+                  "text": "Both mean that the lady loves the daughter."
+                },
+                {
+                  "id": "C",
+                  "text": "Sentence 1 means the lady loves the daughter; sentence 2 means the daughter loves the lady."
+                },
+                {
+                  "id": "D",
+                  "text": "The first word is always the subject, so the meanings must differ."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should use filia as nominative subject and dominam as accusative object in both orders."
+            },
+            {
+              "id": "latin-core-cases-core-written1",
+              "type": "written",
+              "prompt": "A learner translates Filiam domina amat as The daughter loves the lady because filiam comes first. Diagnose the error and give the correct role mapping.",
+              "rubric": "A satisfactory answer rejects first-position-as-subject reasoning and identifies domina as nominative subject and filiam as accusative object.",
+              "sample_answer": "Latin marks roles by endings here. Domina is the subject, filiam is the direct object, so the lady loves the daughter."
+            }
+          ],
+          "key_prerequisites": [
+            "latin-number-agreement",
+            "latin-sentence-roles"
+          ]
+        }
+      ],
+      "tags": [
+        "latin",
+        "cases"
+      ]
+    },
+    {
+      "id": "latin-dative-indirect-object",
+      "title": "Dative Indirect Object",
+      "summary": "Use the dative case for the person or group to or for whom an action is directed.",
+      "knowledge_points": [
+        {
+          "id": "latin-dative-indirect-object-core",
+          "title": "The indirect object is dative",
+          "exposition": "The dative expresses relations often translated by to or for, especially the indirect object. For first-declension nouns, the dative singular ends in -ae and the dative plural ends in -is.",
+          "example": "Nauta agricolis fugam nuntiat means the sailor announces the flight to the farmers. Agricolis is the dative indirect object.",
+          "problems": [
+            {
+              "id": "latin-dative-indirect-object-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "Analyze the sentence: Nauta agricolis fugam nuntiat.\nWhich role does agricolis play?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Indirect object: the people to whom the flight is announced."
+                },
+                {
+                  "id": "B",
+                  "text": "Direct object: the thing announced."
+                },
+                {
+                  "id": "C",
+                  "text": "Genitive possessor: the owners of the flight."
+                },
+                {
+                  "id": "D",
+                  "text": "Nominative subject: the people doing the announcing."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should distinguish dative indirect object from accusative direct object and genitive possessor."
+            },
+            {
+              "id": "latin-dative-indirect-object-core-written1",
+              "type": "written",
+              "prompt": "Build a sentence from these pieces: puella, Dianae, coronam, dat. Then identify the direct object and indirect object.",
+              "rubric": "A satisfactory answer forms a grammatical order such as Puella Dianae coronam dat, identifies coronam as direct object, and Dianae as dative indirect object.",
+              "sample_answer": "Puella Dianae coronam dat. Coronam is the direct object; Dianae is the indirect object, to Diana."
+            }
+          ],
+          "key_prerequisites": [
+            "latin-core-cases"
+          ]
+        }
+      ],
+      "tags": [
+        "latin",
+        "cases"
+      ]
+    },
+    {
+      "id": "latin-ablative-prepositions",
+      "title": "Ablative Case and Prepositions",
+      "summary": "Recognize first-declension ablative forms after common prepositions such as in, cum, de, and ex.",
+      "knowledge_points": [
+        {
+          "id": "latin-ablative-prepositions-core",
+          "title": "Ablative relations",
+          "exposition": "The ablative expresses relations such as from, with, by, in, and at. First-declension ablative singular ends in long -a, and ablative plural ends in -is. Prepositions such as a or ab, de, e or ex, cum, and in are followed by the ablative when they express these relations.",
+          "example": "In silva means in the forest. Cum nautis means with the sailors.",
+          "problems": [
+            {
+              "id": "latin-ablative-prepositions-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "Which phrase uses a preposition to make an ablative relation?\nOptions:\nA. cum puellis\nB. ad puellas\nC. puellarum\nD. puellae",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "cum puellis, because cum takes the ablative for with"
+                },
+                {
+                  "id": "B",
+                  "text": "ad puellas, because ad expresses motion toward"
+                },
+                {
+                  "id": "C",
+                  "text": "puellarum, because -arum is the ablative plural"
+                },
+                {
+                  "id": "D",
+                  "text": "puellae, because every -ae form is ablative"
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should use the preposition cum to identify the ablative relation and reject accusative motion and genitive forms."
+            },
+            {
+              "id": "latin-ablative-prepositions-core-written1",
+              "type": "written",
+              "prompt": "A learner sees cum nautis and says nautis must be dative because -is can be dative plural. Explain why the phrase is ablative here.",
+              "rubric": "A satisfactory answer notes that -is can be dative or ablative plural, but cum governs the ablative with the meaning with.",
+              "sample_answer": "The form nautis is ambiguous by ending alone, but cum uses the ablative for with, so cum nautis is ablative."
+            }
+          ],
+          "key_prerequisites": [
+            "latin-core-cases"
+          ]
+        }
+      ],
+      "tags": [
+        "latin",
+        "cases"
+      ]
+    },
+    {
+      "id": "first-declension-system",
+      "title": "First-Declension System",
+      "summary": "Treat first-declension nouns as a case-and-number table built from a base and endings.",
+      "knowledge_points": [
+        {
+          "id": "first-declension-system-core",
+          "title": "Declining first-declension nouns",
+          "exposition": "First-declension nouns usually have nominative singular -a and use a stable base plus case endings. The main endings are singular -a, -ae, -ae, -am, -a and plural -ae, -arum, -is, -as, -is. Most first-declension nouns are feminine unless they denote males.",
+          "example": "The base of domina is domin-. Its forms include domina, dominae, dominam, domina, dominae, dominarum, dominis, dominas, and dominis.",
+          "problems": [
+            {
+              "id": "first-declension-system-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "Use the declension pattern to choose the missing form.\nTask: Translate \"The sailors praise the forests.\"\nFrame: Nautae ____ laudant.\nNeed: silva as accusative plural.",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "silva"
+                },
+                {
+                  "id": "B",
+                  "text": "silvae"
+                },
+                {
+                  "id": "C",
+                  "text": "silvas"
+                },
+                {
+                  "id": "D",
+                  "text": "silvarum"
+                }
+              ],
+              "correct_answer": "C",
+              "rubric": "The answer should produce accusative plural -as from the first-declension table."
+            },
+            {
+              "id": "first-declension-system-core-written1",
+              "type": "written",
+              "prompt": "A learner says puellae always means girls because -ae is nominative plural. Give two other possible case uses of puellae and one context clue that would distinguish them.",
+              "rubric": "A satisfactory answer identifies genitive singular and dative singular as other -ae uses and explains that role, nearby words, or verb/object structure distinguishes them.",
+              "sample_answer": "Puellae can also mean of the girl or to/for the girl. A sentence like puellae aquam dat points to dative if someone gives water to the girl, while filia puellae points to possession."
+            }
+          ],
+          "key_prerequisites": [
+            "latin-dative-indirect-object",
+            "latin-ablative-prepositions"
+          ]
+        }
+      ],
+      "tags": [
+        "latin",
+        "declension"
+      ]
+    },
+    {
+      "id": "latin-adjective-agreement",
+      "title": "Adjective Agreement",
+      "summary": "Match first-declension adjectives to nouns by gender, number, and case.",
+      "knowledge_points": [
+        {
+          "id": "latin-adjective-agreement-core",
+          "title": "Adjectives agree with their nouns",
+          "exposition": "A Latin adjective agrees with the noun it describes in gender, number, and case. Feminine adjectives in -a decline like first-declension feminine nouns. An adjective can be attributive beside its noun or predicate after a linking verb.",
+          "example": "In Puella parva bonam deam amat, parva agrees with puella, and bonam agrees with deam.",
+          "problems": [
+            {
+              "id": "latin-adjective-agreement-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "Use endings to pair adjectives with nouns.\nSentence: Puella parva bonam deam amat.\nWhich pairing is best?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "parva agrees with puella; bonam agrees with deam"
+                },
+                {
+                  "id": "B",
+                  "text": "parva agrees with deam; bonam agrees with puella"
+                },
+                {
+                  "id": "C",
+                  "text": "both adjectives agree with puella because it is first"
+                },
+                {
+                  "id": "D",
+                  "text": "both adjectives agree with deam because it is nearest the verb"
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should match nominative singular feminine with nominative singular feminine and accusative singular feminine with accusative singular feminine."
+            },
+            {
+              "id": "latin-adjective-agreement-core-written1",
+              "type": "written",
+              "prompt": "A learner writes bona deam for good goddess as a direct object because bona is the dictionary form. Repair the phrase and explain the case agreement.",
+              "rubric": "A satisfactory answer changes bona to bonam and explains that the adjective must agree with accusative singular deam.",
+              "sample_answer": "Use bonam deam. Deam is accusative singular, so the adjective also needs accusative singular bonam."
+            }
+          ],
+          "key_prerequisites": [
+            "first-declension-system"
+          ]
+        }
+      ],
+      "tags": [
+        "latin",
+        "adjectives"
+      ]
+    },
+    {
+      "id": "latin-word-order-emphasis",
+      "title": "Latin Word Order and Emphasis",
+      "summary": "Use endings rather than word position to preserve roles while noticing emphasis from placement.",
+      "knowledge_points": [
+        {
+          "id": "latin-word-order-emphasis-core",
+          "title": "Endings carry role; position can carry emphasis",
+          "exposition": "Latin word order is freer than English because endings mark each word's role. The first and last positions tend to be emphatic, while normal order often places the subject first and the verb last. Genitives and possessive pronouns normally follow their nouns unless emphasized.",
+          "example": "Filiam domina amat and Domina filiam amat both mean the lady loves the daughter, because filiam is accusative and domina is nominative. Moving a word to the front can emphasize it.",
+          "problems": [
+            {
+              "id": "latin-word-order-emphasis-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "The words are: filia mea, agricolis, cenam, parat.\nWhich order most clearly emphasizes agricolis while preserving the basic meaning \"my daughter prepares dinner for the farmers\"?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Filia mea agricolis cenam parat."
+                },
+                {
+                  "id": "B",
+                  "text": "Agricolis filia mea cenam parat."
+                },
+                {
+                  "id": "C",
+                  "text": "Filia mea cenam agricolis parat."
+                },
+                {
+                  "id": "D",
+                  "text": "Cenam filia mea agricolis parat."
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "The answer should place agricolis first while retaining case-marked roles."
+            },
+            {
+              "id": "latin-word-order-emphasis-core-written1",
+              "type": "written",
+              "prompt": "Compare Domina filiam amat and Filiam domina amat. Explain what stays the same and what may change.",
+              "rubric": "A satisfactory answer says the grammatical roles stay the same because endings are unchanged, while emphasis may shift toward the first-position word.",
+              "sample_answer": "Both mean the lady loves the daughter because domina is nominative and filiam is accusative. Filiam first may emphasize the daughter."
+            }
+          ],
+          "key_prerequisites": [
+            "latin-core-cases",
+            "latin-adjective-agreement"
+          ]
+        }
+      ],
+      "tags": [
+        "latin",
+        "translation"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "latin-classical-sounds",
+      "to": "latin-syllables-quantity-accent",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Vowels and diphthongs are needed before counting syllables."
+      }
+    },
+    {
+      "from": "latin-sentence-roles",
+      "to": "latin-no-articles-implied-pronouns",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Translation choices rely on recognizing the sentence role supplied by context."
+      }
+    },
+    {
+      "from": "latin-sentence-roles",
+      "to": "latin-inflection",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Inflection is easier to interpret once sentence roles are known."
+      }
+    },
+    {
+      "from": "latin-inflection",
+      "to": "latin-number-agreement",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Number agreement is an application of noun and verb inflection."
+      }
+    },
+    {
+      "from": "latin-no-articles-implied-pronouns",
+      "to": "latin-number-agreement",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Verb endings can supply pronouns that English must state."
+      }
+    },
+    {
+      "from": "latin-number-agreement",
+      "to": "latin-core-cases",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Core cases reuse first-declension singular and plural endings."
+      }
+    },
+    {
+      "from": "latin-core-cases",
+      "to": "latin-dative-indirect-object",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "The dative extends the earlier case/use mapping."
+      }
+    },
+    {
+      "from": "latin-core-cases",
+      "to": "latin-ablative-prepositions",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "The ablative extends the earlier case/use mapping."
+      }
+    },
+    {
+      "from": "latin-dative-indirect-object",
+      "to": "first-declension-system",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "A full first-declension table includes dative forms."
+      }
+    },
+    {
+      "from": "latin-ablative-prepositions",
+      "to": "first-declension-system",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "A full first-declension table includes ablative forms."
+      }
+    },
+    {
+      "from": "first-declension-system",
+      "to": "latin-adjective-agreement",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Adjective agreement requires case and number endings."
+      }
+    },
+    {
+      "from": "latin-adjective-agreement",
+      "to": "latin-word-order-emphasis",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Word-order interpretation can include adjective-noun pairs."
+      }
+    },
+    {
+      "from": "latin-dative-indirect-object",
+      "to": "latin-ablative-prepositions",
+      "kind": "association",
+      "metadata": {
+        "label": "Both cases can be translated with English prepositional phrases and can be confused."
+      }
+    },
+    {
+      "from": "latin-core-cases",
+      "to": "latin-sentence-roles",
+      "kind": "encompassing",
+      "weight": 0.8,
+      "metadata": {
+        "label": "Practicing cases also practices subject/object roles."
+      }
+    },
+    {
+      "from": "latin-number-agreement",
+      "to": "latin-inflection",
+      "kind": "encompassing",
+      "weight": 0.8,
+      "metadata": {
+        "label": "Agreement practice exercises noun and verb inflection."
+      }
+    },
+    {
+      "from": "first-declension-system",
+      "to": "latin-core-cases",
+      "kind": "encompassing",
+      "weight": 0.7,
+      "metadata": {
+        "label": "Declension-table practice exercises the earlier core cases."
+      }
+    },
+    {
+      "from": "first-declension-system",
+      "to": "latin-dative-indirect-object",
+      "kind": "encompassing",
+      "weight": 0.6,
+      "metadata": {
+        "label": "Declension-table practice touches dative forms."
+      }
+    },
+    {
+      "from": "first-declension-system",
+      "to": "latin-ablative-prepositions",
+      "kind": "encompassing",
+      "weight": 0.6,
+      "metadata": {
+        "label": "Declension-table practice touches ablative forms."
+      }
+    },
+    {
+      "from": "latin-adjective-agreement",
+      "to": "first-declension-system",
+      "kind": "encompassing",
+      "weight": 0.7,
+      "metadata": {
+        "label": "Agreement practice exercises first-declension adjective endings."
+      }
+    },
+    {
+      "from": "latin-word-order-emphasis",
+      "to": "latin-core-cases",
+      "kind": "encompassing",
+      "weight": 0.5,
+      "metadata": {
+        "label": "Word-order practice requires case interpretation."
+      }
+    }
+  ]
+}

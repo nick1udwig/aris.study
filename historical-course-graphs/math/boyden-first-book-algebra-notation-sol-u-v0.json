@@ -1,0 +1,2830 @@
+{
+  "id": "boyden-first-book-algebra-notation",
+  "title": "Boyden's Algebraic Notation",
+  "description": "A text-only course on letter-number models, signed and operation notation, and algebraic-expression classification and evaluation from Boyden's opening chapter.",
+  "source": "../math/a-sources/algebra-boyden-first-book-13309.tex, ALGEBRAIC NOTATION lines 95-1504",
+  "nodes": [
+    {
+      "id": "variables-as-numbers",
+      "title": "Letters as Number Placeholders",
+      "summary": "Assign a letter to an unknown number and preserve its stated meaning throughout a representation.",
+      "knowledge_points": [
+        {
+          "id": "variable-referent",
+          "title": "Maintain a variable referent",
+          "exposition": "A letter may stand for a number whose value is not yet known. State what the letter represents, including its unit, and use that same letter for that same quantity until the problem is resolved.",
+          "example": "A jar holds an unknown number of beads. Let b be the number of beads in the jar; every later occurrence of b refers to that one count.",
+          "examples": [
+            "A jar holds an unknown number of beads. Let b be the number of beads in the jar; every later occurrence of b refers to that one count.",
+            "Let t be the number of minutes Mira practiced. If the practice time is eventually found to be 35 minutes, then t = 35; t never represented her age or the number of exercises."
+          ],
+          "problems": [
+            {
+              "id": "variable-referent-diagnose",
+              "type": "written",
+              "prompt": "A learner writes, 'Let p be the price in dollars of one poster.' Two lines later the learner says p is the number of posters. Diagnose the notation failure and repair the second statement for 6 posters.",
+              "rubric": "The response must identify the changed referent and keep p as one poster's dollar price; the repaired quantity must be 6p dollars.",
+              "sample_answer": "The meaning of p changed illegally. Keep p as the price of one poster, so 6 posters cost 6p dollars."
+            },
+            {
+              "id": "variable-referent-construct",
+              "type": "written",
+              "prompt": "A tank contains an unknown volume of water. Introduce one letter for this quantity, state its unit, and write what the letter equals if a later measurement gives 240 liters.",
+              "rubric": "A valid answer must define one letter as the tank's water volume in liters and consistently equate it to 240 after the measurement.",
+              "sample_answer": "Let v be the volume of water in the tank, in liters. The measurement gives v = 240."
+            }
+          ],
+          "key_prerequisites": []
+        }
+      ],
+      "tags": [
+        "variables",
+        "modeling",
+        "notation"
+      ]
+    },
+    {
+      "id": "coefficient-notation",
+      "title": "Coefficients from Repetition",
+      "summary": "Read a coefficient as the number of additive copies of the following quantity, including the understood coefficient one.",
+      "knowledge_points": [
+        {
+          "id": "read-coefficient",
+          "title": "Read explicit or implicit coefficients",
+          "exposition": "In this chapter's notation, the coefficient tells how many times the following quantity is taken additively: 6a means six copies of a. A letter can also be a coefficient, as in ma, meaning m copies of a when m is a whole number. If no coefficient is written, 1 is understood, so a means 1a.",
+          "example": "In 7q, the coefficient is 7, so 7q represents q + q + q + q + q + q + q.",
+          "examples": [
+            "In 7q, the coefficient is 7, so 7q represents q + q + q + q + q + q + q.",
+            "In r, no coefficient is displayed; its understood coefficient is 1. In nr, n is the displayed coefficient and nr represents r taken n times."
+          ],
+          "problems": [
+            {
+              "id": "read-coefficient-diagnose",
+              "type": "written",
+              "prompt": "Nico claims the coefficient of z in z is 0 because no numeral is visible. Test the claim by comparing z with 0z and give the correct coefficient.",
+              "rubric": "The answer must state that z equals one copy of z, distinguish it from zero copies, and name 1 as the implicit coefficient.",
+              "sample_answer": "The claim is false: z is one copy of z, while 0z is zero copies. The coefficient of z is 1."
+            },
+            {
+              "id": "read-coefficient-expand",
+              "type": "written",
+              "prompt": "For the expression 5m, name the coefficient and expand the expression as repeated addition. Then describe what km means when k is a whole number.",
+              "rubric": "The response must name 5, show exactly five m addends, and interpret km as k additive copies of m.",
+              "sample_answer": "The coefficient is 5, and 5m = m + m + m + m + m. For whole-number k, km means m taken k times additively."
+            }
+          ],
+          "key_prerequisites": [
+            "variables-as-numbers"
+          ]
+        }
+      ],
+      "tags": [
+        "variables",
+        "addition",
+        "notation"
+      ]
+    },
+    {
+      "id": "like-addend-collection",
+      "title": "Collecting Variable Addends",
+      "summary": "Replace a sum of additive copies of one variable quantity with its total coefficient.",
+      "knowledge_points": [
+        {
+          "id": "collect-variable-addends",
+          "title": "Collect copies of one variable quantity",
+          "exposition": "Terms that are copies of the same variable quantity can be counted together. Add their coefficients while keeping the variable: 2x + 5x is seven copies of x, or 7x. A constant is not another copy of x and is not absorbed into that coefficient.",
+          "example": "The expression x + 4x contains one copy and four copies of x, so it becomes 5x.",
+          "examples": [
+            "The expression x + 4x contains one copy and four copies of x, so it becomes 5x.",
+            "In 3n + n + 8, the variable addends make 4n, while 8 remains separate; the result is 4n + 8."
+          ],
+          "problems": [
+            {
+              "id": "collect-variable-addends-error",
+              "type": "written",
+              "prompt": "A learner changes 6p + 2p + 3 into 11p. Locate the error and simplify the expression correctly.",
+              "rubric": "The response must explain that 3 is not a p-addend, add only coefficients 6 and 2, and retain the constant.",
+              "sample_answer": "Only 6p and 2p are copies of p. Their sum is 8p, so the expression is 8p + 3."
+            },
+            {
+              "id": "collect-variable-addends-calculate",
+              "type": "written",
+              "prompt": "Simplify q + 3q + 2q + 11 by counting copies of q, and explain why 11 stays separate.",
+              "rubric": "A complete answer must obtain 6q + 11 and distinguish the constant from a multiple of q.",
+              "sample_answer": "There are 1 + 3 + 2 = 6 copies of q, giving 6q + 11. The 11 has no q factor, so it is not another q-copy."
+            }
+          ],
+          "key_prerequisites": [
+            "coefficient-notation"
+          ]
+        }
+      ],
+      "tags": [
+        "variables",
+        "equations",
+        "simplification"
+      ]
+    },
+    {
+      "id": "scaled-equation-solving",
+      "title": "Scaled Unknown Equations",
+      "summary": "Find an unknown number when a known number of its copies equals a given total.",
+      "knowledge_points": [
+        {
+          "id": "solve-scaled-equation",
+          "title": "Solve a scaled unknown equation",
+          "exposition": "When kx = T with nonzero known k, divide both equal quantities by k. This leaves x = T/k. Check by replacing x in the original equation and confirming that k copies produce T.",
+          "example": "For 7x = 84, dividing both sides by 7 gives x = 12; checking, 7(12) = 84.",
+          "examples": [
+            "For 7x = 84, dividing both sides by 7 gives x = 12; checking, 7(12) = 84.",
+            "If 2.5c = 15, division by 2.5 gives c = 6; the check 2.5(6) = 15 confirms the value."
+          ],
+          "problems": [
+            {
+              "id": "solve-scaled-equation-error",
+              "type": "written",
+              "prompt": "A student solves 9y = 117 by writing y = 117 - 9. Diagnose the operation and find y with a check.",
+              "rubric": "The response must undo multiplication by dividing 117 by 9, obtain 13, and verify 9(13) = 117.",
+              "sample_answer": "Subtracting 9 does not undo nine copies of y. Divide by 9: y = 117/9 = 13, and 9(13) = 117."
+            },
+            {
+              "id": "solve-scaled-equation-transfer",
+              "type": "written",
+              "prompt": "A ribbon order satisfies 4.5r = 31.5, where r is the length in meters of one roll. Find r and verify the total length.",
+              "rubric": "The answer must divide 31.5 by 4.5, report 7 meters, and multiply back to 31.5 meters.",
+              "sample_answer": "r = 31.5/4.5 = 7 meters. Four and a half copies of 7 give 31.5 meters."
+            }
+          ],
+          "key_prerequisites": [
+            "like-addend-collection"
+          ]
+        }
+      ],
+      "tags": [
+        "equations",
+        "inverse-operations",
+        "arithmetic"
+      ]
+    },
+    {
+      "id": "multiplicative-total-modeling",
+      "title": "Totals of Multiplicative Parts",
+      "summary": "Represent related parts as multiples of one base quantity and solve their stated total.",
+      "knowledge_points": [
+        {
+          "id": "model-multiplicative-total",
+          "title": "Model a total of multiplicative parts",
+          "exposition": "For quantities in a whole-number ratio, let one ratio unit be x. Represent each quantity by its number of units, add those expressions to match the total, solve for x, and then recover every requested quantity.",
+          "example": "Two boxes contain 3 times and 1 time a base count, totaling 68. Let x be the smaller count: 3x + x = 68, so 4x = 68, x = 17, and the boxes hold 51 and 17.",
+          "examples": [
+            "Two boxes contain 3 times and 1 time a base count, totaling 68. Let x be the smaller count: 3x + x = 68, so 4x = 68, x = 17, and the boxes hold 51 and 17.",
+            "A grant is split so one share is 5 times the other and their total is $1,440. With x as the smaller share, 5x + x = 1440, hence x = 240 and the shares are $1,200 and $240."
+          ],
+          "problems": [
+            {
+              "id": "model-multiplicative-total-solve",
+              "type": "written",
+              "prompt": "A 252-page reading is split between two weeks. Week 2 has six times as many pages as week 1. Define a variable, write one equation, and find both weekly counts.",
+              "rubric": "The solution must use one ratio unit, form x + 6x = 252 (or an equivalent model), and report 36 and 216 pages.",
+              "sample_answer": "Let x be week 1's pages. Then x + 6x = 252, so 7x = 252 and x = 36. The weeks have 36 and 216 pages."
+            },
+            {
+              "id": "model-multiplicative-total-diagnose",
+              "type": "written",
+              "prompt": "For a total of 180 tickets where adult tickets number four times youth tickets, a learner writes 4x = 180 and reports 45 of each. Explain what quantity was omitted and repair the model.",
+              "rubric": "The answer must identify the uncounted base group, use x + 4x = 180, and obtain 36 youth tickets and 144 adult tickets.",
+              "sample_answer": "The equation omitted the youth group x. The total is x + 4x = 180, so 5x = 180 and x = 36; there are 36 youth and 144 adult tickets."
+            }
+          ],
+          "key_prerequisites": [
+            "scaled-equation-solving"
+          ]
+        }
+      ],
+      "tags": [
+        "modeling",
+        "ratios",
+        "word-problems"
+      ]
+    },
+    {
+      "id": "multiplicative-difference-modeling",
+      "title": "Differences of Multiplicative Parts",
+      "summary": "Represent quantities related by a whole-number multiple and solve their stated difference.",
+      "knowledge_points": [
+        {
+          "id": "model-multiplicative-difference",
+          "title": "Model a difference of multiplicative parts",
+          "exposition": "If a larger quantity is k times a smaller quantity x, their difference is kx - x. Equate that difference to the given gap, solve for x, and check both the multiple relation and the subtraction order.",
+          "example": "One cable is 6 times another and is 85 meters longer. With x as the shorter length, 6x - x = 85, so 5x = 85, x = 17, and the lengths are 102 and 17 meters.",
+          "examples": [
+            "One cable is 6 times another and is 85 meters longer. With x as the shorter length, 6x - x = 85, so 5x = 85, x = 17, and the lengths are 102 and 17 meters.",
+            "A senior account has 9 times a junior account and exceeds it by $2,400. The equation 9x - x = 2400 gives x = 300, so the balances are $2,700 and $300."
+          ],
+          "problems": [
+            {
+              "id": "model-multiplicative-difference-solve",
+              "type": "written",
+              "prompt": "A larger storage bin holds seven times the volume of a smaller bin and exceeds it by 162 liters. Model and find both capacities.",
+              "rubric": "The response must use 7x - x = 162, solve x = 27, and give 189 liters and 27 liters with the difference checked.",
+              "sample_answer": "Let x be the smaller capacity. Then 7x - x = 162, so 6x = 162 and x = 27. The bins hold 189 L and 27 L; 189 - 27 = 162."
+            },
+            {
+              "id": "model-multiplicative-difference-error",
+              "type": "written",
+              "prompt": "A learner models 'Ava has five times Ben's points and 72 more than Ben' as 5x + x = 72. Identify the mistaken relationship and find both point totals.",
+              "rubric": "The response must replace the sum with the excess 5x - x, solve x = 18, and report Ben 18 and Ava 90.",
+              "sample_answer": "The 72 is their difference, not their sum. Use 5x - x = 72, giving 4x = 72 and x = 18. Ben has 18 points and Ava has 90."
+            }
+          ],
+          "key_prerequisites": [
+            "scaled-equation-solving"
+          ]
+        }
+      ],
+      "tags": [
+        "modeling",
+        "ratios",
+        "word-problems"
+      ]
+    },
+    {
+      "id": "chained-quantity-modeling",
+      "title": "Chained Quantity Relations",
+      "summary": "Express three or more linked quantities in one base variable before applying a total or difference constraint.",
+      "knowledge_points": [
+        {
+          "id": "model-chained-quantities",
+          "title": "Model a chain of related quantities",
+          "exposition": "Choose a quantity from which every other quantity can be expressed. Follow each relationship in order: if B = 2C and A = 3B, then B = 2x and A = 6x when C = x. Only after all quantities share x should their total or difference be used.",
+          "example": "Three shelves total 153 books. The middle has twice the bottom, and the top has three times the middle. Let the bottom be x; the shelves are x, 2x, and 6x, so 9x = 153, x = 17, and the counts are 17, 34, and 102.",
+          "examples": [
+            "Three shelves total 153 books. The middle has twice the bottom, and the top has three times the middle. Let the bottom be x; the shelves are x, 2x, and 6x, so 9x = 153, x = 17, and the counts are 17, 34, and 102.",
+            "Teams R, S, and T earn points with S = 4T and R = S + T. If they total 180, let T = x: S = 4x and R = 5x, hence 10x = 180 and the scores are 90, 72, and 18."
+          ],
+          "problems": [
+            {
+              "id": "model-chained-quantities-solve",
+              "type": "written",
+              "prompt": "Three funds total $9,900. Fund B has twice Fund C, and Fund A has three times Fund B. Use one variable to find all three balances.",
+              "rubric": "The response must represent the funds as 6x, 2x, and x, solve 9x = 9900, and report $6,600, $2,200, and $1,100.",
+              "sample_answer": "Let Fund C be x. Then B = 2x and A = 6x, so 9x = 9900 and x = 1100. Thus A = $6,600, B = $2,200, and C = $1,100."
+            },
+            {
+              "id": "model-chained-quantities-diagnose",
+              "type": "written",
+              "prompt": "For C = x, B = 5C, and A = 2B, a learner writes A = 2x. Explain the skipped link. If A + B + C = 128, find the quantities.",
+              "rubric": "The solution must compose A = 2(5x) = 10x, form 10x + 5x + x = 128, and obtain A = 80, B = 40, C = 8.",
+              "sample_answer": "Because A is twice B, not twice C, A = 2(5x) = 10x. Then 16x = 128, so x = 8 and A, B, C are 80, 40, and 8."
+            }
+          ],
+          "key_prerequisites": [
+            "multiplicative-total-modeling"
+          ]
+        }
+      ],
+      "tags": [
+        "modeling",
+        "multi-step",
+        "word-problems"
+      ]
+    },
+    {
+      "id": "additive-offset-notation",
+      "title": "Additive Offsets",
+      "summary": "Represent a quantity that is a fixed amount more or less than a chosen base quantity.",
+      "knowledge_points": [
+        {
+          "id": "represent-additive-offset",
+          "title": "Represent a fixed offset",
+          "exposition": "If x represents a base quantity, a quantity c more is x + c and a quantity c less is x - c. Choose the base named by the comparison: 'Lina is 7 older than Omar' becomes x + 7 for Lina when x is Omar's age.",
+          "example": "Let x be the number of blue tiles. Seven more red tiles are represented by x + 7.",
+          "examples": [
+            "Let x be the number of blue tiles. Seven more red tiles are represented by x + 7.",
+            "Let p be the price of the larger notebook. A smaller notebook costing $3 less is p - 3, not 3 - p."
+          ],
+          "problems": [
+            {
+              "id": "represent-additive-offset-translate",
+              "type": "written",
+              "prompt": "Let h be the height in centimeters of Plant H. Plant J is 12 cm shorter than H, while Plant K is 5 cm taller than J. Represent J and K in terms of h.",
+              "rubric": "The answer must write J = h - 12 and compose K = h - 12 + 5 = h - 7.",
+              "sample_answer": "J is h - 12. K is 5 more than J, so K = h - 12 + 5 = h - 7."
+            },
+            {
+              "id": "represent-additive-offset-error",
+              "type": "written",
+              "prompt": "A learner lets x be Kai's score and represents 'Mina scored 9 more than Kai' by x - 9. Diagnose the direction error and give both Mina's expression and Kai's score if Mina scored 41.",
+              "rubric": "The response must use x + 9 for Mina and solve x + 9 = 41 to obtain Kai's score 32.",
+              "sample_answer": "More than Kai means add to Kai's score, so Mina is x + 9. Since x + 9 = 41, Kai scored 32."
+            }
+          ],
+          "key_prerequisites": [
+            "variables-as-numbers"
+          ]
+        }
+      ],
+      "tags": [
+        "variables",
+        "translation",
+        "word-problems"
+      ]
+    },
+    {
+      "id": "affine-equation-solving",
+      "title": "One-Offset Linear Equations",
+      "summary": "Isolate an unknown after its copies have been increased or decreased by a known amount.",
+      "knowledge_points": [
+        {
+          "id": "solve-affine-equation",
+          "title": "Solve an equation with one offset",
+          "exposition": "For ax + c = T, undo the fixed offset first by applying the opposite operation to both sides, then divide by a. For ax - c = T, add c first. Check in the original equation rather than only in a simplified line.",
+          "example": "To solve 4x + 11 = 71, subtract 11 to get 4x = 60, then divide by 4: x = 15. The check is 4(15) + 11 = 71.",
+          "examples": [
+            "To solve 4x + 11 = 71, subtract 11 to get 4x = 60, then divide by 4: x = 15. The check is 4(15) + 11 = 71.",
+            "For 6y - 8 = 34, add 8 to obtain 6y = 42, then divide by 6: y = 7; indeed 6(7) - 8 = 34."
+          ],
+          "problems": [
+            {
+              "id": "solve-affine-equation-error",
+              "type": "written",
+              "prompt": "A learner solves 5n - 13 = 52 by subtracting 13 again and gets 5n = 39. Explain the inverse-operation error and solve correctly.",
+              "rubric": "The response must add 13 to both sides, obtain 5n = 65, divide to n = 13, and verify the original equation.",
+              "sample_answer": "Because 13 was subtracted, add 13 to undo it: 5n = 65, so n = 13. Checking, 5(13) - 13 = 52."
+            },
+            {
+              "id": "solve-affine-equation-calculate",
+              "type": "written",
+              "prompt": "Solve 2.4q + 7.2 = 26.4 and show a substitution check.",
+              "rubric": "The work must subtract 7.2, divide 19.2 by 2.4, obtain q = 8, and confirm 2.4(8) + 7.2 = 26.4.",
+              "sample_answer": "2.4q = 19.2 after subtracting 7.2, so q = 8. Substitution gives 19.2 + 7.2 = 26.4."
+            }
+          ],
+          "key_prerequisites": [
+            "like-addend-collection",
+            "additive-offset-notation"
+          ]
+        }
+      ],
+      "tags": [
+        "equations",
+        "inverse-operations",
+        "linear"
+      ]
+    },
+    {
+      "id": "offset-total-modeling",
+      "title": "Totals of Offset Parts",
+      "summary": "Use one base variable for quantities separated by fixed differences and solve their total.",
+      "knowledge_points": [
+        {
+          "id": "model-offset-total",
+          "title": "Model a total of offset parts",
+          "exposition": "Let one quantity be x and express each other quantity as x plus or minus its stated offset. Add all expressions, collect the x-copies and constants separately, equate to the total, and recover each part after solving.",
+          "example": "Two bins total 74 items, and one has 18 more. Let the smaller be x: x + (x + 18) = 74, so 2x + 18 = 74, x = 28, and the bins hold 28 and 46.",
+          "examples": [
+            "Two bins total 74 items, and one has 18 more. Let the smaller be x: x + (x + 18) = 74, so 2x + 18 = 74, x = 28, and the bins hold 28 and 46.",
+            "Three routes total 92 km. Relative to route B = x, route A is x + 6 and route C is x - 4. Then 3x + 2 = 92, so x = 30; the routes are 36, 30, and 26 km."
+          ],
+          "problems": [
+            {
+              "id": "model-offset-total-solve",
+              "type": "written",
+              "prompt": "Three classes enroll 99 students. Class B has 4 more than A, and Class C has 7 fewer than A. Define one variable and find all enrollments.",
+              "rubric": "The model must be x + (x + 4) + (x - 7) = 99 and the answer must give A = 34, B = 38, and C = 27.",
+              "sample_answer": "Let A = x. Then x + x + 4 + x - 7 = 99, so 3x - 3 = 99 and x = 34. The enrollments are 34, 38, and 27."
+            },
+            {
+              "id": "model-offset-total-diagnose",
+              "type": "written",
+              "prompt": "A total of 63 is split into x, x + 8, and x - 5. A learner combines the constants as +13 and writes 3x + 13 = 63. Correct the sign handling and solve for the parts.",
+              "rubric": "The response must combine 8 + (-5) as 3, solve 3x + 3 = 63 to x = 20, and report 20, 28, and 15.",
+              "sample_answer": "The constants combine to 8 - 5 = 3, not 13. Thus 3x + 3 = 63, x = 20, and the parts are 20, 28, and 15."
+            }
+          ],
+          "key_prerequisites": [
+            "affine-equation-solving"
+          ]
+        }
+      ],
+      "tags": [
+        "modeling",
+        "offsets",
+        "word-problems"
+      ]
+    },
+    {
+      "id": "affine-relation-modeling",
+      "title": "Scaled Quantities with Offsets",
+      "summary": "Translate a quantity described as a multiple of a base quantity with a fixed adjustment.",
+      "knowledge_points": [
+        {
+          "id": "model-affine-relation",
+          "title": "Represent a scaled quantity with an offset",
+          "exposition": "Phrases such as '5 more than three times x' translate in operation order: first form 3x, then add 5, giving 3x + 5. Likewise, '7 less than four times x' is 4x - 7. The fixed adjustment does not change the coefficient.",
+          "example": "If a second shipment has 6 more boxes than twice a first shipment of x boxes, it has 2x + 6 boxes.",
+          "examples": [
+            "If a second shipment has 6 more boxes than twice a first shipment of x boxes, it has 2x + 6 boxes.",
+            "A discounted package costs $9 less than five times a base price p, so its cost is 5p - 9 dollars."
+          ],
+          "problems": [
+            {
+              "id": "model-affine-relation-translate",
+              "type": "written",
+              "prompt": "Let s be a small tank's capacity. A large tank holds 14 liters less than seven times the small tank. Write the large capacity and its value when s = 12.",
+              "rubric": "The response must form 7s - 14 and evaluate it as 70 liters at s = 12.",
+              "sample_answer": "The large capacity is 7s - 14 liters. At s = 12, it is 84 - 14 = 70 liters."
+            },
+            {
+              "id": "model-affine-relation-error",
+              "type": "written",
+              "prompt": "A learner translates 'three more than four times n' as 4(n + 3). Explain why this adds too much and give the correct expression; compare both when n = 5.",
+              "rubric": "The answer must distinguish adding 3 after scaling from scaling the offset, produce 4n + 3, and evaluate 23 versus 32 at n = 5.",
+              "sample_answer": "The phrase adds 3 after taking four copies, so it is 4n + 3. At n = 5 this is 23, while 4(n + 3) is 32 because it adds four copies of 3."
+            }
+          ],
+          "key_prerequisites": [
+            "coefficient-notation",
+            "additive-offset-notation"
+          ]
+        },
+        {
+          "id": "compose-affine-relations",
+          "title": "Compose linked affine relations",
+          "exposition": "When one relationship refers to an already-derived quantity, substitute the entire expression before simplifying. If B = x + 4 and A = 3B, then A = 3(x + 4) = 3x + 12; multiplying only x loses the relationship's offset.",
+          "example": "Let C = x, B = x + 7, and A be twice B. Substitution gives A = 2(x + 7) = 2x + 14.",
+          "examples": [
+            "Let C = x, B = x + 7, and A be twice B. Substitution gives A = 2(x + 7) = 2x + 14.",
+            "If M = 4p - 3 and N is 5 more than three times M, then N = 3(4p - 3) + 5 = 12p - 4."
+          ],
+          "problems": [
+            {
+              "id": "compose-affine-relations-calculate",
+              "type": "written",
+              "prompt": "Let R = x - 2, Q = 4R + 1, and P = 2Q. Express P entirely in terms of x.",
+              "rubric": "The response must substitute whole expressions in sequence and simplify to P = 8x - 14.",
+              "sample_answer": "Q = 4(x - 2) + 1 = 4x - 7. Therefore P = 2(4x - 7) = 8x - 14."
+            },
+            {
+              "id": "compose-affine-relations-diagnose",
+              "type": "written",
+              "prompt": "Given B = 2x + 5 and A = 3B - 4, a learner writes A = 6x + 1. Trace the missing contribution and repair A.",
+              "rubric": "The solution must multiply both terms of B by 3, then subtract 4, obtaining 6x + 11.",
+              "sample_answer": "Substituting gives A = 3(2x + 5) - 4 = 6x + 15 - 4 = 6x + 11. The learner failed to triple the 5 correctly."
+            }
+          ],
+          "key_prerequisites": [
+            "coefficient-notation",
+            "additive-offset-notation"
+          ]
+        }
+      ],
+      "tags": [
+        "modeling",
+        "linear",
+        "multi-step"
+      ]
+    },
+    {
+      "id": "weighted-total-modeling",
+      "title": "Weighted Quantity Totals",
+      "summary": "Form a total by multiplying each item count or duration by its unit value before adding categories.",
+      "knowledge_points": [
+        {
+          "id": "model-weighted-total",
+          "title": "Model a weighted total",
+          "exposition": "For each category, amount = number of units times value per unit. Express related counts in one variable, compute each category's contribution, and add contributions to match the given total. Preserve units so that unlike counts are never added before conversion to a common value.",
+          "example": "A shop sells x notebooks at $4 each and 2x pens at $3 each. Their revenue is 4x + 3(2x) = 10x dollars; if it is $90, then x = 9.",
+          "examples": [
+            "A shop sells x notebooks at $4 each and 2x pens at $3 each. Their revenue is 4x + 3(2x) = 10x dollars; if it is $90, then x = 9.",
+            "A traveler walks t hours at 5 km/h and rides 3t hours at 12 km/h. The distance is 5t + 36t = 41t km; a 123-km trip gives t = 3 hours walking and 9 riding."
+          ],
+          "problems": [
+            {
+              "id": "model-weighted-total-solve",
+              "type": "written",
+              "prompt": "A club buys x adult meals at $11 each and three times as many child meals at $6 each, spending $290. Build the value equation and find both meal counts.",
+              "rubric": "The response must use 11x + 6(3x) = 290, solve 29x = 290, and report 10 adult and 30 child meals.",
+              "sample_answer": "The costs are 11x and 18x, so 29x = 290 and x = 10. The club buys 10 adult meals and 30 child meals."
+            },
+            {
+              "id": "model-weighted-total-error",
+              "type": "written",
+              "prompt": "A learner models 4 lamps at p dollars each and 3 stools at q dollars each as 4p + q. Diagnose the missing weight, write the correct total, and evaluate it at p = 22 and q = 30.",
+              "rubric": "The response must multiply both unit prices by their item counts, give 4p + 3q, and evaluate $178.",
+              "sample_answer": "The expression q prices only one stool. The total is 4p + 3q, which at p = 22 and q = 30 is 88 + 90 = $178."
+            }
+          ],
+          "key_prerequisites": [
+            "multiplicative-total-modeling"
+          ]
+        }
+      ],
+      "tags": [
+        "modeling",
+        "rates",
+        "units"
+      ]
+    },
+    {
+      "id": "partitioned-weighted-total-modeling",
+      "title": "Weighted Totals across a Partition",
+      "summary": "Derive the remaining fraction of a total before applying different unit rates to the two parts.",
+      "knowledge_points": [
+        {
+          "id": "model-partitioned-weighted-total",
+          "title": "Weight both parts of a fractional partition",
+          "exposition": "If fraction f of x units is assigned one rate, the remaining quantity is (1-f)x and receives the other rate. The total value is rfx + s(1-f)x. Derive the remainder before weighting so the two part counts still add to x.",
+          "example": "A seller prices two fifths of x kilograms at $7/kg and the rest at $4/kg. The rest is three fifths of x, so revenue is 7(2/5)x + 4(3/5)x = (26/5)x; revenue $260 means x = 50 kg.",
+          "examples": [
+            "A seller prices two fifths of x kilograms at $7/kg and the rest at $4/kg. The rest is three fifths of x, so revenue is 7(2/5)x + 4(3/5)x = (26/5)x; revenue $260 means x = 50 kg.",
+            "One quarter of t tickets are premium at $12 and the remainder are standard at $8. The standard count is (3/4)t, and total sales are 12(t/4) + 8(3t/4) = 9t dollars."
+          ],
+          "problems": [
+            {
+              "id": "model-partitioned-weighted-total-solve",
+              "type": "written",
+              "prompt": "A vendor sells one third of a batch at $8 per item and the rest at $5 per item, collecting $252. Derive the remaining fraction and find the original item count and each part count.",
+              "rubric": "The response must use remaining fraction 2/3, form 8(x/3) + 5(2x/3) = 6x = 252, and report 42 items split as 14 and 28.",
+              "sample_answer": "Let x be the batch count. The remaining fraction is 1 - 1/3 = 2/3. Revenue is 8(x/3) + 5(2x/3) = 6x = 252, so x = 42; 14 sell at $8 and 28 at $5."
+            },
+            {
+              "id": "model-partitioned-weighted-total-diagnose",
+              "type": "written",
+              "prompt": "Three eighths of x passes are sold at $9 and all remaining passes at $3. A learner values only the listed three eighths and writes 9(3x/8) + 3x = 210. Repair the remaining-count term and solve.",
+              "rubric": "The answer must replace 3x by 3(5x/8), simplify total value to (21/4)x = 210, and obtain x = 40 with 15 and 25 passes in the parts.",
+              "sample_answer": "The remaining count is (1 - 3/8)x = (5/8)x, not x. Thus 9(3x/8) + 3(5x/8) = (42/8)x = (21/4)x = 210, so x = 40; the parts contain 15 and 25 passes."
+            }
+          ],
+          "key_prerequisites": [
+            "fractional-difference-modeling",
+            "weighted-total-modeling"
+          ]
+        }
+      ],
+      "tags": [
+        "fractions",
+        "rates",
+        "modeling"
+      ]
+    },
+    {
+      "id": "two-sided-linear-solving",
+      "title": "Unknowns on Both Sides",
+      "summary": "Solve a linear equation when variable terms occur on both sides by preserving equality.",
+      "knowledge_points": [
+        {
+          "id": "solve-variable-both-sides",
+          "title": "Solve with variable terms on both sides",
+          "exposition": "Move all copies of the unknown to one side by subtracting the same variable term from both sides. Then undo any constant and scale. For ax + c = bx + d, the result after collection is (a-b)x = d-c when a is chosen as the retained side.",
+          "example": "For x + 28 = 5x, subtract x from both sides: 28 = 4x, so x = 7; both original sides equal 35.",
+          "examples": [
+            "For x + 28 = 5x, subtract x from both sides: 28 = 4x, so x = 7; both original sides equal 35.",
+            "For 7m - 9 = 3m + 19, subtract 3m and add 9 to obtain 4m = 28, so m = 7."
+          ],
+          "problems": [
+            {
+              "id": "solve-variable-both-sides-calculate",
+              "type": "written",
+              "prompt": "Solve 9r + 6 = 4r + 51 and verify that the two original sides match.",
+              "rubric": "The response must reduce to 5r = 45, obtain r = 9, and show that each side evaluates to 87.",
+              "sample_answer": "Subtract 4r and then 6: 5r = 45, so r = 9. The left is 9(9) + 6 = 87 and the right is 4(9) + 51 = 87."
+            },
+            {
+              "id": "solve-variable-both-sides-error",
+              "type": "written",
+              "prompt": "A student changes 3x + 20 = 8x into 20 = 11x by adding coefficients. Diagnose the equality move and find x.",
+              "rubric": "The answer must explain that 3x is subtracted from both sides, not added to 8x, leading to 20 = 5x and x = 4.",
+              "sample_answer": "Subtract 3x from both sides: 20 = 8x - 3x = 5x, so x = 4. Adding 3 and 8 does not preserve the original equation."
+            }
+          ],
+          "key_prerequisites": [
+            "affine-equation-solving"
+          ]
+        }
+      ],
+      "tags": [
+        "equations",
+        "linear",
+        "inverse-operations"
+      ]
+    },
+    {
+      "id": "balanced-multiple-modeling",
+      "title": "Equal-Multiple Comparisons",
+      "summary": "Translate statements that one multiple of a quantity equals another multiple and combine them with an offset relation.",
+      "knowledge_points": [
+        {
+          "id": "model-equal-multiples",
+          "title": "Model equal multiples",
+          "exposition": "A statement such as 'three times A equals five times B' becomes 3A = 5B; it does not assert A = B. When another relation gives A in terms of B, substitute that expression and solve the resulting two-sided equation.",
+          "example": "Mira has 6 more points than Tao, and twice Mira's points equal three times Tao's. With Tao = x, Mira = x + 6 and 2(x + 6) = 3x, so x = 12 and Mira has 18.",
+          "examples": [
+            "Mira has 6 more points than Tao, and twice Mira's points equal three times Tao's. With Tao = x, Mira = x + 6 and 2(x + 6) = 3x, so x = 12 and Mira has 18.",
+            "Four boxes of one size hold as much as seven smaller boxes. If the larger box holds x liters, one comparison is 4x = 7s; a separate stated gap is needed to determine x and s uniquely."
+          ],
+          "problems": [
+            {
+              "id": "model-equal-multiples-solve",
+              "type": "written",
+              "prompt": "A premium ticket costs $12 more than a standard ticket. Five premium tickets cost the same as eight standard tickets. Define a variable and find both prices.",
+              "rubric": "The model must use 5(x + 12) = 8x with x as the standard price and solve standard = $20, premium = $32.",
+              "sample_answer": "Let x be the standard price. Then 5(x + 12) = 8x, so 5x + 60 = 8x, 60 = 3x, and x = 20. The prices are $20 and $32."
+            },
+            {
+              "id": "model-equal-multiples-diagnose",
+              "type": "written",
+              "prompt": "For 'six small crates cost as much as four large crates,' a learner writes 6s + 4l = 0. Explain the relation error and write the correct equation. If l = s + 15, solve both prices.",
+              "rubric": "The answer must write 6s = 4l, substitute l = s + 15, and obtain s = 30 and l = 45.",
+              "sample_answer": "Equal total costs require 6s = 4l, not a zero sum. With l = s + 15, 6s = 4s + 60, so s = 30 and l = 45."
+            }
+          ],
+          "key_prerequisites": [
+            "two-sided-linear-solving"
+          ]
+        }
+      ],
+      "tags": [
+        "modeling",
+        "equations",
+        "comparison"
+      ]
+    },
+    {
+      "id": "fractional-part-notation",
+      "title": "Fractions of an Unknown",
+      "summary": "Represent a stated fractional part of an unknown number as a fractional coefficient.",
+      "knowledge_points": [
+        {
+          "id": "represent-fractional-part",
+          "title": "Represent a fraction of a variable",
+          "exposition": "A fraction of a number is multiplication by that fraction. If x is the whole, one eighth of it is (1/8)x and three fifths is (3/5)x. The fraction applies to the named whole, so choosing that referent clearly prevents reciprocal errors.",
+          "example": "If x is a trail's full length, three sevenths of the trail is (3/7)x.",
+          "examples": [
+            "If x is a trail's full length, three sevenths of the trail is (3/7)x.",
+            "If y is the larger account and a smaller account is one fourth as large, the smaller account is (1/4)y; y is not one fourth of the smaller account."
+          ],
+          "problems": [
+            {
+              "id": "represent-fractional-part-translate",
+              "type": "written",
+              "prompt": "Let w be the width of a large banner. A small banner is five eighths as wide. Represent the small width and evaluate it when w = 96 cm.",
+              "rubric": "The response must give (5/8)w and compute 60 cm.",
+              "sample_answer": "The small width is (5/8)w. At w = 96 cm, it is (5/8)(96) = 60 cm."
+            },
+            {
+              "id": "represent-fractional-part-error",
+              "type": "written",
+              "prompt": "A learner says that if Ana is one third as old as Bo, then with Ana = a, Bo = a/3. Diagnose the referent reversal and express Bo in terms of a.",
+              "rubric": "The answer must use a = (1/3)Bo and conclude Bo = 3a.",
+              "sample_answer": "Ana's age is one third of Bo's, so a = Bo/3. Therefore Bo = 3a, not a/3."
+            }
+          ],
+          "key_prerequisites": [
+            "variables-as-numbers"
+          ]
+        }
+      ],
+      "tags": [
+        "fractions",
+        "variables",
+        "notation"
+      ]
+    },
+    {
+      "id": "fractional-difference-modeling",
+      "title": "Differences of Fractional Parts",
+      "summary": "Subtract fractional parts of one whole to represent a remainder or a gap between two parts.",
+      "knowledge_points": [
+        {
+          "id": "model-fractional-difference",
+          "title": "Subtract fractional parts of one whole",
+          "exposition": "When a fraction f of a whole x is removed, the remainder is x - fx = (1-f)x. When two fractional parts gx and fx are compared, their difference is (g-f)x. Keep both fractions attached to the same whole before subtracting their coefficients.",
+          "example": "A reservoir loses two sevenths of its original water x, leaving x - (2/7)x = (5/7)x. If 45 liters remain, (5/7)x = 45 and the original volume was 63 liters.",
+          "examples": [
+            "A reservoir loses two sevenths of its original water x, leaving x - (2/7)x = (5/7)x. If 45 liters remain, (5/7)x = 45 and the original volume was 63 liters.",
+            "The difference between seven eighths and five eighths of a budget x is (7/8)x - (5/8)x = (1/4)x. If that gap is $18, the budget is $72."
+          ],
+          "problems": [
+            {
+              "id": "model-fractional-difference-remainder",
+              "type": "written",
+              "prompt": "A studio uses three eighths of a roll of fabric and has 65 meters left. Let x be the original length, write the remainder equation, and find x.",
+              "rubric": "The response must form x - (3/8)x = (5/8)x = 65 and obtain x = 104 meters.",
+              "sample_answer": "The remainder is x - (3/8)x = (5/8)x. Thus (5/8)x = 65 and x = 65(8/5) = 104 meters."
+            },
+            {
+              "id": "model-fractional-difference-gap",
+              "type": "written",
+              "prompt": "Seven tenths of a number exceeds two fifths of the same number by 18. Represent the fractional difference and find the number.",
+              "rubric": "The answer must use ((7/10)-(2/5))x = (3/10)x = 18 and obtain x = 60.",
+              "sample_answer": "Let the number be x. The difference is (7/10)x - (2/5)x = (3/10)x, so (3/10)x = 18 and x = 60."
+            }
+          ],
+          "key_prerequisites": [
+            "fractional-part-notation",
+            "scaled-equation-solving"
+          ]
+        }
+      ],
+      "tags": [
+        "fractions",
+        "subtraction",
+        "modeling"
+      ]
+    },
+    {
+      "id": "fractional-total-modeling",
+      "title": "Totals of Fractional Parts",
+      "summary": "Solve totals built from one or more fractional parts of the same whole.",
+      "knowledge_points": [
+        {
+          "id": "solve-fractional-total",
+          "title": "Solve a total of fractional parts",
+          "exposition": "Represent each stated part as a fraction times the same whole x, add the fractional coefficients using arithmetic fraction rules, and solve the resulting scaled equation. A stated remainder must be represented as what is left, not as another listed fraction.",
+          "example": "One half and one sixth of a fund total $2,400: (1/2)x + (1/6)x = (2/3)x = 2400, so x = $3,600.",
+          "examples": [
+            "One half and one sixth of a fund total $2,400: (1/2)x + (1/6)x = (2/3)x = 2400, so x = $3,600.",
+            "A crew completes three eighths and one fourth of a wall, totaling 50 meters. Since 3/8 + 2/8 = 5/8, (5/8)x = 50 and the wall is 80 meters long."
+          ],
+          "problems": [
+            {
+              "id": "solve-fractional-total-calculate",
+              "type": "written",
+              "prompt": "Two teams survey two fifths and one sixth of the same property. Together they survey 34 hectares. Find the property's total area.",
+              "rubric": "The solution must form (2/5)x + (1/6)x = 34, combine to (17/30)x, and obtain x = 60 hectares.",
+              "sample_answer": "Let x be the full area. Then (2/5 + 1/6)x = (17/30)x = 34, so x = 34(30/17) = 60 hectares."
+            },
+            {
+              "id": "solve-fractional-total-diagnose",
+              "type": "written",
+              "prompt": "A learner models 'one quarter was sold and the remaining three quarters were stored' as (1/4)x + (3/4)x = 3/4. Explain the unit mismatch and state the correct total relation.",
+              "rubric": "The response must note that the left is an amount while 3/4 alone is a fraction, and give (1/4)x + (3/4)x = x.",
+              "sample_answer": "Both parts are amounts of the original stock, so their sum is the whole: (1/4)x + (3/4)x = x. Equating that amount to the bare number 3/4 mixes unlike quantities."
+            }
+          ],
+          "key_prerequisites": [
+            "fractional-part-notation",
+            "scaled-equation-solving"
+          ]
+        }
+      ],
+      "tags": [
+        "fractions",
+        "modeling",
+        "equations"
+      ]
+    },
+    {
+      "id": "state-change-modeling",
+      "title": "Initial Amounts after Changes",
+      "summary": "Distinguish a change amount from the resulting amount and reconstruct linked quantities before or after stated changes.",
+      "knowledge_points": [
+        {
+          "id": "model-state-change",
+          "title": "Model an initial amount after a change",
+          "exposition": "A change is not the same as the resulting amount: final amount = initial amount + additions - removals. Express every initial amount first, apply each change to the correct quantity, and only then use a final total or equality. Keep separate answers for the amount changed and the amount after change.",
+          "example": "Rae begins with x points and earns half of x plus 12 more points. The amount earned is x/2 + 12, while the final score is x + x/2 + 12; these expressions are not interchangeable.",
+          "examples": [
+            "Rae begins with x points and earns half of x plus 12 more points. The amount earned is x/2 + 12, while the final score is x + x/2 + 12; these expressions are not interchangeable.",
+            "Two bins initially hold 3x and x parts. After 20 leave the first and 35 enter the second, their final total is (3x - 20) + (x + 35) = 4x + 15."
+          ],
+          "problems": [
+            {
+              "id": "model-state-change-added-total",
+              "type": "written",
+              "prompt": "Lena begins with x tokens. She then buys an amount equal to one third of x from one seller and one half of x from another, ending with 66 tokens. Find her initial amount, the amount added, and the final amount.",
+              "rubric": "The response must distinguish added amount (1/3+1/2)x = (5/6)x from final amount (11/6)x, solve (11/6)x = 66 to x = 36, and report 30 added and 66 final.",
+              "sample_answer": "The additions total (1/3)x + (1/2)x = (5/6)x. Her final amount is x + (5/6)x = (11/6)x = 66, so x = 36. She added 30 tokens and ended with 66."
+            },
+            {
+              "id": "model-state-change-before-after",
+              "type": "written",
+              "prompt": "M has four times H's initial points. Then M loses 50 points and H gains 70 points; together they now have 320 points. Let H initially have x points and find both initial and final point totals.",
+              "rubric": "The model must be (4x - 50) + (x + 70) = 320, giving x = 60; it must report initial totals 240 and 60 and final totals 190 and 130.",
+              "sample_answer": "Let H start with x and M with 4x. Then 4x - 50 + x + 70 = 320, so 5x + 20 = 320 and x = 60. Initially M and H have 240 and 60; finally they have 190 and 130."
+            }
+          ],
+          "key_prerequisites": [
+            "fractional-total-modeling",
+            "affine-equation-solving"
+          ]
+        }
+      ],
+      "tags": [
+        "modeling",
+        "change",
+        "word-problems"
+      ]
+    },
+    {
+      "id": "fractional-balance-modeling",
+      "title": "Fractional Linear Balances",
+      "summary": "Solve an equation that compares a whole, its fractional parts, and a multiple of the whole.",
+      "knowledge_points": [
+        {
+          "id": "solve-fractional-balance",
+          "title": "Solve a fractional two-sided balance",
+          "exposition": "Translate every fractional part using the same variable, combine fractions on each side, and then collect variable terms as in any two-sided linear equation. A fixed number remains separate from fractional copies of the variable.",
+          "example": "For x + (1/3)x + 16 = 2x, subtract (4/3)x from 2x to get 16 = (2/3)x, so x = 24.",
+          "examples": [
+            "For x + (1/3)x + 16 = 2x, subtract (4/3)x from 2x to get 16 = (2/3)x, so x = 24.",
+            "The equation (1/2)y + (1/5)y + 9 = y gives (7/10)y + 9 = y, then 9 = (3/10)y and y = 30."
+          ],
+          "problems": [
+            {
+              "id": "solve-fractional-balance-calculate",
+              "type": "written",
+              "prompt": "Find n if n plus one fourth of n and 21 equals twice n. Show the coefficient collection.",
+              "rubric": "The response must write n + (1/4)n + 21 = 2n, reduce to 21 = (3/4)n, and obtain n = 28.",
+              "sample_answer": "The equation is (5/4)n + 21 = 2n. Thus 21 = (3/4)n and n = 28."
+            },
+            {
+              "id": "solve-fractional-balance-error",
+              "type": "written",
+              "prompt": "A student simplifies x + (2/5)x + 12 = 3x to (3/5)x + 12 = 3x by subtracting coefficients inside the left side. Identify the error and solve the original equation.",
+              "rubric": "The answer must combine 1 + 2/5 as 7/5, then solve 12 = (8/5)x to x = 15/2.",
+              "sample_answer": "The left coefficient is 1 + 2/5 = 7/5, not 3/5. So (7/5)x + 12 = 3x, giving 12 = (8/5)x and x = 15/2."
+            }
+          ],
+          "key_prerequisites": [
+            "fractional-total-modeling",
+            "two-sided-linear-solving"
+          ]
+        }
+      ],
+      "tags": [
+        "fractions",
+        "equations",
+        "linear"
+      ]
+    },
+    {
+      "id": "mixed-linear-modeling",
+      "title": "Mixed Linear Relations",
+      "summary": "Coordinate fractional, multiplicative, and offset relationships in one closed linear model.",
+      "knowledge_points": [
+        {
+          "id": "model-mixed-linear-relations",
+          "title": "Build a mixed linear model",
+          "exposition": "For a multi-step problem, select one base variable, translate every relationship before writing the total, and preserve parentheses when a later relationship acts on a whole earlier expression. Confirm that all summed terms use the same unit and that the solution satisfies every original condition.",
+          "example": "Four segments total 139 m. Let the first be x; the second is x/2, the third is 3(x/2) + 6, and the fourth is x + 9. Their equation is 4x + 15 = 139, so x = 31 m and the segments are 31, 15.5, 52.5, and 40 m.",
+          "examples": [
+            "Four segments total 139 m. Let the first be x; the second is x/2, the third is 3(x/2) + 6, and the fourth is x + 9. Their equation is 4x + 15 = 139, so x = 31 m and the segments are 31, 15.5, 52.5, and 40 m.",
+            "Three packages total 134 kg. If A is x kg, B is half of A, and C is twice all of B plus 9 kg, then x + x/2 + 2(x/2) + 9 = 134. Thus (5/2)x = 125, x = 50, and the packages weigh 50, 25, and 59 kg."
+          ],
+          "problems": [
+            {
+              "id": "model-mixed-linear-relations-solve",
+              "type": "written",
+              "prompt": "Three tanks hold 380 liters. Tank B holds half of Tank A plus 10 liters. Tank C holds three times all of Tank B minus 20 liters. Let A = x, write a single equation, and find all volumes.",
+              "rubric": "The response must use B = x/2 + 10, C = 3(x/2 + 10) - 20, solve x + B + C = 380 to x = 120, and report 120, 70, and 190 liters.",
+              "sample_answer": "Let A = x. Then B = x/2 + 10 and C = 3(x/2 + 10) - 20 = 3x/2 + 10. The total is 3x + 20 = 380, so x = 120; the volumes are 120, 70, and 190 liters."
+            },
+            {
+              "id": "model-mixed-linear-relations-diagnose",
+              "type": "written",
+              "prompt": "A four-hour trip covers 84 km. Distances are x in hour 1, half of x in hour 2, 8 more than hour 2 in hour 3, and twice hour 3 in hour 4. A learner writes x + x/2 + 8 + 2x/2 + 8 = 84. Find both missing structure errors and solve.",
+              "rubric": "The answer must represent hour 3 as x/2 + 8 and hour 4 as 2(x/2 + 8), include all four hourly terms, and obtain x = 20 km with distances 20, 10, 18, and 36.",
+              "sample_answer": "The learner omitted the x/2 part of hour 3 and doubled only part of hour 3. The equation is x + x/2 + (x/2 + 8) + 2(x/2 + 8) = 84. Thus 3x + 24 = 84, so x = 20 km; the distances are 20, 10, 18, and 36 km."
+            }
+          ],
+          "key_prerequisites": [
+            "chained-quantity-modeling",
+            "affine-relation-modeling",
+            "fractional-total-modeling",
+            "affine-equation-solving"
+          ]
+        }
+      ],
+      "tags": [
+        "modeling",
+        "synthesis",
+        "word-problems"
+      ]
+    },
+    {
+      "id": "symbolic-addition",
+      "title": "Choosing an Addition Form",
+      "summary": "Represent addition with a coefficient for repeated copies or with plus signs for distinct addends.",
+      "knowledge_points": [
+        {
+          "id": "choose-addition-form",
+          "title": "Choose coefficient or plus notation",
+          "exposition": "Use a coefficient when the same quantity is added repeatedly: eight copies of b are 8b. Use a plus sign when the addends are different quantities or a variable quantity and a fixed amount: b + c or b + 5. For a whole number m, its next larger whole number is m + 1.",
+          "example": "Seven identical packets each contain y cards, so their combined count is 7y; one packet of y cards plus 7 loose cards is y + 7.",
+          "examples": [
+            "Seven identical packets each contain y cards, so their combined count is 7y; one packet of y cards plus 7 loose cards is y + 7.",
+            "A cart carries a crates, p parcels, and 12 loose boxes, so the total is a + p + 12. Since the categories need not have equal sizes, they cannot be compressed to one coefficient."
+          ],
+          "problems": [
+            {
+              "id": "choose-addition-form-classify",
+              "type": "written",
+              "prompt": "Write an expression for each case: (i) q appears as an addend exactly nine times; (ii) q tickets plus 9 badges; (iii) the whole number immediately after q. Explain why the forms differ.",
+              "rubric": "The response must give 9q, q + 9, and q + 1 and connect the coefficient only to repeated identical addends.",
+              "sample_answer": "The expressions are 9q, q + 9, and q + 1. Only the first contains nine copies of the same quantity q; the others add distinct fixed counts."
+            },
+            {
+              "id": "choose-addition-form-error",
+              "type": "written",
+              "prompt": "A learner writes 4m for the combined ages of people aged m, n, p, and r years. Diagnose the assumption hidden in 4m and give the general sum.",
+              "rubric": "The answer must state that 4m assumes all four ages equal m and replace it with m + n + p + r.",
+              "sample_answer": "The coefficient 4 would mean four copies of the same age m. With four possibly different ages, the total is m + n + p + r."
+            }
+          ],
+          "key_prerequisites": [
+            "coefficient-notation"
+          ]
+        }
+      ],
+      "tags": [
+        "addition",
+        "translation",
+        "notation"
+      ]
+    },
+    {
+      "id": "ordered-subtraction",
+      "title": "Order in Symbolic Differences",
+      "summary": "Translate comparative language into a subtraction expression with the correct minuend and subtrahend.",
+      "knowledge_points": [
+        {
+          "id": "translate-ordered-difference",
+          "title": "Translate an ordered difference",
+          "exposition": "The order of a difference follows the quantity being compared. 'How much greater is b than 10?' is b - 10; 'how much less than c is 8?' is c - 8. If two quantities total T and one is x, the other is T - x. Fixed-step sequences repeat the offset from the chosen reference.",
+          "example": "A cable of length c is 14 meters longer than another cable, so the shorter length is c - 14 and their difference is c - (c - 14) = 14.",
+          "examples": [
+            "A cable of length c is 14 meters longer than another cable, so the shorter length is c - 14 and their difference is c - (c - 14) = 14.",
+            "Two donations total $500. If one donation is d dollars, the other is 500 - d dollars; their sum is d + (500 - d) = 500."
+          ],
+          "problems": [
+            {
+              "id": "translate-ordered-difference-compare",
+              "type": "written",
+              "prompt": "Let a be Arlo's height and b be Bea's height, in centimeters. Write the amount by which Arlo exceeds Bea and the amount by which Bea falls short of Arlo. Then evaluate both for a = 171 and b = 164.",
+              "rubric": "Both verbal comparisons must be represented by a - b and evaluate to 7 cm; an answer b - a reverses the stated order.",
+              "sample_answer": "Arlo exceeds Bea by a - b, and Bea falls short of Arlo by the same expression a - b. At the given heights, both are 171 - 164 = 7 cm."
+            },
+            {
+              "id": "translate-ordered-difference-sequence",
+              "type": "written",
+              "prompt": "Four runners finish 3 seconds apart. Let x be the slowest runner's time. Represent the next three faster times in order, assuming a smaller time is faster.",
+              "rubric": "The response must subtract cumulative offsets and give x - 3, x - 6, and x - 9 seconds.",
+              "sample_answer": "Starting from the slowest time x, the other times are x - 3, x - 6, and x - 9 seconds."
+            }
+          ],
+          "key_prerequisites": [
+            "variables-as-numbers"
+          ]
+        }
+      ],
+      "tags": [
+        "subtraction",
+        "translation",
+        "notation"
+      ]
+    },
+    {
+      "id": "reverse-change-modeling",
+      "title": "Recovering an Original Amount",
+      "summary": "Recover a starting cost or amount from a later value and a stated gain or loss.",
+      "knowledge_points": [
+        {
+          "id": "recover-original-amount",
+          "title": "Reverse a stated gain or loss",
+          "exposition": "If final value = original value + gain, then original value = final value - gain. If final value = original value - loss, then original value = final value + loss. Write the underlying relation first so that words such as gain and loss do not trigger the wrong sign.",
+          "example": "A device sells for s dollars after a gain of g dollars. Since s = cost + g, its cost is s - g dollars.",
+          "examples": [
+            "A device sells for s dollars after a gain of g dollars. Since s = cost + g, its cost is s - g dollars.",
+            "A ticket is resold for r dollars at a loss of l dollars. Because r = original - l, the original price is r + l dollars."
+          ],
+          "problems": [
+            {
+              "id": "recover-original-amount-solve",
+              "type": "written",
+              "prompt": "A bicycle was sold for $430 with a gain of p dollars. Express its original cost. Then evaluate the cost when p = 55.",
+              "rubric": "The response must write 430 - p and compute $375 for p = 55.",
+              "sample_answer": "The cost is 430 - p dollars because cost plus gain equals sale price. For p = 55, the cost was $375."
+            },
+            {
+              "id": "recover-original-amount-error",
+              "type": "written",
+              "prompt": "A learner says an item sold for m dollars after a loss of x dollars originally cost m - x. Use a numerical check with m = 80 and x = 12 to diagnose the sign and repair the formula.",
+              "rubric": "The answer must show that an original cost of 68 followed by a $12 loss would sell for $56, not $80, and give m + x = $92.",
+              "sample_answer": "The loss must be added back. If the sale price is $80 and the loss is $12, the original cost was 80 + 12 = $92; $92 - $12 = $80."
+            }
+          ],
+          "key_prerequisites": [
+            "ordered-subtraction"
+          ]
+        }
+      ],
+      "tags": [
+        "subtraction",
+        "modeling",
+        "money"
+      ]
+    },
+    {
+      "id": "directed-number-notation",
+      "title": "Numbers in Opposite Directions",
+      "summary": "Choose an orientation as positive and interpret the opposite orientation with negative numbers relative to zero.",
+      "knowledge_points": [
+        {
+          "id": "choose-positive-orientation",
+          "title": "Choose a positive orientation",
+          "exposition": "For quantities with opposite directions, declare one direction positive; the opposite direction is then negative. Either orientation may be chosen, but every signed quantity in the model must follow the same choice. Directional signs carry information that an unsigned distance alone does not.",
+          "example": "If east is positive, a 12-km trip east is +12 km and a 7-km trip west is -7 km.",
+          "examples": [
+            "If east is positive, a 12-km trip east is +12 km and a 7-km trip west is -7 km.",
+            "If downward change is chosen positive for a drilling log, descending 4 m is +4 m and rising 3 m is -3 m. Reversing the convention reverses both signs but not the physical movements."
+          ],
+          "problems": [
+            {
+              "id": "choose-positive-orientation-encode",
+              "type": "written",
+              "prompt": "Choose north as positive. Encode movements of 9 km south, 4 km north, and 2 km south as signed numbers, in that order.",
+              "rubric": "The response must produce -9, +4, and -2 km under the stated convention.",
+              "sample_answer": "With north positive, south is negative, so the movements are -9 km, +4 km, and -2 km."
+            },
+            {
+              "id": "choose-positive-orientation-diagnose",
+              "type": "written",
+              "prompt": "A temperature-change model declares warming positive. It records a 6-degree cooling as +6 and a 2-degree warming as -2. Identify and repair both sign assignments.",
+              "rubric": "The answer must apply one convention consistently and replace the entries with -6 and +2 degrees.",
+              "sample_answer": "The signs contradict the declared orientation. Cooling 6 degrees is -6, and warming 2 degrees is +2."
+            }
+          ],
+          "key_prerequisites": []
+        },
+        {
+          "id": "interpret-negative-value",
+          "title": "Interpret a value below zero",
+          "exposition": "A negative number lies on the direction opposite the chosen positive direction and is less than zero in the ordinary ordering. In a net-worth model where assets are positive and debts are negative, -100 means debts exceed assets by 100 units; it is not an instruction to subtract without a surrounding expression.",
+          "example": "With altitude above sea level positive, -35 m means 35 m below sea level, while +35 m means 35 m above it.",
+          "examples": [
+            "With altitude above sea level positive, -35 m means 35 m below sea level, while +35 m means 35 m above it.",
+            "If net worth is assets minus debts, a balance of -$480 means debts exceed assets by $480; zero would mean they are equal."
+          ],
+          "problems": [
+            {
+              "id": "interpret-negative-value-order",
+              "type": "written",
+              "prompt": "A diver's vertical positions are -18 m, 0 m, and +6 m relative to the surface. Order them from lowest to highest and explain the meaning of -18 m.",
+              "rubric": "The response must order -18, 0, +6 and interpret -18 as 18 meters below the reference surface.",
+              "sample_answer": "From lowest to highest the positions are -18 m, 0 m, and +6 m. The value -18 m is 18 meters below the surface reference."
+            },
+            {
+              "id": "interpret-negative-value-networth",
+              "type": "written",
+              "prompt": "A business has $7,300 in assets and $8,050 in debts. Compute assets minus debts and interpret the sign in words.",
+              "rubric": "The answer must calculate -$750 and state that debts exceed assets by $750.",
+              "sample_answer": "Assets minus debts is 7300 - 8050 = -750 dollars. The negative result means the business owes $750 more than it owns."
+            }
+          ],
+          "key_prerequisites": []
+        }
+      ],
+      "tags": [
+        "signed-numbers",
+        "direction",
+        "notation"
+      ]
+    },
+    {
+      "id": "unary-minus-notation",
+      "title": "Unary Minus",
+      "summary": "Distinguish a minus sign attached to one quantity from a subtraction operation between two quantities.",
+      "knowledge_points": [
+        {
+          "id": "distinguish-unary-minus",
+          "title": "Distinguish unary minus from subtraction",
+          "exposition": "In -b, the minus sign is unary: it marks the number opposite b under the chosen orientation. In a - b, the sign is binary: it directs subtraction of b from a. In a signed sum, adding -b has the same net effect as subtracting positive b, but the roles of the two signs remain conceptually distinct.",
+          "example": "In the list +x, -y, +m, the sign on -y belongs to that directed quantity; no left-hand quantity is being subtracted from.",
+          "examples": [
+            "In the list +x, -y, +m, the sign on -y belongs to that directed quantity; no left-hand quantity is being subtracted from.",
+            "The expression 14 - 9 uses binary subtraction and equals 5. The single number -9 is a location nine units below zero; it is not a complete subtraction instruction."
+          ],
+          "problems": [
+            {
+              "id": "distinguish-unary-minus-classify",
+              "type": "written",
+              "prompt": "In the expression -p + q - r, classify the minus attached to p and the minus between q and r. State what each does.",
+              "rubric": "The response must identify unary minus on p as a signed opposite and binary subtraction before r as an operation applied to q.",
+              "sample_answer": "The first minus is unary, making p's opposite -p. The second is binary, directing that r be subtracted from the preceding sum -p + q."
+            },
+            {
+              "id": "distinguish-unary-minus-error",
+              "type": "written",
+              "prompt": "A learner says -12 means 'subtract 12 from whatever came before.' Explain why the standalone number refutes that description and place -12 in a temperature context.",
+              "rubric": "The answer must note that a standalone signed number has no preceding minuend and interpret it as a directed value such as 12 degrees below zero.",
+              "sample_answer": "There is no preceding quantity in the standalone number -12. It can represent a temperature 12 degrees below zero, where the sign locates the value relative to zero."
+            }
+          ],
+          "key_prerequisites": [
+            "directed-number-notation",
+            "ordered-subtraction"
+          ]
+        }
+      ],
+      "tags": [
+        "signed-numbers",
+        "subtraction",
+        "notation"
+      ]
+    },
+    {
+      "id": "signed-net-modeling",
+      "title": "Net Change Expressions",
+      "summary": "Encode a sequence of opposite changes with consistent signs and compute or interpret the net result.",
+      "knowledge_points": [
+        {
+          "id": "build-signed-net-expression",
+          "title": "Build a signed net expression",
+          "exposition": "After choosing a positive orientation, translate each movement or change as a signed addend and combine them in order. A positive final value lies in the positive direction from the start; a negative value lies in the opposite direction. With unknown magnitudes, the signed expression is still a valid answer even when its sign cannot yet be decided.",
+          "example": "Take north as positive. Movements 13 km north, 20 south, 9 north, and 4 south give 13 - 20 + 9 - 4 = -2, so the endpoint is 2 km south of the start.",
+          "examples": [
+            "Take north as positive. Movements 13 km north, 20 south, 9 north, and 4 south give 13 - 20 + 9 - 4 = -2, so the endpoint is 2 km south of the start.",
+            "With deposits positive, an account starts at A, receives d, pays bill b, and receives refund r. Its new balance is A + d - b + r even when the letter values are unknown."
+          ],
+          "problems": [
+            {
+              "id": "build-signed-net-expression-calculate",
+              "type": "written",
+              "prompt": "A robot starts at 0 on an east-west line, with east positive. It moves 18 m west, 7 m east, 4 m east, and 3 m west. Write the signed sum and give its final position.",
+              "rubric": "The response must form -18 + 7 + 4 - 3 and obtain -10 m, interpreted as 10 m west.",
+              "sample_answer": "The signed sum is -18 + 7 + 4 - 3 = -10. The robot ends 10 meters west of the start."
+            },
+            {
+              "id": "build-signed-net-expression-symbolic",
+              "type": "written",
+              "prompt": "With gains positive, a project gains a dollars, loses b dollars, gains c dollars, and loses 40 dollars. Write its net change. Explain why no final gain-or-loss direction can be asserted without values for a, b, and c.",
+              "rubric": "The answer must give a - b + c - 40 and state that the expression's sign depends on the unknown magnitudes.",
+              "sample_answer": "The net change is a - b + c - 40 dollars. It is a gain if this value is positive and a loss if it is negative, which cannot be decided from the symbols alone."
+            }
+          ],
+          "key_prerequisites": [
+            "unary-minus-notation",
+            "symbolic-addition"
+          ]
+        }
+      ],
+      "tags": [
+        "signed-numbers",
+        "modeling",
+        "net-change"
+      ]
+    },
+    {
+      "id": "symbolic-multiplication",
+      "title": "Multiplication Forms",
+      "summary": "Translate a product among cross, dot, and juxtaposed-factor notation while preserving its factors.",
+      "knowledge_points": [
+        {
+          "id": "choose-product-notation",
+          "title": "Choose a multiplication notation",
+          "exposition": "Multiplication may be shown by a cross, a centered dot, or by writing symbolic factors successively. Thus a times b can be a \u00d7 b, a \u00b7 b, or ab. Juxtaposition is standard with letters; a dot or parentheses prevent ambiguity when numeral factors are adjacent. Exponent notation is reserved for repeated equal factors and is treated separately.",
+          "example": "The factors 4, a, and b can be written 4 \u00b7 a \u00b7 b or, by juxtaposition, 4ab; all three factors remain present.",
+          "examples": [
+            "The factors 4, a, and b can be written 4 \u00b7 a \u00b7 b or, by juxtaposition, 4ab; all three factors remain present.",
+            "The product of x and y is xy. Writing x + y would instead represent their sum, while x^y would make y an exponent rather than a second factor."
+          ],
+          "problems": [
+            {
+              "id": "choose-product-notation-translate",
+              "type": "written",
+              "prompt": "Write the product of 6, m, n, and p using (i) centered dots between factors and (ii) ordinary algebraic juxtaposition. Then name all factors.",
+              "rubric": "The response must give 6 \u00b7 m \u00b7 n \u00b7 p and 6mnp and identify 6, m, n, p as factors.",
+              "sample_answer": "With dots the product is 6 \u00b7 m \u00b7 n \u00b7 p; by juxtaposition it is 6mnp. Its factors are 6, m, n, and p."
+            },
+            {
+              "id": "choose-product-notation-diagnose",
+              "type": "written",
+              "prompt": "A learner rewrites a times b times c as a + bc. Identify the changed operation and give two valid product forms.",
+              "rubric": "The answer must note that addition replaced multiplication and supply forms such as a \u00d7 b \u00d7 c and abc.",
+              "sample_answer": "The plus sign changes the first multiplication into addition. Valid forms are a \u00d7 b \u00d7 c and abc."
+            }
+          ],
+          "key_prerequisites": [
+            "variables-as-numbers"
+          ]
+        }
+      ],
+      "tags": [
+        "multiplication",
+        "notation",
+        "products"
+      ]
+    },
+    {
+      "id": "power-notation",
+      "title": "Powers from Like Factors",
+      "summary": "Translate between repeated equal factors and a base with an exponent.",
+      "knowledge_points": [
+        {
+          "id": "translate-power-notation",
+          "title": "Translate a product into a power",
+          "exposition": "A power is a product of equal factors. In x^n, x is the repeated factor and the superscript exponent n tells how many x factors occur. Thus x^2 is x square and x^3 is x cube. Use an exponent only for like factors; differing factors remain juxtaposed.",
+          "example": "The product q*q*q*q*q has five equal factors, so it is q^5; the base is q and the exponent is 5.",
+          "examples": [
+            "The product q*q*q*q*q has five equal factors, so it is q^5; the base is q and the exponent is 5.",
+            "The product a*a*b*b*b is a^2b^3, not (ab)^5: a occurs twice and b occurs three times."
+          ],
+          "problems": [
+            {
+              "id": "translate-power-notation-compress",
+              "type": "written",
+              "prompt": "Compress r*r*r*s*s*r into power notation after first grouping equal factors. State each exponent's meaning.",
+              "rubric": "The response must use commutative regrouping to obtain r^4s^2 and explain that r occurs four times and s twice.",
+              "sample_answer": "Grouping equal factors gives r*r*r*r*s*s = r^4s^2. The exponents record four r factors and two s factors."
+            },
+            {
+              "id": "translate-power-notation-expand",
+              "type": "written",
+              "prompt": "Expand m^3n^2 as a product. A learner instead writes m*n*m*n*m; compare the two products by counting factors.",
+              "rubric": "The answer must expand to m*m*m*n*n and explain that the learner's product has m^3n^2 only if counted carefully; order may differ but counts must match.",
+              "sample_answer": "m^3n^2 = m*m*m*n*n. The learner's m*n*m*n*m also has three m factors and two n factors, so it is equivalent after regrouping."
+            },
+            {
+              "id": "translate-power-notation-variable",
+              "type": "written",
+              "prompt": "A product contains exactly k factors, each equal to d, where k is a positive whole number. Write the product with an exponent, then evaluate it when k = 4 and d = 3.",
+              "rubric": "The response must write d^k and specialize it to 3^4 = 81 without turning k into a coefficient.",
+              "sample_answer": "The repeated-factor product is d^k. When k = 4 and d = 3, it is 3^4 = 3*3*3*3 = 81."
+            },
+            {
+              "id": "translate-power-notation-symbolic-sum",
+              "type": "written",
+              "prompt": "Write the sum of a product containing 3m factors all equal to x and a second product containing m + 1 factors all equal to x. Then evaluate for m = 2 and x = 2.",
+              "rubric": "The answer must give x^(3m) + x^(m+1) and evaluate x^6 + x^3 = 64 + 8 = 72.",
+              "sample_answer": "The expression is x^(3m) + x^(m+1). For m = 2 and x = 2, it is 2^6 + 2^3 = 64 + 8 = 72."
+            },
+            {
+              "id": "translate-power-notation-area",
+              "type": "written",
+              "prompt": "A square has side length s meters. Express its area first as a product of equal side factors and then as a power; evaluate when s = 7.",
+              "rubric": "The response must give s*s = s^2 square meters and calculate 49 square meters.",
+              "sample_answer": "The area is s*s = s^2 square meters. At s = 7, it is 7^2 = 49 square meters."
+            }
+          ],
+          "key_prerequisites": [
+            "symbolic-multiplication"
+          ]
+        }
+      ],
+      "tags": [
+        "multiplication",
+        "powers",
+        "notation"
+      ]
+    },
+    {
+      "id": "symbolic-product-modeling",
+      "title": "Products in Quantity Models",
+      "summary": "Represent cost, distance, conversion, fixed work, or simple interest with symbolic products.",
+      "knowledge_points": [
+        {
+          "id": "model-symbolic-products",
+          "title": "Model a product of quantities",
+          "exposition": "When a total consists of equal units, multiply number of units by amount per unit. Track units: rate times time gives distance, rows times items per row gives item count, and dollars times 100 gives cents. For simple interest at rate r per year, principal P for t years gives Prt under the source's arithmetic assumptions.",
+          "example": "A vehicle travels v kilometers per hour for h hours, so it covers vh kilometers; at v = 72 and h = 3, this is 216 km.",
+          "examples": [
+            "A vehicle travels v kilometers per hour for h hours, so it covers vh kilometers; at v = 72 and h = 3, this is 216 km.",
+            "An account holds P dollars at 6% simple interest for t years. Since 6% = 0.06, its interest is 0.06Pt dollars; $500 for 4 years earns $120."
+          ],
+          "problems": [
+            {
+              "id": "model-symbolic-products-construct",
+              "type": "written",
+              "prompt": "A theater has r rows with s seats per row. Write the total seat count, then write the number of cents collected if each seat sells for d dollars.",
+              "rubric": "The response must produce rs seats and 100drs cents, with the unit conversion applied to the dollar total.",
+              "sample_answer": "There are rs seats. Ticket revenue is drs dollars, which is 100drs cents."
+            },
+            {
+              "id": "model-symbolic-products-error",
+              "type": "written",
+              "prompt": "A cyclist rides b miles per hour for m hours. A learner writes b + m miles. Use units to diagnose the formula and evaluate the correct expression for b = 15 and m = 4.",
+              "rubric": "The answer must explain that rate times time, not their sum, yields miles; it must use bm and obtain 60 miles.",
+              "sample_answer": "Adding miles per hour to hours has no distance unit. The distance is bm = 15*4 = 60 miles."
+            },
+            {
+              "id": "model-symbolic-products-work",
+              "type": "written",
+              "prompt": "A crew of n equally productive workers completes a fixed job in 12 days. Assuming the job requires the same total worker-days, express how many days one worker would need and evaluate for n = 5.",
+              "rubric": "The response must preserve the product workers times days, give 12n days for one worker, and obtain 60 days at n = 5.",
+              "sample_answer": "The crew uses 12n worker-days. One worker supplies one worker-day per day, so that worker needs 12n days; for n = 5, this is 60 days."
+            },
+            {
+              "id": "model-symbolic-products-interest",
+              "type": "written",
+              "prompt": "An account has principal P dollars, earns 4 percent simple interest per year, and remains invested for t years. Write the interest expression and evaluate it for P = 750 and t = 3.",
+              "rubric": "The response must convert 4 percent to 0.04, form 0.04Pt, and calculate $90.",
+              "sample_answer": "Simple interest is principal times annual rate times time: 0.04Pt. For P = 750 and t = 3, the interest is 0.04(750)(3) = $90."
+            }
+          ],
+          "key_prerequisites": [
+            "symbolic-multiplication"
+          ]
+        }
+      ],
+      "tags": [
+        "multiplication",
+        "modeling",
+        "units"
+      ]
+    },
+    {
+      "id": "symbolic-division",
+      "title": "Division Forms",
+      "summary": "Represent one symbolic quantity divided by another with a division sign or fractional form.",
+      "knowledge_points": [
+        {
+          "id": "choose-quotient-notation",
+          "title": "Choose a quotient notation",
+          "exposition": "Division can be written with the division sign or as a fraction: a divided by b is a/b, with a as numerator and b as denominator. The denominator must represent the divisor and must be nonzero for a numerical evaluation.",
+          "example": "The quantity x divided by y can be written x / y; when x = 24 and y = 6, its value is 4.",
+          "examples": [
+            "The quantity x divided by y can be written x / y; when x = 24 and y = 6, its value is 4.",
+            "Five times a divided by three times c is (5a)/(3c). At a = 12 and c = 2, the quotient is 60/6 = 10."
+          ],
+          "problems": [
+            {
+              "id": "choose-quotient-notation-translate",
+              "type": "written",
+              "prompt": "Write 'seven times m divided by two times n' in fractional form, identify numerator and denominator, and evaluate it for m = 4, n = 7.",
+              "rubric": "The response must give 7m/(2n), name 7m and 2n, and compute 2.",
+              "sample_answer": "The quotient is 7m/(2n). Its numerator is 7m and denominator is 2n. At m = 4 and n = 7 it is 28/14 = 2."
+            },
+            {
+              "id": "choose-quotient-notation-error",
+              "type": "written",
+              "prompt": "A learner represents p divided by q as q/p. Diagnose the role reversal with p = 18 and q = 3, then give the correct symbolic form.",
+              "rubric": "The answer must compare 3/18 with 18/3 and state p/q as the correct order.",
+              "sample_answer": "Division preserves the spoken order: p is the dividend and numerator. With the given values p/q = 18/3 = 6, while q/p = 1/6."
+            },
+            {
+              "id": "choose-quotient-notation-zero",
+              "type": "written",
+              "prompt": "Evaluate a/b for a = 12 and b = 0. A learner reports 0 because the denominator is 0; diagnose the boundary case.",
+              "rubric": "The response must state that division by zero is undefined and reject 0 as a value of 12/0.",
+              "sample_answer": "The substitution gives 12/0, which is undefined because no number multiplied by 0 equals 12. The quotient is not 0."
+            }
+          ],
+          "key_prerequisites": [
+            "variables-as-numbers"
+          ]
+        }
+      ],
+      "tags": [
+        "division",
+        "notation",
+        "quotients"
+      ]
+    },
+    {
+      "id": "quotient-grouping",
+      "title": "Grouping a Quotient",
+      "summary": "Distinguish division of an entire sum from addition to a single quotient.",
+      "knowledge_points": [
+        {
+          "id": "group-quotient-numerator",
+          "title": "Group the intended numerator",
+          "exposition": "A fraction bar groups its whole numerator and denominator. 'The sum of a and b, divided by c' is (a+b)/c. By contrast, 'a plus b divided by c' is a + b/c unless other grouping is stated. Parentheses make the intended scope explicit in plain text.",
+          "example": "For a = 8, b = 4, c = 2, (a+b)/c = 12/2 = 6, while a + b/c = 8 + 2 = 10.",
+          "examples": [
+            "For a = 8, b = 4, c = 2, (a+b)/c = 12/2 = 6, while a + b/c = 8 + 2 = 10.",
+            "The average of scores x and y is (x+y)/2 because the entire sum is divided by 2; x + y/2 would halve only y."
+          ],
+          "problems": [
+            {
+              "id": "group-quotient-numerator-compare",
+              "type": "written",
+              "prompt": "Translate and evaluate both phrases for a = 15, b = 9, c = 3: (i) the sum of a and b divided by c; (ii) a plus the quotient of b and c.",
+              "rubric": "The answer must produce (a+b)/c = 8 and a + b/c = 18, with grouping matching each phrase.",
+              "sample_answer": "The first is (15+9)/3 = 8. The second is 15 + 9/3 = 18."
+            },
+            {
+              "id": "group-quotient-numerator-error",
+              "type": "written",
+              "prompt": "A learner writes the average of p, q, and r as p + q + r/3. Diagnose which terms are actually divided and repair the expression.",
+              "rubric": "The response must explain that only r is divided in the learner's form and give (p+q+r)/3.",
+              "sample_answer": "In p + q + r/3, only r is divided by 3. The average requires the entire sum as numerator: (p + q + r)/3."
+            }
+          ],
+          "key_prerequisites": [
+            "symbolic-division",
+            "symbolic-addition"
+          ]
+        }
+      ],
+      "tags": [
+        "division",
+        "grouping",
+        "notation"
+      ]
+    },
+    {
+      "id": "symbolic-quotient-modeling",
+      "title": "Quotients in Quantity Models",
+      "summary": "Represent per-unit amounts, counts, ratios, and work rates with symbolic quotients.",
+      "knowledge_points": [
+        {
+          "id": "model-symbolic-quotients",
+          "title": "Model a per-unit quotient",
+          "exposition": "Use total divided by number of equal units for a per-unit amount, and available total divided by cost per item for a count. A worker completing one job in x days has rate 1/x job per day. A statement asking how many times y fits in x is the ratio x/y.",
+          "example": "If b barrels cost x dollars altogether, the cost per barrel is x/b dollars, provided b is not zero.",
+          "examples": [
+            "If b barrels cost x dollars altogether, the cost per barrel is x/b dollars, provided b is not zero.",
+            "Workers A, B, and C take x, y, and z days alone. Their one-day work amounts are 1/x, 1/y, and 1/z, so together they complete 1/x + 1/y + 1/z of the job per day."
+          ],
+          "problems": [
+            {
+              "id": "model-symbolic-quotients-apply",
+              "type": "written",
+              "prompt": "A budget of M dollars buys notebooks costing d dollars each. Write the number of notebooks. Then evaluate for M = 84 and d = 7.",
+              "rubric": "The response must give M/d and obtain 12 notebooks, with d identified as a nonzero per-item cost.",
+              "sample_answer": "The count is M/d. For M = 84 and d = 7, the budget buys 84/7 = 12 notebooks."
+            },
+            {
+              "id": "model-symbolic-quotients-rate",
+              "type": "written",
+              "prompt": "Machine A finishes a batch in a hours and Machine B in b hours. Express each hourly rate and their combined hourly output. Evaluate when a = 6 and b = 3.",
+              "rubric": "The answer must use 1/a, 1/b, and 1/a + 1/b, then compute 1/6 + 1/3 = 1/2 batch per hour.",
+              "sample_answer": "The rates are 1/a and 1/b batch per hour, together 1/a + 1/b. At a = 6 and b = 3, their combined rate is 1/2 batch per hour."
+            }
+          ],
+          "key_prerequisites": [
+            "symbolic-division"
+          ]
+        }
+      ],
+      "tags": [
+        "division",
+        "modeling",
+        "rates"
+      ]
+    },
+    {
+      "id": "mixed-symbolic-modeling",
+      "title": "Mixed Operation Expressions",
+      "summary": "Compose addition, subtraction, multiplication, and division into a symbolic quantity model with explicit grouping.",
+      "knowledge_points": [
+        {
+          "id": "compose-mixed-operation-expression",
+          "title": "Compose a multi-operation expression",
+          "exposition": "Translate one relationship at a time, retaining parentheses around a sum or difference used as a factor or numerator. Convert categories to a common unit before adding. The resulting expression may be simplified, but the unsimplified structure is useful evidence that each condition was represented.",
+          "example": "An event sells n tickets at p dollars each and pays a fixed fee f plus c dollars per attendee. Its net proceeds are np - (f + cn) = np - f - cn dollars.",
+          "examples": [
+            "An event sells n tickets at p dollars each and pays a fixed fee f plus c dollars per attendee. Its net proceeds are np - (f + cn) = np - f - cn dollars.",
+            "A tank begins with v liters, drains q liters per hour for h hours, and divides the remainder equally among n containers. Each container receives (v - qh)/n liters."
+          ],
+          "problems": [
+            {
+              "id": "compose-mixed-operation-expression-construct",
+              "type": "written",
+              "prompt": "A worker earns b dollars per day for 15 days and spends x dollars each week for 3 weeks. Write net savings. Then evaluate for b = 90 and x = 240.",
+              "rubric": "The response must form 15b - 3x and compute $630, preserving the daily and weekly multipliers.",
+              "sample_answer": "Earnings are 15b and expenses are 3x, so savings are 15b - 3x. At the given values this is 1350 - 720 = $630."
+            },
+            {
+              "id": "compose-mixed-operation-expression-diagnose",
+              "type": "written",
+              "prompt": "A shipment has p red parts and q blue parts, packs them equally into r boxes, charges s dollars per box, and applies a rebate of t dollars. A learner writes the net charge as sp + q/r - t. Diagnose the grouping and weighting errors, then evaluate the correct expression for p = 18, q = 12, r = 5, s = 7, t = 4.",
+              "rubric": "The response must form s(p+q)/r - t, explain that all parts determine box count and that s prices every box, and compute $38.",
+              "sample_answer": "The box count is (p+q)/r, so net charge is s(p+q)/r - t. With the given values there are 30/5 = 6 boxes and the charge is 7(6) - 4 = $38."
+            },
+            {
+              "id": "compose-mixed-operation-expression-units",
+              "type": "written",
+              "prompt": "A supply record lists a meters of cable, b centimeters of wire, and c half-meter strips. Express the combined length in centimeters, then evaluate for a = 3, b = 40, and c = 5.",
+              "rubric": "The response must convert every category to centimeters, form 100a + b + 50c, and calculate 590 centimeters.",
+              "sample_answer": "The lengths are 100a, b, and 50c centimeters, so the total is 100a + b + 50c. At the given values it is 300 + 40 + 250 = 590 centimeters."
+            }
+          ],
+          "key_prerequisites": [
+            "ordered-subtraction",
+            "symbolic-product-modeling",
+            "quotient-grouping",
+            "symbolic-quotient-modeling"
+          ]
+        }
+      ],
+      "tags": [
+        "modeling",
+        "expressions",
+        "units"
+      ]
+    },
+    {
+      "id": "fraction-division-contrast",
+      "title": "Fractional Part or Fractional Unit Count",
+      "summary": "Distinguish taking a fraction of an amount from counting how many fractional units fit in it.",
+      "knowledge_points": [
+        {
+          "id": "distinguish-fraction-product-quotient",
+          "title": "Distinguish fraction product from quotient",
+          "exposition": "'One third of x' is the product x/3. 'How many thirds are in x?' divides x by one third, giving x/(1/3) = 3x. The first asks for a smaller part of the amount; the second counts smaller units and therefore produces more units than wholes.",
+          "example": "One fifth of 12 meters is (1/5)(12) = 2.4 meters, while the number of one-fifth-meter pieces in 12 meters is 12/(1/5) = 60 pieces.",
+          "examples": [
+            "One fifth of 12 meters is (1/5)(12) = 2.4 meters, while the number of one-fifth-meter pieces in 12 meters is 12/(1/5) = 60 pieces.",
+            "Three quarters of b is (3/4)b. The number of three-quarter-liter portions in b liters is b/(3/4) = (4/3)b portions."
+          ],
+          "problems": [
+            {
+              "id": "distinguish-fraction-product-quotient-compare",
+              "type": "written",
+              "prompt": "For x = 18, calculate both one sixth of x and the number of one-sixth units contained in x. Write a symbolic expression for each.",
+              "rubric": "The response must use x/6 = 3 for the part and x/(1/6) = 6x = 108 for the unit count.",
+              "sample_answer": "One sixth of x is x/6, which is 3. The number of sixths in x is x/(1/6) = 6x, which is 108."
+            },
+            {
+              "id": "distinguish-fraction-product-quotient-error",
+              "type": "written",
+              "prompt": "A learner answers 'How many fifths are in b?' with b/5. Test the formula at b = 2 and repair it.",
+              "rubric": "The answer must note that 2 wholes contain 10 fifths and replace b/5 with b/(1/5) = 5b.",
+              "sample_answer": "At b = 2, b/5 gives 0.4, but two wholes contain ten one-fifth units. The correct expression is b/(1/5) = 5b."
+            }
+          ],
+          "key_prerequisites": [
+            "fractional-part-notation",
+            "symbolic-quotient-modeling"
+          ]
+        }
+      ],
+      "tags": [
+        "fractions",
+        "division",
+        "comparison"
+      ]
+    },
+    {
+      "id": "algebraic-expression-recognition",
+      "title": "Algebraic Expressions",
+      "summary": "Recognize any algebraic-notation representation of a number as an algebraic expression.",
+      "knowledge_points": [
+        {
+          "id": "recognize-algebraic-expression",
+          "title": "Recognize a number representation",
+          "exposition": "In Boyden's terminology, an algebraic expression is any representation of a number in algebraic notation. It may be a single letter, a signed quantity, one product, or several quantities joined by operations. An equation is a statement that two expressions have equal value; the expressions are its two sides.",
+          "example": "The forms a, -c, and b + 8 are all algebraic expressions because each represents a number using algebraic notation.",
+          "examples": [
+            "The forms a, -c, and b + 8 are all algebraic expressions because each represents a number using algebraic notation.",
+            "In 2m - 3 = 11, both 2m - 3 and 11 are expressions, while the whole line is an equation asserting their equality."
+          ],
+          "problems": [
+            {
+              "id": "recognize-algebraic-expression-classify",
+              "type": "written",
+              "prompt": "Classify each item as one expression or as an equation containing two expressions: 7p; q - 4; 3x + 1 = 19; -n.",
+              "rubric": "The response must identify 7p, q - 4, and -n as expressions and the equality as an equation whose sides are 3x + 1 and 19.",
+              "sample_answer": "The expressions are 7p, q - 4, and -n. The item 3x + 1 = 19 is an equation containing the expressions 3x + 1 and 19."
+            },
+            {
+              "id": "recognize-algebraic-expression-construct",
+              "type": "written",
+              "prompt": "Write one algebraic expression for 'five times a number, decreased by 2' and use it as the left side of an equation whose solution is the number 6.",
+              "rubric": "The answer must form 5x - 2 (up to a renamed variable) and pair it with its value 28 to make a true equation solved by 6.",
+              "sample_answer": "Let the number be x. The expression is 5x - 2, and the equation 5x - 2 = 28 has solution x = 6."
+            }
+          ],
+          "key_prerequisites": [
+            "symbolic-addition",
+            "unary-minus-notation"
+          ]
+        }
+      ],
+      "tags": [
+        "expressions",
+        "notation",
+        "classification"
+      ]
+    },
+    {
+      "id": "signed-term-parsing",
+      "title": "Terms with Their Signs",
+      "summary": "Partition an expression at top-level plus or minus signs while retaining each term's own sign.",
+      "knowledge_points": [
+        {
+          "id": "parse-signed-terms",
+          "title": "Parse top-level signed terms",
+          "exposition": "A term is an expression not joined to another by a top-level plus or minus sign, or one signed part of a larger expression. Keep the separating sign with its term; when no leading sign is written, plus is understood. Products and powers inside a term do not create new terms.",
+          "example": "The expression 2x + a^2z^3 - 5d^4 has terms +2x, +a^2z^3, and -5d^4. The first plus is understood.",
+          "examples": [
+            "The expression 2x + a^2z^3 - 5d^4 has terms +2x, +a^2z^3, and -5d^4. The first plus is understood.",
+            "In -3a^2b + 4mn, the top-level terms are -3a^2b and +4mn; the multiplied factors inside each term do not create additive term boundaries."
+          ],
+          "problems": [
+            {
+              "id": "parse-signed-terms-identify",
+              "type": "written",
+              "prompt": "A parser labels 7x^2y - 4xy^2 + z - 9 as having terms 7x^2y, 4xy^2, z, and 9. Repair the labels so every term retains its sign, including the understood sign on the first term.",
+              "rubric": "The response must give +7x^2y, -4xy^2, +z, and -9 and identify the initial plus as understood.",
+              "sample_answer": "The signed terms are +7x^2y, -4xy^2, +z, and -9. The plus on 7x^2y is understood rather than written."
+            },
+            {
+              "id": "parse-signed-terms-grouping",
+              "type": "written",
+              "prompt": "A learner says 6a^2bc - 5d has five terms: 6, a^2, b, c, and -5d. Diagnose the confusion between factors and terms, then list the actual signed terms.",
+              "rubric": "The response must explain that juxtaposed factors stay inside one term and list +6a^2bc and -5d.",
+              "sample_answer": "The factors 6, a^2, b, and c are multiplied inside one term. The expression has two signed terms: +6a^2bc and -5d."
+            }
+          ],
+          "key_prerequisites": [
+            "symbolic-addition",
+            "unary-minus-notation",
+            "power-notation"
+          ]
+        }
+      ],
+      "tags": [
+        "expressions",
+        "terms",
+        "signs"
+      ]
+    },
+    {
+      "id": "term-similarity",
+      "title": "Similar Terms",
+      "summary": "Classify terms by whether their letters carry exactly the same exponents.",
+      "knowledge_points": [
+        {
+          "id": "classify-similar-terms",
+          "title": "Classify term similarity",
+          "exposition": "Similar terms have the same literal part: the same letters raised to the same exponents. Their numerical coefficients and signs may differ. Boyden earlier permits a letter to act as a coefficient in repeated-addition notation, but his similarity rule compares every letter factor; changing ax to bx changes the letters and makes those terms dissimilar. Factor order does not matter.",
+          "example": "The terms 7a^2bc, -3a^2bc, and (1/2)a^2bc are similar; only their coefficients differ.",
+          "examples": [
+            "The terms 7a^2bc, -3a^2bc, and (1/2)a^2bc are similar; only their coefficients differ.",
+            "The terms 4x^2y, 4xy^2, and 4x^2yz are pairwise dissimilar because their exponents or letter sets differ."
+          ],
+          "problems": [
+            {
+              "id": "classify-similar-terms-sort",
+              "type": "written",
+              "prompt": "Partition 5m^2n, -nm^2, 7mn^2, and (1/3)m^2n into similarity groups, explaining why factor order does not change a literal part.",
+              "rubric": "The answer must group 5m^2n, -nm^2, and (1/3)m^2n together and leave 7mn^2 separate due to the switched exponents.",
+              "sample_answer": "The similar group is {5m^2n, -nm^2, (1/3)m^2n}; nm^2 has the same factors as m^2n. The term 7mn^2 is separate because n, not m, is squared."
+            },
+            {
+              "id": "classify-similar-terms-counterexample",
+              "type": "written",
+              "prompt": "A learner claims all terms containing both x and y are similar. Use 2x^3y and -9xy^3 to test the claim, then construct a term similar to 2x^3y with a different coefficient.",
+              "rubric": "The response must reject the claim because the exponents differ and supply a term c*x^3y with c different from 2, such as -5x^3y.",
+              "sample_answer": "The claim is false: x^3y and xy^3 have different exponents. One similar term with a different coefficient is -5x^3y."
+            }
+          ],
+          "key_prerequisites": [
+            "signed-term-parsing"
+          ]
+        }
+      ],
+      "tags": [
+        "expressions",
+        "terms",
+        "classification"
+      ]
+    },
+    {
+      "id": "term-degree",
+      "title": "Degree of a Term",
+      "summary": "Determine a term's degree by counting literal factors through the sum of their exponents.",
+      "knowledge_points": [
+        {
+          "id": "calculate-term-degree",
+          "title": "Calculate total literal degree",
+          "exposition": "The degree of a term is the number of literal factors, found by summing the exponents on its letters. The coefficient and sign do not contribute. A letter with no displayed exponent has exponent 1. Degree is total across letters, not merely the exponent of a selected letter.",
+          "example": "The term -6a^2bx^3 has degree 2 + 1 + 3 = 6; the coefficient -6 is ignored.",
+          "examples": [
+            "The term -6a^2bx^3 has degree 2 + 1 + 3 = 6; the coefficient -6 is ignored.",
+            "The terms 9x^4 and -xy^3 both have degree 4, even though the first has x-power 4 and the second has x-power 1."
+          ],
+          "problems": [
+            {
+              "id": "calculate-term-degree-apply",
+              "type": "written",
+              "prompt": "Find the degree of (3/5)p^2q^4r and show which parts count.",
+              "rubric": "The answer must sum exponents 2 + 4 + 1 to obtain degree 7 and exclude coefficient 3/5.",
+              "sample_answer": "The literal exponents are 2, 4, and 1, so the degree is 7. The coefficient 3/5 does not affect degree."
+            },
+            {
+              "id": "calculate-term-degree-error",
+              "type": "written",
+              "prompt": "A learner says -12a^3b^2 has degree 15 by adding the coefficient 12 and exponent 3. Diagnose every counting error and give the degree.",
+              "rubric": "The response must ignore sign and coefficient, include both literal exponents 3 and 2, and obtain degree 5.",
+              "sample_answer": "Only literal factors count. The sign and 12 are part of the coefficient, while a contributes 3 and b contributes 2, so the degree is 5."
+            }
+          ],
+          "key_prerequisites": [
+            "signed-term-parsing"
+          ]
+        }
+      ],
+      "tags": [
+        "expressions",
+        "degree",
+        "terms"
+      ]
+    },
+    {
+      "id": "homogeneous-terms",
+      "title": "Homogeneous Term Sets",
+      "summary": "Decide whether a set of terms shares one total degree without confusing homogeneity with similarity.",
+      "knowledge_points": [
+        {
+          "id": "classify-homogeneous-terms",
+          "title": "Classify term homogeneity",
+          "exposition": "Terms are homogeneous when they have the same total degree. They need not be similar: x^3y and xy^3 both have degree 4 but different literal parts. Similar terms necessarily have equal degree, while equal degree alone does not make terms similar.",
+          "example": "The terms 2x^4, -a^3y, and 5p^2q^2 all have degree 4, so they are homogeneous but not similar.",
+          "examples": [
+            "The terms 2x^4, -a^3y, and 5p^2q^2 all have degree 4, so they are homogeneous but not similar.",
+            "The terms 7ab^2 and -3a^2b are homogeneous of degree 3; they are dissimilar because the exponents on a and b differ."
+          ],
+          "problems": [
+            {
+              "id": "classify-homogeneous-terms-compare",
+              "type": "written",
+              "prompt": "Classify 4m^2n, -7mn^2, and 9p^3 for homogeneity and similarity. Justify both decisions.",
+              "rubric": "The response must find degree 3 for every term, call the set homogeneous, and call the terms dissimilar because their literal parts differ.",
+              "sample_answer": "All three terms have total degree 3, so the set is homogeneous. They are not similar because m^2n, mn^2, and p^3 are different literal parts."
+            },
+            {
+              "id": "classify-homogeneous-terms-boundary",
+              "type": "written",
+              "prompt": "The terms 3x^2y and -5xy^2 are joined by 8x^2y. Are all three homogeneous? Which pair is similar? Support the answer with exponent sums.",
+              "rubric": "The answer must identify degree 3 for all terms and similarity only between 3x^2y and 8x^2y.",
+              "sample_answer": "All three are homogeneous because their exponent sums are 3. Only 3x^2y and 8x^2y are similar; -5xy^2 has a different literal part."
+            }
+          ],
+          "key_prerequisites": [
+            "term-degree"
+          ]
+        }
+      ],
+      "tags": [
+        "expressions",
+        "degree",
+        "classification"
+      ]
+    },
+    {
+      "id": "polynomial-forms",
+      "title": "Names by Term Count",
+      "summary": "Apply Boyden's historical names for one-term and multi-term algebraic expressions.",
+      "knowledge_points": [
+        {
+          "id": "classify-polynomial-form",
+          "title": "Classify by top-level term count",
+          "exposition": "In this source's terminology, a monomial has one term and a polynomial has more than one term; thus monomial is kept separate from polynomial here. A two-term polynomial is a binomial and a three-term polynomial is a trinomial. Count top-level signed terms after respecting grouping.",
+          "example": "The expression 3x^2y is a monomial because it has one term. Under Boyden's convention it is not called a polynomial.",
+          "examples": [
+            "The expression 3x^2y is a monomial because it has one term. Under Boyden's convention it is not called a polynomial.",
+            "The expression 7x^3 - 2xy is a binomial and therefore a polynomial; p^2 + pq - q^2 is a trinomial and a polynomial."
+          ],
+          "problems": [
+            {
+              "id": "classify-polynomial-form-apply",
+              "type": "written",
+              "prompt": "Using Boyden's terminology, classify each: -5a^2b; x^4 - 9; m^2 + mn + n^2; p - q + r - s.",
+              "rubric": "The response must name monomial, binomial polynomial, trinomial polynomial, and four-term polynomial respectively.",
+              "sample_answer": "The classifications are monomial; binomial polynomial; trinomial polynomial; and four-term polynomial."
+            },
+            {
+              "id": "classify-polynomial-form-grouping",
+              "type": "written",
+              "prompt": "A learner calls -5a^2b a trinomial because 5, a^2, and b are three visible pieces. Diagnose the factor-versus-term mistake and classify the expression under Boyden's terminology.",
+              "rubric": "The response must explain that the visible pieces are multiplied factors within one signed term and classify -5a^2b as a monomial.",
+              "sample_answer": "The coefficient 5 and literal factors a^2 and b are multiplied inside one term; plus or minus does not separate them here. The expression -5a^2b is a monomial."
+            }
+          ],
+          "key_prerequisites": [
+            "signed-term-parsing"
+          ]
+        }
+      ],
+      "tags": [
+        "expressions",
+        "polynomials",
+        "classification"
+      ]
+    },
+    {
+      "id": "polynomial-degree",
+      "title": "Degree of a Multi-Term Expression",
+      "summary": "Find the greatest total degree among the terms of a multi-term expression.",
+      "knowledge_points": [
+        {
+          "id": "determine-polynomial-degree",
+          "title": "Determine the highest term degree",
+          "exposition": "The degree of a multi-term algebraic expression is the greatest total degree among its terms. It is not the number of terms and not necessarily the largest exponent of the variable named for ordering. Calculate each term's total literal degree before selecting the maximum.",
+          "example": "In 4x^2y^3 - 7x^4 + 2, the term degrees are 5, 4, and 0, so the expression has degree 5.",
+          "examples": [
+            "In 4x^2y^3 - 7x^4 + 2, the term degrees are 5, 4, and 0, so the expression has degree 5.",
+            "The expression a^2b^4 + a^5b + b^7 has term degrees 6, 6, and 7; its degree is 7 even though the greatest a-power is 5."
+          ],
+          "problems": [
+            {
+              "id": "determine-polynomial-degree-apply",
+              "type": "written",
+              "prompt": "Find every term degree and the overall degree of 6m^3n^2 - 4m^5 + 9mn^6 - 1.",
+              "rubric": "The response must list degrees 5, 5, 7, 0 and choose overall degree 7.",
+              "sample_answer": "The term degrees are 3+2=5, 5, 1+6=7, and 0. Therefore the expression has degree 7."
+            },
+            {
+              "id": "determine-polynomial-degree-error",
+              "type": "written",
+              "prompt": "A learner says p^2q^2 + p^3 + q has degree 3 because p^3 has the largest visible exponent. Diagnose the use of selected-variable power and give the actual degree.",
+              "rubric": "The answer must compute total degrees 4, 3, and 1 and identify degree 4.",
+              "sample_answer": "The first term has two p factors and two q factors, total degree 4. The term degrees are 4, 3, and 1, so the expression's degree is 4."
+            }
+          ],
+          "key_prerequisites": [
+            "term-degree"
+          ]
+        }
+      ],
+      "tags": [
+        "expressions",
+        "polynomials",
+        "degree"
+      ]
+    },
+    {
+      "id": "homogeneous-polynomials",
+      "title": "Homogeneous Polynomials",
+      "summary": "Classify a polynomial whose terms all share one total degree.",
+      "knowledge_points": [
+        {
+          "id": "classify-homogeneous-polynomial",
+          "title": "Classify a homogeneous polynomial",
+          "exposition": "A polynomial is homogeneous when all of its terms have the same total degree. Its polynomial degree is then that common degree. A polynomial with terms of different total degrees still has a degree, determined by its highest term, but is not homogeneous.",
+          "example": "The trinomial x^3 + x^2y + xy^2 has three terms of degree 3, so it is a homogeneous polynomial of degree 3.",
+          "examples": [
+            "The trinomial x^3 + x^2y + xy^2 has three terms of degree 3, so it is a homogeneous polynomial of degree 3.",
+            "The binomial a^4b + a^2b^2 has term degrees 5 and 4. Its degree is 5, but it is not homogeneous."
+          ],
+          "problems": [
+            {
+              "id": "classify-homogeneous-polynomial-test",
+              "type": "written",
+              "prompt": "Determine whether 2p^4 - 3p^2q^2 + 7q^4 is homogeneous, and give its form and degree under Boyden's terminology.",
+              "rubric": "The answer must find degree 4 for all three terms and classify it as a homogeneous trinomial polynomial of degree 4.",
+              "sample_answer": "Each term has total degree 4, so the expression is a homogeneous trinomial polynomial of degree 4."
+            },
+            {
+              "id": "classify-homogeneous-polynomial-repair",
+              "type": "written",
+              "prompt": "The polynomial x^3 + x^2y + y^2 is intended to be homogeneous. Identify the offending term and replace it with a different y-only term so that the result stays a trinomial of degree 3.",
+              "rubric": "The response must identify y^2 as degree 2 and replace it with a degree-3 y term such as y^3.",
+              "sample_answer": "The term y^2 has degree 2 while the others have degree 3. Replacing it by y^3 gives x^3 + x^2y + y^3, a homogeneous trinomial of degree 3."
+            }
+          ],
+          "key_prerequisites": [
+            "homogeneous-terms",
+            "polynomial-degree",
+            "polynomial-forms"
+          ]
+        }
+      ],
+      "tags": [
+        "expressions",
+        "polynomials",
+        "homogeneity"
+      ]
+    },
+    {
+      "id": "term-ordering",
+      "title": "Ordering by One Variable's Power",
+      "summary": "Arrange polynomial terms by ascending or descending exponent of a selected variable.",
+      "knowledge_points": [
+        {
+          "id": "arrange-terms-by-power",
+          "title": "Arrange terms by a selected power",
+          "exposition": "To arrange by powers of a chosen letter, read only that letter's exponent in each term, treating absence as exponent 0. Descending order runs from greatest selected exponent to least; ascending reverses it. Do not sort by coefficient, total degree, or another letter's exponent.",
+          "example": "Descending in a, the terms 5ab^4, 2a^3b, -7b^5, and a^2b^2 become 2a^3b + a^2b^2 + 5ab^4 - 7b^5 because their a-powers are 3, 2, 1, 0.",
+          "examples": [
+            "Descending in a, the terms 5ab^4, 2a^3b, -7b^5, and a^2b^2 become 2a^3b + a^2b^2 + 5ab^4 - 7b^5 because their a-powers are 3, 2, 1, 0.",
+            "Ascending in x, y^6 - 3xy^4 + 8x^3 has x-powers 0, 1, 3 and is already ordered, even though the total degrees are 6, 5, and 3."
+          ],
+          "problems": [
+            {
+              "id": "arrange-terms-by-power-descend",
+              "type": "written",
+              "prompt": "Arrange 4b^5 - 2a^2b^3 + 9a^4b - 7ab^4 + a^3b^2 in descending powers of a. Annotate the a-exponent of each term.",
+              "rubric": "The response must order a-exponents 4, 3, 2, 1, 0 while retaining signs: 9a^4b + a^3b^2 - 2a^2b^3 - 7ab^4 + 4b^5.",
+              "sample_answer": "The a-exponents are 0, 2, 4, 1, 3 in the given order. Descending gives 9a^4b + a^3b^2 - 2a^2b^3 - 7ab^4 + 4b^5."
+            },
+            {
+              "id": "arrange-terms-by-power-boundary",
+              "type": "written",
+              "prompt": "Arrange 6x^2y^5 + y^6 - 4x^5 + 3xy^7 in ascending powers of x, then state why total degree would give a different order.",
+              "rubric": "The answer must order y^6 + 3xy^7 + 6x^2y^5 - 4x^5 by x-exponents 0,1,2,5 and distinguish total degrees 6,8,7,5.",
+              "sample_answer": "Ascending x-powers gives y^6 + 3xy^7 + 6x^2y^5 - 4x^5. The x-exponents are 0, 1, 2, and 5; total degrees are 6, 8, 7, and 5, so sorting by total degree would differ."
+            }
+          ],
+          "key_prerequisites": [
+            "signed-term-parsing"
+          ]
+        }
+      ],
+      "tags": [
+        "expressions",
+        "polynomials",
+        "ordering"
+      ]
+    },
+    {
+      "id": "constrained-expression-construction",
+      "title": "Constructing Named Expressions",
+      "summary": "Build expressions that satisfy simultaneous term-count, degree, or homogeneity constraints.",
+      "knowledge_points": [
+        {
+          "id": "construct-polynomial-constraints",
+          "title": "Construct a constrained polynomial",
+          "exposition": "Plan the literal part of each term before choosing coefficients. To make degree d, include at least one term of total degree d and none higher. To make the polynomial homogeneous, make every term total degree d. Then count top-level terms to meet binomial, trinomial, or a stated larger count.",
+          "example": "A homogeneous trinomial of degree 3 is x^3 + 2x^2y - 5xy^2: it has three terms and every exponent sum is 3.",
+          "examples": [
+            "A homogeneous trinomial of degree 3 is x^3 + 2x^2y - 5xy^2: it has three terms and every exponent sum is 3.",
+            "A five-term polynomial of degree 4 with mixed term degrees is a^4 + a^3 + a^2 + a + 1; its highest term degree is 4."
+          ],
+          "problems": [
+            {
+              "id": "construct-polynomial-constraints-build",
+              "type": "written",
+              "prompt": "Construct a homogeneous four-term polynomial of degree 5 in x and y. Annotate each term's total degree and verify the term count.",
+              "rubric": "A valid response must contain four distinct top-level terms, each with x/y exponent sum 5; coefficients and signs may vary.",
+              "sample_answer": "One answer is x^5 + 2x^4y - 3x^2y^3 + 7y^5. The four term degrees are 5, 5, 5, and 5."
+            },
+            {
+              "id": "construct-polynomial-constraints-repair",
+              "type": "written",
+              "prompt": "The expression x^4 + x^3y + xy^2 is offered as a homogeneous trinomial of degree 4. Diagnose it and change only the last term to satisfy the description.",
+              "rubric": "The answer must identify xy^2 as degree 3 and replace it with a degree-4 term distinct from the first two, such as xy^3 or y^4.",
+              "sample_answer": "The last term has degree 1+2=3. Replacing it with xy^3 gives x^4 + x^3y + xy^3, a homogeneous trinomial of degree 4."
+            },
+            {
+              "id": "construct-polynomial-constraints-mixed",
+              "type": "written",
+              "prompt": "Construct a five-term polynomial of degree 5 whose terms have at least three different total degrees. List the term degrees and identify the highest one.",
+              "rubric": "A valid response must have five top-level terms, maximum degree 5, and at least three distinct term degrees; it must not accidentally include a term above degree 5.",
+              "sample_answer": "One answer is x^5 + 2x^4 - 3x^2 + x + 7. Its term degrees are 5, 4, 2, 1, and 0, so it is a five-term polynomial of degree 5 with mixed term degrees."
+            }
+          ],
+          "key_prerequisites": [
+            "polynomial-degree"
+          ]
+        }
+      ],
+      "tags": [
+        "expressions",
+        "construction",
+        "polynomials"
+      ]
+    },
+    {
+      "id": "similar-monomial-construction",
+      "title": "Bounded Similar Monomial Construction",
+      "summary": "Construct maximally separated similar monomials only after a finite coefficient domain is supplied.",
+      "knowledge_points": [
+        {
+          "id": "construct-bounded-similar-monomials",
+          "title": "Construct bounded similar monomials",
+          "exposition": "Similar monomials of a fixed degree must share the same literal part and may differ only in coefficient. A request to make them differ 'as much as possible' needs a bounded coefficient set; without bounds there is no maximum. Under stated bounds, choose the smallest and largest allowed coefficients while preserving one literal part of the required degree.",
+          "example": "With integer coefficients from -5 through 5, -5x^3y^2 and 5x^3y^2 are similar degree-5 monomials whose coefficients have the largest possible separation, 10.",
+          "examples": [
+            "With integer coefficients from -5 through 5, -5x^3y^2 and 5x^3y^2 are similar degree-5 monomials whose coefficients have the largest possible separation, 10.",
+            "The terms 2a^4b and 9a^4b are similar monomials of degree 5, but if coefficients are allowed from 1 through 9, 1a^4b and 9a^4b differ more."
+          ],
+          "problems": [
+            {
+              "id": "construct-bounded-similar-monomials-build",
+              "type": "written",
+              "prompt": "Using integer coefficients from -8 through 8, construct two similar monomials of degree 6 with the greatest possible coefficient separation. Verify similarity, degree, and separation.",
+              "rubric": "The response must use coefficients -8 and 8 with one shared literal part whose exponent sum is 6, and report separation 16.",
+              "sample_answer": "Choose the literal part p^4q^2. The terms -8p^4q^2 and 8p^4q^2 are similar, each has degree 6, and their coefficients differ by 16, the maximum within the bounds."
+            },
+            {
+              "id": "construct-bounded-similar-monomials-ambiguity",
+              "type": "written",
+              "prompt": "Explain why 'choose two similar monomials that differ as much as possible' has no answer when coefficients may be any integer. Then state one restriction that would make the task solvable.",
+              "rubric": "The answer must show that any proposed coefficient gap can be exceeded and supply a finite bound such as coefficients between -10 and 10.",
+              "sample_answer": "There is no maximum: after coefficients u and v are chosen, replacing one by a larger integer makes a greater gap while the terms stay similar. Restricting coefficients to integers from -10 through 10 would make a maximum possible."
+            }
+          ],
+          "key_prerequisites": [
+            "term-similarity",
+            "term-degree",
+            "polynomial-forms"
+          ]
+        }
+      ],
+      "tags": [
+        "expressions",
+        "construction",
+        "monomials"
+      ]
+    },
+    {
+      "id": "value-substitution",
+      "title": "Substituting Letter Values",
+      "summary": "Replace each letter by its assigned number while preserving signs, exponents, products, and grouping.",
+      "knowledge_points": [
+        {
+          "id": "substitute-letter-values",
+          "title": "Substitute assigned values",
+          "exposition": "To evaluate an expression, replace every occurrence of each letter by its assigned value. Use parentheses around substituted negative values and keep exponents attached to the whole replacement. A letter assigned zero makes every product containing it zero, but does not erase unrelated terms.",
+          "example": "For a = 2, b = 5, and x = 0, 3a + b - 4x becomes 3(2) + 5 - 4(0) = 11.",
+          "examples": [
+            "For a = 2, b = 5, and x = 0, 3a + b - 4x becomes 3(2) + 5 - 4(0) = 11.",
+            "For m = -3, m^2 + 2m becomes (-3)^2 + 2(-3); parentheses show that the square applies to -3."
+          ],
+          "problems": [
+            {
+              "id": "substitute-letter-values-trace",
+              "type": "written",
+              "prompt": "Substitute a = 4, b = 2, c = 7, and x = 0 into 2ab - 3cx + b^2. Show the numeric expression before calculating.",
+              "rubric": "The response must produce 2(4)(2) - 3(7)(0) + 2^2 and evaluate to 20.",
+              "sample_answer": "Substitution gives 2(4)(2) - 3(7)(0) + 2^2 = 16 - 0 + 4 = 20."
+            },
+            {
+              "id": "substitute-letter-values-error",
+              "type": "written",
+              "prompt": "For y = -2, a learner changes y^3 - y into -2^3 - -2. Repair the grouping and evaluate the expression.",
+              "rubric": "The answer must write (-2)^3 - (-2) and compute -8 + 2 = -6.",
+              "sample_answer": "The substituted negative value needs parentheses: (-2)^3 - (-2) = -8 + 2 = -6."
+            }
+          ],
+          "key_prerequisites": [
+            "power-notation",
+            "unary-minus-notation"
+          ]
+        }
+      ],
+      "tags": [
+        "evaluation",
+        "substitution",
+        "variables"
+      ]
+    },
+    {
+      "id": "expression-evaluation",
+      "title": "Evaluating Structured Expressions",
+      "summary": "Compute substituted expressions with powers and signed terms using arithmetic operation order.",
+      "knowledge_points": [
+        {
+          "id": "evaluate-powered-expression",
+          "title": "Evaluate powers before combining terms",
+          "exposition": "After substitution, evaluate each power as repeated multiplication before multiplying coefficients or combining signed terms. Keep the distinction between x^3, which is three factors of x, and 3x, which is three additive copies of x.",
+          "example": "At a = 2, b = 3, c = 4, the value of 2c^2 + 3b^3 + a^4 is 2(16) + 3(27) + 16 = 129.",
+          "examples": [
+            "At a = 2, b = 3, c = 4, the value of 2c^2 + 3b^3 + a^4 is 2(16) + 3(27) + 16 = 129.",
+            "At x = 2, x^3 = 2*2*2 = 8 while 3x = 3*2 = 6; exponent 3 and coefficient 3 perform different repetitions."
+          ],
+          "problems": [
+            {
+              "id": "evaluate-powered-expression-calculate",
+              "type": "written",
+              "prompt": "For p = 3 and q = 2, evaluate 4p^2 - 3pq + q^3, showing power values before the signed sum.",
+              "rubric": "The response must compute p^2 = 9, q^3 = 8 and obtain 36 - 18 + 8 = 26.",
+              "sample_answer": "The powers are p^2 = 9 and q^3 = 8. Thus 4(9) - 3(3)(2) + 8 = 36 - 18 + 8 = 26."
+            },
+            {
+              "id": "evaluate-powered-expression-diagnose",
+              "type": "written",
+              "prompt": "At x = 4, a learner says x^3 and 3x both equal 12 because each 'uses three.' Compute both and explain the two roles of 3.",
+              "rubric": "The answer must obtain x^3 = 64 and 3x = 12, identifying exponent as factor count and coefficient as additive-copy count.",
+              "sample_answer": "x^3 = 4*4*4 = 64, whereas 3x = 3*4 = 12. The exponent counts x factors; the coefficient counts copies of x."
+            }
+          ],
+          "key_prerequisites": [
+            "value-substitution",
+            "signed-term-parsing"
+          ]
+        }
+      ],
+      "tags": [
+        "evaluation",
+        "expressions",
+        "arithmetic"
+      ]
+    },
+    {
+      "id": "rational-expression-evaluation",
+      "title": "Rational Expression Evaluation",
+      "summary": "Evaluate a grouped algebraic quotient while checking that its denominator is nonzero.",
+      "knowledge_points": [
+        {
+          "id": "evaluate-rational-expression",
+          "title": "Evaluate a grouped quotient",
+          "exposition": "For a rational expression, evaluate the entire numerator and denominator according to their grouping before dividing, and verify that the denominator is not zero. A fraction bar has the grouping force of parentheses around both parts.",
+          "example": "At a = 2 and b = 3, 2a - b - (2ab)/(a+b) becomes 4 - 3 - 12/5 = -7/5; the denominator a+b is evaluated before division.",
+          "examples": [
+            "At a = 2 and b = 3, 2a - b - (2ab)/(a+b) becomes 4 - 3 - 12/5 = -7/5; the denominator a+b is evaluated before division.",
+            "At x = 1 and y = -1, (x^2+y^2)/(x+y) is undefined because its denominator is 0, even though its numerator is 2."
+          ],
+          "problems": [
+            {
+              "id": "evaluate-rational-expression-calculate",
+              "type": "written",
+              "prompt": "For a = 1, b = 2, and c = 3, evaluate (a^2b + ab^2c + abc^2)/(abc). Show numerator and denominator separately.",
+              "rubric": "The response must calculate numerator 2 + 12 + 18 = 32, denominator 6, and quotient 16/3.",
+              "sample_answer": "The numerator is 1^2(2) + 1(2^2)(3) + 1(2)(3^2) = 2 + 12 + 18 = 32. The denominator is 1*2*3 = 6, so the value is 32/6 = 16/3."
+            },
+            {
+              "id": "evaluate-rational-expression-domain",
+              "type": "written",
+              "prompt": "For t = 5, evaluate (t+1)/(t-5). A learner cancels the two 5s and reports 6. Diagnose the result.",
+              "rubric": "The answer must compute denominator 0, state that division by zero is undefined, and reject cancellation across addition/subtraction.",
+              "sample_answer": "The denominator is 5 - 5 = 0, so the expression is undefined. Terms joined by addition or subtraction cannot be canceled as factors."
+            }
+          ],
+          "key_prerequisites": [
+            "expression-evaluation",
+            "quotient-grouping"
+          ]
+        }
+      ],
+      "tags": [
+        "evaluation",
+        "expressions",
+        "division"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "variables-as-numbers",
+      "to": "coefficient-notation",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Reading kx requires a stable meaning for the repeated quantity x."
+      }
+    },
+    {
+      "from": "coefficient-notation",
+      "to": "like-addend-collection",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Collecting variable addends counts the coefficient copies introduced by coefficient notation."
+      }
+    },
+    {
+      "from": "like-addend-collection",
+      "to": "scaled-equation-solving",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Solving kx = T requires recognizing the collected k copies of x."
+      }
+    },
+    {
+      "from": "scaled-equation-solving",
+      "to": "multiplicative-total-modeling",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "A ratio-total model ends in a scaled equation whose ratio unit must be recovered."
+      }
+    },
+    {
+      "from": "scaled-equation-solving",
+      "to": "multiplicative-difference-modeling",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "A ratio-difference model reduces to a scaled unknown equation after subtracting the related parts."
+      }
+    },
+    {
+      "from": "multiplicative-total-modeling",
+      "to": "chained-quantity-modeling",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "A chained model must total several multiples expressed in one ratio unit."
+      }
+    },
+    {
+      "from": "variables-as-numbers",
+      "to": "additive-offset-notation",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "An offset expression must preserve which base quantity its letter denotes."
+      }
+    },
+    {
+      "from": "like-addend-collection",
+      "to": "affine-equation-solving",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "After removing an offset, an affine equation requires collecting and interpreting copies of its unknown."
+      }
+    },
+    {
+      "from": "additive-offset-notation",
+      "to": "affine-equation-solving",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "The solver must recognize the fixed added or subtracted amount that is undone first."
+      }
+    },
+    {
+      "from": "affine-equation-solving",
+      "to": "offset-total-modeling",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "A total of offset parts simplifies to an affine equation that must be isolated."
+      }
+    },
+    {
+      "from": "coefficient-notation",
+      "to": "affine-relation-modeling",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "A scaled part of kx in kx plus or minus c depends on coefficient notation."
+      }
+    },
+    {
+      "from": "additive-offset-notation",
+      "to": "affine-relation-modeling",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "The fixed adjustment in kx plus or minus c uses the offset relation."
+      }
+    },
+    {
+      "from": "multiplicative-total-modeling",
+      "to": "weighted-total-modeling",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "A weighted total extends a total-of-parts equation by assigning a unit value to each part."
+      }
+    },
+    {
+      "from": "affine-equation-solving",
+      "to": "two-sided-linear-solving",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Collecting variables from both sides still requires equality-preserving offset removal and scaling."
+      }
+    },
+    {
+      "from": "two-sided-linear-solving",
+      "to": "balanced-multiple-modeling",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Equal-multiple comparisons produce a variable-on-both-sides equation after substitution."
+      }
+    },
+    {
+      "from": "variables-as-numbers",
+      "to": "fractional-part-notation",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "A fractional coefficient must act on a clearly defined whole represented by the variable."
+      }
+    },
+    {
+      "from": "fractional-part-notation",
+      "to": "fractional-difference-modeling",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "A fractional remainder or gap first represents each compared part as a fraction of the same variable whole."
+      }
+    },
+    {
+      "from": "scaled-equation-solving",
+      "to": "fractional-difference-modeling",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "After subtracting fractional coefficients, the remaining scaled equation must be solved for the whole."
+      }
+    },
+    {
+      "from": "fractional-part-notation",
+      "to": "fractional-total-modeling",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "A fractional total is built from one or more fractions of the same variable whole."
+      }
+    },
+    {
+      "from": "scaled-equation-solving",
+      "to": "fractional-total-modeling",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Combining fractional parts produces a scaled equation with a fractional coefficient."
+      }
+    },
+    {
+      "from": "fractional-total-modeling",
+      "to": "state-change-modeling",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Distinguishing added fractional amounts from a final amount requires totaling the initial whole and its fractional changes."
+      }
+    },
+    {
+      "from": "affine-equation-solving",
+      "to": "state-change-modeling",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "The before-and-after total simplifies to a scaled unknown plus a fixed net change that must be isolated."
+      }
+    },
+    {
+      "from": "fractional-total-modeling",
+      "to": "fractional-balance-modeling",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "The two-sided fractional balance first combines fractions of one whole as in a fractional total."
+      }
+    },
+    {
+      "from": "two-sided-linear-solving",
+      "to": "fractional-balance-modeling",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "A fractional balance must collect variable quantities across both sides of equality."
+      }
+    },
+    {
+      "from": "chained-quantity-modeling",
+      "to": "mixed-linear-modeling",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "The synthesis task follows multiple quantity links before a shared total is formed."
+      }
+    },
+    {
+      "from": "affine-relation-modeling",
+      "to": "mixed-linear-modeling",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Nested mixed relations require substituting whole scaled-and-offset expressions."
+      }
+    },
+    {
+      "from": "fractional-total-modeling",
+      "to": "mixed-linear-modeling",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "The synthesis tasks total several fractional copies of one base quantity before solving."
+      }
+    },
+    {
+      "from": "affine-equation-solving",
+      "to": "mixed-linear-modeling",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "After the mixed relations are combined, each target equation has a scaled unknown plus a fixed offset to isolate."
+      }
+    },
+    {
+      "from": "fractional-difference-modeling",
+      "to": "partitioned-weighted-total-modeling",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "The unlisted part of the weighted partition is the whole minus its stated fractional part."
+      }
+    },
+    {
+      "from": "weighted-total-modeling",
+      "to": "partitioned-weighted-total-modeling",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Each fractional part must be multiplied by its own unit rate before the common value total is formed."
+      }
+    },
+    {
+      "from": "coefficient-notation",
+      "to": "symbolic-addition",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Choosing kx instead of x plus k requires knowing when a coefficient denotes repeated addends."
+      }
+    },
+    {
+      "from": "variables-as-numbers",
+      "to": "ordered-subtraction",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "An ordered symbolic difference depends on the stable referents of its two quantities."
+      }
+    },
+    {
+      "from": "ordered-subtraction",
+      "to": "reverse-change-modeling",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Recovering a starting amount requires placing final value and gain or loss in the correct subtraction order."
+      }
+    },
+    {
+      "from": "directed-number-notation",
+      "to": "unary-minus-notation",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Unary minus marks the direction opposite a declared positive orientation."
+      }
+    },
+    {
+      "from": "ordered-subtraction",
+      "to": "unary-minus-notation",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Distinguishing unary minus requires contrast with a binary subtraction sign between quantities."
+      }
+    },
+    {
+      "from": "unary-minus-notation",
+      "to": "signed-net-modeling",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "A signed net expression treats negative directed quantities as signed addends."
+      }
+    },
+    {
+      "from": "symbolic-addition",
+      "to": "signed-net-modeling",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "A net expression combines its sequence of signed changes additively."
+      }
+    },
+    {
+      "from": "variables-as-numbers",
+      "to": "symbolic-multiplication",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "A symbolic product joins two or more quantities whose letter referents must remain distinct."
+      }
+    },
+    {
+      "from": "symbolic-multiplication",
+      "to": "power-notation",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "A power compresses a multiplication containing repeated equal factors."
+      }
+    },
+    {
+      "from": "symbolic-multiplication",
+      "to": "symbolic-product-modeling",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Rate, unit-value, and conversion models require writing symbolic products."
+      }
+    },
+    {
+      "from": "variables-as-numbers",
+      "to": "symbolic-division",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "A symbolic quotient requires letters with fixed dividend and divisor referents."
+      }
+    },
+    {
+      "from": "symbolic-division",
+      "to": "quotient-grouping",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "The grouping contrast is expressed using a fraction bar or explicit division."
+      }
+    },
+    {
+      "from": "symbolic-addition",
+      "to": "quotient-grouping",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Distinguishing (a+b)/c from a+b/c requires recognizing the scope of the symbolic sum."
+      }
+    },
+    {
+      "from": "symbolic-division",
+      "to": "symbolic-quotient-modeling",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Per-unit and rate models represent a total divided by a unit count or duration."
+      }
+    },
+    {
+      "from": "ordered-subtraction",
+      "to": "mixed-symbolic-modeling",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Net savings, remaining volume, and rebates require placing the removed amount after the starting or gross amount."
+      }
+    },
+    {
+      "from": "symbolic-product-modeling",
+      "to": "mixed-symbolic-modeling",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "The mixed expression includes category counts multiplied by rates or unit values."
+      }
+    },
+    {
+      "from": "quotient-grouping",
+      "to": "mixed-symbolic-modeling",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "A sum used as a numerator or divisor must remain grouped in the composed expression."
+      }
+    },
+    {
+      "from": "symbolic-quotient-modeling",
+      "to": "mixed-symbolic-modeling",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "The mixed expression may include per-unit values or reciprocal work rates."
+      }
+    },
+    {
+      "from": "fractional-part-notation",
+      "to": "fraction-division-contrast",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "The comparison requires recognizing multiplication by a fraction as a part of a whole."
+      }
+    },
+    {
+      "from": "symbolic-quotient-modeling",
+      "to": "fraction-division-contrast",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Counting fractional units requires dividing the available amount by the fractional unit size."
+      }
+    },
+    {
+      "from": "symbolic-addition",
+      "to": "algebraic-expression-recognition",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "The recognition tasks include compound expressions whose distinct addends are joined by plus or binary minus."
+      }
+    },
+    {
+      "from": "unary-minus-notation",
+      "to": "algebraic-expression-recognition",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "The recognition set includes standalone negatively signed expressions and requires distinguishing them from equations."
+      }
+    },
+    {
+      "from": "power-notation",
+      "to": "signed-term-parsing",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Term boundaries must not split the repeated factors compressed inside a power."
+      }
+    },
+    {
+      "from": "symbolic-addition",
+      "to": "signed-term-parsing",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Top-level plus signs establish boundaries between additive terms."
+      }
+    },
+    {
+      "from": "unary-minus-notation",
+      "to": "signed-term-parsing",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "A parsed term retains a leading unary sign as part of that term."
+      }
+    },
+    {
+      "from": "signed-term-parsing",
+      "to": "term-similarity",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Similarity is tested only after identifying each complete signed term and its literal part."
+      }
+    },
+    {
+      "from": "signed-term-parsing",
+      "to": "term-degree",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Degree counts literal factors inside one correctly delimited term."
+      }
+    },
+    {
+      "from": "term-degree",
+      "to": "homogeneous-terms",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Homogeneity compares the total degree calculated for every term."
+      }
+    },
+    {
+      "from": "term-similarity",
+      "to": "homogeneous-terms",
+      "kind": "association",
+      "weight": 1,
+      "metadata": {
+        "label": "Similarity and homogeneity are confusable classifications: one compares literal parts and the other total degree."
+      }
+    },
+    {
+      "from": "signed-term-parsing",
+      "to": "polynomial-forms",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Monomial, binomial, and trinomial names depend on the number of top-level terms."
+      }
+    },
+    {
+      "from": "term-degree",
+      "to": "polynomial-degree",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Polynomial degree is selected from the calculated total degrees of its terms."
+      }
+    },
+    {
+      "from": "homogeneous-terms",
+      "to": "homogeneous-polynomials",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "A homogeneous polynomial applies equal-term-degree classification to every polynomial term."
+      }
+    },
+    {
+      "from": "polynomial-degree",
+      "to": "homogeneous-polynomials",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "The homogeneous polynomial's stated degree is the common term degree and the polynomial maximum."
+      }
+    },
+    {
+      "from": "polynomial-forms",
+      "to": "homogeneous-polynomials",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "The homogeneous-polynomial assessment also requires naming the result as a binomial, trinomial, or larger polynomial under Boyden's convention."
+      }
+    },
+    {
+      "from": "signed-term-parsing",
+      "to": "term-ordering",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "The ordering task rearranges complete signed terms without detaching their signs."
+      }
+    },
+    {
+      "from": "homogeneous-polynomials",
+      "to": "constrained-expression-construction",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Constructing a homogeneous polynomial of stated degree requires the full homogeneity condition."
+      }
+    },
+    {
+      "from": "term-similarity",
+      "to": "similar-monomial-construction",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "The constructed pair must preserve exactly one shared literal part."
+      }
+    },
+    {
+      "from": "term-degree",
+      "to": "similar-monomial-construction",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "The shared literal part must have the required sum of exponents."
+      }
+    },
+    {
+      "from": "polynomial-forms",
+      "to": "similar-monomial-construction",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "The bounded pair must each remain a one-term monomial under the source convention."
+      }
+    },
+    {
+      "from": "power-notation",
+      "to": "value-substitution",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "The substitution tasks must keep an assigned value grouped under the expression's exponent."
+      }
+    },
+    {
+      "from": "unary-minus-notation",
+      "to": "value-substitution",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Substituting a negative number requires preserving its unary sign inside parentheses."
+      }
+    },
+    {
+      "from": "value-substitution",
+      "to": "expression-evaluation",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Evaluation begins by replacing every letter with its assigned numeric value."
+      }
+    },
+    {
+      "from": "signed-term-parsing",
+      "to": "expression-evaluation",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Powered expression evaluation combines complete signed terms after evaluating their internal products."
+      }
+    },
+    {
+      "from": "expression-evaluation",
+      "to": "rational-expression-evaluation",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "The rational numerator and denominator may each require prior powered-expression evaluation."
+      }
+    },
+    {
+      "from": "quotient-grouping",
+      "to": "rational-expression-evaluation",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "The fraction bar groups the full numerator and denominator before the final division."
+      }
+    }
+  ]
+}

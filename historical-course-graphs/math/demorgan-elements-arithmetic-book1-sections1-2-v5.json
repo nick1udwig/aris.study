@@ -1,0 +1,1692 @@
+{
+  "id": "demorgan-elements-arithmetic-book1-sections1-2-v5",
+  "title": "Elements of Arithmetic: Numeration, Notation, Addition, and Subtraction v5",
+  "description": "A course graph generated from the opening unit of Augustus De Morgan's Elements of Arithmetic using the current course-graph-builder rubric. v5 draft preserving v4 granularity, examples, and problem counts while adding a split-sibling prerequisite-order audit.",
+  "source": "../math/a-sources/arithmetic-demorgan-elements-68662.txt; scoped to Book I, Sections I-II, articles 1-46.",
+  "nodes": [
+    {
+      "id": "number-as-one-to-one-correspondence",
+      "title": "Number as One-to-One Correspondence",
+      "summary": "Understand number by matching each object in one collection with one object in another.",
+      "knowledge_points": [
+        {
+          "id": "number-as-one-to-one-correspondence-core",
+          "title": "Same number by matching",
+          "exposition": "A number can be understood before numerals by pairing objects one for one. If each rider has exactly one pebble in a basket, then the pebbles and riders have the same number. Comparing two baskets by removing one pebble from each tells whether the original collections were equal or which was larger.",
+          "example": "Rule consequences: if two baskets empty at the same time, the matched companies had the same number. If basket B still has three pebbles after basket A empties, company B had three more people. If a pebble was dropped twice for one person, the matching rule is broken and the comparison no longer proves the count.",
+          "problems": [
+            {
+              "id": "number-as-one-to-one-correspondence-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "A child places one shell in a cup for each apple in a box, but accidentally places two shells for the last apple. What follows?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "The cup still proves the same number because shells and apples are both countable."
+                },
+                {
+                  "id": "B",
+                  "text": "The cup overstates the number by one because the one-to-one rule was broken."
+                },
+                {
+                  "id": "C",
+                  "text": "The cup understates the number by one because one apple got two shells."
+                },
+                {
+                  "id": "D",
+                  "text": "The cup proves only whether the apples are larger than shells."
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "The answer should apply one-to-one correspondence and notice the consequence of a duplicated marker."
+            },
+            {
+              "id": "number-as-one-to-one-correspondence-core-written1",
+              "type": "written",
+              "prompt": "Two baskets of counters are compared by removing one from each basket at the same time. Basket A empties while Basket B has five counters left. What can you infer about the original collections, and what condition must have held during the comparison?",
+              "rubric": "A satisfactory answer says B had five more counters and that each removal step had to remove one from each basket.",
+              "sample_answer": "Basket B originally had five more. That conclusion depends on removing matched pairs, one from each basket, until one basket emptied."
+            },
+            {
+              "id": "number-as-one-to-one-correspondence-core-application-mc",
+              "type": "multiple_choice",
+              "prompt": "A learner is working on a new item about Number as One-to-One Correspondence. Which response best shows they can use Same number by matching rather than repeat a definition?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "They apply the idea to the details of the new case and check the relevant condition."
+                },
+                {
+                  "id": "B",
+                  "text": "They copy the wording of the definition without deciding what happens in the case."
+                },
+                {
+                  "id": "C",
+                  "text": "They choose the answer because one familiar keyword appears in the prompt."
+                },
+                {
+                  "id": "D",
+                  "text": "They skip the case details and use a related prerequisite automatically."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should identify applied use of Same number by matching in a fresh case, not recall or keyword matching."
+            },
+            {
+              "id": "number-as-one-to-one-correspondence-core-construct-written",
+              "type": "written",
+              "prompt": "Construct a fresh example that uses Number as One-to-One Correspondence, then construct a near miss that should not be handled the same way. Explain the difference.",
+              "rubric": "A satisfactory answer gives one valid fresh use of Same number by matching, one plausible confusable non-use or boundary case, and a clear condition distinguishing them.",
+              "sample_answer": "One case should satisfy the condition for Same number by matching; the near miss should change a relevant condition so the same move would be invalid or incomplete."
+            }
+          ],
+          "key_prerequisites": [],
+          "examples": [
+            "Rule consequences: if two baskets empty at the same time, the matched companies had the same number. If basket B still has three pebbles after basket A empties, company B had three more people. If a pebble was dropped twice for one person, the matching rule is broken and the comparison no longer proves the count.",
+            "Boundary example: A learner sees a case that resembles Same number by matching, but one condition changes. The learner checks the condition before deciding whether the idea applies.",
+            "Transfer example: In a mixed review, the learner chooses Same number by matching for a new case and explains why a nearby prerequisite or confusable idea is not enough."
+          ]
+        }
+      ],
+      "tags": [
+        "arithmetic",
+        "counting"
+      ]
+    },
+    {
+      "id": "decimal-place-value",
+      "title": "Decimal Place Value",
+      "summary": "Use position to interpret a digit as units, tens, hundreds, thousands, and beyond.",
+      "knowledge_points": [
+        {
+          "id": "decimal-place-value-core",
+          "title": "A digit's place changes its value",
+          "exposition": "In decimal numeration, the rightmost digit counts units, the next digit counts tens, the next hundreds, and each move one place left makes the same digit worth ten times as much. The digit itself is not enough; its position supplies the denomination.",
+          "example": "Rule consequences: in 444, the rightmost 4 means four units, the middle 4 means four tens, and the leftmost 4 means four hundreds. Moving a 7 one place left changes it from 7 units to 7 tens. If place marks such as accents were used instead, order would matter less, but ordinary decimal notation uses position.",
+          "problems": [
+            {
+              "id": "decimal-place-value-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "In 5072, what does the 5 count?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Five units"
+                },
+                {
+                  "id": "B",
+                  "text": "Five tens"
+                },
+                {
+                  "id": "C",
+                  "text": "Five hundreds"
+                },
+                {
+                  "id": "D",
+                  "text": "Five thousands"
+                }
+              ],
+              "correct_answer": "D",
+              "rubric": "The answer should use the digit's position, not just the digit itself."
+            },
+            {
+              "id": "decimal-place-value-core-written1",
+              "type": "written",
+              "prompt": "A learner says the two 3s in 303 have the same value because they have the same symbol. Diagnose the error and give each 3's value.",
+              "rubric": "A satisfactory answer says identical symbols can have different values by place; the left 3 is hundreds and the right 3 is units.",
+              "sample_answer": "The symbol is the same, but the place is different. The left 3 means 300, and the right 3 means 3."
+            },
+            {
+              "id": "decimal-place-value-core-application-mc",
+              "type": "multiple_choice",
+              "prompt": "A learner is working on a new item about Decimal Place Value. Which response best shows they can use A digit's place changes its value rather than repeat a definition?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "They apply the idea to the details of the new case and check the relevant condition."
+                },
+                {
+                  "id": "B",
+                  "text": "They copy the wording of the definition without deciding what happens in the case."
+                },
+                {
+                  "id": "C",
+                  "text": "They choose the answer because one familiar keyword appears in the prompt."
+                },
+                {
+                  "id": "D",
+                  "text": "They skip the case details and use a related prerequisite automatically."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should identify applied use of A digit's place changes its value in a fresh case, not recall or keyword matching."
+            },
+            {
+              "id": "decimal-place-value-core-construct-written",
+              "type": "written",
+              "prompt": "Construct a fresh example that uses Decimal Place Value, then construct a near miss that should not be handled the same way. Explain the difference.",
+              "rubric": "A satisfactory answer gives one valid fresh use of A digit's place changes its value, one plausible confusable non-use or boundary case, and a clear condition distinguishing them.",
+              "sample_answer": "One case should satisfy the condition for A digit's place changes its value; the near miss should change a relevant condition so the same move would be invalid or incomplete."
+            }
+          ],
+          "key_prerequisites": [
+            "number-as-one-to-one-correspondence"
+          ],
+          "examples": [
+            "Rule consequences: in 444, the rightmost 4 means four units, the middle 4 means four tens, and the leftmost 4 means four hundreds. Moving a 7 one place left changes it from 7 units to 7 tens. If place marks such as accents were used instead, order would matter less, but ordinary decimal notation uses position.",
+            "Boundary example: A learner sees a case that resembles A digit's place changes its value, but one condition changes. The learner checks the condition before deciding whether the idea applies.",
+            "Transfer example: In a mixed review, the learner chooses A digit's place changes its value for a new case and explains why a nearby prerequisite or confusable idea is not enough."
+          ]
+        }
+      ],
+      "tags": [
+        "arithmetic",
+        "numeration"
+      ]
+    },
+    {
+      "id": "zero-as-placeholder",
+      "title": "Zero as Placeholder",
+      "summary": "Use zero to mark missing denominations inside or at the right of a number.",
+      "knowledge_points": [
+        {
+          "id": "zero-as-placeholder-core",
+          "title": "Zero preserves place value",
+          "exposition": "A zero may be needed when a place has no units of that denomination. Inside a number, zero keeps neighboring digits in their intended places. At the right of a number, zero moves a digit into tens, hundreds, or larger places. At the left of a whole number, zero adds no new place value.",
+          "example": "Rule consequences: 206 needs the 0 so the 2 is hundreds and the 6 is units. 700 needs two zeros so the 7 is hundreds, not units. 026 is the same as 26 because the leading zero merely says there are no hundreds, which is already clear.",
+          "problems": [
+            {
+              "id": "zero-as-placeholder-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "Which change preserves the value of the number?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "206 -> 26"
+                },
+                {
+                  "id": "B",
+                  "text": "26 -> 026"
+                },
+                {
+                  "id": "C",
+                  "text": "70 -> 7"
+                },
+                {
+                  "id": "D",
+                  "text": "507 -> 57"
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "The answer should distinguish harmless leading zeroes from zeroes that preserve internal or right-side place value."
+            },
+            {
+              "id": "zero-as-placeholder-core-written1",
+              "type": "written",
+              "prompt": "Explain why 20006 and 206 cannot be shortened by deleting their middle zeroes, but 000206 can be shortened.",
+              "rubric": "A satisfactory answer says middle zeroes preserve place positions, while leading zeroes do not change a whole number's value.",
+              "sample_answer": "The zeroes inside 20006 and 206 keep the 2 and 6 in the correct places. The leading zeroes in 000206 add no denomination before the hundreds place, so the value remains 206."
+            },
+            {
+              "id": "zero-as-placeholder-core-application-mc",
+              "type": "multiple_choice",
+              "prompt": "A learner is working on a new item about Zero as Placeholder. Which response best shows they can use Zero preserves place value rather than repeat a definition?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "They apply the idea to the details of the new case and check the relevant condition."
+                },
+                {
+                  "id": "B",
+                  "text": "They copy the wording of the definition without deciding what happens in the case."
+                },
+                {
+                  "id": "C",
+                  "text": "They choose the answer because one familiar keyword appears in the prompt."
+                },
+                {
+                  "id": "D",
+                  "text": "They skip the case details and use a related prerequisite automatically."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should identify applied use of Zero preserves place value in a fresh case, not recall or keyword matching."
+            },
+            {
+              "id": "zero-as-placeholder-core-construct-written",
+              "type": "written",
+              "prompt": "Construct a fresh example that uses Zero as Placeholder, then construct a near miss that should not be handled the same way. Explain the difference.",
+              "rubric": "A satisfactory answer gives one valid fresh use of Zero preserves place value, one plausible confusable non-use or boundary case, and a clear condition distinguishing them.",
+              "sample_answer": "One case should satisfy the condition for Zero preserves place value; the near miss should change a relevant condition so the same move would be invalid or incomplete."
+            }
+          ],
+          "key_prerequisites": [
+            "decimal-place-value"
+          ],
+          "examples": [
+            "Rule consequences: 206 needs the 0 so the 2 is hundreds and the 6 is units. 700 needs two zeros so the 7 is hundreds, not units. 026 is the same as 26 because the leading zero merely says there are no hundreds, which is already clear.",
+            "Boundary example: A learner sees a case that resembles Zero preserves place value, but one condition changes. The learner checks the condition before deciding whether the idea applies.",
+            "Transfer example: In a mixed review, the learner chooses Zero preserves place value for a new case and explains why a nearby prerequisite or confusable idea is not enough."
+          ]
+        }
+      ],
+      "tags": [
+        "arithmetic",
+        "numeration"
+      ]
+    },
+    {
+      "id": "unit-and-abstract-number",
+      "title": "Units and Abstract Number",
+      "summary": "Distinguish a unit being measured from the abstract number of repetitions of that unit.",
+      "knowledge_points": [
+        {
+          "id": "unit-and-abstract-number-core",
+          "title": "Numbers repeat a chosen unit",
+          "exposition": "A unit is one of the things being measured or counted, such as one yard, one acre, or one pebble. Arithmetic statements about number apply across different units only when the units being combined are the same kind. Abstract number speaks of repetitions of a unit without naming a particular kind.",
+          "example": "Rule consequences: 15 pebbles plus 7 pebbles makes 22 pebbles, and 15 acres plus 7 acres makes 22 acres. But 2 yards plus 3 feet cannot be called 5 yards or 5 feet until the units are reconciled. Asking how many yards are in a gallon fails because the unit kinds do not match.",
+          "problems": [
+            {
+              "id": "unit-and-abstract-number-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "Which statement correctly applies the same-unit rule?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "2 yards + 3 yards = 5 yards"
+                },
+                {
+                  "id": "B",
+                  "text": "2 yards + 3 feet = 5 yards"
+                },
+                {
+                  "id": "C",
+                  "text": "2 gallons + 3 yards = 5 gallons"
+                },
+                {
+                  "id": "D",
+                  "text": "2 acres + 3 feet = 5 acres"
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should only combine quantities directly when they use the same unit."
+            },
+            {
+              "id": "unit-and-abstract-number-core-written1",
+              "type": "written",
+              "prompt": "A learner says '15 + 7 = 22, so 15 acres and 7 pebbles make 22 acres.' Explain the hidden unit error.",
+              "rubric": "A satisfactory answer says the numerical relation transfers only when the units are of the same kind or have been converted to a common unit.",
+              "sample_answer": "The abstract fact 15 + 7 = 22 applies to repetitions of one unit. Acres and pebbles are different kinds, so the result cannot be 22 acres."
+            },
+            {
+              "id": "unit-and-abstract-number-core-application-mc",
+              "type": "multiple_choice",
+              "prompt": "A learner is working on a new item about Units and Abstract Number. Which response best shows they can use Numbers repeat a chosen unit rather than repeat a definition?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "They apply the idea to the details of the new case and check the relevant condition."
+                },
+                {
+                  "id": "B",
+                  "text": "They copy the wording of the definition without deciding what happens in the case."
+                },
+                {
+                  "id": "C",
+                  "text": "They choose the answer because one familiar keyword appears in the prompt."
+                },
+                {
+                  "id": "D",
+                  "text": "They skip the case details and use a related prerequisite automatically."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should identify applied use of Numbers repeat a chosen unit in a fresh case, not recall or keyword matching."
+            },
+            {
+              "id": "unit-and-abstract-number-core-construct-written",
+              "type": "written",
+              "prompt": "Construct a fresh example that uses Units and Abstract Number, then construct a near miss that should not be handled the same way. Explain the difference.",
+              "rubric": "A satisfactory answer gives one valid fresh use of Numbers repeat a chosen unit, one plausible confusable non-use or boundary case, and a clear condition distinguishing them.",
+              "sample_answer": "One case should satisfy the condition for Numbers repeat a chosen unit; the near miss should change a relevant condition so the same move would be invalid or incomplete."
+            }
+          ],
+          "key_prerequisites": [
+            "number-as-one-to-one-correspondence"
+          ],
+          "examples": [
+            "Rule consequences: 15 pebbles plus 7 pebbles makes 22 pebbles, and 15 acres plus 7 acres makes 22 acres. But 2 yards plus 3 feet cannot be called 5 yards or 5 feet until the units are reconciled. Asking how many yards are in a gallon fails because the unit kinds do not match.",
+            "Boundary example: A learner sees a case that resembles Numbers repeat a chosen unit, but one condition changes. The learner checks the condition before deciding whether the idea applies.",
+            "Transfer example: In a mixed review, the learner chooses Numbers repeat a chosen unit for a new case and explains why a nearby prerequisite or confusable idea is not enough."
+          ]
+        }
+      ],
+      "tags": [
+        "arithmetic",
+        "units"
+      ]
+    },
+    {
+      "id": "addition-sign",
+      "title": "Addition Sign",
+      "summary": "Interpret + as combining like numbers or quantities into a single total.",
+      "knowledge_points": [
+        {
+          "id": "addition-sign-core",
+          "title": "Plus sign as instruction to add",
+          "exposition": "The plus sign tells the learner to combine two numbers of the same kind into one total. It is not a label for any nearby number; it is the operation connecting the addends.",
+          "example": "15 + 38 means combine 15 and 38 to make one total, 53.",
+          "examples": [
+            "15 + 38 means combine 15 and 38 to make one total, 53.",
+            "7 apples + 5 apples can be combined as 12 apples, but 7 apples + 5 yards cannot be combined until the units make sense together.",
+            "In a word problem, “8 more than n” is written n + 8 because the amount 8 is added to the starting number."
+          ],
+          "problems": [
+            {
+              "id": "addition-sign-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "Which expression represents “combine 24 and 17 into one total”?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "24 + 17"
+                },
+                {
+                  "id": "B",
+                  "text": "24 - 17"
+                },
+                {
+                  "id": "C",
+                  "text": "24 * 17"
+                },
+                {
+                  "id": "D",
+                  "text": "24 / 17"
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should choose + because the words ask for a combined total."
+            },
+            {
+              "id": "addition-sign-core-written1",
+              "type": "written",
+              "prompt": "A learner writes 9 * 6 for “9 more than 6.” Diagnose the error and write the correct expression.",
+              "rubric": "A satisfactory answer says “more than” asks for addition, not equal groups, and writes 6 + 9 or 9 + 6.",
+              "sample_answer": "The learner confused “more than” with repeated groups. The expression should be 6 + 9."
+            },
+            {
+              "id": "addition-sign-core-mc2",
+              "type": "multiple_choice",
+              "prompt": "Which situation should not be written as a direct addition without more work?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "3 feet plus 2 yards when the answer must be in feet"
+                },
+                {
+                  "id": "B",
+                  "text": "3 marbles plus 2 marbles"
+                },
+                {
+                  "id": "C",
+                  "text": "3 tens plus 2 tens"
+                },
+                {
+                  "id": "D",
+                  "text": "3 dollars plus 2 dollars"
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should notice that unlike units must be reconciled before adding directly."
+            },
+            {
+              "id": "addition-sign-core-written2",
+              "type": "written",
+              "prompt": "Create a short word phrase that should be represented with + and translate it into symbols.",
+              "rubric": "A satisfactory answer gives an addition phrase and a matching symbolic expression.",
+              "sample_answer": "“Five more than x” can be written x + 5."
+            }
+          ],
+          "key_prerequisites": [
+            "unit-and-abstract-number"
+          ]
+        }
+      ],
+      "tags": [
+        "arithmetic",
+        "notation",
+        "atomic"
+      ]
+    },
+    {
+      "id": "subtraction-sign",
+      "title": "Subtraction Sign",
+      "summary": "Interpret - as taking away or comparing by difference.",
+      "knowledge_points": [
+        {
+          "id": "subtraction-sign-core",
+          "title": "Minus sign as removal or difference",
+          "exposition": "The minus sign tells the learner to subtract the second number from the first. It can mean removing an amount or finding how much larger one quantity is than another.",
+          "example": "64 - 12 means take 12 from 64, leaving 52.",
+          "examples": [
+            "64 - 12 means take 12 from 64, leaving 52.",
+            "If one length is 19 and another is 7, 19 - 7 gives the difference, 12.",
+            "The expression 7 - 19 is not the same arithmetic question as 19 - 7; the order matters for subtraction."
+          ],
+          "problems": [
+            {
+              "id": "subtraction-sign-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "Which expression asks for the difference between 83 and 47?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "83 + 47"
+                },
+                {
+                  "id": "B",
+                  "text": "83 - 47"
+                },
+                {
+                  "id": "C",
+                  "text": "83 * 47"
+                },
+                {
+                  "id": "D",
+                  "text": "83 / 47"
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "The answer should choose - because the problem asks for a difference."
+            },
+            {
+              "id": "subtraction-sign-core-written1",
+              "type": "written",
+              "prompt": "A learner says 12 - 5 and 5 - 12 are interchangeable because they use the same numbers. Diagnose the error.",
+              "rubric": "A satisfactory answer explains that subtraction order changes what is being removed or compared.",
+              "sample_answer": "12 - 5 asks what remains after taking 5 from 12; 5 - 12 asks a different subtraction."
+            },
+            {
+              "id": "subtraction-sign-core-mc2",
+              "type": "multiple_choice",
+              "prompt": "A box had 31 counters and 9 were removed. Which expression represents the counters left?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "31 + 9"
+                },
+                {
+                  "id": "B",
+                  "text": "9 - 31"
+                },
+                {
+                  "id": "C",
+                  "text": "31 - 9"
+                },
+                {
+                  "id": "D",
+                  "text": "31 / 9"
+                }
+              ],
+              "correct_answer": "C",
+              "rubric": "The answer should identify removal from the starting amount."
+            },
+            {
+              "id": "subtraction-sign-core-written2",
+              "type": "written",
+              "prompt": "Write one removal story and one comparison story that both use a - sign.",
+              "rubric": "A satisfactory answer gives two contexts and a matching subtraction expression for each.",
+              "sample_answer": "Removal: 18 coins, spend 6, 18 - 6. Comparison: 18 coins versus 6 coins, difference 18 - 6."
+            }
+          ],
+          "key_prerequisites": [
+            "unit-and-abstract-number",
+            "addition-sign"
+          ]
+        }
+      ],
+      "tags": [
+        "arithmetic",
+        "notation",
+        "atomic"
+      ]
+    },
+    {
+      "id": "multiplication-sign",
+      "title": "Multiplication Sign",
+      "summary": "Interpret * as equal groups or repeated addition.",
+      "knowledge_points": [
+        {
+          "id": "multiplication-sign-core",
+          "title": "Times sign as equal repeated groups",
+          "exposition": "The multiplication sign tells the learner to take one number a stated number of equal times. It compresses repeated addition of equal addends.",
+          "example": "9 * 8 means take 8 nine times, giving 8 + 8 + 8 + 8 + 8 + 8 + 8 + 8 + 8.",
+          "examples": [
+            "9 * 8 means take 8 nine times, giving 8 + 8 + 8 + 8 + 8 + 8 + 8 + 8 + 8.",
+            "4 bags with 6 counters in each bag is 4 * 6, not 4 + 6, because the groups are equal.",
+            "If the groups are 6, 6, 5, and 6, multiplication alone does not describe the total without adjusting for the unequal group."
+          ],
+          "problems": [
+            {
+              "id": "multiplication-sign-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "Which expression represents 7 equal groups of 4?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "7 + 4"
+                },
+                {
+                  "id": "B",
+                  "text": "7 - 4"
+                },
+                {
+                  "id": "C",
+                  "text": "7 * 4"
+                },
+                {
+                  "id": "D",
+                  "text": "7 / 4"
+                }
+              ],
+              "correct_answer": "C",
+              "rubric": "The answer should choose multiplication for equal repeated groups."
+            },
+            {
+              "id": "multiplication-sign-core-written1",
+              "type": "written",
+              "prompt": "A learner writes 5 + 3 for “5 boxes with 3 pencils in each.” Diagnose the error and write the multiplication expression.",
+              "rubric": "A satisfactory answer explains that equal groups call for multiplication and writes 5 * 3.",
+              "sample_answer": "The learner added the number of groups to the group size instead of taking 3 five times."
+            },
+            {
+              "id": "multiplication-sign-core-mc2",
+              "type": "multiple_choice",
+              "prompt": "Which case is the weakest fit for direct multiplication?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "6 rows with 8 seats each"
+                },
+                {
+                  "id": "B",
+                  "text": "6 packets with 8 cards each"
+                },
+                {
+                  "id": "C",
+                  "text": "6 boxes with 8, 8, 7, 8, 8, and 8 tiles"
+                },
+                {
+                  "id": "D",
+                  "text": "6 weeks with 8 days of practice each"
+                }
+              ],
+              "correct_answer": "C",
+              "rubric": "The answer should notice the unequal group that breaks the direct repeated-addition model."
+            },
+            {
+              "id": "multiplication-sign-core-written2",
+              "type": "written",
+              "prompt": "Create a fresh equal-groups situation and translate it with *.",
+              "rubric": "A satisfactory answer gives equal groups and a matching multiplication expression.",
+              "sample_answer": "3 shelves with 9 books each can be written 3 * 9."
+            }
+          ],
+          "key_prerequisites": [
+            "unit-and-abstract-number",
+            "addition-sign"
+          ]
+        }
+      ],
+      "tags": [
+        "arithmetic",
+        "notation",
+        "atomic"
+      ]
+    },
+    {
+      "id": "division-sign",
+      "title": "Division Sign",
+      "summary": "Interpret / as asking how many equal groups or how large each equal part is.",
+      "knowledge_points": [
+        {
+          "id": "division-sign-core",
+          "title": "Division sign as equal sharing or measuring",
+          "exposition": "The division sign asks for a quotient. It can ask how many equal groups of a given size fit into a number or how large each part is when a number is shared equally.",
+          "example": "108 / 6 can ask how many sixes are in 108; the answer is 18.",
+          "examples": [
+            "108 / 6 can ask how many sixes are in 108; the answer is 18.",
+            "24 / 4 can also mean 24 shared equally among 4 groups, giving 6 in each group.",
+            "24 / 5 does not make an exact whole-number group count; the learner must decide whether a remainder, fraction, or decimal is appropriate."
+          ],
+          "problems": [
+            {
+              "id": "division-sign-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "Which expression asks “how many 9s are in 63”?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "63 + 9"
+                },
+                {
+                  "id": "B",
+                  "text": "63 - 9"
+                },
+                {
+                  "id": "C",
+                  "text": "63 * 9"
+                },
+                {
+                  "id": "D",
+                  "text": "63 / 9"
+                }
+              ],
+              "correct_answer": "D",
+              "rubric": "The answer should match the quotient interpretation of division."
+            },
+            {
+              "id": "division-sign-core-written1",
+              "type": "written",
+              "prompt": "Give one measuring-division story and one sharing-division story for 36 / 6.",
+              "rubric": "A satisfactory answer gives both interpretations and keeps the quotient 6.",
+              "sample_answer": "Measuring: how many groups of 6 fit in 36? Sharing: split 36 into 6 equal groups."
+            },
+            {
+              "id": "division-sign-core-mc2",
+              "type": "multiple_choice",
+              "prompt": "A learner writes 48 * 8 for “split 48 counters into 8 equal groups.” What is the error?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "They combined unequal units."
+                },
+                {
+                  "id": "B",
+                  "text": "They used equal groups in the wrong direction; the question asks for group size."
+                },
+                {
+                  "id": "C",
+                  "text": "They wrote a true equation."
+                },
+                {
+                  "id": "D",
+                  "text": "They used subtraction instead of comparison."
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "The answer should distinguish division from multiplication in an equal-sharing question."
+            },
+            {
+              "id": "division-sign-core-written2",
+              "type": "written",
+              "prompt": "Create a division expression where the quotient answers “how many groups?” and state the quotient.",
+              "rubric": "A satisfactory answer gives a measuring-division expression and correct quotient.",
+              "sample_answer": "45 / 5 asks how many groups of 5 are in 45; the quotient is 9."
+            }
+          ],
+          "key_prerequisites": [
+            "unit-and-abstract-number",
+            "multiplication-sign"
+          ]
+        }
+      ],
+      "tags": [
+        "arithmetic",
+        "notation",
+        "atomic"
+      ]
+    },
+    {
+      "id": "equality-sign-equations",
+      "title": "Equality Sign and Equations",
+      "summary": "Interpret = as a claim that two expressions have the same value.",
+      "knowledge_points": [
+        {
+          "id": "equality-sign-equations-core",
+          "title": "Equality sign as same-value relation",
+          "exposition": "The equality sign does not mean “write the answer next.” It asserts that the expression on the left and the expression on the right have the same value. An equation may be true or false.",
+          "example": "7 + 5 = 12 is true because the left side and right side both have value 12.",
+          "examples": [
+            "7 + 5 = 12 is true because the left side and right side both have value 12.",
+            "7 + 5 = 13 is false even though it is written like an equation; the values do not match.",
+            "8 + 4 = 6 * 2 is true because both sides have value 12, even though neither side is a single numeral at first."
+          ],
+          "problems": [
+            {
+              "id": "equality-sign-equations-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "Which equation is true?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "9 + 4 = 14"
+                },
+                {
+                  "id": "B",
+                  "text": "9 + 4 = 13"
+                },
+                {
+                  "id": "C",
+                  "text": "9 - 4 = 13"
+                },
+                {
+                  "id": "D",
+                  "text": "9 * 4 = 13"
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "The answer should evaluate both sides and choose the same-value statement."
+            },
+            {
+              "id": "equality-sign-equations-core-written1",
+              "type": "written",
+              "prompt": "Give one true equation and one false equation using the same two numbers and one operation. Briefly say why each is true or false.",
+              "rubric": "A satisfactory answer constructs two expressions with equality signs and explains equality by evaluating both sides.",
+              "sample_answer": "8 + 4 = 12 is true because both sides have value 12. 8 + 4 = 13 is false because the left side is 12 and the right side is 13."
+            },
+            {
+              "id": "equality-sign-equations-core-mc2",
+              "type": "multiple_choice",
+              "prompt": "A learner says = means “the answer comes next.” Which example best challenges that misconception?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "3 + 5 = 8"
+                },
+                {
+                  "id": "B",
+                  "text": "8 = 3 + 5"
+                },
+                {
+                  "id": "C",
+                  "text": "9 - 2 = 7"
+                },
+                {
+                  "id": "D",
+                  "text": "4 * 2 = 8"
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "The answer should use equality with the single value on the left to show same-value relation."
+            },
+            {
+              "id": "equality-sign-equations-core-written2",
+              "type": "written",
+              "prompt": "Write a true equation with an operation on both sides and explain why it is true.",
+              "rubric": "A satisfactory answer gives two expressions with the same value and explains the matching values.",
+              "sample_answer": "6 + 6 = 3 * 4 because both sides equal 12."
+            }
+          ],
+          "key_prerequisites": [
+            "unit-and-abstract-number",
+            "addition-sign",
+            "subtraction-sign",
+            "multiplication-sign",
+            "division-sign"
+          ]
+        }
+      ],
+      "tags": [
+        "arithmetic",
+        "notation",
+        "atomic"
+      ]
+    },
+    {
+      "id": "letters-for-general-number",
+      "title": "Letters for General Number",
+      "summary": "Use letters to reason about any number rather than one specified number.",
+      "knowledge_points": [
+        {
+          "id": "letters-for-general-number-core",
+          "title": "Letters stand for unspecified numbers",
+          "exposition": "A letter can stand for a number whose value is unknown or deliberately unspecified. This lets arithmetic state general properties, such as relations that hold for all choices of certain numbers. Brackets show that a whole expression is to be treated as one quantity.",
+          "example": "Rule consequences: if a is divided into parts b, c, and d, then a = b + c + d. Removing b leaves a - b = c + d. Doubling each part doubles the whole: 2a = 2b + 2c + 2d. But if d is reduced by x, only that part and the whole are reduced: a - x = b + c + (d - x).",
+          "problems": [
+            {
+              "id": "letters-for-general-number-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "Suppose a = b + c + d. Which equation follows if only part c is increased by x?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "a + x = b + (c + x) + d"
+                },
+                {
+                  "id": "B",
+                  "text": "a = b + (c + x) + d"
+                },
+                {
+                  "id": "C",
+                  "text": "a - x = b + (c + x) + d"
+                },
+                {
+                  "id": "D",
+                  "text": "a + x = b + c + d"
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should propagate the changed part to the whole while preserving the other parts."
+            },
+            {
+              "id": "letters-for-general-number-core-written1",
+              "type": "written",
+              "prompt": "A learner says letters are useless until their numerical values are known. Use a = b + c + d to show one conclusion that does not need specific values.",
+              "rubric": "A satisfactory answer gives a valid general consequence such as a - b = c + d or 2a = 2b + 2c + 2d.",
+              "sample_answer": "Even without values, if a = b + c + d, then a - b = c + d. That follows from the relation among the parts."
+            },
+            {
+              "id": "letters-for-general-number-core-application-mc",
+              "type": "multiple_choice",
+              "prompt": "A learner is working on a new item about Letters for General Number. Which response best shows they can use Letters stand for unspecified numbers rather than repeat a definition?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "They apply the idea to the details of the new case and check the relevant condition."
+                },
+                {
+                  "id": "B",
+                  "text": "They copy the wording of the definition without deciding what happens in the case."
+                },
+                {
+                  "id": "C",
+                  "text": "They choose the answer because one familiar keyword appears in the prompt."
+                },
+                {
+                  "id": "D",
+                  "text": "They skip the case details and use a related prerequisite automatically."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should identify applied use of Letters stand for unspecified numbers in a fresh case, not recall or keyword matching."
+            },
+            {
+              "id": "letters-for-general-number-core-construct-written",
+              "type": "written",
+              "prompt": "Construct a fresh example that uses Letters for General Number, then construct a near miss that should not be handled the same way. Explain the difference.",
+              "rubric": "A satisfactory answer gives one valid fresh use of Letters stand for unspecified numbers, one plausible confusable non-use or boundary case, and a clear condition distinguishing them.",
+              "sample_answer": "One case should satisfy the condition for Letters stand for unspecified numbers; the near miss should change a relevant condition so the same move would be invalid or incomplete."
+            }
+          ],
+          "key_prerequisites": [
+            "arithmetic-signs-and-equations"
+          ],
+          "examples": [
+            "Rule consequences: if a is divided into parts b, c, and d, then a = b + c + d. Removing b leaves a - b = c + d. Doubling each part doubles the whole: 2a = 2b + 2c + 2d. But if d is reduced by x, only that part and the whole are reduced: a - x = b + c + (d - x).",
+            "Boundary example: A learner sees a case that resembles Letters stand for unspecified numbers, but one condition changes. The learner checks the condition before deciding whether the idea applies.",
+            "Transfer example: In a mixed review, the learner chooses Letters stand for unspecified numbers for a new case and explains why a nearby prerequisite or confusable idea is not enough."
+          ]
+        }
+      ],
+      "tags": [
+        "arithmetic",
+        "algebraic-thinking"
+      ]
+    },
+    {
+      "id": "addition-placewise-regrouping",
+      "title": "Addition by Placewise Regrouping",
+      "summary": "Add multi-digit numbers by combining like places and regrouping tens into the next place.",
+      "knowledge_points": [
+        {
+          "id": "addition-placewise-regrouping-core",
+          "title": "Carrying from one place to the next",
+          "exposition": "Column addition works because numbers can be decomposed into units, tens, hundreds, and larger places. Add like places first. When a column sum reaches ten of that place, regroup those ten into one of the next higher place and carry it.",
+          "example": "Rule consequences: adding 1834 and 2799 gives 13 units, so write 3 units and carry 1 ten. The tens then include that carried 1 ten. If a column produces exactly 20 hundreds, write 0 in the hundreds place and carry 2 thousands. If a column sum is less than 10, no carrying occurs.",
+          "problems": [
+            {
+              "id": "addition-placewise-regrouping-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "In adding 468 + 357, the units column is 8 + 7 = 15. What is the correct consequence?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Write 15 in the units place."
+                },
+                {
+                  "id": "B",
+                  "text": "Write 5 in the units place and carry 1 ten."
+                },
+                {
+                  "id": "C",
+                  "text": "Write 1 in the units place and carry 5 tens."
+                },
+                {
+                  "id": "D",
+                  "text": "Ignore the 1 because units cannot affect tens."
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "The answer should apply the rule that ten units regroup as one ten."
+            },
+            {
+              "id": "addition-placewise-regrouping-core-written1",
+              "type": "written",
+              "prompt": "A learner adds 1905 + 206 and writes 1111 after adding each digit column separately. Diagnose the place-value mistake and give the correct sum.",
+              "rubric": "A satisfactory answer notices missing place alignment or regrouping and gives 2111.",
+              "sample_answer": "The hundreds/tens/units must be aligned by place. 1905 + 0206 = 2111."
+            },
+            {
+              "id": "addition-placewise-regrouping-core-application-mc",
+              "type": "multiple_choice",
+              "prompt": "A learner is working on a new item about Addition by Placewise Regrouping. Which response best shows they can use Carrying from one place to the next rather than repeat a definition?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "They apply the idea to the details of the new case and check the relevant condition."
+                },
+                {
+                  "id": "B",
+                  "text": "They copy the wording of the definition without deciding what happens in the case."
+                },
+                {
+                  "id": "C",
+                  "text": "They choose the answer because one familiar keyword appears in the prompt."
+                },
+                {
+                  "id": "D",
+                  "text": "They skip the case details and use a related prerequisite automatically."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should identify applied use of Carrying from one place to the next in a fresh case, not recall or keyword matching."
+            },
+            {
+              "id": "addition-placewise-regrouping-core-construct-written",
+              "type": "written",
+              "prompt": "Construct a fresh example that uses Addition by Placewise Regrouping, then construct a near miss that should not be handled the same way. Explain the difference.",
+              "rubric": "A satisfactory answer gives one valid fresh use of Carrying from one place to the next, one plausible confusable non-use or boundary case, and a clear condition distinguishing them.",
+              "sample_answer": "One case should satisfy the condition for Carrying from one place to the next; the near miss should change a relevant condition so the same move would be invalid or incomplete."
+            }
+          ],
+          "key_prerequisites": [
+            "decimal-place-value",
+            "zero-as-placeholder"
+          ],
+          "examples": [
+            "Rule consequences: adding 1834 and 2799 gives 13 units, so write 3 units and carry 1 ten. The tens then include that carried 1 ten. If a column produces exactly 20 hundreds, write 0 in the hundreds place and carry 2 thousands. If a column sum is less than 10, no carrying occurs.",
+            "Boundary example: A learner sees a case that resembles Carrying from one place to the next, but one condition changes. The learner checks the condition before deciding whether the idea applies.",
+            "Transfer example: In a mixed review, the learner chooses Carrying from one place to the next for a new case and explains why a nearby prerequisite or confusable idea is not enough."
+          ]
+        }
+      ],
+      "tags": [
+        "arithmetic",
+        "addition"
+      ]
+    },
+    {
+      "id": "addition-compensation-invariance",
+      "title": "Addition Compensation",
+      "summary": "Keep a sum unchanged by moving the same amount from one addend to another.",
+      "knowledge_points": [
+        {
+          "id": "addition-compensation-invariance-core",
+          "title": "Moving quantity between addends",
+          "exposition": "The sum of two numbers is unchanged if you take some amount from one addend and add the same amount to the other. This is the compensation principle behind many mental addition shortcuts and behind regrouping.",
+          "example": "Rule consequences: 15 + 7 = 12 + 10 because 3 was removed from 15 and added to 7. 38 + 29 = 37 + 30 by moving 1 from 38 to 29. But 38 + 29 is not equal to 38 + 30, because only one addend changed and nothing compensated for it.",
+          "problems": [
+            {
+              "id": "addition-compensation-invariance-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "Which expression has the same value as 67 + 48 by compensation?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "70 + 48"
+                },
+                {
+                  "id": "B",
+                  "text": "70 + 45"
+                },
+                {
+                  "id": "C",
+                  "text": "64 + 48"
+                },
+                {
+                  "id": "D",
+                  "text": "67 + 50"
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "The answer should add 3 to one addend and subtract 3 from the other."
+            },
+            {
+              "id": "addition-compensation-invariance-core-written1",
+              "type": "written",
+              "prompt": "Use compensation to compute 296 + 87 mentally, and state the rule you used without merely naming it.",
+              "rubric": "A satisfactory answer transforms the sum by moving equal amounts between addends and computes 383.",
+              "sample_answer": "Move 4 from 87 to 296: 296 + 87 = 300 + 83 = 383. The total stays the same because one addend gained exactly what the other lost."
+            },
+            {
+              "id": "addition-compensation-invariance-core-application-mc",
+              "type": "multiple_choice",
+              "prompt": "A learner is working on a new item about Addition Compensation. Which response best shows they can use Moving quantity between addends rather than repeat a definition?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "They apply the idea to the details of the new case and check the relevant condition."
+                },
+                {
+                  "id": "B",
+                  "text": "They copy the wording of the definition without deciding what happens in the case."
+                },
+                {
+                  "id": "C",
+                  "text": "They choose the answer because one familiar keyword appears in the prompt."
+                },
+                {
+                  "id": "D",
+                  "text": "They skip the case details and use a related prerequisite automatically."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should identify applied use of Moving quantity between addends in a fresh case, not recall or keyword matching."
+            },
+            {
+              "id": "addition-compensation-invariance-core-construct-written",
+              "type": "written",
+              "prompt": "Construct a fresh example that uses Addition Compensation, then construct a near miss that should not be handled the same way. Explain the difference.",
+              "rubric": "A satisfactory answer gives one valid fresh use of Moving quantity between addends, one plausible confusable non-use or boundary case, and a clear condition distinguishing them.",
+              "sample_answer": "One case should satisfy the condition for Moving quantity between addends; the near miss should change a relevant condition so the same move would be invalid or incomplete."
+            }
+          ],
+          "key_prerequisites": [
+            "addition-placewise-regrouping"
+          ],
+          "examples": [
+            "Rule consequences: 15 + 7 = 12 + 10 because 3 was removed from 15 and added to 7. 38 + 29 = 37 + 30 by moving 1 from 38 to 29. But 38 + 29 is not equal to 38 + 30, because only one addend changed and nothing compensated for it.",
+            "Boundary example: A learner sees a case that resembles Moving quantity between addends, but one condition changes. The learner checks the condition before deciding whether the idea applies.",
+            "Transfer example: In a mixed review, the learner chooses Moving quantity between addends for a new case and explains why a nearby prerequisite or confusable idea is not enough."
+          ]
+        }
+      ],
+      "tags": [
+        "arithmetic",
+        "addition"
+      ]
+    },
+    {
+      "id": "like-multiples-and-brackets",
+      "title": "Like Multiples and Brackets",
+      "summary": "Combine repeated copies of the same unknown and use brackets to treat expressions as one quantity.",
+      "knowledge_points": [
+        {
+          "id": "like-multiples-and-brackets-core",
+          "title": "Combining copies of the same quantity",
+          "exposition": "If a is taken m times and a is also taken n times, the total is a taken m + n times: ma + na = (m + n)a. Brackets mean the expression inside them is treated as a single quantity before being used by the outside operation.",
+          "example": "Rule consequences: 3a + 2a = 5a, no matter what a is. (3 + 4) * 2 = 14 because 3 + 4 is first treated as one quantity. But 3 + 4 * 2 = 11 under the usual reading in this source's contrast, because only the 4 is doubled before adding 3.",
+          "problems": [
+            {
+              "id": "like-multiples-and-brackets-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "Which simplification follows from ma + na = (m + n)a?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "4x + 7x = 11x"
+                },
+                {
+                  "id": "B",
+                  "text": "4x + 7y = 11x"
+                },
+                {
+                  "id": "C",
+                  "text": "4x + 7 = 11x"
+                },
+                {
+                  "id": "D",
+                  "text": "4x + 7x = 28x"
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should combine coefficients only when the repeated quantity is the same."
+            },
+            {
+              "id": "like-multiples-and-brackets-core-written1",
+              "type": "written",
+              "prompt": "Compare (5 + 3) * 4 with 5 + 3 * 4. Explain why the brackets change the consequence and compute both values.",
+              "rubric": "A satisfactory answer treats the bracketed sum as one quantity in the first expression and gives 32 and 17.",
+              "sample_answer": "(5 + 3) * 4 treats 8 as one quantity, so it is 32. In 5 + 3 * 4, only 3 is multiplied by 4 before adding 5, giving 17."
+            },
+            {
+              "id": "like-multiples-and-brackets-core-application-mc",
+              "type": "multiple_choice",
+              "prompt": "A learner is working on a new item about Like Multiples and Brackets. Which response best shows they can use Combining copies of the same quantity rather than repeat a definition?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "They apply the idea to the details of the new case and check the relevant condition."
+                },
+                {
+                  "id": "B",
+                  "text": "They copy the wording of the definition without deciding what happens in the case."
+                },
+                {
+                  "id": "C",
+                  "text": "They choose the answer because one familiar keyword appears in the prompt."
+                },
+                {
+                  "id": "D",
+                  "text": "They skip the case details and use a related prerequisite automatically."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should identify applied use of Combining copies of the same quantity in a fresh case, not recall or keyword matching."
+            },
+            {
+              "id": "like-multiples-and-brackets-core-construct-written",
+              "type": "written",
+              "prompt": "Construct a fresh example that uses Like Multiples and Brackets, then construct a near miss that should not be handled the same way. Explain the difference.",
+              "rubric": "A satisfactory answer gives one valid fresh use of Combining copies of the same quantity, one plausible confusable non-use or boundary case, and a clear condition distinguishing them.",
+              "sample_answer": "One case should satisfy the condition for Combining copies of the same quantity; the near miss should change a relevant condition so the same move would be invalid or incomplete."
+            }
+          ],
+          "key_prerequisites": [
+            "letters-for-general-number",
+            "addition-compensation-invariance"
+          ],
+          "examples": [
+            "Rule consequences: 3a + 2a = 5a, no matter what a is. (3 + 4) * 2 = 14 because 3 + 4 is first treated as one quantity. But 3 + 4 * 2 = 11 under the usual reading in this source's contrast, because only the 4 is doubled before adding 3.",
+            "Boundary example: A learner sees a case that resembles Combining copies of the same quantity, but one condition changes. The learner checks the condition before deciding whether the idea applies.",
+            "Transfer example: In a mixed review, the learner chooses Combining copies of the same quantity for a new case and explains why a nearby prerequisite or confusable idea is not enough."
+          ]
+        }
+      ],
+      "tags": [
+        "arithmetic",
+        "algebraic-thinking"
+      ]
+    },
+    {
+      "id": "subtraction-difference-invariance",
+      "title": "Subtraction Difference Invariance",
+      "summary": "Keep a difference unchanged by adding or subtracting the same amount from both numbers.",
+      "knowledge_points": [
+        {
+          "id": "subtraction-difference-invariance-core",
+          "title": "Equal changes preserve a difference",
+          "exposition": "The difference between two numbers is unchanged if the same number is added to both or subtracted from both. This differs from addition compensation: for a difference, both numbers move in the same direction by the same amount.",
+          "example": "Rule consequences: 100 - 64 has the same difference as 110 - 74 because both numbers increased by 10. It also has the same difference as 90 - 54 because both decreased by 10. But 110 - 64 changes the difference, because only the first number changed.",
+          "problems": [
+            {
+              "id": "subtraction-difference-invariance-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "Which expression has the same difference as 83 - 47 by the subtraction invariance rule?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "93 - 47"
+                },
+                {
+                  "id": "B",
+                  "text": "83 - 57"
+                },
+                {
+                  "id": "C",
+                  "text": "93 - 57"
+                },
+                {
+                  "id": "D",
+                  "text": "80 - 47"
+                }
+              ],
+              "correct_answer": "C",
+              "rubric": "The answer should add the same amount to both terms of the difference."
+            },
+            {
+              "id": "subtraction-difference-invariance-core-written1",
+              "type": "written",
+              "prompt": "A learner tries to preserve 91 - 38 by changing it to 100 - 38. Diagnose the error and give a valid easier equivalent subtraction.",
+              "rubric": "A satisfactory answer says changing only the first number changes the difference and gives an equivalent such as 100 - 47.",
+              "sample_answer": "Adding 9 only to 91 changes the difference. Add 9 to both numbers instead: 91 - 38 = 100 - 47."
+            },
+            {
+              "id": "subtraction-difference-invariance-core-application-mc",
+              "type": "multiple_choice",
+              "prompt": "A learner is working on a new item about Subtraction Difference Invariance. Which response best shows they can use Equal changes preserve a difference rather than repeat a definition?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "They apply the idea to the details of the new case and check the relevant condition."
+                },
+                {
+                  "id": "B",
+                  "text": "They copy the wording of the definition without deciding what happens in the case."
+                },
+                {
+                  "id": "C",
+                  "text": "They choose the answer because one familiar keyword appears in the prompt."
+                },
+                {
+                  "id": "D",
+                  "text": "They skip the case details and use a related prerequisite automatically."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should identify applied use of Equal changes preserve a difference in a fresh case, not recall or keyword matching."
+            },
+            {
+              "id": "subtraction-difference-invariance-core-construct-written",
+              "type": "written",
+              "prompt": "Construct a fresh example that uses Subtraction Difference Invariance, then construct a near miss that should not be handled the same way. Explain the difference.",
+              "rubric": "A satisfactory answer gives one valid fresh use of Equal changes preserve a difference, one plausible confusable non-use or boundary case, and a clear condition distinguishing them.",
+              "sample_answer": "One case should satisfy the condition for Equal changes preserve a difference; the near miss should change a relevant condition so the same move would be invalid or incomplete."
+            }
+          ],
+          "key_prerequisites": [
+            "arithmetic-signs-and-equations"
+          ],
+          "examples": [
+            "Rule consequences: 100 - 64 has the same difference as 110 - 74 because both numbers increased by 10. It also has the same difference as 90 - 54 because both decreased by 10. But 110 - 64 changes the difference, because only the first number changed.",
+            "Boundary example: A learner sees a case that resembles Equal changes preserve a difference, but one condition changes. The learner checks the condition before deciding whether the idea applies.",
+            "Transfer example: In a mixed review, the learner chooses Equal changes preserve a difference for a new case and explains why a nearby prerequisite or confusable idea is not enough."
+          ]
+        }
+      ],
+      "tags": [
+        "arithmetic",
+        "subtraction"
+      ]
+    },
+    {
+      "id": "subtraction-regrouping",
+      "title": "Subtraction by Regrouping",
+      "summary": "Use equal additions and place value to subtract when a lower digit is larger than the upper digit.",
+      "knowledge_points": [
+        {
+          "id": "subtraction-regrouping-core",
+          "title": "Borrowing as equal addition",
+          "exposition": "When a lower digit cannot be subtracted from the digit above it, subtraction can be made possible by adding ten of that lower place to the upper digit and adding one to the next higher lower digit. This adds the same total amount to both numbers, so the difference is unchanged.",
+          "example": "Rule consequences: in 61274 - 39628, 8 cannot be taken from 4, so treat the upper units as 14 and increase the lower tens by 1. If a later column still cannot subtract, repeat the same equal-addition idea at that place. If the upper digit is already large enough, no regrouping is needed.",
+          "problems": [
+            {
+              "id": "subtraction-regrouping-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "In subtracting 402 - 187, what should happen in the units column?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Compute 2 - 7 as 5 because the digits differ by 5."
+                },
+                {
+                  "id": "B",
+                  "text": "Use 12 - 7 and increase the lower tens by 1."
+                },
+                {
+                  "id": "C",
+                  "text": "Use 12 - 7 and decrease the lower tens by 1."
+                },
+                {
+                  "id": "D",
+                  "text": "Skip the units because the upper digit is smaller."
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "The answer should apply De Morgan's equal-addition version of borrowing."
+            },
+            {
+              "id": "subtraction-regrouping-core-written1",
+              "type": "written",
+              "prompt": "Explain why adding 10 units to the upper number and 1 ten to the lower number preserves the difference in a borrowing step.",
+              "rubric": "A satisfactory answer says both changes add the same total amount, one ten, to the two numbers being compared.",
+              "sample_answer": "Ten units and one ten are the same amount. Adding that amount to both numbers changes neither one's excess over the other, so the difference is preserved."
+            },
+            {
+              "id": "subtraction-regrouping-core-application-mc",
+              "type": "multiple_choice",
+              "prompt": "A learner is working on a new item about Subtraction by Regrouping. Which response best shows they can use Borrowing as equal addition rather than repeat a definition?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "They apply the idea to the details of the new case and check the relevant condition."
+                },
+                {
+                  "id": "B",
+                  "text": "They copy the wording of the definition without deciding what happens in the case."
+                },
+                {
+                  "id": "C",
+                  "text": "They choose the answer because one familiar keyword appears in the prompt."
+                },
+                {
+                  "id": "D",
+                  "text": "They skip the case details and use a related prerequisite automatically."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should identify applied use of Borrowing as equal addition in a fresh case, not recall or keyword matching."
+            },
+            {
+              "id": "subtraction-regrouping-core-construct-written",
+              "type": "written",
+              "prompt": "Construct a fresh example that uses Subtraction by Regrouping, then construct a near miss that should not be handled the same way. Explain the difference.",
+              "rubric": "A satisfactory answer gives one valid fresh use of Borrowing as equal addition, one plausible confusable non-use or boundary case, and a clear condition distinguishing them.",
+              "sample_answer": "One case should satisfy the condition for Borrowing as equal addition; the near miss should change a relevant condition so the same move would be invalid or incomplete."
+            }
+          ],
+          "key_prerequisites": [
+            "decimal-place-value",
+            "zero-as-placeholder",
+            "subtraction-difference-invariance"
+          ],
+          "examples": [
+            "Rule consequences: in 61274 - 39628, 8 cannot be taken from 4, so treat the upper units as 14 and increase the lower tens by 1. If a later column still cannot subtract, repeat the same equal-addition idea at that place. If the upper digit is already large enough, no regrouping is needed.",
+            "Boundary example: A learner sees a case that resembles Borrowing as equal addition, but one condition changes. The learner checks the condition before deciding whether the idea applies.",
+            "Transfer example: In a mixed review, the learner chooses Borrowing as equal addition for a new case and explains why a nearby prerequisite or confusable idea is not enough."
+          ]
+        }
+      ],
+      "tags": [
+        "arithmetic",
+        "subtraction"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "number-as-one-to-one-correspondence",
+      "to": "decimal-place-value",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Place-value notation represents counts compactly."
+      }
+    },
+    {
+      "from": "decimal-place-value",
+      "to": "zero-as-placeholder",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Zero placeholders matter only after place value is understood."
+      }
+    },
+    {
+      "from": "number-as-one-to-one-correspondence",
+      "to": "unit-and-abstract-number",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Units and abstract number refine what is being counted."
+      }
+    },
+    {
+      "from": "decimal-place-value",
+      "to": "addition-placewise-regrouping",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Column addition depends on place alignment."
+      }
+    },
+    {
+      "from": "zero-as-placeholder",
+      "to": "addition-placewise-regrouping",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Zero placeholders preserve empty places during addition."
+      }
+    },
+    {
+      "from": "addition-placewise-regrouping",
+      "to": "addition-compensation-invariance",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Compensation explains why regrouping preserves sums."
+      }
+    },
+    {
+      "from": "letters-for-general-number",
+      "to": "like-multiples-and-brackets",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Combining like multiples requires letters as general quantities."
+      }
+    },
+    {
+      "from": "addition-compensation-invariance",
+      "to": "like-multiples-and-brackets",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Combining copies extends addition principles to symbols."
+      }
+    },
+    {
+      "from": "decimal-place-value",
+      "to": "subtraction-regrouping",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Regrouping depends on tens, hundreds, and neighboring places."
+      }
+    },
+    {
+      "from": "zero-as-placeholder",
+      "to": "subtraction-regrouping",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Missing places must be interpreted correctly in subtraction."
+      }
+    },
+    {
+      "from": "subtraction-difference-invariance",
+      "to": "subtraction-regrouping",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Borrowing is justified by preserving differences under equal additions."
+      }
+    },
+    {
+      "from": "addition-compensation-invariance",
+      "to": "subtraction-difference-invariance",
+      "kind": "association",
+      "metadata": {
+        "label": "Both are invariance principles, but sums and differences preserve under different changes."
+      }
+    },
+    {
+      "from": "decimal-place-value",
+      "to": "zero-as-placeholder",
+      "kind": "encompassing",
+      "weight": 0.6,
+      "metadata": {
+        "label": "Zero-placeholder practice reinforces place-value reasoning."
+      }
+    },
+    {
+      "from": "addition-placewise-regrouping",
+      "to": "decimal-place-value",
+      "kind": "encompassing",
+      "weight": 0.8,
+      "metadata": {
+        "label": "Column addition substantially exercises place value."
+      }
+    },
+    {
+      "from": "subtraction-regrouping",
+      "to": "subtraction-difference-invariance",
+      "kind": "encompassing",
+      "weight": 0.8,
+      "metadata": {
+        "label": "Regrouping in subtraction uses equal-addition difference invariance."
+      }
+    },
+    {
+      "from": "subtraction-regrouping",
+      "to": "decimal-place-value",
+      "kind": "encompassing",
+      "weight": 0.7,
+      "metadata": {
+        "label": "Subtraction regrouping exercises place value."
+      }
+    },
+    {
+      "from": "like-multiples-and-brackets",
+      "to": "letters-for-general-number",
+      "kind": "encompassing",
+      "weight": 0.7,
+      "metadata": {
+        "label": "Symbolic bracket practice reinforces letters as general numbers."
+      }
+    },
+    {
+      "from": "unit-and-abstract-number",
+      "to": "addition-sign",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Addition acts on numbers of like units."
+      }
+    },
+    {
+      "from": "unit-and-abstract-number",
+      "to": "subtraction-sign",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Subtraction acts on numbers of like units."
+      }
+    },
+    {
+      "from": "unit-and-abstract-number",
+      "to": "multiplication-sign",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Multiplication repeats numbers of units."
+      }
+    },
+    {
+      "from": "unit-and-abstract-number",
+      "to": "division-sign",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Division partitions or measures numbers of units."
+      }
+    },
+    {
+      "from": "addition-sign",
+      "to": "equality-sign-equations",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Equations often compare operation expressions."
+      }
+    },
+    {
+      "from": "subtraction-sign",
+      "to": "equality-sign-equations",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Equations can compare subtraction expressions."
+      }
+    },
+    {
+      "from": "multiplication-sign",
+      "to": "equality-sign-equations",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Equations can compare multiplication expressions."
+      }
+    },
+    {
+      "from": "division-sign",
+      "to": "equality-sign-equations",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Equations can compare division expressions."
+      }
+    },
+    {
+      "from": "addition-sign",
+      "to": "addition-placewise-regrouping",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Column addition requires interpreting + as addition."
+      }
+    },
+    {
+      "from": "subtraction-sign",
+      "to": "subtraction-difference-invariance",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Difference invariance requires subtraction notation."
+      }
+    },
+    {
+      "from": "equality-sign-equations",
+      "to": "letters-for-general-number",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "General-number statements use equality and operation notation."
+      }
+    },
+    {
+      "from": "addition-sign",
+      "to": "letters-for-general-number",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "General-number statements use addition notation."
+      }
+    },
+    {
+      "from": "subtraction-sign",
+      "to": "letters-for-general-number",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "General-number statements use subtraction notation."
+      }
+    },
+    {
+      "from": "multiplication-sign",
+      "to": "letters-for-general-number",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "General-number statements use multiplication notation."
+      }
+    },
+    {
+      "from": "division-sign",
+      "to": "letters-for-general-number",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "General-number statements use division notation."
+      }
+    },
+    {
+      "from": "addition-sign",
+      "to": "subtraction-sign",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "The source introduces addition as combining a same-unit amount before subtraction as taking away or finding a difference on that same unit-total model."
+      }
+    },
+    {
+      "from": "multiplication-sign",
+      "to": "division-sign",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "The source explains division as finding how many equal groups fit in a number, which relies on the equal-groups multiplication model."
+      }
+    },
+    {
+      "from": "addition-sign",
+      "to": "multiplication-sign",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "The source defines multiplication as taking the same number repeatedly, or the addition of a number of the same quantities, so addition is prerequisite."
+      }
+    },
+    {
+      "from": "addition-placewise-regrouping",
+      "to": "addition-sign",
+      "kind": "encompassing",
+      "weight": 0.8,
+      "metadata": {
+        "label": "Column addition substantially reviews + notation."
+      }
+    },
+    {
+      "from": "subtraction-difference-invariance",
+      "to": "subtraction-sign",
+      "kind": "encompassing",
+      "weight": 0.8,
+      "metadata": {
+        "label": "Difference invariance substantially reviews - notation."
+      }
+    }
+  ]
+}

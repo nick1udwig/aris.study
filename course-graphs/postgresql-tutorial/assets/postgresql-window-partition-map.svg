@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700" role="img" aria-labelledby="title desc">
+  <title id="title">Window partitions share a value without collapsing rows</title>
+  <desc id="desc">Two panels show department A with Lia 10 and Mo 20 sharing average 15, and department B with Nia 9 receiving average 9. All three employee rows remain distinct.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L12,6 L0,12 z" fill="#15211f"/></marker>
+    <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#aab8b3" stroke-width="3"/></pattern>
+  </defs>
+  <rect width="1200" height="700" fill="#f8f6ef"/>
+  <style>
+    text { font-family: "DejaVu Sans", Arial, sans-serif; fill: #15211f; }
+    .title { font-size: 31px; font-weight: 700; }
+    .subtitle { font-size: 17px; fill: #50615d; }
+    .label { font-size: 18px; font-weight: 650; }
+    .small { font-size: 15px; fill: #50615d; }
+    .tiny { font-size: 13px; fill: #50615d; }
+    .code { font-family: "DejaVu Sans Mono", monospace; font-size: 16px; }
+    .value { font-size: 18px; font-weight: 750; }
+  </style>
+  <text class="title" x="52" y="52">Window partitions share a value without collapsing rows</text>
+  <text class="subtitle" x="52" y="82">Each employee row remains visible while reading the average computed over its department peers</text>
+  <rect x="52.0" y="145" width="536.0" height="440" rx="16" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/>
+  <text class="label" x="320.0" y="190.0" text-anchor="middle"><tspan x="320.0" dy="0">Partition A</tspan></text>
+  <circle cx="80.0" cy="243.0" r="5" fill="#0f766e"/>
+  <text class="small" x="96.0" y="248.0">Lia salary 10 → avg 15</text>
+  <circle cx="80.0" cy="291.0" r="5" fill="#0f766e"/>
+  <text class="small" x="96.0" y="296.0">Mo salary 20 → avg 15</text>
+  <circle cx="80.0" cy="339.0" r="5" fill="#0f766e"/>
+  <text class="small" x="96.0" y="344.0">two rows remain separate</text>
+  <rect x="612.0" y="145" width="536.0" height="440" rx="16" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+  <text class="label" x="880.0" y="190.0" text-anchor="middle"><tspan x="880.0" dy="0">Partition B</tspan></text>
+  <circle cx="640.0" cy="243.0" r="5" fill="#2563eb"/>
+  <text class="small" x="656.0" y="248.0">Nia salary 9 → avg 9</text>
+  <circle cx="640.0" cy="291.0" r="5" fill="#2563eb"/>
+  <text class="small" x="656.0" y="296.0">one-row partition</text>
+  <circle cx="640.0" cy="339.0" r="5" fill="#2563eb"/>
+  <text class="small" x="656.0" y="344.0">one output row remains</text>
+  <line x1="52" y1="650" x2="1148" y2="650" stroke="#aab8b3"/>
+  <text class="tiny" x="52" y="677">Group the three rows into department lanes and attach the appropriate average to each row.</text>
+</svg>

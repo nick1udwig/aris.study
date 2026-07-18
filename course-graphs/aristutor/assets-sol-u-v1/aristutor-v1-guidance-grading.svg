@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1390 350" role="img" aria-labelledby="title description">
+  <title id="title">Tutor and evaluator have different authority</title>
+  <desc id="description">Five cards show learner-visible context entering the tutor, a Socratic hint returning, the exact problem and hidden rubric entering the evaluator, a structured judgment returning, and deterministic recording by the service.</desc>
+  <defs>
+    <marker id="arrowhead" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M 0 0 L 10 4 L 0 8 z" fill="#526079"/>
+    </marker>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#172033" flood-opacity="0.14"/>
+    </filter>
+  </defs>
+  <style>
+    .background { fill: #f7f8fb; }
+    .eyebrow { fill: #0369a1; font: 700 13px ui-sans-serif, system-ui, sans-serif; letter-spacing: 1.8px; }
+    .title { fill: #182238; font: 750 28px ui-sans-serif, system-ui, sans-serif; }
+    .subtitle { fill: #526079; font: 15px ui-sans-serif, system-ui, sans-serif; }
+    .arrow { fill: none; stroke: #526079; stroke-width: 3; }
+    .stage rect { fill: #ffffff; stroke: #cad2df; stroke-width: 2; filter: url(#shadow); }
+    .stage circle { fill: #0369a1; }
+    .number { fill: white; font: 750 14px ui-sans-serif, system-ui, sans-serif; }
+    .heading { fill: #182238; font: 700 16px ui-sans-serif, system-ui, sans-serif; }
+    .body { fill: #44516a; font: 14px ui-sans-serif, system-ui, sans-serif; }
+    .footer { fill: #526079; font: 13px ui-sans-serif, system-ui, sans-serif; }
+  </style>
+  <rect class="background" width="1390" height="350" rx="24"/>
+  <text x="54" y="32" class="eyebrow">ARISTUTOR OWNER TOUR</text>
+  <text x="54" y="66" class="title">Tutor and evaluator have different authority</text>
+  <text x="54" y="91" class="subtitle">Separate inputs and outputs prevent answer leakage and self-confirming evidence.</text>
+  <path d="M 272 199 H 314" class="arrow" marker-end="url(#arrowhead)"/>
+  <path d="M 540 199 H 582" class="arrow" marker-end="url(#arrowhead)"/>
+  <path d="M 808 199 H 850" class="arrow" marker-end="url(#arrowhead)"/>
+  <path d="M 1076 199 H 1118" class="arrow" marker-end="url(#arrowhead)"/>
+
+      <g class="stage">
+        <rect x="54" y="112" width="210" height="174" rx="18"/>
+        <circle cx="80" cy="139" r="15"/>
+        <text x="80" y="145" text-anchor="middle" class="number">1</text>
+        <text x="104" y="143" class="heading"><tspan x="72" dy="0">Tutor context</tspan></text>
+        <text x="72" y="189" class="body"><tspan x="72" dy="0">visible lesson screen</tspan><tspan x="72" dy="20">attempts and learner</tspan><tspan x="72" dy="20">question</tspan></text>
+      </g>
+      <g class="stage">
+        <rect x="322" y="112" width="210" height="174" rx="18"/>
+        <circle cx="348" cy="139" r="15"/>
+        <text x="348" y="145" text-anchor="middle" class="number">2</text>
+        <text x="372" y="143" class="heading"><tspan x="340" dy="0">Socratic help</tspan></text>
+        <text x="340" y="189" class="body"><tspan x="340" dy="0">one next step without</tspan><tspan x="340" dy="20">disclosing the answer</tspan></text>
+      </g>
+      <g class="stage">
+        <rect x="590" y="112" width="210" height="174" rx="18"/>
+        <circle cx="616" cy="139" r="15"/>
+        <text x="616" y="145" text-anchor="middle" class="number">3</text>
+        <text x="640" y="143" class="heading"><tspan x="608" dy="0">Evaluator context</tspan></text>
+        <text x="608" y="189" class="body"><tspan x="608" dy="0">exact prompt answer rubric</tspan><tspan x="608" dy="20">and sample calibration</tspan></text>
+      </g>
+      <g class="stage">
+        <rect x="858" y="112" width="210" height="174" rx="18"/>
+        <circle cx="884" cy="139" r="15"/>
+        <text x="884" y="145" text-anchor="middle" class="number">4</text>
+        <text x="908" y="143" class="heading"><tspan x="876" dy="0">Judgment</tspan></text>
+        <text x="876" y="189" class="body"><tspan x="876" dy="0">satisfactory feedback and</tspan><tspan x="876" dy="20">nonleaking hint</tspan></text>
+      </g>
+      <g class="stage">
+        <rect x="1126" y="112" width="210" height="174" rx="18"/>
+        <circle cx="1152" cy="139" r="15"/>
+        <text x="1152" y="145" text-anchor="middle" class="number">5</text>
+        <text x="1176" y="143" class="heading"><tspan x="1144" dy="0">Service record</tspan></text>
+        <text x="1144" y="189" class="body"><tspan x="1144" dy="0">validated result becomes</tspan><tspan x="1144" dy="20">attempt evidence</tspan></text>
+      </g>
+  <text x="54" y="325" class="footer">Arrows show production or control flow; numbered cards carry the meaning, so color is never required.</text>
+</svg>

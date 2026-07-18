@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1122 350" role="img" aria-labelledby="title description">
+  <title id="title">Fixed-width branches consume exactly once</title>
+  <desc id="description">Four cards show inspecting one character, selecting paren or whitespace recognition, optionally appending a token, and advancing exactly once before continuing.</desc>
+  <defs>
+    <marker id="arrowhead" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M 0 0 L 10 4 L 0 8 z" fill="#526079"/>
+    </marker>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#172033" flood-opacity="0.14"/>
+    </filter>
+  </defs>
+  <style>
+    .background { fill: #f7f8fb; }
+    .eyebrow { fill: #0284c7; font: 700 13px ui-sans-serif, system-ui, sans-serif; letter-spacing: 1.8px; }
+    .title { fill: #182238; font: 750 28px ui-sans-serif, system-ui, sans-serif; }
+    .subtitle { fill: #526079; font: 15px ui-sans-serif, system-ui, sans-serif; }
+    .arrow { fill: none; stroke: #526079; stroke-width: 3; }
+    .stage rect { fill: #ffffff; stroke: #cad2df; stroke-width: 2; filter: url(#shadow); }
+    .stage circle { fill: #0284c7; }
+    .number { fill: white; font: 750 14px ui-sans-serif, system-ui, sans-serif; }
+    .heading { fill: #182238; font: 700 16px ui-sans-serif, system-ui, sans-serif; }
+    .body { fill: #44516a; font: 14px ui-sans-serif, system-ui, sans-serif; }
+    .footer { fill: #526079; font: 13px ui-sans-serif, system-ui, sans-serif; }
+  </style>
+  <rect class="background" width="1122" height="350" rx="24"/>
+  <text x="54" y="32" class="eyebrow">SUPER TINY COMPILER • FRESH TOUR</text>
+  <text x="54" y="66" class="title">Fixed-width branches consume exactly once</text>
+  <text x="54" y="91" class="subtitle">Recognition, optional emission, advancement, and continue form one complete branch contract.</text>
+  <path d="M 272 199 H 314" class="arrow" marker-end="url(#arrowhead)"/>
+  <path d="M 540 199 H 582" class="arrow" marker-end="url(#arrowhead)"/>
+  <path d="M 808 199 H 850" class="arrow" marker-end="url(#arrowhead)"/>
+
+      <g class="stage">
+        <rect x="54" y="112" width="210" height="174" rx="18"/>
+        <circle cx="80" cy="139" r="15"/>
+        <text x="80" y="145" text-anchor="middle" class="number">1</text>
+        <text x="104" y="143" class="heading"><tspan x="72" dy="0">Inspect char</tspan></text>
+        <text x="72" y="189" class="body"><tspan x="72" dy="0">read input at the current</tspan><tspan x="72" dy="20">cursor</tspan></text>
+      </g>
+      <g class="stage">
+        <rect x="322" y="112" width="210" height="174" rx="18"/>
+        <circle cx="348" cy="139" r="15"/>
+        <text x="348" y="145" text-anchor="middle" class="number">2</text>
+        <text x="372" y="143" class="heading"><tspan x="340" dy="0">Recognize</tspan></text>
+        <text x="340" y="189" class="body"><tspan x="340" dy="0">match opening closing or</tspan><tspan x="340" dy="20">whitespace</tspan></text>
+      </g>
+      <g class="stage">
+        <rect x="590" y="112" width="210" height="174" rx="18"/>
+        <circle cx="616" cy="139" r="15"/>
+        <text x="616" y="145" text-anchor="middle" class="number">3</text>
+        <text x="640" y="143" class="heading"><tspan x="608" dy="0">Emit or skip</tspan></text>
+        <text x="608" y="189" class="body"><tspan x="608" dy="0">paren appends a token</tspan><tspan x="608" dy="20">whitespace does not</tspan></text>
+      </g>
+      <g class="stage">
+        <rect x="858" y="112" width="210" height="174" rx="18"/>
+        <circle cx="884" cy="139" r="15"/>
+        <text x="884" y="145" text-anchor="middle" class="number">4</text>
+        <text x="908" y="143" class="heading"><tspan x="876" dy="0">Advance once</tspan></text>
+        <text x="876" y="189" class="body"><tspan x="876" dy="0">move current then continue</tspan><tspan x="876" dy="20">outer scanning</tspan></text>
+      </g>
+  <text x="54" y="325" class="footer">Arrows show production or control flow; numbered cards carry the meaning, so color is never required.</text>
+</svg>

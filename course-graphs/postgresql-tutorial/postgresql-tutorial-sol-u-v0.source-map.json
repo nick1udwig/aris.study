@@ -1,0 +1,1935 @@
+{
+  "course_id": "postgresql-tutorial",
+  "scope": [
+    "course-sources/tutorial.md:1-33",
+    "course-sources/tutorial-sql.md:1-15",
+    "Linked PostgreSQL 18 Part I Tutorial sections 1.1-1.4, 2.1-2.9, and 3.1-3.7 as resolved from the two indexes on 2026-07-13"
+  ],
+  "source_resolution": {
+    "local_indexes": [
+      "course-sources/tutorial.md",
+      "course-sources/tutorial-sql.md"
+    ],
+    "linked_documentation_version": "PostgreSQL 18 documentation (site identified itself as 18.4 on 2026-07-13)",
+    "stable_base": "https://www.postgresql.org/docs/18/"
+  },
+  "course_promise": "Learn to turn stored records into precise answers and safe changes in PostgreSQL, culminating in multi-table, grouped, transactional, and per-row analytical work.",
+  "opening_disclosure": "The first lesson shows the record-to-answer destination in plain language and explicitly defers SQL spelling, setup, and advanced terms.",
+  "target_learner": "A learner comfortable using a computer who has not previously used Unix, programming, SQL, or a relational database.",
+  "available_modalities": [
+    "learner-facing Markdown",
+    "SQL and shell code blocks",
+    "small data tables",
+    "accessible static SVG diagrams"
+  ],
+  "tools_required": [
+    "No tool is required to solve the supplied problems; an optional PostgreSQL 18 psql session can be used for hands-on transfer."
+  ],
+  "assumed_knowledge": [
+    "read short prose and small tables",
+    "compare whole numbers, decimals, dates, and simple text labels",
+    "perform basic arithmetic including sums and averages when all needed values are supplied",
+    "recognize a computer file path and a running application at an ordinary-user level"
+  ],
+  "entries": [
+    {
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "source_anchor": "course-sources/tutorial.md:1-7; PostgreSQL 18 tutorial overview",
+      "source_atom": "The tutorial promises hands-on introductory experience with PostgreSQL, relational database concepts, and SQL without claiming comprehensive coverage.",
+      "learner_action": "Verify that a concrete table result preserves the records and output shape requested by a motivating data question.",
+      "node_id": "postgresql-tutorial-destination",
+      "knowledge_point_id": "postgresql-tutorial-destination-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §1.2 Architectural Fundamentals, paragraphs 2-4",
+      "source_atom": "A PostgreSQL session pairs a diverse client application with a server process that manages files, accepts connections, and performs database actions.",
+      "learner_action": "Assign each step of a concrete database request to the client, network, listening server, connection process, or server-side files.",
+      "node_id": "postgresql-client-server-session",
+      "knowledge_point_id": "postgresql-client-server-session-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §1.2 Architectural Fundamentals, paragraphs 4-5",
+      "source_atom": "Clients and servers can occupy the same or different hosts, and PostgreSQL handles concurrent clients with a separate process per connection while the original server keeps listening.",
+      "learner_action": "Assign roles independently of host location and predict process lifetime when clients connect or disconnect.",
+      "node_id": "postgresql-client-server-session",
+      "knowledge_point_id": "postgresql-client-server-session-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §2.2 Concepts, paragraphs 1-3",
+      "source_atom": "A relational database stores named tables whose rows share named typed columns; databases group tables, and one server instance's databases form a database cluster.",
+      "learner_action": "Place supplied values and containers at the correct level of the PostgreSQL storage hierarchy.",
+      "node_id": "postgresql-storage-hierarchy",
+      "knowledge_point_id": "postgresql-storage-hierarchy-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §1.1 Installation, paragraphs 1-5",
+      "source_atom": "PostgreSQL may already be provided, a self-install need not require root access, and nondefault remote setups can require `PGHOST` or `PGPORT`.",
+      "learner_action": "Determine whether an access failure originates before client startup or at the configured server endpoint.",
+      "node_id": "postgresql-connection-diagnosis",
+      "knowledge_point_id": "postgresql-connection-diagnosis-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §1.3 Creating a Database, diagnostic examples and footnote 1",
+      "source_atom": "Creation failures distinguish a missing executable, an unavailable server, an unknown PostgreSQL role, and a role without database-creation permission; PostgreSQL role names are distinct from operating-system account names.",
+      "learner_action": "Classify a fresh diagnostic and select the first supported corrective boundary.",
+      "node_id": "postgresql-connection-diagnosis",
+      "knowledge_point_id": "postgresql-connection-diagnosis-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §1.3 Creating a Database, paragraphs 1-3 and 9-11",
+      "source_atom": "`createdb name` creates a database, silent return can mean success, an omitted name defaults to the current user name, and names start alphabetically with a 63-byte limit.",
+      "learner_action": "Construct a creation command and predict its requested database name under explicit or default input.",
+      "node_id": "postgresql-database-creation",
+      "knowledge_point_id": "postgresql-database-creation-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §1.3 Creating a Database, permission diagnostic",
+      "source_atom": "Database creation requires a PostgreSQL role with database-creation authorization.",
+      "learner_action": "Distinguish an authorization failure from a naming or connectivity failure in a fresh case.",
+      "node_id": "postgresql-database-creation",
+      "knowledge_point_id": "postgresql-database-creation-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §1.3 Creating a Database, final paragraphs",
+      "source_atom": "`dropdb name` requires an explicit database name and irreversibly removes that database's files; only its owner or a superuser may remove it, and a session cannot remove the database to which it is connected.",
+      "learner_action": "Reject a removal request whose target, authorization, connection state, or reversibility does not match a fresh case.",
+      "node_id": "postgresql-database-removal",
+      "knowledge_point_id": "postgresql-database-removal-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §1.4 Accessing a Database, paragraphs 1-11",
+      "source_atom": "`psql database` opens the interactive client, an omitted database name defaults to the user name, SQL can be entered at its prompt, and `\\h`, `\\?`, and `\\q` are backslash meta-commands.",
+      "learner_action": "Classify a supplied input by command surface and predict whether it queries, requests client help, or exits.",
+      "node_id": "postgresql-command-surfaces",
+      "knowledge_point_id": "postgresql-command-surfaces-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §2.1 Introduction, tutorial script instructions",
+      "source_atom": "`psql -s mydb` uses single-step mode and `\\i basics.sql` asks psql to read commands from a file; source-distribution build steps merely prepare optional tutorial scripts.",
+      "learner_action": "Place launch options and script-loading commands at their correct shell or psql surface.",
+      "node_id": "postgresql-command-surfaces",
+      "knowledge_point_id": "postgresql-command-surfaces-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §2.3 Creating a New Table, paragraphs 2-3",
+      "source_atom": "A semicolon terminates an SQL command, whitespace is flexible, `--` begins a line comment, and unquoted keywords and identifiers are case-insensitive while double quotes preserve identifier case.",
+      "learner_action": "Repair or classify a multiline SQL input using its terminator, comment boundary, and quoting convention.",
+      "node_id": "postgresql-command-surfaces",
+      "knowledge_point_id": "postgresql-command-surfaces-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §2.2 Concepts, paragraphs 1-2",
+      "source_atom": "PostgreSQL manages relations (tables); each named table contains rows that share a fixed ordered set of named, typed columns.",
+      "learner_action": "Align a concrete tuple with its declared columns and diagnose a shape or type mismatch.",
+      "node_id": "postgresql-relational-table-shape",
+      "knowledge_point_id": "postgresql-relational-table-shape-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §2.2 Concepts, paragraph 2",
+      "source_atom": "Column order is fixed within a row, but SQL does not guarantee table-row order unless display sorting is requested.",
+      "learner_action": "Reject an unsupported claim about which unsorted row must display first.",
+      "node_id": "postgresql-relational-table-shape",
+      "knowledge_point_id": "postgresql-relational-table-shape-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §2.3 Creating a New Table, paragraphs 1 and 4-6",
+      "source_atom": "`CREATE TABLE` names a table and its named typed columns; the tutorial surveys standard types, PostgreSQL's `point`, and extensible user-defined types.",
+      "learner_action": "Construct or repair a table definition whose types match a supplied record design.",
+      "node_id": "postgresql-table-definition",
+      "knowledge_point_id": "postgresql-table-definition-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §2.4 Populating a Table With Rows, paragraphs 1-6",
+      "source_atom": "`INSERT` adds rows; nonnumeric literals are normally single-quoted, the tutorial uses an unambiguous date format, and explicit column lists permit reordered or omitted columns while making mappings clear.",
+      "learner_action": "Construct or repair an insertion whose explicit column list aligns each fresh literal with its intended field.",
+      "node_id": "postgresql-row-insertion",
+      "knowledge_point_id": "postgresql-row-insertion-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §2.4 Populating a Table With Rows, paragraphs 7-9",
+      "source_atom": "`COPY` efficiently loads large flat-text files with less flexibility than `INSERT`; the backend reads a server-visible path, tab-separated fields follow the table layout, and `\\N` marks an unknown value.",
+      "learner_action": "Audit a bulk-load case for tool choice, server path visibility, field alignment, and null-marker meaning.",
+      "node_id": "postgresql-bulk-copy",
+      "knowledge_point_id": "postgresql-bulk-copy-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §2.3 Creating a New Table, final paragraph",
+      "source_atom": "`DROP TABLE tablename;` removes a table that is no longer needed or will be recreated differently.",
+      "learner_action": "Choose or reject a DROP TABLE statement by comparing its table-object target with a fresh removal intent.",
+      "node_id": "postgresql-table-removal",
+      "knowledge_point_id": "postgresql-table-removal-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §2.5 Querying a Table, paragraphs 1-4 and footnote 2",
+      "source_atom": "`SELECT` retrieves rows; its select list determines output columns, `FROM` names source tables, `*` means all columns, expressions can compute outputs, and `AS` labels them.",
+      "learner_action": "Construct a select list that returns a fresh requested result shape and calculated value.",
+      "node_id": "postgresql-select-list",
+      "knowledge_point_id": "postgresql-select-list-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §2.5 Querying a Table, footnote 2",
+      "source_atom": "`SELECT *` is useful for ad hoc inspection but is poor production style when schema changes must not alter the result shape.",
+      "learner_action": "Choose explicit columns when a supplied interface requires a stable result contract.",
+      "node_id": "postgresql-select-list",
+      "knowledge_point_id": "postgresql-select-list-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §2.5 Querying a Table, qualification paragraphs",
+      "source_atom": "`WHERE` evaluates a Boolean condition per row and returns only true rows; `AND`, `OR`, and `NOT` combine or reverse conditions.",
+      "learner_action": "Evaluate or construct a fresh row filter, including a confusable Boolean boundary.",
+      "node_id": "postgresql-where-filter",
+      "knowledge_point_id": "postgresql-where-filter-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §2.5 Querying a Table, ORDER BY paragraphs",
+      "source_atom": "`ORDER BY` requests result sorting; one key leaves ties unspecified, while additional keys define order within earlier-key ties.",
+      "learner_action": "Predict a multi-key order or repair a query whose supplied keys do not satisfy a deterministic display contract.",
+      "node_id": "postgresql-ordering",
+      "knowledge_point_id": "postgresql-ordering-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §2.2 Concepts, row-order note",
+      "source_atom": "SQL does not otherwise guarantee the order of rows within a table or result.",
+      "learner_action": "Reject a claim that one observed unsorted order must recur.",
+      "node_id": "postgresql-ordering",
+      "knowledge_point_id": "postgresql-ordering-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §2.5 Querying a Table, DISTINCT paragraphs and footnote 3",
+      "source_atom": "`DISTINCT` removes duplicate result rows but does not guarantee their order; `ORDER BY` must be used separately for consistent ordering.",
+      "learner_action": "Compute distinct rows from a fresh projected result and repair an unsupported ordering assumption.",
+      "node_id": "postgresql-distinct",
+      "knowledge_point_id": "postgresql-distinct-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §2.6 Joins Between Tables, paragraphs 1-2 and 7-8",
+      "source_atom": "A join combines rows from two table instances according to a pairing expression; an inner join omits unmatched rows, and explicit JOIN/ON is result-equivalent to the older comma/WHERE syntax while making the condition clearer.",
+      "learner_action": "Compute the matching row pairs for a fresh two-table data set or construct the corresponding explicit join.",
+      "node_id": "postgresql-inner-join",
+      "knowledge_point_id": "postgresql-inner-join-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §2.6 footnote 4",
+      "source_atom": "Pairwise comparison is a conceptual result model rather than a claim about PostgreSQL's physical join algorithm.",
+      "learner_action": "Distinguish a semantic pairing trace from an implementation claim.",
+      "node_id": "postgresql-inner-join",
+      "knowledge_point_id": "postgresql-inner-join-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §2.6 Joins Between Tables, result observations and qualified query",
+      "source_atom": "A joined row concatenates source columns, explicit select lists avoid redundant outputs, and table-qualified names disambiguate collisions and protect against later added duplicate names.",
+      "learner_action": "Repair or construct a join so every requested field has one unambiguous source and result position.",
+      "node_id": "postgresql-join-qualification",
+      "knowledge_point_id": "postgresql-join-qualification-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §2.6 Joins Between Tables, outer-join paragraphs and exercise",
+      "source_atom": "A left outer join preserves every left row and substitutes nulls for a missing right match; the exercise requires inferring the analogous right and full outer-join preservation rules.",
+      "learner_action": "Select an outer-join direction from a preservation requirement and compute fresh matched and unmatched output rows.",
+      "node_id": "postgresql-outer-join",
+      "knowledge_point_id": "postgresql-outer-join-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §2.6 Joins Between Tables, self-join paragraphs",
+      "source_atom": "A self join compares multiple rows from one table by assigning distinct aliases to its table instances; aliases disambiguate roles and can abbreviate other joins.",
+      "learner_action": "Trace or construct a self join whose aliases preserve the direction of a fresh row-to-row comparison.",
+      "node_id": "postgresql-self-join",
+      "knowledge_point_id": "postgresql-self-join-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §2.7 Aggregate Functions, opening paragraphs",
+      "source_atom": "Aggregate functions compute one result from multiple input rows; the tutorial introduces count, sum, avg, max, and min.",
+      "learner_action": "Select and calculate the aggregate that answers a fresh quantitative question, while distinguishing a value result from row identity.",
+      "node_id": "postgresql-aggregate-reduction",
+      "knowledge_point_id": "postgresql-aggregate-reduction-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §2.7 Aggregate Functions, GROUP BY example",
+      "source_atom": "`GROUP BY` forms one input group per distinct key and computes aggregate outputs independently for each group.",
+      "learner_action": "Partition a fresh row set by one or more keys and compute each group's aggregate result.",
+      "node_id": "postgresql-grouped-aggregates",
+      "knowledge_point_id": "postgresql-grouped-aggregates-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §2.7 Aggregate Functions, HAVING and WHERE discussion",
+      "source_atom": "`WHERE` selects input rows before groups and aggregates, while `HAVING` selects group rows after aggregates; same-level aggregates cannot appear in WHERE, and nonaggregate conditions are normally more efficient in WHERE.",
+      "learner_action": "Place and trace a fresh condition at the correct aggregation stage, including the invalid same-level aggregate-in-WHERE boundary.",
+      "node_id": "postgresql-aggregate-filter-stages",
+      "knowledge_point_id": "postgresql-aggregate-filter-stages-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §2.7 Aggregate Functions, maximum-row subquery example",
+      "source_atom": "An aggregate cannot be used in the same-level WHERE, but an independent aggregate subquery can supply a value to the outer row comparison and preserve ties.",
+      "learner_action": "Construct or trace a nested aggregate query that locates all rows producing an extreme value.",
+      "node_id": "postgresql-aggregate-subquery",
+      "knowledge_point_id": "postgresql-aggregate-subquery-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §2.7 Aggregate Functions, FILTER example and explanation",
+      "source_atom": "`FILTER (WHERE ...)` removes rows only from the attached aggregate's input, unlike query-level WHERE, so neighboring aggregates can use different row sets.",
+      "learner_action": "Calculate or construct neighboring aggregates with distinct input scopes and diagnose a misplaced query-level filter.",
+      "node_id": "postgresql-aggregate-filter-option",
+      "knowledge_point_id": "postgresql-aggregate-filter-option-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §2.8 Updates",
+      "source_atom": "`UPDATE` changes selected existing rows; SET expressions can derive multiple replacement column values from each row, WHERE restricts the affected rows, and SELECT can inspect the new state.",
+      "learner_action": "Construct or trace a fresh conditional update and verify exactly which row values change.",
+      "node_id": "postgresql-update",
+      "knowledge_point_id": "postgresql-update-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §2.9 Deletions",
+      "source_atom": "`DELETE` removes rows selected by its WHERE condition; without a qualification it removes every row from the table, leaving the table empty, and PostgreSQL does not ask for confirmation.",
+      "learner_action": "Trace or repair a fresh DELETE so its condition matches the intended row boundary and recognize an unqualified all-row deletion.",
+      "node_id": "postgresql-delete",
+      "knowledge_point_id": "postgresql-delete-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §3.1 Introduction and §3.2 Views",
+      "source_atom": "A view gives a query a reusable table-like name, hides evolving table structure behind a consistent interface, can appear in most table positions, and can be built on another view.",
+      "learner_action": "Define or evaluate a fresh view interface over an underlying query while preserving its exposed semantics.",
+      "node_id": "postgresql-view",
+      "knowledge_point_id": "postgresql-view-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §3.3 Foreign Keys",
+      "source_atom": "A primary-key parent plus a child REFERENCES declaration lets PostgreSQL maintain referential integrity by rejecting an insert or update whose referenced key is absent; detailed tuning is deferred.",
+      "learner_action": "Construct or test a fresh parent/child reference and diagnose a rejected orphan key.",
+      "node_id": "postgresql-foreign-key",
+      "knowledge_point_id": "postgresql-foreign-key-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §3.4 Transactions, paragraphs 1-4",
+      "source_atom": "A transaction bundles several updates into one atomic operation so a failure leaves none of the steps effective; the bank transfer illustrates the unacceptable partial states.",
+      "learner_action": "Classify fresh multi-step outcomes as complete, fully canceled, or invalidly partial.",
+      "node_id": "postgresql-transaction-atomicity",
+      "knowledge_point_id": "postgresql-transaction-atomicity-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §3.4 Transactions, durability paragraph",
+      "source_atom": "Before PostgreSQL reports a transaction complete, its updates are logged to permanent storage so an acknowledged committed result survives a later crash.",
+      "learner_action": "Use a fresh acknowledgment/crash timeline to determine which database effect must survive recovery.",
+      "node_id": "postgresql-transaction-durability",
+      "knowledge_point_id": "postgresql-transaction-durability-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §3.4 Transactions, concurrent-visibility paragraphs",
+      "source_atom": "Open transaction updates are invisible to other transactions, and all committed updates become visible together so concurrent work cannot observe a partial multi-step state.",
+      "learner_action": "Predict the before/after observations of a separate session around a fresh transaction-completion boundary.",
+      "node_id": "postgresql-transaction-visibility",
+      "knowledge_point_id": "postgresql-transaction-visibility-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §3.4 Transactions, BEGIN/COMMIT/ROLLBACK paragraphs and client-library note",
+      "source_atom": "`BEGIN` opens an explicit transaction block, `COMMIT` keeps it, `ROLLBACK` cancels it, standalone statements run in implicit transactions, and some client libraries issue block commands automatically.",
+      "learner_action": "Construct or trace a fresh transaction block and choose its outcome-control command from supplied evidence.",
+      "node_id": "postgresql-transaction-blocks",
+      "knowledge_point_id": "postgresql-transaction-blocks-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §3.4 Transactions, savepoint paragraphs and example",
+      "source_atom": "SAVEPOINT marks an internal boundary; ROLLBACK TO discards later changes while keeping earlier work and the transaction open, the target remains reusable, RELEASE frees it, and later savepoints are released when an earlier one is rolled back to or released.",
+      "learner_action": "Trace or construct a fresh savepoint sequence, including retained or discarded changes and nested marker lifetime.",
+      "node_id": "postgresql-savepoints",
+      "knowledge_point_id": "postgresql-savepoints-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §3.4 Transactions, final sentence",
+      "source_atom": "ROLLBACK TO is the way to regain control of an error-aborted transaction block without rolling back the entire transaction.",
+      "learner_action": "Choose partial recovery when a supplied error occurs after a valid savepoint.",
+      "node_id": "postgresql-savepoints",
+      "knowledge_point_id": "postgresql-savepoints-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §3.5 Window Functions, opening example and OVER/PARTITION paragraphs",
+      "source_atom": "A window function calculates over rows related to the current row without collapsing row identity; OVER marks the call, PARTITION BY defines equal-key partitions, and omission creates one partition.",
+      "learner_action": "Calculate or construct a partitioned window result while preserving every supplied source row.",
+      "node_id": "postgresql-window-partitions",
+      "knowledge_point_id": "postgresql-window-partitions-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §3.5 Window Functions, window ORDER BY and row_number example",
+      "source_atom": "ORDER BY inside OVER controls window processing; row_number numbers each partition in that order, ties are unspecified without another key, and window order can differ from output order.",
+      "learner_action": "Assign or construct deterministic per-partition row numbers for a fresh data set and diagnose a tie or display-order misconception.",
+      "node_id": "postgresql-window-order",
+      "knowledge_point_id": "postgresql-window-order-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §3.5 Window Functions, frame-default paragraphs and sum examples",
+      "source_atom": "A frame is the current row's working subset of its partition; without window ORDER BY it is the whole partition, while the default ordered frame runs from the partition start through all peers equal to the current ORDER BY value.",
+      "learner_action": "Calculate a fresh whole-partition or peer-inclusive ordered window sum and explain the tied-value boundary.",
+      "node_id": "postgresql-window-frame",
+      "knowledge_point_id": "postgresql-window-frame-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §3.5 Window Functions, virtual-table and placement paragraphs",
+      "source_atom": "Window functions see the FROM result after WHERE/GROUP BY/HAVING, execute after ordinary aggregates, and may appear only in SELECT or ORDER BY at that query level; aggregate-to-window nesting is valid but the reverse is not.",
+      "learner_action": "Trace which fresh rows reach a window calculation and diagnose an invalid same-level placement or dependency direction.",
+      "node_id": "postgresql-window-phase",
+      "knowledge_point_id": "postgresql-window-phase-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §3.5 Window Functions, top-two subselect example",
+      "source_atom": "Filtering or grouping by a completed window result requires a subselect so an outer query receives the window value as an input column.",
+      "learner_action": "Construct a fresh top-N-per-group query with an inner window calculation and outer row filter.",
+      "node_id": "postgresql-window-phase",
+      "knowledge_point_id": "postgresql-window-phase-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §3.5 Window Functions, final WINDOW-clause paragraph",
+      "source_atom": "A WINDOW clause names shared partition/order behavior so multiple functions can reference one OVER specification instead of duplicating error-prone text.",
+      "learner_action": "Construct or audit multiple fresh window calls for correct reuse of one named specification.",
+      "node_id": "postgresql-named-window",
+      "knowledge_point_id": "postgresql-named-window-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §3.6 Inheritance, opening design alternatives and INHERITS definition",
+      "source_atom": "PostgreSQL inheritance represents a child as a specialized parent table, gives child rows all parent columns plus child-specific columns, supports zero or more parents, and avoids an update-awkward separate-table/UNION-view design.",
+      "learner_action": "Derive or construct a fresh inherited child schema from supplied parent and child fields.",
+      "node_id": "postgresql-inheritance",
+      "knowledge_point_id": "postgresql-inheritance-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §3.6 Inheritance, cities/ONLY query examples",
+      "source_atom": "A command naming an inheritance parent includes descendant rows by default, while ONLY restricts it to rows directly in the parent; SELECT, UPDATE, and DELETE support the notation.",
+      "learner_action": "Predict or construct a fresh read/update/delete scope with and without ONLY.",
+      "node_id": "postgresql-inheritance-scope",
+      "knowledge_point_id": "postgresql-inheritance-scope-core"
+    },
+    {
+      "disposition": "teach",
+      "source_role": "direct",
+      "source_anchor": "PostgreSQL 18 §3.6 Inheritance, final note",
+      "source_atom": "Inheritance is not integrated with unique constraints or foreign keys, which limits its usefulness and requires fuller documentation for detailed designs.",
+      "learner_action": "Reject a fresh design claim that infers cross-hierarchy uniqueness or referential integrity from INHERITS alone.",
+      "node_id": "postgresql-inheritance-limitations",
+      "knowledge_point_id": "postgresql-inheritance-limitations-core"
+    },
+    {
+      "source_anchor": "course-sources/tutorial.md:5; PostgreSQL 18 Part I overview",
+      "source_atom": "The tutorial assumes general computer-use knowledge and does not require prior Unix or programming experience.",
+      "learner_action": "Enter the course with the explicitly listed table-reading, comparison, arithmetic, and ordinary computer-use skills.",
+      "disposition": "assumed",
+      "source_role": "direct"
+    },
+    {
+      "source_anchor": "Inferred prerequisite from SQL examples throughout PostgreSQL 18 Part I",
+      "source_atom": "Fresh SQL cases require basic arithmetic and comparisons over supplied numbers and dates, but not prior database knowledge.",
+      "learner_action": "Add, average, order, and compare the small values supplied directly in a problem.",
+      "disposition": "assumed",
+      "source_role": "inferred"
+    },
+    {
+      "source_anchor": "course-sources/tutorial.md:7 and PostgreSQL 18 Part I overview, further-reading links",
+      "source_atom": "Part II, Part III, and Part IV provide fuller SQL, administration, and application-development coverage after the tutorial.",
+      "learner_action": "Use those parts as later references rather than treating their unlinked contents as mastered here.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "The requested local sources declare Part I as the course scope; the linked later parts are onward-reading recommendations rather than Part I instruction."
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §1.1 Installation, build/install reference to Chapter 17",
+      "source_atom": "A self-managed installation can be performed without root access, but exact installation and environment-variable setup lives in the installation chapter.",
+      "learner_action": "Consult environment-specific installation documentation when PostgreSQL is not already available.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "The tutorial explicitly delegates installation steps to Chapter 17, outside Part I; the course teaches diagnostic boundaries and connection settings without claiming to install software through text alone."
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §1.4 Accessing a Database, access alternatives",
+      "source_atom": "Graphical clients, ODBC/JDBC office tools, and custom language bindings can access PostgreSQL.",
+      "learner_action": "Recognize these as alternative clients without being assessed on tool-specific operation.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "The tutorial itself says those interfaces are not covered and directs application development to Part IV; the course uses psql-neutral supplied artifacts."
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §1.4 Accessing a Database, psql prompt variants",
+      "source_atom": "A `mydb=#` prompt indicates a database superuser, while `mydb=>` is the ordinary prompt form.",
+      "learner_action": "Consult access-control documentation before using superuser privileges.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "The source says superuser access controls are not important for this tutorial; assessing privileged operation would require security and authorization coverage outside the declared scope."
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §1.4 Accessing a Database, version/date/arithmetic smoke tests",
+      "source_atom": "`SELECT version()`, `SELECT current_date`, and `SELECT 2 + 2` are quick psql smoke tests.",
+      "learner_action": "Use any supplied simple SELECT as a connection check without memorizing environment-specific output.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "The environment-specific version string and sample date are demonstrations, not independent mastery targets; the course assesses command-surface and SELECT behavior with fresh cases."
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §2.1 Introduction, source-distribution build steps",
+      "source_atom": "Running make in `src/tutorial` prepares optional scripts and compiles tutorial C functions and types.",
+      "learner_action": "Use prepared tutorial scripts only when a suitable source build environment is already available.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "Building PostgreSQL source and C extensions requires a toolchain modality not supplied by the two Markdown indexes; psql `-s` and `\\i` usage is taught independently."
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §2.1 Introduction, scope note",
+      "source_atom": "The chapter is introductory rather than complete, and PostgreSQL includes extensions beyond standard SQL.",
+      "learner_action": "Treat the taught syntax as PostgreSQL 18 tutorial behavior rather than a complete portable-SQL specification.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "This is a scope boundary rather than an assessable SQL operation; PostgreSQL-specific point types and inheritance are labeled where taught."
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §2.7 Aggregate Functions, LIKE note",
+      "source_atom": "`LIKE 'S%'` performs pattern matching for names beginning with S in the shown example.",
+      "learner_action": "Treat the supplied pattern meaning as incidental when tracing that example.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "The tutorial sends full LIKE semantics to §9.7 outside Part I; no course problem requires unsupplied pattern-matching knowledge."
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §3.1 Introduction, advanced.sql note",
+      "source_atom": "The optional `advanced.sql` file contains examples and sample data not repeated in the documentation page.",
+      "learner_action": "Load that optional file only in a matching PostgreSQL source tutorial environment.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "The file contents are not present in the requested sources; every course problem instead supplies all required schema and rows."
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §3.3 Foreign Keys, final paragraph",
+      "source_atom": "Foreign-key behavior can be finely tuned beyond the simple parent-reference example.",
+      "learner_action": "Consult the full data-definition chapter before choosing advanced referential actions.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "The tutorial explicitly defers tuning details to Chapter 5, outside the requested Part I scope."
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §3.5 Window Functions, frame footnote",
+      "source_atom": "Window frames can be defined in additional explicit ways beyond the tutorial defaults.",
+      "learner_action": "Use only the default frames taught here unless a later reference supplies an explicit frame specification.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "The tutorial sends custom frame syntax to §4.2.8; teaching it from the index alone would exceed the declared scope."
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §3.6 Inheritance, detailed-reference link",
+      "source_atom": "Full inheritance semantics and constraint interactions are documented in §5.11.",
+      "learner_action": "Escalate exact production-design questions beyond the taught structural, scope, and limitation boundaries.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "The course teaches the tutorial's explicit warning but does not invent detailed behavior from a link to out-of-scope documentation."
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §3.7 Conclusion",
+      "source_atom": "PostgreSQL has many features beyond the introduction, and learners can seek fuller documentation or additional introductory resources.",
+      "learner_action": "Continue to the relevant PostgreSQL documentation after completing this bounded course.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "The conclusion is an onward-learning recommendation, not a new independently assessable PostgreSQL operation."
+    }
+  ],
+  "representation_ledger": [
+    {
+      "knowledge_point_id": "postgresql-tutorial-destination-core",
+      "source_anchor": "course-sources/tutorial.md:5-7",
+      "relationship": "Raw records are narrowed or summarized into a result that must still match the original question.",
+      "meaningful_visual": true,
+      "representation": "postgresql-course-destination-map attached to the first worked example",
+      "learner_action": "Trace a small question from source rows through selection to its answer table.",
+      "text_alternative": "The worked example supplies the same source rows, question, filtering decision, and result as a Markdown table and prose trace."
+    },
+    {
+      "knowledge_point_id": "postgresql-client-server-session-core",
+      "source_anchor": "PostgreSQL 18 §1.2 Architectural Fundamentals",
+      "relationship": "A request and response cross the client/server boundary while database files and connection processes remain server-side.",
+      "meaningful_visual": true,
+      "representation": "postgresql-client-server-map attached to the first worked example",
+      "learner_action": "Trace the request arrows and assign each program, process, file, and result to its role.",
+      "text_alternative": "The worked trace names both hosts, the network request, the per-connection process, server files, and the returned rows."
+    },
+    {
+      "knowledge_point_id": "postgresql-storage-hierarchy-core",
+      "source_anchor": "PostgreSQL 18 §2.2 Concepts",
+      "relationship": "Columns and rows nest within tables, tables within databases, and databases within one server-managed cluster.",
+      "meaningful_visual": true,
+      "representation": "postgresql-storage-hierarchy-map attached to the first worked example",
+      "learner_action": "Follow the containment arrows from server instance to a specific cell value.",
+      "text_alternative": "The exposition gives the same hierarchy as a numbered list and the worked example states every containment step."
+    },
+    {
+      "knowledge_point_id": "postgresql-connection-diagnosis-core",
+      "source_anchor": "PostgreSQL 18 §§1.1, 1.3 diagnostics",
+      "relationship": "Each error is evidence that execution reached one boundary and failed before the next.",
+      "meaningful_visual": false,
+      "representation": "A Markdown evidence-to-boundary table followed by literal diagnostic code",
+      "learner_action": "Match each supplied diagnostic to the earliest failed boundary.",
+      "reason": "The exact error strings and their one-to-one diagnostic mappings are faster to compare in a searchable table than in a branched diagram.",
+      "text_alternative": "The table is already the primary accessible representation."
+    },
+    {
+      "knowledge_point_id": "postgresql-database-creation-core",
+      "source_anchor": "PostgreSQL 18 §1.3 Creating a Database",
+      "relationship": "A creation request resolves an omitted or explicit argument to one database name before the server applies name and authorization checks.",
+      "meaningful_visual": false,
+      "representation": "Literal shell commands paired with a compact request-to-target checklist",
+      "learner_action": "Resolve each supplied `createdb` form to its target and audit the stated name and role evidence.",
+      "reason": "Exact command arguments and diagnostic strings carry the assessed distinctions more precisely than spatial placement.",
+      "text_alternative": "The commands, defaults, constraints, and authorization boundary are fully stated in text."
+    },
+    {
+      "knowledge_point_id": "postgresql-database-removal-core",
+      "source_anchor": "PostgreSQL 18 §1.3 Creating a Database, final paragraphs",
+      "relationship": "One explicit shell argument identifies the whole irreversible database target, subject to ownership and current-connection guards.",
+      "meaningful_visual": false,
+      "representation": "Literal `dropdb` commands with an object-boundary and authorization checklist",
+      "learner_action": "Audit each removal request against its named database, intended object scope, role authority, and current connection.",
+      "reason": "The precise target string and stated guards are compact symbolic checks; a diagram would add decoration without a new spatial relationship.",
+      "text_alternative": "Every guard and effect is stated in selectable text."
+    },
+    {
+      "knowledge_point_id": "postgresql-command-surfaces-core",
+      "source_anchor": "PostgreSQL 18 §§1.4, 2.1, 2.3",
+      "relationship": "Three interpreters recognize different command forms and termination rules.",
+      "meaningful_visual": false,
+      "representation": "A Markdown mapping table and language-tagged shell/SQL snippets",
+      "learner_action": "Map each literal command to the surface that interprets it.",
+      "reason": "Exact prefix and terminator characters are the evidence; a table plus literal code preserves them more accurately than a diagram.",
+      "text_alternative": "The mapping table is the accessible primary representation."
+    },
+    {
+      "knowledge_point_id": "postgresql-relational-table-shape-core",
+      "source_anchor": "PostgreSQL 18 §2.2 Concepts",
+      "relationship": "A row's positional values align one-to-one with a table's named typed columns.",
+      "meaningful_visual": false,
+      "representation": "Markdown schema tuples and row-to-column mappings",
+      "learner_action": "Align each value with the column above it and detect a mismatch.",
+      "reason": "For a two- or three-column relation, a literal schema plus labeled tuple is more precise and accessible than a separate diagram; the larger containment hierarchy is visualized in the preceding lesson.",
+      "text_alternative": "The schemas and positional mappings are already expressed as literal text."
+    },
+    {
+      "knowledge_point_id": "postgresql-table-definition-core",
+      "source_anchor": "PostgreSQL 18 §2.3 Creating a New Table",
+      "relationship": "Each record field maps exactly to a column name and a data type inside one SQL definition.",
+      "meaningful_visual": false,
+      "representation": "Language-tagged SQL blocks aligned one column definition per line",
+      "learner_action": "Compare the requested fields against the names and types in the literal statement.",
+      "reason": "Exact SQL punctuation and type spellings are the object of inspection, so formatted code is clearer than a diagram.",
+      "text_alternative": "The code blocks are selectable text and each mapping is explained in prose."
+    },
+    {
+      "knowledge_point_id": "postgresql-row-insertion-core",
+      "source_anchor": "PostgreSQL 18 §2.4 Populating a Table With Rows",
+      "relationship": "The nth listed column receives the nth supplied value, independently of the table's declaration order.",
+      "meaningful_visual": false,
+      "representation": "Aligned SQL column and value lists plus labeled row interpretations",
+      "learner_action": "Pair each column-list position with the value in the same position.",
+      "reason": "The exact positional correspondence is most inspectable in the two literal SQL lists; a connector diagram would duplicate them without adding structure.",
+      "text_alternative": "The example explicitly labels the stored value for each column."
+    },
+    {
+      "knowledge_point_id": "postgresql-bulk-copy-core",
+      "source_anchor": "PostgreSQL 18 §2.4 Populating a Table With Rows",
+      "relationship": "A server-readable file's delimited fields map positionally into the target table, with a special unknown-value marker.",
+      "meaningful_visual": false,
+      "representation": "Language-tagged COPY statement and explicit `<TAB>` field rows",
+      "learner_action": "Align each delimited field to the target schema and distinguish `\\N` from numeric zero.",
+      "reason": "Literal delimiters, path text, and the `\\N` marker are the assessed evidence; structured code is less ambiguous than a pictorial file icon.",
+      "text_alternative": "The field order and server-path requirement are fully stated in text."
+    },
+    {
+      "knowledge_point_id": "postgresql-table-removal-core",
+      "source_anchor": "PostgreSQL 18 §2.3 Creating a New Table, final paragraph",
+      "relationship": "Table, row, and database removal operations act at different object boundaries.",
+      "meaningful_visual": false,
+      "representation": "A Markdown intent-to-operation table with literal commands",
+      "learner_action": "Match the requested object boundary to the operation that names it.",
+      "reason": "The exact nouns and command spellings form a small finite mapping best inspected as a table.",
+      "text_alternative": "The mapping table is the primary representation."
+    },
+    {
+      "knowledge_point_id": "postgresql-select-list-core",
+      "source_anchor": "PostgreSQL 18 §2.5 Querying a Table",
+      "relationship": "Each select-list item maps a stored column or row expression to one output column.",
+      "meaningful_visual": false,
+      "representation": "SQL code blocks paired with explicit source-to-output column lists",
+      "learner_action": "Trace each select-list item into the resulting output schema.",
+      "reason": "Exact expression and alias syntax is clearer in code; the source-to-output mapping has only two or three fields and is stated directly.",
+      "text_alternative": "All mappings are described in selectable text."
+    },
+    {
+      "knowledge_point_id": "postgresql-where-filter-core",
+      "source_anchor": "PostgreSQL 18 §2.5 Querying a Table, WHERE example",
+      "relationship": "Each candidate row produces true or false under the condition, and only true rows flow to the result.",
+      "meaningful_visual": false,
+      "representation": "Small row tables with explicit per-row truth traces and formatted SQL",
+      "learner_action": "Evaluate every condition component against each supplied row.",
+      "reason": "For two or three rows, an explicit truth trace exposes AND/OR errors more clearly than a separate flow diagram.",
+      "text_alternative": "Every row decision is given in prose."
+    },
+    {
+      "knowledge_point_id": "postgresql-ordering-core",
+      "source_anchor": "PostgreSQL 18 §2.5 Querying a Table, ORDER BY examples",
+      "relationship": "Sort keys apply lexicographically from left to right, with later keys resolving earlier ties.",
+      "meaningful_visual": false,
+      "representation": "Ordered row tuples with an explicit primary-key and tie-break trace",
+      "learner_action": "Group by the first key, then order each tied group by the next key.",
+      "reason": "The examples contain only three rows, so a before/after tuple list and tie explanation is the smallest clear representation.",
+      "text_alternative": "The complete sorted sequence and reason are provided as text."
+    },
+    {
+      "knowledge_point_id": "postgresql-distinct-core",
+      "source_anchor": "PostgreSQL 18 §2.5 Querying a Table, DISTINCT example",
+      "relationship": "Projection determines the compared row shape, DISTINCT collapses identical shapes, and ORDER BY separately arranges survivors.",
+      "meaningful_visual": false,
+      "representation": "Before/after tuple lists plus an explicit two-clause SQL block",
+      "learner_action": "Compare only selected fields, collapse exact duplicates, then apply ordering only if stated.",
+      "reason": "The operation is a small exact set transformation whose values are clearer in literal tuples than pictorial marks.",
+      "text_alternative": "The input and survivor tuples are all written out."
+    },
+    {
+      "knowledge_point_id": "postgresql-inner-join-core",
+      "source_anchor": "PostgreSQL 18 §2.6 inner-join example",
+      "relationship": "Rows from two tables form candidate pairs, and equality retains only matching connectors.",
+      "meaningful_visual": true,
+      "representation": "postgresql-inner-join-pairing-map attached to the first worked example",
+      "learner_action": "Follow each customer-ID connector and enumerate only connected order/customer pairs.",
+      "text_alternative": "The worked example lists every source row, both matches, and the unmatched row in prose."
+    },
+    {
+      "knowledge_point_id": "postgresql-join-qualification-core",
+      "source_anchor": "PostgreSQL 18 §2.6 qualified-column example",
+      "relationship": "Each qualified reference selects one named field from one of two joined table instances.",
+      "meaningful_visual": false,
+      "representation": "A formatted SQL block whose prefixes repeat the source-table names",
+      "learner_action": "Trace each prefix to its table in FROM/JOIN and compare the explicit result schema.",
+      "reason": "The exact identifier prefixes are the evidence, and code keeps them adjacent to the corresponding source declaration.",
+      "text_alternative": "The prose names every source/output mapping."
+    },
+    {
+      "knowledge_point_id": "postgresql-outer-join-core",
+      "source_anchor": "PostgreSQL 18 §2.6 outer-join example and exercise",
+      "relationship": "Inner matches connect normally while preservation rules route unmatched rows to outputs with null placeholders.",
+      "meaningful_visual": true,
+      "representation": "postgresql-outer-join-preservation-map attached to the first worked example",
+      "learner_action": "Trace each unmatched row through the left, right, and full preservation lanes.",
+      "text_alternative": "The table of join guarantees and worked output tuples state the same preservation rules."
+    },
+    {
+      "knowledge_point_id": "postgresql-self-join-core",
+      "source_anchor": "PostgreSQL 18 §2.6 self-join example",
+      "relationship": "Two aliases assign distinct semantic roles to candidate rows from one shared table.",
+      "meaningful_visual": false,
+      "representation": "Role-labeled tuples and a language-tagged self-join block",
+      "learner_action": "Evaluate each comparison with one row fixed in each named role.",
+      "reason": "The decisive evidence is directional inequality on compact tuples; role labels beside literal expressions avoid the visual clutter of all pairwise arrows.",
+      "text_alternative": "The examples enumerate surviving and reversed pairs in prose."
+    },
+    {
+      "knowledge_point_id": "postgresql-aggregate-reduction-core",
+      "source_anchor": "PostgreSQL 18 §2.7 Aggregate Functions, opening paragraphs",
+      "relationship": "Several input values reduce to one result according to the selected operation.",
+      "meaningful_visual": false,
+      "representation": "A Markdown function/result table and explicit arithmetic reductions",
+      "learner_action": "Apply the chosen reduction to every supplied input value.",
+      "reason": "The finite mapping and short calculations are clearer as a table and arithmetic than as a decorative funnel diagram.",
+      "text_alternative": "The table and calculations are the primary accessible representation."
+    },
+    {
+      "knowledge_point_id": "postgresql-grouped-aggregates-core",
+      "source_anchor": "PostgreSQL 18 §2.7 GROUP BY example",
+      "relationship": "Equal key values partition source rows into distinct aggregate input sets.",
+      "meaningful_visual": false,
+      "representation": "Grouped tuple lists and a group-key/result table",
+      "learner_action": "Sort supplied rows into key buckets before reducing values inside each bucket.",
+      "reason": "A small table makes exact group membership and computed values simultaneously inspectable without an additional visual asset.",
+      "text_alternative": "The group membership and results are written explicitly."
+    },
+    {
+      "knowledge_point_id": "postgresql-aggregate-filter-stages-core",
+      "source_anchor": "PostgreSQL 18 §2.7 WHERE/HAVING discussion",
+      "relationship": "Rows flow through WHERE, grouping, aggregate computation, and HAVING in a fixed logical sequence.",
+      "meaningful_visual": true,
+      "representation": "postgresql-aggregate-stage-map attached to the first worked example",
+      "learner_action": "Trace which rows are removed before groups form and which completed groups are removed afterward.",
+      "text_alternative": "The exposition provides the same ordered stages as a numbered list and the example lists every intermediate set."
+    },
+    {
+      "knowledge_point_id": "postgresql-aggregate-subquery-core",
+      "source_anchor": "PostgreSQL 18 §2.7 aggregate subquery example",
+      "relationship": "The inner query reduces rows to one value; the outer query compares every row with that value.",
+      "meaningful_visual": false,
+      "representation": "Nested, indented SQL plus a two-step inner-value/outer-row trace",
+      "learner_action": "Solve the inner SELECT first, then substitute its value into the outer comparison.",
+      "reason": "Indentation and explicit two-step evaluation expose the nesting more clearly than an additional flow graphic for this compact expression.",
+      "text_alternative": "The evaluation steps and all row comparisons are stated in prose."
+    },
+    {
+      "knowledge_point_id": "postgresql-aggregate-filter-option-core",
+      "source_anchor": "PostgreSQL 18 §2.7 FILTER example",
+      "relationship": "One group fans out into aggregate-specific input lanes, only one of which applies the attached condition.",
+      "meaningful_visual": false,
+      "representation": "Side-by-side aggregate expressions and explicit input-set arithmetic",
+      "learner_action": "Write the rows seen by each aggregate before calculating it.",
+      "reason": "The two small input sets and calculations are more precise as side-by-side text; the broader aggregation-stage flow is already visualized in the prerequisite lesson.",
+      "text_alternative": "Each aggregate's complete input set is listed in prose."
+    },
+    {
+      "knowledge_point_id": "postgresql-update-core",
+      "source_anchor": "PostgreSQL 18 §2.8 Updates",
+      "relationship": "WHERE partitions rows into changed and unchanged sets, and each SET expression transforms an old value into a new value.",
+      "meaningful_visual": false,
+      "representation": "Before/after row tuples plus an aligned SQL SET block",
+      "learner_action": "Evaluate WHERE per row, then calculate each assignment only for the selected rows.",
+      "reason": "The small state transition is fully inspectable in before/after tuples; a separate visual would repeat the same three-row mapping.",
+      "text_alternative": "All old and new values are stated explicitly."
+    },
+    {
+      "knowledge_point_id": "postgresql-delete-core",
+      "source_anchor": "PostgreSQL 18 §2.9 Deletions",
+      "relationship": "WHERE partitions table rows into removed and retained sets; omitting it makes the removed set equal the whole table.",
+      "meaningful_visual": false,
+      "representation": "Before/after row lists and a side-by-side qualified/unqualified SQL contrast",
+      "learner_action": "Evaluate the condition for every row and enumerate survivors before accepting the statement.",
+      "reason": "Exact row membership and the visibly missing WHERE are clearest in literal code and tuples.",
+      "text_alternative": "All affected and retained rows are named in text."
+    },
+    {
+      "knowledge_point_id": "postgresql-view-core",
+      "source_anchor": "PostgreSQL 18 §3.2 Views",
+      "relationship": "A stable named interface sits between consumers and a replaceable underlying query over base tables.",
+      "meaningful_visual": false,
+      "representation": "Layered SQL definitions with consumer query shown after the CREATE VIEW block",
+      "learner_action": "Compare the view's exposed columns with the fields expected by a consumer.",
+      "reason": "The exact interface and query are compact code, and a separate architecture diagram would repeat a simple two-layer relationship.",
+      "text_alternative": "The consumer/view/base-query layers are named explicitly in prose."
+    },
+    {
+      "knowledge_point_id": "postgresql-foreign-key-core",
+      "source_anchor": "PostgreSQL 18 §3.3 Foreign Keys",
+      "relationship": "Every child foreign-key value must connect to one existing parent-key value.",
+      "meaningful_visual": true,
+      "representation": "postgresql-foreign-key-map attached to the first worked example",
+      "learner_action": "Trace each child key to the parent-key set and identify the unconnected reference PostgreSQL rejects.",
+      "text_alternative": "The worked example lists the parent keys, valid child reference, and absent orphan key in prose."
+    },
+    {
+      "knowledge_point_id": "postgresql-transaction-atomicity-core",
+      "source_anchor": "PostgreSQL 18 §3.4 bank-transfer atomicity example",
+      "relationship": "Several required writes share one success/failure boundary, eliminating partial final states.",
+      "meaningful_visual": true,
+      "representation": "postgresql-transaction-atomicity-map attached to the first worked example",
+      "learner_action": "Compare the two allowed final-state lanes with the crossed-out partial-update lanes.",
+      "text_alternative": "The exposition and worked example enumerate the complete, unchanged, and invalid partial states in prose."
+    },
+    {
+      "knowledge_point_id": "postgresql-transaction-durability-core",
+      "source_anchor": "PostgreSQL 18 §3.4 durability paragraph",
+      "relationship": "The completion acknowledgment divides in-progress work from a committed effect that must survive a later crash.",
+      "meaningful_visual": false,
+      "representation": "Short ordered event timelines with the acknowledgment boundary named",
+      "learner_action": "Locate the crash before or after acknowledgment and infer only the supported durability claim.",
+      "reason": "A three-event textual timeline preserves the exact evidence and avoids implying extra recovery states not covered by the tutorial.",
+      "text_alternative": "The timeline is already presented as ordered text."
+    },
+    {
+      "knowledge_point_id": "postgresql-transaction-visibility-core",
+      "source_anchor": "PostgreSQL 18 §3.4 concurrent-visibility paragraphs",
+      "relationship": "Two session timelines cross a completion boundary: one writes privately, while the other switches from the old complete state to the new complete state.",
+      "meaningful_visual": true,
+      "representation": "postgresql-transaction-visibility-map attached to the first worked example",
+      "learner_action": "Trace both session lanes and mark which state the reader can observe on each side of completion.",
+      "text_alternative": "The example states the old state, in-progress writes, completion point, and new visible state in prose."
+    },
+    {
+      "knowledge_point_id": "postgresql-transaction-blocks-core",
+      "source_anchor": "PostgreSQL 18 §3.4 transaction-block control",
+      "relationship": "A block branches at its outcome command to committed changes or the unchanged starting state.",
+      "meaningful_visual": false,
+      "representation": "Language-tagged SQL block plus explicit before/commit/rollback state traces",
+      "learner_action": "Follow every statement between BEGIN and the terminal outcome command.",
+      "reason": "The exact command sequence and numeric state transition fit in one code block; atomicity's allowed-state relationship is already visualized in the prerequisite lesson.",
+      "text_alternative": "Every statement and both possible final states are stated in text."
+    },
+    {
+      "knowledge_point_id": "postgresql-savepoints-core",
+      "source_anchor": "PostgreSQL 18 §3.4 savepoint example",
+      "relationship": "A transaction timeline retains work before a marker, erases one later branch, then continues along a corrected branch to commit.",
+      "meaningful_visual": true,
+      "representation": "postgresql-savepoint-rollback-map attached to the first worked example",
+      "learner_action": "Trace each account value through the retained, erased, corrected, and committed segments.",
+      "text_alternative": "The complete SQL sequence and numeric state trace are supplied in text."
+    },
+    {
+      "knowledge_point_id": "postgresql-window-partitions-core",
+      "source_anchor": "PostgreSQL 18 §3.5 opening window example",
+      "relationship": "Rows remain separate while each reads a shared aggregate value from its partition peers.",
+      "meaningful_visual": true,
+      "representation": "postgresql-window-partition-map attached to the first worked example",
+      "learner_action": "Group rows into partition lanes, calculate each lane's value, and attach it back to every row.",
+      "text_alternative": "The worked example enumerates each row, its partition membership, and attached average."
+    },
+    {
+      "knowledge_point_id": "postgresql-window-order-core",
+      "source_anchor": "PostgreSQL 18 §3.5 row_number example",
+      "relationship": "Each partition has its own ordered sequence and numbering restarts at one; tied keys require another key for deterministic identity order.",
+      "meaningful_visual": false,
+      "representation": "Partition-labeled ordered row lists and formatted OVER code",
+      "learner_action": "Order rows inside each partition, then assign consecutive numbers independently.",
+      "reason": "The exact ranking keys and resulting short sequences are clearer as labeled lists; the partition structure itself is already visualized in the prerequisite lesson.",
+      "text_alternative": "Every assigned position is written out."
+    },
+    {
+      "knowledge_point_id": "postgresql-window-frame-core",
+      "source_anchor": "PostgreSQL 18 §3.5 ordered running-sum example",
+      "relationship": "A moving frame endpoint advances by peer groups rather than by individual tied rows.",
+      "meaningful_visual": true,
+      "representation": "postgresql-window-frame-map attached to the first worked example",
+      "learner_action": "Move the frame boundary across ordered values and keep tied peers inside the same endpoint.",
+      "text_alternative": "The worked example lists ordered values, each frame total, and the peer rule in prose."
+    },
+    {
+      "knowledge_point_id": "postgresql-window-phase-core",
+      "source_anchor": "PostgreSQL 18 §3.5 logical-phase and subselect discussion",
+      "relationship": "Rows flow through source filters and grouping before the window stage; an outer query creates a later filter stage for window outputs.",
+      "meaningful_visual": true,
+      "representation": "postgresql-window-phase-map attached to the first worked example",
+      "learner_action": "Trace a row through WHERE, the window calculation, and an optional outer WHERE without reversing stage order.",
+      "text_alternative": "The exposition states the ordered stages and the example lists the virtual table and attached results."
+    },
+    {
+      "knowledge_point_id": "postgresql-named-window-core",
+      "source_anchor": "PostgreSQL 18 §3.5 WINDOW-clause example",
+      "relationship": "Several function calls point to one exact partition/order specification.",
+      "meaningful_visual": false,
+      "representation": "A single formatted SQL block with repeated `OVER name` tokens aligned above one WINDOW definition",
+      "learner_action": "Trace each name reference to the one shared definition and compare intended behavior.",
+      "reason": "The exact reuse is visually apparent in the aligned code, and a connector diagram would duplicate a two-reference mapping.",
+      "text_alternative": "Every reference and the shared specification are selectable text."
+    },
+    {
+      "knowledge_point_id": "postgresql-inheritance-core",
+      "source_anchor": "PostgreSQL 18 §3.6 capitals/cities example",
+      "relationship": "A child table receives every parent column and extends the row shape with its own columns.",
+      "meaningful_visual": true,
+      "representation": "postgresql-inheritance-structure-map attached to the first worked example",
+      "learner_action": "Follow inherited-column arrows from the parent box into the complete child-row shape.",
+      "text_alternative": "The code and worked example list every parent and child field explicitly."
+    },
+    {
+      "knowledge_point_id": "postgresql-inheritance-scope-core",
+      "source_anchor": "PostgreSQL 18 §3.6 default and ONLY queries",
+      "relationship": "A parent-table reference expands down the inheritance hierarchy unless an ONLY boundary stops traversal.",
+      "meaningful_visual": false,
+      "representation": "The prerequisite inheritance diagram paired with side-by-side default and ONLY SQL blocks",
+      "learner_action": "Mark direct and descendant rows, then apply the presence or absence of ONLY.",
+      "reason": "The structural hierarchy is already visualized in the prerequisite; this lesson's new evidence is one exact keyword placement best compared in code.",
+      "text_alternative": "Both scopes and their result rows are listed in prose."
+    },
+    {
+      "knowledge_point_id": "postgresql-inheritance-limitations-core",
+      "source_anchor": "PostgreSQL 18 §3.6 final note",
+      "relationship": "Structural inheritance and query expansion do not imply integrated constraint enforcement.",
+      "meaningful_visual": false,
+      "representation": "A claim/evidence/decision comparison in structured prose",
+      "learner_action": "Separate supported structural claims from unsupported constraint guarantees.",
+      "reason": "The source supplies a caution rather than detailed mechanics; a diagram could falsely imply behavior beyond scope, so an explicit decision boundary is more accurate.",
+      "text_alternative": "The limitation and review action are fully stated in text."
+    }
+  ],
+  "terminology_ledger": [
+    {
+      "knowledge_point_id": "postgresql-tutorial-destination-core",
+      "term": "record",
+      "first_learner_visible_use": "orientation exposition, sentence 1",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "The exposition immediately instantiates records as orders, books, measurements, or accounts; the worked table shows one record per row."
+    },
+    {
+      "knowledge_point_id": "postgresql-client-server-session-core",
+      "term": "client/server model",
+      "first_learner_visible_use": "client–server exposition, sentence 1",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "The next two sentences define a client as the requesting program and the server as the program that manages files and performs requests."
+    },
+    {
+      "knowledge_point_id": "postgresql-client-server-session-core",
+      "term": "host",
+      "first_learner_visible_use": "client–server exposition, paragraph 2",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "The sentence contrasts one host with different hosts, and the examples instantiate hosts as named machines."
+    },
+    {
+      "knowledge_point_id": "postgresql-storage-hierarchy-core",
+      "term": "database cluster",
+      "first_learner_visible_use": "storage-hierarchy exposition, item 5",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "Item 5 defines it as the databases managed by one PostgreSQL server instance and the next sentence rejects the network-machine interpretation."
+    },
+    {
+      "knowledge_point_id": "postgresql-storage-hierarchy-core",
+      "term": "data type",
+      "first_learner_visible_use": "storage-hierarchy exposition, item 1",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "It is introduced as the kind of values a named column accepts; concrete `int` and `text` instances appear in problems."
+    },
+    {
+      "knowledge_point_id": "postgresql-connection-diagnosis-core",
+      "term": "PostgreSQL role",
+      "first_learner_visible_use": "connection-diagnosis exposition, sentence 1",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "The final paragraph states that roles are PostgreSQL identities distinct from operating-system accounts; the table shows role-specific failures."
+    },
+    {
+      "knowledge_point_id": "postgresql-connection-diagnosis-core",
+      "term": "shell search path",
+      "first_learner_visible_use": "connection-diagnosis evidence table",
+      "classification": "supplied-for-this-task",
+      "definition_or_prerequisite": "The first worked example explains it operationally as where the shell looks for the client executable; learners are not assessed on shell configuration syntax."
+    },
+    {
+      "knowledge_point_id": "postgresql-database-creation-core",
+      "term": "database",
+      "first_learner_visible_use": "database-creation exposition, sentence 1",
+      "classification": "covered-by-prerequisite",
+      "definition_or_prerequisite": "postgresql-storage-hierarchy-core defines a database as the container that groups tables."
+    },
+    {
+      "knowledge_point_id": "postgresql-command-surfaces-core",
+      "term": "psql meta-command",
+      "first_learner_visible_use": "command-surfaces mapping table",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "The table defines it by the leading backslash and supplies four concrete commands with effects."
+    },
+    {
+      "knowledge_point_id": "postgresql-command-surfaces-core",
+      "term": "identifier",
+      "first_learner_visible_use": "command-surfaces exposition, paragraph 2",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "It is used for SQL names and immediately contrasted between unquoted case-insensitive and double-quoted case-preserving forms; later table definitions instantiate names."
+    },
+    {
+      "knowledge_point_id": "postgresql-relational-table-shape-core",
+      "term": "relation",
+      "first_learner_visible_use": "relational-table exposition, sentence 1",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "The same sentence identifies relation as the mathematical term used here for a table."
+    },
+    {
+      "knowledge_point_id": "postgresql-relational-table-shape-core",
+      "term": "relational database management system",
+      "first_learner_visible_use": "relational-table exposition, sentence 1",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "It is immediately defined operationally as a system managing data stored in relations/tables."
+    },
+    {
+      "knowledge_point_id": "postgresql-table-definition-core",
+      "term": "CREATE TABLE",
+      "first_learner_visible_use": "table-definition exposition, sentence 1",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "The sentence defines it as the SQL statement that names a table and its typed columns; a full statement follows."
+    },
+    {
+      "knowledge_point_id": "postgresql-table-definition-core",
+      "term": "varchar(N)",
+      "first_learner_visible_use": "table-definition code block",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "The final exposition sentence defines `varchar(40)` as character strings up to 40 characters, generalizing N as the limit."
+    },
+    {
+      "knowledge_point_id": "postgresql-row-insertion-core",
+      "term": "INSERT",
+      "first_learner_visible_use": "row-insertion exposition, sentence 1",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "The sentence defines it as adding one row and explains positional matching."
+    },
+    {
+      "knowledge_point_id": "postgresql-row-insertion-core",
+      "term": "literal",
+      "first_learner_visible_use": "row-insertion exposition, sentence 2",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "The sentence instantiates literals as the numeric, text, date, and coordinate values written directly in SQL."
+    },
+    {
+      "knowledge_point_id": "postgresql-bulk-copy-core",
+      "term": "COPY",
+      "first_learner_visible_use": "bulk-copy exposition, sentence 1",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "The first paragraph defines it as PostgreSQL's optimized flat-file bulk-loading operation and states its flexibility tradeoff."
+    },
+    {
+      "knowledge_point_id": "postgresql-bulk-copy-core",
+      "term": "backend",
+      "first_learner_visible_use": "bulk-copy exposition, paragraph 2",
+      "classification": "covered-by-prerequisite",
+      "definition_or_prerequisite": "The exposition equates backend with server-side process, already modeled by postgresql-client-server-session-core."
+    },
+    {
+      "knowledge_point_id": "postgresql-bulk-copy-core",
+      "term": "null",
+      "first_learner_visible_use": "bulk-copy exposition, paragraph 2",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "It is immediately glossed as an unknown value and contrasted with known zero in examples and problems."
+    },
+    {
+      "knowledge_point_id": "postgresql-table-removal-core",
+      "term": "DROP TABLE",
+      "first_learner_visible_use": "table-removal exposition, sentence 1",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "The sentence defines the command as removing the named table object and its contents."
+    },
+    {
+      "knowledge_point_id": "postgresql-select-list-core",
+      "term": "select list",
+      "first_learner_visible_use": "select-list exposition, sentence 2",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "The sentence defines it as the portion that names returned columns or expressions."
+    },
+    {
+      "knowledge_point_id": "postgresql-select-list-core",
+      "term": "alias",
+      "first_learner_visible_use": "representation-ledger discussion only; learner text uses label",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "Learner-facing exposition defines `AS` operationally as giving a result column a label; problems use that form."
+    },
+    {
+      "knowledge_point_id": "postgresql-where-filter-core",
+      "term": "Boolean expression",
+      "first_learner_visible_use": "WHERE exposition, sentence 1",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "The same sentence defines it as a condition with a true-or-false result, followed by comparison examples."
+    },
+    {
+      "knowledge_point_id": "postgresql-where-filter-core",
+      "term": "qualification",
+      "first_learner_visible_use": "WHERE exposition, sentence 1",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "It is immediately equated with the optional WHERE clause that restricts candidate rows."
+    },
+    {
+      "knowledge_point_id": "postgresql-ordering-core",
+      "term": "sort key",
+      "first_learner_visible_use": "ordering exposition, paragraph 2",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "The code and following sentence define keys as the ORDER BY expressions applied from left to right."
+    },
+    {
+      "knowledge_point_id": "postgresql-ordering-core",
+      "term": "tie",
+      "first_learner_visible_use": "ordering exposition, sentence 2",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "It is defined in context as rows sharing the same value for the current sort key."
+    },
+    {
+      "knowledge_point_id": "postgresql-distinct-core",
+      "term": "DISTINCT",
+      "first_learner_visible_use": "DISTINCT exposition, sentence 1",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "The sentence defines it as removing duplicate rows from the selected result columns."
+    },
+    {
+      "knowledge_point_id": "postgresql-inner-join-core",
+      "term": "join query",
+      "first_learner_visible_use": "inner-join exposition, sentence 1",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "The sentence defines a join query as combining row pairs from two table instances."
+    },
+    {
+      "knowledge_point_id": "postgresql-inner-join-core",
+      "term": "inner join",
+      "first_learner_visible_use": "inner-join exposition, sentence 2",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "The exposition defines it by retaining only pairs whose ON condition is true and omitting unmatched rows."
+    },
+    {
+      "knowledge_point_id": "postgresql-join-qualification-core",
+      "term": "qualified column name",
+      "first_learner_visible_use": "join-qualification exposition, paragraph 2",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "It is defined by prefixing a column with its table or alias, with a complete query example."
+    },
+    {
+      "knowledge_point_id": "postgresql-join-qualification-core",
+      "term": "table alias",
+      "first_learner_visible_use": "join-qualification exposition, paragraph 2",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "It is introduced as a shorter name used as the qualifier; delayed-review prompts explicitly supply alias-to-table mappings."
+    },
+    {
+      "knowledge_point_id": "postgresql-outer-join-core",
+      "term": "outer join",
+      "first_learner_visible_use": "outer-join exposition, sentence 2",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "The sentence defines it as preserving unmatched rows with nulls for the missing side; the following table distinguishes directions."
+    },
+    {
+      "knowledge_point_id": "postgresql-outer-join-core",
+      "term": "null",
+      "first_learner_visible_use": "outer-join exposition, sentence 2",
+      "classification": "covered-by-prerequisite",
+      "definition_or_prerequisite": "postgresql-bulk-copy-core defines null as unknown/absent; here it specifically marks columns from a missing join side."
+    },
+    {
+      "knowledge_point_id": "postgresql-self-join-core",
+      "term": "self join",
+      "first_learner_visible_use": "self-join exposition, sentence 1",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "It is defined as joining a table to another instance of itself, with aliases assigning roles."
+    },
+    {
+      "knowledge_point_id": "postgresql-aggregate-reduction-core",
+      "term": "aggregate function",
+      "first_learner_visible_use": "aggregate-reduction exposition, sentence 1",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "The sentence defines it as combining multiple input-row values into one result; the table names five instances."
+    },
+    {
+      "knowledge_point_id": "postgresql-grouped-aggregates-core",
+      "term": "GROUP BY",
+      "first_learner_visible_use": "grouped-aggregate exposition, sentence 2",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "The sentence defines it as partitioning rows by equal key values, followed by a complete query and computed example."
+    },
+    {
+      "knowledge_point_id": "postgresql-grouped-aggregates-core",
+      "term": "group key",
+      "first_learner_visible_use": "grouped-aggregate exposition, final sentence",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "It is the value or values named by GROUP BY that identify an input partition."
+    },
+    {
+      "knowledge_point_id": "postgresql-aggregate-filter-stages-core",
+      "term": "HAVING",
+      "first_learner_visible_use": "aggregate-filter exposition, numbered item 2",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "The item defines it as the post-aggregation filter over group result rows and shows an aggregate condition."
+    },
+    {
+      "knowledge_point_id": "postgresql-aggregate-subquery-core",
+      "term": "subquery",
+      "first_learner_visible_use": "aggregate-subquery exposition, paragraph 2",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "It is immediately defined as a query nested inside another query and instantiated by a full SQL block."
+    },
+    {
+      "knowledge_point_id": "postgresql-aggregate-subquery-core",
+      "term": "scalar",
+      "first_learner_visible_use": "knowledge-point title",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "The exposition consistently calls the aggregate output one value; the final sentence describes compatible value shape, and problems contrast it with multirow/multicolumn results."
+    },
+    {
+      "knowledge_point_id": "postgresql-aggregate-filter-option-core",
+      "term": "FILTER",
+      "first_learner_visible_use": "aggregate-FILTER exposition, sentence 1",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "The sentence defines it as an aggregate-attached condition affecting only that call's inputs."
+    },
+    {
+      "knowledge_point_id": "postgresql-update-core",
+      "term": "UPDATE",
+      "first_learner_visible_use": "update exposition, sentence 1",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "The sentence defines it as changing existing rows; the next sentence assigns roles to SET and WHERE."
+    },
+    {
+      "knowledge_point_id": "postgresql-update-core",
+      "term": "SET clause",
+      "first_learner_visible_use": "update exposition, sentence 2",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "It is defined as specifying each replacement value or expression and illustrated in the code block."
+    },
+    {
+      "knowledge_point_id": "postgresql-delete-core",
+      "term": "DELETE",
+      "first_learner_visible_use": "delete exposition, sentence 1",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "The sentence defines it as removing WHERE-selected rows while keeping the table object."
+    },
+    {
+      "knowledge_point_id": "postgresql-view-core",
+      "term": "view",
+      "first_learner_visible_use": "view exposition, sentence 1",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "It is defined as a name for a query that can be referenced like a table and demonstrated with CREATE VIEW followed by SELECT."
+    },
+    {
+      "knowledge_point_id": "postgresql-view-core",
+      "term": "encapsulates",
+      "first_learner_visible_use": "view exposition, paragraph 2",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "The same sentence explains it as hiding underlying table structure behind a consistent interface."
+    },
+    {
+      "knowledge_point_id": "postgresql-foreign-key-core",
+      "term": "referential integrity",
+      "first_learner_visible_use": "foreign-key exposition, sentence 1",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "The sentence defines it as ensuring a stored reference points to a valid target row."
+    },
+    {
+      "knowledge_point_id": "postgresql-foreign-key-core",
+      "term": "primary key",
+      "first_learner_visible_use": "foreign-key SQL block",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "The paragraph after the code defines it here as the unique identifying parent code used as a reference target."
+    },
+    {
+      "knowledge_point_id": "postgresql-foreign-key-core",
+      "term": "foreign-key constraint",
+      "first_learner_visible_use": "foreign-key exposition, final paragraph",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "It is equated with the REFERENCES clause and its rejection behavior for absent parent keys."
+    },
+    {
+      "knowledge_point_id": "postgresql-transaction-atomicity-core",
+      "term": "transaction",
+      "first_learner_visible_use": "transaction-atomicity exposition, sentence 1",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "The sentence defines it as a bundle of database steps treated as one operation."
+    },
+    {
+      "knowledge_point_id": "postgresql-transaction-atomicity-core",
+      "term": "atomic",
+      "first_learner_visible_use": "transaction-atomicity exposition, sentence 2",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "It is immediately equated with all-or-nothing effect and applied to concrete multi-step states."
+    },
+    {
+      "knowledge_point_id": "postgresql-transaction-durability-core",
+      "term": "durability",
+      "first_learner_visible_use": "transaction-durability exposition, paragraph 2",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "The first paragraph gives the operational definition: acknowledged completion survives a later crash because it is recorded permanently."
+    },
+    {
+      "knowledge_point_id": "postgresql-transaction-durability-core",
+      "term": "completion acknowledgment",
+      "first_learner_visible_use": "transaction-durability exposition, paragraph 2",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "It is the database's report that the transaction completed, explicitly used as the durability boundary."
+    },
+    {
+      "knowledge_point_id": "postgresql-transaction-visibility-core",
+      "term": "concurrent transactions",
+      "first_learner_visible_use": "transaction-visibility exposition, sentence 1",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "They are introduced as transactions running at the same time, with separate-session examples immediately following."
+    },
+    {
+      "knowledge_point_id": "postgresql-transaction-visibility-core",
+      "term": "committed state",
+      "first_learner_visible_use": "transaction-visibility exposition, paragraph 2",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "It is the completed database state visible outside the transaction, contrasted with an intermediate open state."
+    },
+    {
+      "knowledge_point_id": "postgresql-transaction-blocks-core",
+      "term": "transaction block",
+      "first_learner_visible_use": "transaction-block exposition, sentence 1",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "The sentence and code define it as SQL statements bounded by BEGIN and COMMIT or ROLLBACK."
+    },
+    {
+      "knowledge_point_id": "postgresql-transaction-blocks-core",
+      "term": "implicit transaction",
+      "first_learner_visible_use": "transaction-block exposition, paragraph 2",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "The sentence defines it as PostgreSQL's automatic one-statement transaction when no explicit BEGIN is issued."
+    },
+    {
+      "knowledge_point_id": "postgresql-savepoints-core",
+      "term": "savepoint",
+      "first_learner_visible_use": "savepoint exposition, sentence 1",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "The sentence defines it as a marked position inside a transaction block and the next sentence defines rollback scope."
+    },
+    {
+      "knowledge_point_id": "postgresql-savepoints-core",
+      "term": "aborted transaction block",
+      "first_learner_visible_use": "savepoint exposition, final sentence",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "It is described as a block PostgreSQL has put into an error state; the course assesses only the supplied recovery choice, not all error-state details."
+    },
+    {
+      "knowledge_point_id": "postgresql-window-partitions-core",
+      "term": "window function",
+      "first_learner_visible_use": "window-partition exposition, sentence 1",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "The sentence defines it as a calculation across related rows that preserves the current row."
+    },
+    {
+      "knowledge_point_id": "postgresql-window-partitions-core",
+      "term": "partition",
+      "first_learner_visible_use": "window-partition exposition, paragraph 2",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "It is defined as rows sharing values of the PARTITION BY expressions, with a no-partition boundary case."
+    },
+    {
+      "knowledge_point_id": "postgresql-window-partitions-core",
+      "term": "OVER clause",
+      "first_learner_visible_use": "window-partition exposition, paragraph 2",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "The paragraph identifies OVER as the required marker and container for partition behavior."
+    },
+    {
+      "knowledge_point_id": "postgresql-window-order-core",
+      "term": "row_number",
+      "first_learner_visible_use": "window-order exposition, sentence 2",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "The sentence defines it as assigning sequential numbers within each partition in window order."
+    },
+    {
+      "knowledge_point_id": "postgresql-window-order-core",
+      "term": "DESC",
+      "first_learner_visible_use": "window-order SQL block",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "The paragraph after the code defines it operationally as greater scores receiving earlier positions."
+    },
+    {
+      "knowledge_point_id": "postgresql-window-frame-core",
+      "term": "window frame",
+      "first_learner_visible_use": "window-frame exposition, sentence 2",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "It is defined as the subset of a partition used for the current row's frame-sensitive calculation."
+    },
+    {
+      "knowledge_point_id": "postgresql-window-frame-core",
+      "term": "peer",
+      "first_learner_visible_use": "window-frame exposition, bullet 2",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "The bullet defines peers as rows tied on the window ORDER BY values."
+    },
+    {
+      "knowledge_point_id": "postgresql-window-phase-core",
+      "term": "virtual table",
+      "first_learner_visible_use": "window-phase exposition, sentence 1",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "The sentence defines it as the rows produced after FROM and the same-level WHERE, GROUP BY, and HAVING stages."
+    },
+    {
+      "knowledge_point_id": "postgresql-named-window-core",
+      "term": "WINDOW clause",
+      "first_learner_visible_use": "named-window exposition, sentence 2",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "It is defined as naming one reusable window behavior, followed by a complete two-call example."
+    },
+    {
+      "knowledge_point_id": "postgresql-named-window-core",
+      "term": "window specification",
+      "first_learner_visible_use": "named-window exposition, sentence 1",
+      "classification": "covered-by-prerequisite",
+      "definition_or_prerequisite": "postgresql-window-partitions-core and postgresql-window-order-core teach the partition/order behavior enclosed by OVER; this lesson names that combination."
+    },
+    {
+      "knowledge_point_id": "postgresql-inheritance-core",
+      "term": "table inheritance",
+      "first_learner_visible_use": "inheritance exposition, sentence 1",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "It is defined as an is-also relationship in which a child receives parent fields and adds specialized fields."
+    },
+    {
+      "knowledge_point_id": "postgresql-inheritance-core",
+      "term": "INHERITS",
+      "first_learner_visible_use": "inheritance SQL block",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "The following paragraph explains the resulting parent-plus-child row structure."
+    },
+    {
+      "knowledge_point_id": "postgresql-inheritance-core",
+      "term": "text type",
+      "first_learner_visible_use": "inheritance SQL block",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "Problems supply it as a character-string field; source describes PostgreSQL text as variable-length character strings."
+    },
+    {
+      "knowledge_point_id": "postgresql-inheritance-scope-core",
+      "term": "descendant table",
+      "first_learner_visible_use": "inheritance-scope exposition, sentence 1",
+      "classification": "covered-by-prerequisite",
+      "definition_or_prerequisite": "postgresql-inheritance-core defines the parent/child hierarchy; descendant means a child or lower table in that hierarchy."
+    },
+    {
+      "knowledge_point_id": "postgresql-inheritance-scope-core",
+      "term": "ONLY",
+      "first_learner_visible_use": "inheritance-scope exposition, sentence 2",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "The sentence defines it as restricting a parent reference to directly stored rows, followed by contrasting code."
+    },
+    {
+      "knowledge_point_id": "postgresql-inheritance-limitations-core",
+      "term": "unique constraint",
+      "first_learner_visible_use": "inheritance-limit exposition, sentence 1",
+      "classification": "defined-locally",
+      "definition_or_prerequisite": "Examples gloss the intended claim as preventing duplicate identifiers; detailed UNIQUE semantics are not assessed beyond the supplied boundary."
+    },
+    {
+      "knowledge_point_id": "postgresql-inheritance-limitations-core",
+      "term": "foreign key",
+      "first_learner_visible_use": "inheritance-limit exposition, sentence 1",
+      "classification": "covered-by-prerequisite",
+      "definition_or_prerequisite": "postgresql-foreign-key-core defines the child-to-existing-parent reference guarantee."
+    }
+  ],
+  "dependency_witnesses": [
+    {
+      "from": "postgresql-client-server-session",
+      "to": "postgresql-storage-hierarchy",
+      "label": "Locating a database cluster requires first distinguishing the PostgreSQL server instance that manages it from a client program.",
+      "target_task": "Place a table and database inside the cluster managed by a named remote server.",
+      "required_step": "Identify which named machine/process is the server instance that owns the cluster.",
+      "why_not_supplied": "Supplying the owner would answer the architecture decision that the storage task is meant to diagnose."
+    },
+    {
+      "from": "postgresql-client-server-session",
+      "to": "postgresql-connection-diagnosis",
+      "label": "Connection diagnostics require knowing whether evidence arose in the client shell, at the network endpoint, or inside the PostgreSQL server.",
+      "target_task": "Classify a command-not-found, unreachable-server, or rejected-role message.",
+      "required_step": "Locate the failure on the client/server request path before choosing a remedy.",
+      "why_not_supplied": "The location is the central diagnostic inference, not incidental context."
+    },
+    {
+      "from": "postgresql-connection-diagnosis",
+      "to": "postgresql-database-creation",
+      "label": "A database-creation result can be interpreted safely only after executable, endpoint, role, and privilege failures are distinguishable.",
+      "target_task": "Judge whether a silent createdb return succeeded or whether a supplied error blocks creation.",
+      "required_step": "Interpret the earliest access diagnostic before reasoning about the requested database object.",
+      "why_not_supplied": "Providing the diagnosis would bypass the operational decision this prerequisite localizes."
+    },
+    {
+      "from": "postgresql-database-creation",
+      "to": "postgresql-command-surfaces",
+      "label": "Launching psql against a named or default database requires recognizing the database target created at the shell surface.",
+      "target_task": "Place a psql launch, meta-command, and SQL statement at their correct surfaces.",
+      "required_step": "Identify the database name consumed by the psql launch command.",
+      "why_not_supplied": "The target task tests the cross-surface handoff from shell database selection into psql."
+    },
+    {
+      "from": "postgresql-database-creation",
+      "to": "postgresql-database-removal",
+      "label": "Safely removing a database requires recognizing the database object and explicit target name established during creation.",
+      "target_task": "Audit an irreversible dropdb request for the intended whole-database target.",
+      "required_step": "Distinguish one named database from a table, a row set, or the omitted-name creation default.",
+      "why_not_supplied": "The object-boundary and name-resolution checks are the removal decision being assessed."
+    },
+    {
+      "from": "postgresql-relational-table-shape",
+      "to": "postgresql-table-definition",
+      "label": "Defining typed columns requires knowing how a fixed column structure shapes every table row.",
+      "target_task": "Create a table from a supplied record design.",
+      "required_step": "Map each record field to one named typed column in positional structure.",
+      "why_not_supplied": "The mapping is the schema-design capability, so it cannot be replaced by a prewritten definition."
+    },
+    {
+      "from": "postgresql-table-definition",
+      "to": "postgresql-row-insertion",
+      "label": "An INSERT value list can be aligned only against the target table's declared column names and types.",
+      "target_task": "Insert a row with an explicit reordered column list.",
+      "required_step": "Use the schema to pair each named column with a compatible value.",
+      "why_not_supplied": "Supplying the complete mapping would solve the insertion target."
+    },
+    {
+      "from": "postgresql-row-insertion",
+      "to": "postgresql-bulk-copy",
+      "label": "Auditing COPY field order and nulls requires the row-to-column alignment already learned for INSERT.",
+      "target_task": "Repair a delimited file row before loading it into a declared table.",
+      "required_step": "Align each delimited value with the target columns and preserve unknown versus zero.",
+      "why_not_supplied": "Field alignment is the common data-loading capability being transferred."
+    },
+    {
+      "from": "postgresql-client-server-session",
+      "to": "postgresql-bulk-copy",
+      "label": "Server-side COPY path checks require distinguishing files visible to the backend from files visible only to the client.",
+      "target_task": "Diagnose a COPY path that exists only on the client host.",
+      "required_step": "Locate the file-reading process on the server host.",
+      "why_not_supplied": "The host-boundary inference is the assessed failure mode."
+    },
+    {
+      "from": "postgresql-table-definition",
+      "to": "postgresql-table-removal",
+      "label": "Choosing DROP TABLE requires recognizing the table object created by CREATE TABLE and distinguishing it from rows or a database.",
+      "target_task": "Remove one obsolete table without deleting its database or merely selected rows.",
+      "required_step": "Identify the requested object as the table definition plus its contained rows.",
+      "why_not_supplied": "Naming the object boundary is the safety decision being assessed."
+    },
+    {
+      "from": "postgresql-relational-table-shape",
+      "to": "postgresql-select-list",
+      "label": "Constructing result columns requires distinguishing stored columns, row values, and the result shape.",
+      "target_task": "Return selected stored fields plus a calculated output.",
+      "required_step": "Map each source column or row expression to one output column.",
+      "why_not_supplied": "The source-to-result mapping is the SELECT-list target."
+    },
+    {
+      "from": "postgresql-select-list",
+      "to": "postgresql-where-filter",
+      "label": "A WHERE task presupposes a source query and result columns to which row selection is applied.",
+      "target_task": "Return names only for rows satisfying two truth conditions.",
+      "required_step": "Read the candidate rows and requested output before evaluating their qualification.",
+      "why_not_supplied": "A complete prebuilt query would conceal whether the learner can integrate filtering with retrieval."
+    },
+    {
+      "from": "postgresql-select-list",
+      "to": "postgresql-ordering",
+      "label": "ORDER BY operates on query result rows whose fields and source must already be identifiable.",
+      "target_task": "Return three fields under a deterministic two-key order.",
+      "required_step": "Construct the result rows and identify the available sort-key columns.",
+      "why_not_supplied": "The task must diagnose whether requested output and ordering are coordinated."
+    },
+    {
+      "from": "postgresql-ordering",
+      "to": "postgresql-distinct",
+      "label": "Rejecting the false belief that DISTINCT sorts requires an independent model of how ORDER BY guarantees order.",
+      "target_task": "Return unique categories exactly once in guaranteed alphabetical order.",
+      "required_step": "Add an explicit ordering operation after duplicate removal.",
+      "why_not_supplied": "The separation of membership and order is the target misconception."
+    },
+    {
+      "from": "postgresql-select-list",
+      "to": "postgresql-inner-join",
+      "label": "A join task must construct result columns from matched row pairs rather than from one table's row alone.",
+      "target_task": "Return an order identifier and customer name from matching rows.",
+      "required_step": "Build the requested two-source result shape after applying the pairing condition.",
+      "why_not_supplied": "Providing the output mapping would hide whether the matched pair is understood."
+    },
+    {
+      "from": "postgresql-inner-join",
+      "to": "postgresql-join-qualification",
+      "label": "Column qualification matters only after the learner can identify the two table instances participating in each matched pair.",
+      "target_task": "Repair a join whose two source tables both contain name and code columns.",
+      "required_step": "Assign each requested value to one side of the matched pair before prefixing it.",
+      "why_not_supplied": "The source-side distinction is the ambiguity the task must diagnose."
+    },
+    {
+      "from": "postgresql-inner-join",
+      "to": "postgresql-outer-join",
+      "label": "Outer-join preservation extends the inner matching rule with explicit treatment of otherwise unmatched rows.",
+      "target_task": "Compute matched pairs plus a preserved unmatched left row with null right fields.",
+      "required_step": "First determine which pairs satisfy the ordinary join condition and which rows remain unmatched.",
+      "why_not_supplied": "Supplying match status would solve the core comparison inherited from inner joins."
+    },
+    {
+      "from": "postgresql-join-qualification",
+      "to": "postgresql-self-join",
+      "label": "A self join can compare two rows from one table only by assigning and qualifying two distinct table roles.",
+      "target_task": "Compare containing and contained intervals from one table.",
+      "required_step": "Keep each same-named column bound to the correct alias role.",
+      "why_not_supplied": "Alias-role discipline is the essence of the self-join task."
+    },
+    {
+      "from": "postgresql-select-list",
+      "to": "postgresql-aggregate-reduction",
+      "label": "An aggregate is a result-column expression whose input field and output shape must be identified.",
+      "target_task": "Return one maximum value from a supplied column.",
+      "required_step": "Choose the input column and place the aggregate in the result list.",
+      "why_not_supplied": "Those choices define the aggregate result being assessed."
+    },
+    {
+      "from": "postgresql-aggregate-reduction",
+      "to": "postgresql-grouped-aggregates",
+      "label": "Per-group results require first knowing how the chosen aggregate reduces one input set.",
+      "target_task": "Calculate count and maximum separately for each team.",
+      "required_step": "Apply the same reduction independently inside each key partition.",
+      "why_not_supplied": "Precomputing group reductions would remove the transferable aggregate operation."
+    },
+    {
+      "from": "postgresql-grouped-aggregates",
+      "to": "postgresql-aggregate-filter-stages",
+      "label": "HAVING can be evaluated only after the learner can form group result rows and their aggregate values.",
+      "target_task": "Keep groups whose completed maximum passes a threshold.",
+      "required_step": "Compute each group's aggregate before evaluating the HAVING condition.",
+      "why_not_supplied": "The before/after-stage distinction would be bypassed by supplied group results."
+    },
+    {
+      "from": "postgresql-where-filter",
+      "to": "postgresql-aggregate-filter-stages",
+      "label": "Contrasting WHERE with HAVING requires an established model of per-source-row Boolean filtering.",
+      "target_task": "Count only valid rows, then filter completed groups by count.",
+      "required_step": "Evaluate WHERE on each input row before forming groups.",
+      "why_not_supplied": "Preselecting the inputs would hide the stage error the lesson diagnoses."
+    },
+    {
+      "from": "postgresql-aggregate-reduction",
+      "to": "postgresql-aggregate-subquery",
+      "label": "The inner query must independently reduce rows to the scalar extreme used by the outer comparison.",
+      "target_task": "Return every row tied for the maximum value.",
+      "required_step": "Calculate the nested maximum before testing outer rows against it.",
+      "why_not_supplied": "Giving the extreme value would remove the nested aggregate step."
+    },
+    {
+      "from": "postgresql-where-filter",
+      "to": "postgresql-aggregate-subquery",
+      "label": "The outer query locates source rows by applying a Boolean equality to the completed subquery value.",
+      "target_task": "Return every item whose quantity equals the nested maximum.",
+      "required_step": "Evaluate the outer equality for each candidate row, including ties.",
+      "why_not_supplied": "The row-selection step is necessary to distinguish value aggregation from row identity."
+    },
+    {
+      "from": "postgresql-grouped-aggregates",
+      "to": "postgresql-aggregate-filter-option",
+      "label": "A per-aggregate FILTER task compares multiple reductions inside the same group.",
+      "target_task": "Compute a filtered count beside an all-row maximum per team.",
+      "required_step": "Form each team's common row set before deriving aggregate-specific subsets.",
+      "why_not_supplied": "The shared group is needed to diagnose scope differences between neighboring aggregates."
+    },
+    {
+      "from": "postgresql-where-filter",
+      "to": "postgresql-aggregate-filter-option",
+      "label": "FILTER reuses a row-level Boolean condition but changes its scope from the whole query to one aggregate call.",
+      "target_task": "Count only open rows without hiding closed rows from max.",
+      "required_step": "Evaluate the supplied truth condition on each aggregate input row.",
+      "why_not_supplied": "The scope transfer from WHERE semantics is the misconception being tested."
+    },
+    {
+      "from": "postgresql-where-filter",
+      "to": "postgresql-update",
+      "label": "A targeted UPDATE changes exactly the rows for which its WHERE condition is true.",
+      "target_task": "Adjust values only for active rows after a boundary date.",
+      "required_step": "Evaluate the compound condition row by row before applying SET expressions.",
+      "why_not_supplied": "Selecting the target rows is the safety-critical part of the update task."
+    },
+    {
+      "from": "postgresql-where-filter",
+      "to": "postgresql-delete",
+      "label": "A safe DELETE depends on exact row-selection semantics and the meaning of an omitted qualification.",
+      "target_task": "Remove expired rows while preserving every boundary-date row.",
+      "required_step": "Evaluate the strict comparison for each row and identify survivors.",
+      "why_not_supplied": "Prelisting affected rows would conceal the destructive filter decision."
+    },
+    {
+      "from": "postgresql-join-qualification",
+      "to": "postgresql-view",
+      "label": "A view over a multi-table query must expose unambiguous, deliberately selected interface columns.",
+      "target_task": "Define a reusable enrollment-name view over three tables.",
+      "required_step": "Construct the qualified underlying joins and output schema before naming the query.",
+      "why_not_supplied": "The interface is only trustworthy if the learner can verify its underlying field sources."
+    },
+    {
+      "from": "postgresql-row-insertion",
+      "to": "postgresql-foreign-key",
+      "label": "Foreign-key enforcement is observed when a proposed child INSERT maps a reference value into the constrained column.",
+      "target_task": "Predict acceptance or rejection of a child row under a supplied parent key set.",
+      "required_step": "Align the child reference field and compare its value with existing parent keys.",
+      "why_not_supplied": "The constraint evidence comes from applying insertion semantics to the reference."
+    },
+    {
+      "from": "postgresql-transaction-atomicity",
+      "to": "postgresql-transaction-blocks",
+      "label": "Choosing COMMIT or ROLLBACK requires understanding the complete versus canceled outcomes of one atomic unit.",
+      "target_task": "Wrap two coordinated updates and select the correct terminal command after validation.",
+      "required_step": "Classify whether the whole multi-step operation may take effect.",
+      "why_not_supplied": "The outcome decision is the purpose of explicit block control."
+    },
+    {
+      "from": "postgresql-update",
+      "to": "postgresql-transaction-blocks",
+      "label": "Tracing a transaction block's final state requires calculating the UPDATE effects inside the block.",
+      "target_task": "Compute two ordered balance updates and then apply COMMIT or ROLLBACK.",
+      "required_step": "Derive each intermediate row value before the block outcome is chosen.",
+      "why_not_supplied": "Supplying intermediate values would remove genuine SQL work from the transaction task."
+    },
+    {
+      "from": "postgresql-transaction-blocks",
+      "to": "postgresql-savepoints",
+      "label": "A savepoint has meaning only inside an open transaction whose eventual COMMIT or ROLLBACK outcome remains under control.",
+      "target_task": "Keep pre-marker changes, discard a mistaken branch, and commit corrected work.",
+      "required_step": "Track which statements remain inside the same open transaction before its terminal command.",
+      "why_not_supplied": "The learner must distinguish partial rollback from ending the whole block."
+    },
+    {
+      "from": "postgresql-aggregate-reduction",
+      "to": "postgresql-window-partitions",
+      "label": "A partitioned window average reuses aggregate calculation while changing the result from collapsed groups to per-row values.",
+      "target_task": "Attach a department average to every employee row.",
+      "required_step": "Calculate the aggregate over each partition before attaching it to member rows.",
+      "why_not_supplied": "The transfer from reduction to per-row window output is the target distinction."
+    },
+    {
+      "from": "postgresql-window-partitions",
+      "to": "postgresql-window-order",
+      "label": "row_number restarts and orders independently inside each previously defined partition.",
+      "target_task": "Assign descending score positions within every team.",
+      "required_step": "Separate rows into their team partitions before numbering.",
+      "why_not_supplied": "Supplying partitions would conceal the reset behavior being assessed."
+    },
+    {
+      "from": "postgresql-ordering",
+      "to": "postgresql-window-order",
+      "label": "Deterministic window numbering requires applying ordered keys and explicit tie breakers.",
+      "target_task": "Number equal-salary employees deterministically by employee ID.",
+      "required_step": "Apply primary and tie-break keys in left-to-right order.",
+      "why_not_supplied": "Tie resolution is the main window-order error model."
+    },
+    {
+      "from": "postgresql-window-order",
+      "to": "postgresql-window-frame",
+      "label": "The default frame endpoint and peer groups are defined by the values in the window ORDER BY.",
+      "target_task": "Compute a running sum with tied ordered values.",
+      "required_step": "Identify order peers before choosing the frame endpoint.",
+      "why_not_supplied": "Peer detection is the boundary behavior the frame task diagnoses."
+    },
+    {
+      "from": "postgresql-window-order",
+      "to": "postgresql-window-phase",
+      "label": "Filtering top-N rows requires first producing a deterministic row_number value inside the subquery.",
+      "target_task": "Return the two highest-salary rows per department through an outer filter.",
+      "required_step": "Calculate ordered per-partition positions before the outer WHERE can use them.",
+      "why_not_supplied": "A prewritten position column would remove the window calculation from the task."
+    },
+    {
+      "from": "postgresql-aggregate-filter-stages",
+      "to": "postgresql-window-phase",
+      "label": "Window input is the virtual table remaining after same-level WHERE, GROUP BY, and HAVING stages.",
+      "target_task": "Predict which grouped rows participate in a later window ranking.",
+      "required_step": "Apply the earlier source/group filters before the window stage.",
+      "why_not_supplied": "Stage ordering is the core placement concept."
+    },
+    {
+      "from": "postgresql-window-frame",
+      "to": "postgresql-named-window",
+      "label": "Reusing a named window also reuses its partition, ordering, and default-frame implications.",
+      "target_task": "Make two window aggregates share one named behavior.",
+      "required_step": "Verify that both calls truly require the same complete specification.",
+      "why_not_supplied": "Deciding whether behavior is identical is the reuse-safety target."
+    },
+    {
+      "from": "postgresql-table-definition",
+      "to": "postgresql-inheritance",
+      "label": "Deriving an inherited child row requires reading parent and child CREATE TABLE column definitions.",
+      "target_task": "Construct a child table that adds one field to two parent fields.",
+      "required_step": "Identify which typed columns the parent already supplies.",
+      "why_not_supplied": "The parent-plus-child schema derivation is the inheritance target."
+    },
+    {
+      "from": "postgresql-inheritance",
+      "to": "postgresql-inheritance-scope",
+      "label": "Default parent scope can include descendants only after the parent/child hierarchy and inherited rows are understood.",
+      "target_task": "Compare results from FROM parent and FROM ONLY parent.",
+      "required_step": "Identify which rows are stored directly versus in descendant tables.",
+      "why_not_supplied": "Row location within the hierarchy determines the requested result."
+    },
+    {
+      "from": "postgresql-select-list",
+      "to": "postgresql-inheritance-scope",
+      "label": "The ONLY distinction is exercised through SELECT output and, by transfer, UPDATE or DELETE table references.",
+      "target_task": "Return IDs from only the direct parent table.",
+      "required_step": "Construct the SELECT source and requested result fields around the ONLY table reference.",
+      "why_not_supplied": "The task must remain executable SQL rather than isolated keyword recall."
+    },
+    {
+      "from": "postgresql-inheritance",
+      "to": "postgresql-inheritance-limitations",
+      "label": "The constraint warning is a boundary on claims made about an existing inheritance hierarchy.",
+      "target_task": "Review a proposal that infers global uniqueness from INHERITS.",
+      "required_step": "Separate the supported structural inheritance claim from the unsupported enforcement claim.",
+      "why_not_supplied": "The distinction is the design-review capability."
+    },
+    {
+      "from": "postgresql-foreign-key",
+      "to": "postgresql-inheritance-limitations",
+      "label": "Rejecting automatic integration requires knowing the ordinary parent-key existence guarantee a foreign key would otherwise provide.",
+      "target_task": "Evaluate whether a parent-targeted foreign key automatically accepts descendant rows.",
+      "required_step": "State the normal reference guarantee before applying the inheritance limitation.",
+      "why_not_supplied": "Without the base constraint model, the warning becomes ungrounded slogan recall."
+    }
+  ]
+}

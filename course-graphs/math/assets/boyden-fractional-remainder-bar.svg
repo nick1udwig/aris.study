@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700" role="img" aria-labelledby="title desc">
+  <title id="title">A removed fractional part leaves the complementary fraction</title>
+  <desc id="desc">A seven-part reservoir bar has two hatched removed segments and five remaining segments. The five remaining sevenths are labeled 45 liters, so each seventh is 9 and the whole is 63 liters.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L12,6 L0,12 z" fill="#15211f"/></marker>
+    <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#aab8b3" stroke-width="3"/></pattern>
+  </defs>
+  <rect width="1200" height="700" fill="#f8f6ef"/>
+  <style>
+    text { font-family: "DejaVu Sans", Arial, sans-serif; fill: #15211f; }
+    .title { font-size: 31px; font-weight: 700; }
+    .subtitle { font-size: 17px; fill: #50615d; }
+    .label { font-size: 18px; font-weight: 650; }
+    .small { font-size: 15px; fill: #50615d; }
+    .tiny { font-size: 13px; fill: #50615d; }
+    .code { font-family: "DejaVu Sans Mono", monospace; font-size: 16px; }
+    .value { font-size: 18px; font-weight: 750; }
+  </style>
+  <text class="title" x="52" y="52">A removed fractional part leaves the complementary fraction</text>
+  <text class="subtitle" x="52" y="82">Removing two sevenths of x leaves five sevenths of x</text>
+  <text class="label" x="225" y="215" text-anchor="end">original x</text>
+  <rect x="260.0" y="180" width="117.14285714285714" height="70" fill="url(#hatch)" stroke="#15211f" stroke-width="2"/>
+  <text class="label" x="318.6" y="222.0" text-anchor="middle"><tspan x="318.6" dy="0">1/7</tspan></text>
+  <rect x="377.1428571428571" y="180" width="117.14285714285714" height="70" fill="url(#hatch)" stroke="#15211f" stroke-width="2"/>
+  <text class="label" x="435.7" y="222.0" text-anchor="middle"><tspan x="435.7" dy="0">1/7</tspan></text>
+  <rect x="494.2857142857143" y="180" width="117.14285714285714" height="70" fill="#ffffff" stroke="#15211f" stroke-width="2"/>
+  <text class="label" x="552.9" y="222.0" text-anchor="middle"><tspan x="552.9" dy="0">1/7</tspan></text>
+  <rect x="611.4285714285714" y="180" width="117.14285714285714" height="70" fill="#ffffff" stroke="#15211f" stroke-width="2"/>
+  <text class="label" x="670.0" y="222.0" text-anchor="middle"><tspan x="670.0" dy="0">1/7</tspan></text>
+  <rect x="728.5714285714286" y="180" width="117.14285714285714" height="70" fill="#ffffff" stroke="#15211f" stroke-width="2"/>
+  <text class="label" x="787.1" y="222.0" text-anchor="middle"><tspan x="787.1" dy="0">1/7</tspan></text>
+  <rect x="845.7142857142857" y="180" width="117.14285714285714" height="70" fill="#ffffff" stroke="#15211f" stroke-width="2"/>
+  <text class="label" x="904.3" y="222.0" text-anchor="middle"><tspan x="904.3" dy="0">1/7</tspan></text>
+  <rect x="962.8571428571429" y="180" width="117.14285714285714" height="70" fill="#ffffff" stroke="#15211f" stroke-width="2"/>
+  <text class="label" x="1021.4" y="222.0" text-anchor="middle"><tspan x="1021.4" dy="0">1/7</tspan></text>
+  <text class="small" x="260" y="274">two sevenths removed; five sevenths remain</text>
+  <text class="label" x="225" y="327" text-anchor="end">remaining 45 L</text>
+  <rect x="260.0" y="292" width="117.14285714285714" height="70" fill="#fef3c7" stroke="#15211f" stroke-width="2"/>
+  <text class="label" x="318.6" y="334.0" text-anchor="middle"><tspan x="318.6" dy="0">9</tspan></text>
+  <rect x="377.1428571428571" y="292" width="117.14285714285714" height="70" fill="#fef3c7" stroke="#15211f" stroke-width="2"/>
+  <text class="label" x="435.7" y="334.0" text-anchor="middle"><tspan x="435.7" dy="0">9</tspan></text>
+  <rect x="494.2857142857143" y="292" width="117.14285714285714" height="70" fill="#fef3c7" stroke="#15211f" stroke-width="2"/>
+  <text class="label" x="552.9" y="334.0" text-anchor="middle"><tspan x="552.9" dy="0">9</tspan></text>
+  <rect x="611.4285714285714" y="292" width="117.14285714285714" height="70" fill="#fef3c7" stroke="#15211f" stroke-width="2"/>
+  <text class="label" x="670.0" y="334.0" text-anchor="middle"><tspan x="670.0" dy="0">9</tspan></text>
+  <rect x="728.5714285714286" y="292" width="117.14285714285714" height="70" fill="#fef3c7" stroke="#15211f" stroke-width="2"/>
+  <text class="label" x="787.1" y="334.0" text-anchor="middle"><tspan x="787.1" dy="0">9</tspan></text>
+  <text class="small" x="260" y="386">five equal remaining parts total 45 liters</text>
+  <text class="code" x="600.0" y="595.0" text-anchor="middle"><tspan x="600.0" dy="0">x − (2/7)x = (5/7)x = 45;  x = 63 liters</tspan></text>
+  <line x1="52" y1="650" x2="1148" y2="650" stroke="#aab8b3"/>
+  <text class="tiny" x="52" y="677">Count the unremoved equal parts and use the stated remainder to recover the whole.</text>
+</svg>

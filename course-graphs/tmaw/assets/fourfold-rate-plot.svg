@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="560" viewBox="0 0 960 560" role="img" aria-labelledby="title desc">
+  <title id="title">Comparable retained mastery per study hour</title>
+  <desc id="desc">The classroom cohort mastered 24 units in 120 hours, or 0.2 per hour. The adaptive cohort mastered 84 units in 105 hours, or 0.8 per hour.</desc>
+  <rect width="100%" height="100%" fill="#f8fafc"/>
+  <style>
+    text { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    .title { font-size: 28px; font-weight: 750; }
+    .subtitle { font-size: 15px; fill: #475569; }
+    .axis { font-size: 14px; fill: #475569; }
+    .label { font-size: 16px; font-weight: 650; }
+    .value { font-size: 15px; font-weight: 750; }
+    .small { font-size: 13px; fill: #475569; }
+  </style>
+  <text class="title" x="48" y="48">Comparable retained mastery per study hour</text>
+  <text class="subtitle" x="48" y="76">Constructed matched-cohort comparison</text>
+  <text class="axis" x="112" y="132">0</text>
+  <text class="axis" x="900" y="132" text-anchor="end">0.8 retained units/hour</text>
+  <line x1="112" y1="145" x2="900" y2="145" stroke="#0f172a" stroke-width="2"/>
+  <line x1="112" y1="138" x2="112" y2="455" stroke="#cbd5e1"/>
+  <text class="axis" x="112" y="478" text-anchor="middle">0</text>
+  <line x1="309" y1="138" x2="309" y2="455" stroke="#cbd5e1"/>
+  <text class="axis" x="309" y="478" text-anchor="middle">0.2</text>
+  <line x1="506" y1="138" x2="506" y2="455" stroke="#cbd5e1"/>
+  <text class="axis" x="506" y="478" text-anchor="middle">0.4</text>
+  <line x1="703" y1="138" x2="703" y2="455" stroke="#cbd5e1"/>
+  <text class="axis" x="703" y="478" text-anchor="middle">0.6</text>
+  <line x1="900" y1="138" x2="900" y2="455" stroke="#cbd5e1"/>
+  <text class="axis" x="900" y="478" text-anchor="middle">0.8</text>
+  <text class="label" x="112" y="192">Classroom cohort</text>
+  <rect x="112" y="210" width="197.0" height="58" rx="10" fill="#64748b"/>
+  <text x="130.0" y="246" class="value" fill="white">0.2 units/hour</text>
+  <text class="small" x="112" y="294">24 retained units ÷ 120 hours</text>
+  <text class="label" x="112" y="332">Adaptive cohort</text>
+  <rect x="112" y="350" width="788.0" height="58" rx="10" fill="#0f766e"/>
+  <text x="130.0" y="386" class="value" fill="white">0.8 units/hour</text>
+  <text class="small" x="112" y="434">84 retained units ÷ 105 hours</text>
+  <text class="small" x="112" y="530">Units are comparable and assessed after the same retention interval.</text>
+</svg>

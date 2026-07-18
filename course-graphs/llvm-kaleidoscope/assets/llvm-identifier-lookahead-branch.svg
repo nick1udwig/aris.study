@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="724" viewBox="0 0 1200 724" role="img" aria-labelledby="title desc">
+  <title id="title">One lookahead distinguishes a variable from a call</title>
+  <desc id="desc">A branching graph starts after copying the name scale. Lookahead plus goes to VariableExprAST scale and leaves plus current. Lookahead left parenthesis goes to argument-list call parsing.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L12,6 L0,12 z" fill="#15211f"/></marker>
+    <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#aab8b3" stroke-width="3"/></pattern>
+  </defs>
+  <rect width="1200" height="724" fill="#f8f6ef"/>
+  <style>
+    text { font-family: "DejaVu Sans", Arial, sans-serif; fill: #15211f; }
+    .title { font-size: 31px; font-weight: 700; }
+    .subtitle { font-size: 17px; fill: #50615d; }
+    .label { font-size: 18px; font-weight: 650; }
+    .small { font-size: 15px; fill: #50615d; }
+    .tiny { font-size: 13px; fill: #50615d; }
+    .code { font-family: "DejaVu Sans Mono", monospace; font-size: 16px; }
+    .value { font-size: 18px; font-weight: 750; }
+  </style>
+  <text class="title" x="52" y="52">One lookahead distinguishes a variable from a call</text>
+  <text class="subtitle" x="52" y="82">After copying `scale`, `+` means VariableExprAST; `(` would begin a call</text>
+  <path d="M 370.4 287.5 L 471.0 246.9" fill="none" stroke="#15211f" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <path d="M 370.4 372.5 L 471.0 413.1" fill="none" stroke="#15211f" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <path d="M 674.0 205.0 L 790.3 205.0" fill="none" stroke="#15211f" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <path d="M 674.0 455.0 L 775.3 455.0" fill="none" stroke="#15211f" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <rect x="389.9" y="255.2" width="61.7" height="25.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="420.7" y="272.2" text-anchor="middle"><tspan x="420.7" dy="0">not &#x27;(&#x27;</tspan></text>
+  <rect x="393.4" y="380.8" width="54.6" height="25.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="420.7" y="397.8" text-anchor="middle"><tspan x="420.7" dy="0">is &#x27;(&#x27;</tspan></text>
+  <rect x="697.8" y="193.0" width="68.8" height="25.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="732.2" y="210.0" text-anchor="middle"><tspan x="732.2" dy="0">variable</tspan></text>
+  <rect x="704.5" y="443.0" width="40.4" height="25.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="724.7" y="460.0" text-anchor="middle"><tspan x="724.7" dy="0">call</tspan></text>
+  <rect x="150.0" y="289.0" width="230.0" height="82.0" rx="14" fill="#dbeafe" stroke="#2563eb" stroke-width="3"/><text class="code" x="265.0" y="336.0" text-anchor="middle"><tspan x="265.0" dy="0">copy name: scale</tspan></text>
+  <rect x="480.0" y="164.0" width="190.0" height="82.0" rx="14" fill="#fef3c7" stroke="#b45309" stroke-width="3"/><text class="code" x="575.0" y="211.0" text-anchor="middle"><tspan x="575.0" dy="0">lookahead: +</tspan></text>
+  <rect x="480.0" y="414.0" width="190.0" height="82.0" rx="14" fill="#fef3c7" stroke="#b45309" stroke-width="3"/><text class="code" x="575.0" y="461.0" text-anchor="middle"><tspan x="575.0" dy="0">lookahead: (</tspan></text>
+  <rect x="800.0" y="164.0" width="300.0" height="82.0" rx="14" fill="#ccfbf1" stroke="#0f766e" stroke-width="3"/><text class="code" x="950.0" y="198.0" text-anchor="middle"><tspan x="950.0" dy="0">VariableExprAST(&#x27;scale&#x27;)</tspan></text><text class="tiny" x="950.0" y="220.0" text-anchor="middle"><tspan x="950.0" dy="0">+ remains current</tspan></text>
+  <rect x="785.0" y="414.0" width="330.0" height="82.0" rx="14" fill="#ccfbf1" stroke="#0f766e" stroke-width="3"/><text class="code" x="950.0" y="450.0" text-anchor="middle"><tspan x="950.0" dy="0">parse argument list →</tspan><tspan x="950.0" dy="22">CallExprAST</tspan></text>
+  <text class="small" x="600.0" y="608.0" text-anchor="middle"><tspan x="600.0" dy="0">Copy the identifier spelling before advancing; the shared lexer payload can be overwritten by the</tspan><tspan x="600.0" dy="22">lookahead token.</tspan></text>
+  <line x1="52" y1="674" x2="1148" y2="674" stroke="#aab8b3"/>
+  <text class="tiny" x="52" y="701">Follow the lookahead branch and leave the first outside token current.</text>
+</svg>

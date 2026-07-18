@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="724" viewBox="0 0 1200 724" role="img" aria-labelledby="title desc">
+  <title id="title">Repetition evidence flows through component links in both directions</title>
+  <desc id="desc">A graph places two-digit multiplication above one-digit products and addition. Positive success arrows flow from advanced to components; a negative fact-failure arrow flows from the component toward the advanced topic.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L12,6 L0,12 z" fill="#15211f"/></marker>
+    <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#aab8b3" stroke-width="3"/></pattern>
+  </defs>
+  <rect width="1200" height="724" fill="#f8f6ef"/>
+  <style>
+    text { font-family: "DejaVu Sans", Arial, sans-serif; fill: #15211f; }
+    .title { font-size: 31px; font-weight: 700; }
+    .subtitle { font-size: 17px; fill: #50615d; }
+    .label { font-size: 18px; font-weight: 650; }
+    .small { font-size: 15px; fill: #50615d; }
+    .tiny { font-size: 13px; fill: #50615d; }
+    .code { font-family: "DejaVu Sans Mono", monospace; font-size: 16px; }
+    .value { font-size: 18px; font-weight: 750; }
+  </style>
+  <text class="title" x="52" y="52">Repetition evidence flows through component links in both directions</text>
+  <text class="subtitle" x="52" y="82">Success on two-digit multiplication supports components; fact failure pushes negative evidence toward the advanced topic</text>
+  <path d="M 539.0 213.9 L 345.0 421.8" fill="none" stroke="#15211f" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <path d="M 621.0 213.9 L 815.0 421.8" fill="none" stroke="#15211f" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <path d="M 341.0 426.1 L 535.0 218.2" fill="none" stroke="#15211f" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <rect x="375.7" y="305.9" width="132.7" height="42.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="442.0" y="322.9" text-anchor="middle"><tspan x="442.0" dy="0">positive evidence</tspan><tspan x="442.0" dy="17">× weight</tspan></text>
+  <rect x="651.6" y="305.9" width="132.7" height="42.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="718.0" y="322.9" text-anchor="middle"><tspan x="718.0" dy="0">positive evidence</tspan><tspan x="718.0" dy="17">× weight</tspan></text>
+  <rect x="333.6" y="274.7" width="132.7" height="25.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="400.0" y="291.7" text-anchor="middle"><tspan x="400.0" dy="0">negative evidence</tspan></text>
+  <rect x="430.0" y="129.0" width="300.0" height="82.0" rx="14" fill="#fef3c7" stroke="#b45309" stroke-width="3"/><text class="label" x="580.0" y="176.0" text-anchor="middle"><tspan x="580.0" dy="0">Two-digit multiplication</tspan></text>
+  <rect x="170.0" y="429.0" width="260.0" height="82.0" rx="14" fill="#ccfbf1" stroke="#0f766e" stroke-width="3"/><text class="label" x="300.0" y="476.0" text-anchor="middle"><tspan x="300.0" dy="0">One-digit products</tspan></text>
+  <rect x="750.0" y="429.0" width="220.0" height="82.0" rx="14" fill="#ccfbf1" stroke="#0f766e" stroke-width="3"/><text class="label" x="860.0" y="476.0" text-anchor="middle"><tspan x="860.0" dy="0">Addition</tspan></text>
+  <text class="small" x="600.0" y="608.0" text-anchor="middle"><tspan x="600.0" dy="0">Positive component credit requires successful advanced performance; negative prerequisite evidence</tspan><tspan x="600.0" dy="22">can undermine confidence in dependent work.</tspan></text>
+  <line x1="52" y1="674" x2="1148" y2="674" stroke="#aab8b3"/>
+  <text class="tiny" x="52" y="701">Trace positive and negative evidence separately and respect partial encompassing weights.</text>
+</svg>

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="712" viewBox="0 0 1200 712" role="img" aria-labelledby="title desc">
+  <title id="title">The frontier is the eligible boundary</title>
+  <desc id="desc">Mastered P and Q point to frontier node R. Q and unmastered T point to blocked S. R points to blocked U. The frontier contains R only.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L12,6 L0,12 z" fill="#15211f"/></marker>
+    <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#aab8b3" stroke-width="3"/></pattern>
+  </defs>
+  <rect width="1200" height="712" fill="#f8f6ef"/>
+  <style>
+    text { font-family: "DejaVu Sans", Arial, sans-serif; fill: #15211f; }
+    .title { font-size: 31px; font-weight: 700; }
+    .subtitle { font-size: 17px; fill: #50615d; }
+    .label { font-size: 18px; font-weight: 650; }
+    .small { font-size: 15px; fill: #50615d; }
+    .tiny { font-size: 13px; fill: #50615d; }
+    .code { font-family: "DejaVu Sans Mono", monospace; font-size: 16px; }
+    .value { font-size: 18px; font-weight: 750; }
+  </style>
+  <text class="title" x="52" y="52">The frontier is the eligible boundary</text>
+  <text class="subtitle" x="52" y="82">An unmastered node is ready only when every prerequisite is mastered</text>
+  <path d="M 248.9 249.2 L 405.4 279.7" fill="none" stroke="#15211f" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <path d="M 248.8 379.8 L 405.7 331.9" fill="none" stroke="#15211f" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <path d="M 249.0 418.9 L 655.1 455.5" fill="none" stroke="#15211f" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <path d="M 518.9 514.6 L 655.5 486.5" fill="none" stroke="#15211f" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <path d="M 609.0 288.0 L 860.2 257.7" fill="none" stroke="#15211f" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <rect x="278.6" y="252.4" width="97.2" height="25.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="327.2" y="269.4" text-anchor="middle"><tspan x="327.2" dy="0">prerequisite</tspan></text>
+  <rect x="278.6" y="343.8" width="97.2" height="25.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="327.2" y="360.8" text-anchor="middle"><tspan x="327.2" dy="0">prerequisite</tspan></text>
+  <rect x="403.5" y="425.2" width="97.2" height="25.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="452.1" y="442.2" text-anchor="middle"><tspan x="452.1" dy="0">prerequisite</tspan></text>
+  <rect x="563.4" y="488.6" width="47.5" height="25.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="587.2" y="505.6" text-anchor="middle"><tspan x="587.2" dy="0">unmet</tspan></text>
+  <rect x="710.8" y="260.9" width="47.5" height="25.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="734.6" y="277.9" text-anchor="middle"><tspan x="734.6" dy="0">unmet</tspan></text>
+  <rect x="55.0" y="189.0" width="190.0" height="82.0" rx="14" fill="#ccfbf1" stroke="#0f766e" stroke-width="3"/><text class="label" x="150.0" y="223.0" text-anchor="middle"><tspan x="150.0" dy="0">P</tspan></text><text class="tiny" x="150.0" y="245.0" text-anchor="middle"><tspan x="150.0" dy="0">mastered</tspan></text>
+  <rect x="55.0" y="369.0" width="190.0" height="82.0" rx="14" fill="#ccfbf1" stroke="#0f766e" stroke-width="3"/><text class="label" x="150.0" y="403.0" text-anchor="middle"><tspan x="150.0" dy="0">Q</tspan></text><text class="tiny" x="150.0" y="425.0" text-anchor="middle"><tspan x="150.0" dy="0">mastered</tspan></text>
+  <rect x="325.0" y="494.0" width="190.0" height="82.0" rx="14" fill="#e2e8f0" stroke="#50615d" stroke-width="3"/><text class="label" x="420.0" y="528.0" text-anchor="middle"><tspan x="420.0" dy="0">T</tspan></text><text class="tiny" x="420.0" y="550.0" text-anchor="middle"><tspan x="420.0" dy="0">unmastered</tspan></text>
+  <rect x="415.0" y="247.0" width="190.0" height="106.0" rx="14" fill="#fef3c7" stroke="#b45309" stroke-width="3"/><text class="label" x="510.0" y="276.0" text-anchor="middle"><tspan x="510.0" dy="0">R</tspan></text><text class="tiny" x="510.0" y="298.0" text-anchor="middle"><tspan x="510.0" dy="0">frontier: all</tspan><tspan x="510.0" dy="17">prerequisites</tspan><tspan x="510.0" dy="17">complete</tspan></text>
+  <rect x="665.0" y="424.0" width="190.0" height="82.0" rx="14" fill="#e2e8f0" stroke="#50615d" stroke-width="3"/><text class="label" x="760.0" y="458.0" text-anchor="middle"><tspan x="760.0" dy="0">S</tspan></text><text class="tiny" x="760.0" y="480.0" text-anchor="middle"><tspan x="760.0" dy="0">blocked by T</tspan></text>
+  <rect x="870.0" y="204.0" width="190.0" height="82.0" rx="14" fill="#e2e8f0" stroke="#50615d" stroke-width="3"/><text class="label" x="965.0" y="238.0" text-anchor="middle"><tspan x="965.0" dy="0">U</tspan></text><text class="tiny" x="965.0" y="260.0" text-anchor="middle"><tspan x="965.0" dy="0">blocked by R</tspan></text>
+  <text class="small" x="600.0" y="618.0" text-anchor="middle"><tspan x="600.0" dy="0">Frontier = unmastered nodes whose complete prerequisite set is mastered. Here: {R}.</tspan></text>
+  <line x1="52" y1="662" x2="1148" y2="662" stroke="#aab8b3"/>
+  <text class="tiny" x="52" y="689">Inspect prerequisite completion, not screen position, to identify the current frontier.</text>
+</svg>

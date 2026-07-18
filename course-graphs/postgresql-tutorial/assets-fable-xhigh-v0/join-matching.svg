@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" font-family="Verdana, DejaVu Sans, sans-serif">
+  <rect width="960" height="560" fill="#fffdf8"/>
+  <text x="30" y="34" font-size="16" font-weight="bold" fill="#1f2a37">The pairing rule: ON sales.cart = carts.name</text>
+
+  <!-- sales rows (left) -->
+  <text x="30" y="70" font-size="13" font-weight="bold" fill="#31557f">sales (first week)</text>
+  <g font-size="12">
+    <rect x="30" y="84" width="330" height="34" rx="4" fill="#e8eef7" stroke="#31557f"/>
+    <text x="42" y="106" fill="#1f2a37">Bumble | 2026-06-05 | 143.50</text>
+    <rect x="30" y="132" width="330" height="34" rx="4" fill="#e8eef7" stroke="#31557f"/>
+    <text x="42" y="154" fill="#1f2a37">Bumble | 2026-06-06 | 98.00</text>
+    <rect x="30" y="180" width="330" height="34" rx="4" fill="#e8eef7" stroke="#31557f"/>
+    <text x="42" y="202" fill="#1f2a37">Clementine | 2026-06-05 | 42.00</text>
+  </g>
+
+  <!-- carts rows (right) -->
+  <text x="600" y="70" font-size="13" font-weight="bold" fill="#2f6f4f">carts</text>
+  <g font-size="12">
+    <rect x="600" y="84" width="330" height="34" rx="4" fill="#e7f2ec" stroke="#2f6f4f"/>
+    <text x="612" y="106" fill="#1f2a37">Bumble | Riverton | 2025-04-12</text>
+    <rect x="600" y="132" width="330" height="34" rx="4" fill="#e7f2ec" stroke="#2f6f4f"/>
+    <text x="612" y="154" fill="#1f2a37">Clementine | Riverton | 2025-06-30</text>
+    <rect x="600" y="180" width="330" height="34" rx="4" fill="#fbfbfb" stroke="#9aa5b1" stroke-dasharray="5 4"/>
+    <text x="612" y="202" fill="#6b7280">Juniper | Fairview | 2026-03-02</text>
+  </g>
+
+  <!-- matching arrows -->
+  <g stroke="#b06c1f" stroke-width="2" fill="none">
+    <path d="M360 101 C 470 101, 490 101, 596 101"/>
+    <path d="M360 149 C 450 149, 500 118, 596 103"/>
+    <path d="M360 197 C 460 197, 500 165, 596 150"/>
+  </g>
+  <g fill="#b06c1f">
+    <path d="M600 101 l-11 -5 v10 z"/>
+    <path d="M599 104 l-11 -3 l2 10 z"/>
+    <path d="M599 151 l-11 -3 l2 10 z"/>
+  </g>
+  <text x="428" y="86" font-size="11.5" fill="#b06c1f">equal values pair the rows</text>
+  <text x="600" y="236" font-size="11.5" fill="#6b7280">no arrow reaches Juniper → no match → not in this output</text>
+
+  <!-- output table -->
+  <text x="30" y="292" font-size="13" font-weight="bold" fill="#1f2a37">Output: each matched pair, glued side by side</text>
+  <g font-size="12">
+    <rect x="30" y="306" width="900" height="30" fill="#f0ece1" stroke="#8a8171"/>
+    <text x="42" y="326" fill="#31557f">cart | sale_date | revenue</text>
+    <text x="360" y="326" fill="#8a8171">+</text>
+    <text x="390" y="326" fill="#2f6f4f">name | home_city | first_day</text>
+    <rect x="30" y="336" width="900" height="30" fill="#ffffff" stroke="#8a8171"/>
+    <text x="42" y="356" fill="#1f2a37">Bumble | 2026-06-05 | 143.50</text>
+    <text x="390" y="356" fill="#1f2a37">Bumble | Riverton | 2025-04-12</text>
+    <rect x="30" y="366" width="900" height="30" fill="#ffffff" stroke="#8a8171"/>
+    <text x="42" y="386" fill="#1f2a37">Bumble | 2026-06-06 | 98.00</text>
+    <text x="390" y="386" fill="#1f2a37">Bumble | Riverton | 2025-04-12</text>
+    <rect x="30" y="396" width="900" height="30" fill="#ffffff" stroke="#8a8171"/>
+    <text x="42" y="416" fill="#1f2a37">Clementine | 2026-06-05 | 42.00</text>
+    <text x="390" y="416" fill="#1f2a37">Clementine | Riverton | 2025-06-30</text>
+  </g>
+  <g font-size="12" fill="#374151">
+    <text x="30" y="462">Read it row by row: for each sales row, find the carts row(s) whose name equals that sale's cart,</text>
+    <text x="30" y="482">and output the pair. Bumble's single carts row is used twice — once per matching sale.</text>
+    <text x="30" y="510" fill="#6b7280">An unmatched row (Juniper this week) appears zero times: the inner join keeps matched pairs only.</text>
+  </g>
+</svg>

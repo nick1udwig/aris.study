@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700" role="img" aria-labelledby="title desc">
+  <title id="title">A default running frame advances by peer groups</title>
+  <desc id="desc">A matrix lists ordered values 2, 5, 5, and 9. Their default frames are 2; 2 plus both 5 peers; the same peer frame; and all rows, producing running sums 2, 12, 12, and 21.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L12,6 L0,12 z" fill="#15211f"/></marker>
+    <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#aab8b3" stroke-width="3"/></pattern>
+  </defs>
+  <rect width="1200" height="700" fill="#f8f6ef"/>
+  <style>
+    text { font-family: "DejaVu Sans", Arial, sans-serif; fill: #15211f; }
+    .title { font-size: 31px; font-weight: 700; }
+    .subtitle { font-size: 17px; fill: #50615d; }
+    .label { font-size: 18px; font-weight: 650; }
+    .small { font-size: 15px; fill: #50615d; }
+    .tiny { font-size: 13px; fill: #50615d; }
+    .code { font-family: "DejaVu Sans Mono", monospace; font-size: 16px; }
+    .value { font-size: 18px; font-weight: 750; }
+  </style>
+  <text class="title" x="52" y="52">A default running frame advances by peer groups</text>
+  <text class="subtitle" x="52" y="82">Tied ORDER BY values share one endpoint, so both 5 rows receive the same cumulative sum</text>
+  <rect x="58.0" y="145" width="271.0" height="66" fill="#e2e8f0" stroke="#aab8b3"/>
+  <text class="label" x="193.5" y="181.0" text-anchor="middle"><tspan x="193.5" dy="0">Current row</tspan></text>
+  <rect x="329.0" y="145" width="271.0" height="66" fill="#e2e8f0" stroke="#aab8b3"/>
+  <text class="label" x="464.5" y="181.0" text-anchor="middle"><tspan x="464.5" dy="0">Rows inside default</tspan><tspan x="464.5" dy="22">frame</tspan></text>
+  <rect x="600.0" y="145" width="271.0" height="66" fill="#e2e8f0" stroke="#aab8b3"/>
+  <text class="label" x="735.5" y="181.0" text-anchor="middle"><tspan x="735.5" dy="0">Running sum</tspan></text>
+  <rect x="871.0" y="145" width="271.0" height="66" fill="#e2e8f0" stroke="#aab8b3"/>
+  <text class="label" x="1006.5" y="181.0" text-anchor="middle"><tspan x="1006.5" dy="0">Reason</tspan></text>
+  <rect x="58.0" y="211" width="271.0" height="88" fill="#ffffff" stroke="#aab8b3"/>
+  <text class="small" x="193.5" y="255.0" text-anchor="middle"><tspan x="193.5" dy="0">2</tspan></text>
+  <rect x="329.0" y="211" width="271.0" height="88" fill="#ffffff" stroke="#aab8b3"/>
+  <text class="small" x="464.5" y="255.0" text-anchor="middle"><tspan x="464.5" dy="0">2</tspan></text>
+  <rect x="600.0" y="211" width="271.0" height="88" fill="#ffffff" stroke="#aab8b3"/>
+  <text class="small" x="735.5" y="255.0" text-anchor="middle"><tspan x="735.5" dy="0">2</tspan></text>
+  <rect x="871.0" y="211" width="271.0" height="88" fill="#ffffff" stroke="#aab8b3"/>
+  <text class="small" x="1006.5" y="255.0" text-anchor="middle"><tspan x="1006.5" dy="0">first ORDER BY value</tspan></text>
+  <rect x="58.0" y="299" width="271.0" height="88" fill="#f8f6ef" stroke="#aab8b3"/>
+  <text class="small" x="193.5" y="343.0" text-anchor="middle"><tspan x="193.5" dy="0">first 5</tspan></text>
+  <rect x="329.0" y="299" width="271.0" height="88" fill="#f8f6ef" stroke="#aab8b3"/>
+  <text class="small" x="464.5" y="343.0" text-anchor="middle"><tspan x="464.5" dy="0">2, 5, 5</tspan></text>
+  <rect x="600.0" y="299" width="271.0" height="88" fill="#f8f6ef" stroke="#aab8b3"/>
+  <text class="small" x="735.5" y="343.0" text-anchor="middle"><tspan x="735.5" dy="0">12</tspan></text>
+  <rect x="871.0" y="299" width="271.0" height="88" fill="#f8f6ef" stroke="#aab8b3"/>
+  <text class="small" x="1006.5" y="343.0" text-anchor="middle"><tspan x="1006.5" dy="0">both 5 peers included</tspan></text>
+  <rect x="58.0" y="387" width="271.0" height="88" fill="#ffffff" stroke="#aab8b3"/>
+  <text class="small" x="193.5" y="431.0" text-anchor="middle"><tspan x="193.5" dy="0">second 5</tspan></text>
+  <rect x="329.0" y="387" width="271.0" height="88" fill="#ffffff" stroke="#aab8b3"/>
+  <text class="small" x="464.5" y="431.0" text-anchor="middle"><tspan x="464.5" dy="0">2, 5, 5</tspan></text>
+  <rect x="600.0" y="387" width="271.0" height="88" fill="#ffffff" stroke="#aab8b3"/>
+  <text class="small" x="735.5" y="431.0" text-anchor="middle"><tspan x="735.5" dy="0">12</tspan></text>
+  <rect x="871.0" y="387" width="271.0" height="88" fill="#ffffff" stroke="#aab8b3"/>
+  <text class="small" x="1006.5" y="431.0" text-anchor="middle"><tspan x="1006.5" dy="0">same peer endpoint</tspan></text>
+  <rect x="58.0" y="475" width="271.0" height="88" fill="#f8f6ef" stroke="#aab8b3"/>
+  <text class="small" x="193.5" y="519.0" text-anchor="middle"><tspan x="193.5" dy="0">9</tspan></text>
+  <rect x="329.0" y="475" width="271.0" height="88" fill="#f8f6ef" stroke="#aab8b3"/>
+  <text class="small" x="464.5" y="519.0" text-anchor="middle"><tspan x="464.5" dy="0">2, 5, 5, 9</tspan></text>
+  <rect x="600.0" y="475" width="271.0" height="88" fill="#f8f6ef" stroke="#aab8b3"/>
+  <text class="small" x="735.5" y="519.0" text-anchor="middle"><tspan x="735.5" dy="0">21</tspan></text>
+  <rect x="871.0" y="475" width="271.0" height="88" fill="#f8f6ef" stroke="#aab8b3"/>
+  <text class="small" x="1006.5" y="519.0" text-anchor="middle"><tspan x="1006.5" dy="0">endpoint advances to 9</tspan></text>
+  <text class="small" x="600.0" y="615.0" text-anchor="middle"><tspan x="600.0" dy="0">The frame endpoint follows ORDER BY peers, not the physical position of one tied row.</tspan></text>
+  <line x1="52" y1="650" x2="1148" y2="650" stroke="#aab8b3"/>
+  <text class="tiny" x="52" y="677">Move the frame endpoint across 2, the tied 5 peers, and 9.</text>
+</svg>

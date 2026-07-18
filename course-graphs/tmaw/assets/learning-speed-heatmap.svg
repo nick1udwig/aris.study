@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="560" viewBox="0 0 960 560" role="img" aria-labelledby="title desc">
+  <title id="title">Expected learner-topic speed</title>
+  <desc id="desc">A three by three heatmap of ability divided by difficulty, from 2.00 for high ability and easy topic to 0.43 for low ability and hard topic.</desc>
+  <rect width="100%" height="100%" fill="#f8fafc"/>
+  <style>
+    text { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    .title { font-size: 28px; font-weight: 750; }
+    .subtitle { font-size: 15px; fill: #475569; }
+    .axis { font-size: 14px; fill: #475569; }
+    .label { font-size: 16px; font-weight: 650; }
+    .value { font-size: 15px; font-weight: 750; }
+    .small { font-size: 13px; fill: #475569; }
+  </style>
+  <text class="title" x="48" y="48">Expected learner-topic speed</text>
+  <text class="subtitle" x="48" y="76">Model: speed = learner ability ÷ topic difficulty</text>
+  <text class="label" x="570" y="115" text-anchor="middle">Topic difficulty</text>
+  <text class="label" transform="translate(90 330) rotate(-90)" text-anchor="middle">Learner ability</text>
+  <text class="label" x="390.0" y="140" text-anchor="middle">Easy (0.7)</text>
+  <text class="label" x="570.0" y="140" text-anchor="middle">Medium (1.0)</text>
+  <text class="label" x="750.0" y="140" text-anchor="middle">Hard (1.4)</text>
+  <text class="label" x="276" y="218.5" text-anchor="end">High (1.4)</text>
+  <rect x="300" y="160" width="180" height="105" fill="#115e59" stroke="white" stroke-width="4"/>
+  <text x="390.0" y="222" text-anchor="middle" font-size="25" font-weight="800" fill="white">2.00</text>
+  <rect x="480" y="160" width="180" height="105" fill="#0f766e" stroke="white" stroke-width="4"/>
+  <text x="570.0" y="222" text-anchor="middle" font-size="25" font-weight="800" fill="white">1.40</text>
+  <rect x="660" y="160" width="180" height="105" fill="#14b8a6" stroke="white" stroke-width="4"/>
+  <text x="750.0" y="222" text-anchor="middle" font-size="25" font-weight="800" fill="#0f172a">1.00</text>
+  <text class="label" x="276" y="323.5" text-anchor="end">Medium (1.0)</text>
+  <rect x="300" y="265" width="180" height="105" fill="#0f766e" stroke="white" stroke-width="4"/>
+  <text x="390.0" y="327" text-anchor="middle" font-size="25" font-weight="800" fill="white">1.43</text>
+  <rect x="480" y="265" width="180" height="105" fill="#14b8a6" stroke="white" stroke-width="4"/>
+  <text x="570.0" y="327" text-anchor="middle" font-size="25" font-weight="800" fill="#0f172a">1.00</text>
+  <rect x="660" y="265" width="180" height="105" fill="#99f6e4" stroke="white" stroke-width="4"/>
+  <text x="750.0" y="327" text-anchor="middle" font-size="25" font-weight="800" fill="#0f172a">0.71</text>
+  <text class="label" x="276" y="428.5" text-anchor="end">Low (0.6)</text>
+  <rect x="300" y="370" width="180" height="105" fill="#5eead4" stroke="white" stroke-width="4"/>
+  <text x="390.0" y="432" text-anchor="middle" font-size="25" font-weight="800" fill="#0f172a">0.86</text>
+  <rect x="480" y="370" width="180" height="105" fill="#99f6e4" stroke="white" stroke-width="4"/>
+  <text x="570.0" y="432" text-anchor="middle" font-size="25" font-weight="800" fill="#0f172a">0.60</text>
+  <rect x="660" y="370" width="180" height="105" fill="#ccfbf1" stroke="white" stroke-width="4"/>
+  <text x="750.0" y="432" text-anchor="middle" font-size="25" font-weight="800" fill="#0f172a">0.43</text>
+  <text class="small" x="570" y="510" text-anchor="middle">Higher values indicate faster expected learning/review under this simplified constructed model.</text>
+</svg>

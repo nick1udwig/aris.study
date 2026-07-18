@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700" role="img" aria-labelledby="title desc">
+  <title id="title">Safety guarantees belong above raw LLVM IR</title>
+  <desc id="desc">Four stacked panels show source-language rules, frontend and runtime checks, LLVM IR transformations, and machine execution. Bounds checks originate in the frontend/runtime layer before LLVM optimization.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L12,6 L0,12 z" fill="#15211f"/></marker>
+    <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#aab8b3" stroke-width="3"/></pattern>
+  </defs>
+  <rect width="1200" height="700" fill="#f8f6ef"/>
+  <style>
+    text { font-family: "DejaVu Sans", Arial, sans-serif; fill: #15211f; }
+    .title { font-size: 31px; font-weight: 700; }
+    .subtitle { font-size: 17px; fill: #50615d; }
+    .label { font-size: 18px; font-weight: 650; }
+    .small { font-size: 15px; fill: #50615d; }
+    .tiny { font-size: 13px; fill: #50615d; }
+    .code { font-family: "DejaVu Sans Mono", monospace; font-size: 16px; }
+    .value { font-size: 18px; font-weight: 750; }
+  </style>
+  <text class="title" x="52" y="52">Safety guarantees belong above raw LLVM IR</text>
+  <text class="subtitle" x="52" y="82">A safe array frontend emits bounds checks; LLVM optimizes checked IR but does not invent source-language safety</text>
+  <rect x="52.0" y="145" width="256.0" height="440" rx="16" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+  <text class="label" x="180.0" y="190.0" text-anchor="middle"><tspan x="180.0" dy="0">Language contract</tspan></text>
+  <circle cx="80.0" cy="243.0" r="5" fill="#2563eb"/>
+  <text class="small" x="96.0" y="248.0">array access must be in</text>
+  <text class="small" x="96.0" y="269.0">bounds</text>
+  <circle cx="80.0" cy="303.0" r="5" fill="#2563eb"/>
+  <text class="small" x="96.0" y="308.0">unchecked pointer</text>
+  <text class="small" x="96.0" y="329.0">escape forbidden</text>
+  <circle cx="80.0" cy="363.0" r="5" fill="#2563eb"/>
+  <text class="small" x="96.0" y="368.0">defines observable</text>
+  <text class="small" x="96.0" y="389.0">safety</text>
+  <rect x="332.0" y="145" width="256.0" height="440" rx="16" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/>
+  <text class="label" x="460.0" y="190.0" text-anchor="middle"><tspan x="460.0" dy="0">Frontend + runtime</tspan></text>
+  <circle cx="360.0" cy="243.0" r="5" fill="#0f766e"/>
+  <text class="small" x="376.0" y="248.0">insert/check bounds</text>
+  <circle cx="360.0" cy="291.0" r="5" fill="#0f766e"/>
+  <text class="small" x="376.0" y="296.0">manage allocation and</text>
+  <text class="small" x="376.0" y="317.0">failure</text>
+  <circle cx="360.0" cy="351.0" r="5" fill="#0f766e"/>
+  <text class="small" x="376.0" y="356.0">enforce the contract</text>
+  <rect x="612.0" y="145" width="256.0" height="440" rx="16" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+  <text class="label" x="740.0" y="190.0" text-anchor="middle"><tspan x="740.0" dy="0">LLVM IR + optimizer</tspan></text>
+  <circle cx="640.0" cy="243.0" r="5" fill="#b45309"/>
+  <text class="small" x="656.0" y="248.0">receives checked</text>
+  <text class="small" x="656.0" y="269.0">operations</text>
+  <circle cx="640.0" cy="303.0" r="5" fill="#b45309"/>
+  <text class="small" x="656.0" y="308.0">may prove checks</text>
+  <text class="small" x="656.0" y="329.0">redundant</text>
+  <circle cx="640.0" cy="363.0" r="5" fill="#b45309"/>
+  <text class="small" x="656.0" y="368.0">does not invent source</text>
+  <text class="small" x="656.0" y="389.0">rules</text>
+  <rect x="892.0" y="145" width="256.0" height="440" rx="16" fill="#ffffff" stroke="#aab8b3" stroke-width="2"/>
+  <text class="label" x="1020.0" y="190.0" text-anchor="middle"><tspan x="1020.0" dy="0">Machine execution</tspan></text>
+  <circle cx="920.0" cy="243.0" r="5" fill="#aab8b3"/>
+  <text class="small" x="936.0" y="248.0">runs lowered</text>
+  <text class="small" x="936.0" y="269.0">instructions</text>
+  <circle cx="920.0" cy="303.0" r="5" fill="#aab8b3"/>
+  <text class="small" x="936.0" y="308.0">hardware alone lacks</text>
+  <text class="small" x="936.0" y="329.0">language semantics</text>
+  <circle cx="920.0" cy="363.0" r="5" fill="#aab8b3"/>
+  <text class="small" x="936.0" y="368.0">bugs above remain bugs</text>
+  <line x1="52" y1="650" x2="1148" y2="650" stroke="#aab8b3"/>
+  <text class="tiny" x="52" y="677">Assign each guarantee to the layer that specifies and enforces it.</text>
+</svg>

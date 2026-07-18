@@ -1,0 +1,2206 @@
+{
+  "id": "tmaw-skill-v4",
+  "title": "The Math Academy Way: Skill-Generated Graph v4",
+  "description": "A third course graph generated from the Math Academy Way source after adding rule-consequence examples and questions for lessons with clear logical rules. v4 draft with finer lesson granularity, three examples per knowledge point, and expanded review/application problem sets.",
+  "source": "the-math-academy-way.md",
+  "nodes": [
+    {
+      "id": "two-sigma-target",
+      "title": "The Two-Sigma Target",
+      "summary": "One-on-one talent-development style instruction is the benchmark for large learning gains.",
+      "knowledge_points": [
+        {
+          "id": "two-sigma-target-core",
+          "title": "Tutoring as the performance benchmark",
+          "exposition": "Bloom's two-sigma result frames the goal: individualized tutoring can produce learning far beyond conventional classroom averages. Math Academy treats this as an engineering target, not as a vague aspiration.",
+          "example": "If a conventional class leaves most students moving at one pace, a tutor can adjust sequence, practice, and feedback to the learner's current state.",
+          "problems": [
+            {
+              "id": "two-sigma-target-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "Three pilots report results after eight weeks. Pilot A: students liked the lessons more, but delayed test scores were unchanged. Pilot B: students completed more worksheets, but only the already-advanced students improved. Pilot C: students with different starting points received different task sequences, and the lower half of the class moved close to the prior top-quartile delayed-test score. Which pilot is strongest evidence of progress toward the two-sigma target?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Pilot A, because student preference is the most direct evidence that tutoring quality improved."
+                },
+                {
+                  "id": "B",
+                  "text": "Pilot B, because more completed work is enough to show tutoring-level learning."
+                },
+                {
+                  "id": "C",
+                  "text": "Pilot C, because individualized sequencing produced large delayed learning gains across starting levels."
+                },
+                {
+                  "id": "D",
+                  "text": "None of them, because a two-sigma benchmark can only be evaluated by one-on-one human tutors."
+                }
+              ],
+              "correct_answer": "C",
+              "rubric": "The answer should use the benchmark as a learning-gain target, not as a preference, workload, or human-only requirement."
+            },
+            {
+              "id": "two-sigma-target-core-application-mc",
+              "type": "multiple_choice",
+              "prompt": "A learner is working on a new item about The Two-Sigma Target. Which response best shows they can use Tutoring as the performance benchmark rather than repeat a definition?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "They apply the idea to the details of the new case and check the relevant condition."
+                },
+                {
+                  "id": "B",
+                  "text": "They copy the wording of the definition without deciding what happens in the case."
+                },
+                {
+                  "id": "C",
+                  "text": "They choose the answer because one familiar keyword appears in the prompt."
+                },
+                {
+                  "id": "D",
+                  "text": "They skip the case details and use a related prerequisite automatically."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should identify applied use of Tutoring as the performance benchmark in a fresh case, not recall or keyword matching."
+            },
+            {
+              "id": "two-sigma-target-core-construct-written",
+              "type": "written",
+              "prompt": "Construct a fresh example that uses The Two-Sigma Target, then construct a near miss that should not be handled the same way. Explain the difference.",
+              "rubric": "A satisfactory answer gives one valid fresh use of Tutoring as the performance benchmark, one plausible confusable non-use or boundary case, and a clear condition distinguishing them.",
+              "sample_answer": "One case should satisfy the condition for Tutoring as the performance benchmark; the near miss should change a relevant condition so the same move would be invalid or incomplete."
+            },
+            {
+              "id": "two-sigma-target-core-mixed-review-mc",
+              "type": "multiple_choice",
+              "prompt": "In a mixed review, when should the learner choose The Two-Sigma Target as the main idea to use?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "When the case matches the conditions taught in this lesson, even if nearby ideas are also present."
+                },
+                {
+                  "id": "B",
+                  "text": "Whenever the newest vocabulary word from the lesson appears anywhere in the prompt."
+                },
+                {
+                  "id": "C",
+                  "text": "Only when no prerequisite ideas appear in the problem."
+                },
+                {
+                  "id": "D",
+                  "text": "Whenever the problem looks longer than the examples."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should choose Tutoring as the performance benchmark based on case conditions and relation to prerequisites, not surface cues."
+            }
+          ],
+          "examples": [
+            "If a conventional class leaves most students moving at one pace, a tutor can adjust sequence, practice, and feedback to the learner's current state.",
+            "Boundary example: A learner sees a case that resembles Tutoring as the performance benchmark, but one condition changes. The learner checks the condition before deciding whether the idea applies.",
+            "Transfer example: In a mixed review, the learner chooses Tutoring as the performance benchmark for a new case and explains why a nearby prerequisite or confusable idea is not enough."
+          ]
+        }
+      ],
+      "tags": [
+        "benchmark",
+        "tutoring"
+      ]
+    },
+    {
+      "id": "science-adoption-gap",
+      "title": "Science Adoption Gap",
+      "summary": "Learning science often fails to reach classrooms because its best strategies feel harder while they are working.",
+      "knowledge_points": [
+        {
+          "id": "science-adoption-gap-core",
+          "title": "Effective strategies can feel worse in the moment",
+          "exposition": "Cognitive learning strategies are underused partly because they create effort, slow the learner down, or expose errors. Those short-term signals can be mistaken for poor teaching even when long-term learning improves.",
+          "example": "A student who retrieves an idea from memory may feel less fluent than a student rereading notes, but retrieval gives the tutor better evidence and strengthens recall.",
+          "problems": [
+            {
+              "id": "science-adoption-gap-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "A teacher compares two review formats. Format A: average ease rating 4.8/5, immediate quiz 92%, two-week transfer 51%. Format B: average ease rating 3.1/5, immediate quiz 84%, two-week transfer 76%. Which interpretation best applies the adoption-gap idea?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Format A is better because learning should feel easy when instruction is clear."
+                },
+                {
+                  "id": "B",
+                  "text": "Format B may be better because lower ease and lower immediate score can coexist with stronger durable transfer."
+                },
+                {
+                  "id": "C",
+                  "text": "Neither format can be judged because immediate quiz scores and delayed transfer are unrelated."
+                },
+                {
+                  "id": "D",
+                  "text": "Format B should be rejected because any drop in immediate score means the practice is undesirable."
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "The answer should distinguish subjective ease and immediate fluency from delayed transfer."
+            },
+            {
+              "id": "science-adoption-gap-core-application-mc",
+              "type": "multiple_choice",
+              "prompt": "A learner is working on a new item about Science Adoption Gap. Which response best shows they can use Effective strategies can feel worse in the moment rather than repeat a definition?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "They apply the idea to the details of the new case and check the relevant condition."
+                },
+                {
+                  "id": "B",
+                  "text": "They copy the wording of the definition without deciding what happens in the case."
+                },
+                {
+                  "id": "C",
+                  "text": "They choose the answer because one familiar keyword appears in the prompt."
+                },
+                {
+                  "id": "D",
+                  "text": "They skip the case details and use a related prerequisite automatically."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should identify applied use of Effective strategies can feel worse in the moment in a fresh case, not recall or keyword matching."
+            },
+            {
+              "id": "science-adoption-gap-core-construct-written",
+              "type": "written",
+              "prompt": "Construct a fresh example that uses Science Adoption Gap, then construct a near miss that should not be handled the same way. Explain the difference.",
+              "rubric": "A satisfactory answer gives one valid fresh use of Effective strategies can feel worse in the moment, one plausible confusable non-use or boundary case, and a clear condition distinguishing them.",
+              "sample_answer": "One case should satisfy the condition for Effective strategies can feel worse in the moment; the near miss should change a relevant condition so the same move would be invalid or incomplete."
+            },
+            {
+              "id": "science-adoption-gap-core-mixed-review-mc",
+              "type": "multiple_choice",
+              "prompt": "In a mixed review, when should the learner choose Science Adoption Gap as the main idea to use?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "When the case matches the conditions taught in this lesson, even if nearby ideas are also present."
+                },
+                {
+                  "id": "B",
+                  "text": "Whenever the newest vocabulary word from the lesson appears anywhere in the prompt."
+                },
+                {
+                  "id": "C",
+                  "text": "Only when no prerequisite ideas appear in the problem."
+                },
+                {
+                  "id": "D",
+                  "text": "Whenever the problem looks longer than the examples."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should choose Effective strategies can feel worse in the moment based on case conditions and relation to prerequisites, not surface cues."
+            }
+          ],
+          "examples": [
+            "A student who retrieves an idea from memory may feel less fluent than a student rereading notes, but retrieval gives the tutor better evidence and strengthens recall.",
+            "Boundary example: A learner sees a case that resembles Effective strategies can feel worse in the moment, but one condition changes. The learner checks the condition before deciding whether the idea applies.",
+            "Transfer example: In a mixed review, the learner chooses Effective strategies can feel worse in the moment for a new case and explains why a nearby prerequisite or confusable idea is not enough."
+          ]
+        }
+      ],
+      "tags": [
+        "learning-science",
+        "adoption"
+      ]
+    },
+    {
+      "id": "memory-system-model",
+      "title": "Memory System Model",
+      "summary": "Instruction must respect the difference between limited working memory and expandable long-term memory.",
+      "knowledge_points": [
+        {
+          "id": "memory-system-model-core",
+          "title": "Working memory constrains learning",
+          "exposition": "A learner can hold only a small amount of unfamiliar information in working memory. Long-term memory stores schemas and facts that can be retrieved later, reducing load during future tasks.",
+          "example": "A learner solving a multi-step arithmetic expression is overloaded if they must also consciously reconstruct every multiplication fact.",
+          "problems": [
+            {
+              "id": "memory-system-model-core-written1",
+              "type": "written",
+              "prompt": "Inspect this lesson sketch: introduce a new symbol, a new diagram convention, a new formula, and a word-problem format in the same worked example; then ask for independent practice. Diagnose the most likely memory-system failure and name one concrete redesign.",
+              "rubric": "A satisfactory answer identifies working-memory overload from too many unfamiliar elements and proposes reducing unfamiliar elements, sequencing them, or moving one prerequisite earlier.",
+              "sample_answer": "The lesson overloads working memory because the learner must coordinate several unfamiliar representations at once. I would teach the diagram convention and symbol first with a tiny example, then introduce the formula in a separate worked example before combining them in a word problem."
+            },
+            {
+              "id": "memory-system-model-core-application-mc",
+              "type": "multiple_choice",
+              "prompt": "A learner is working on a new item about Memory System Model. Which response best shows they can use Working memory constrains learning rather than repeat a definition?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "They apply the idea to the details of the new case and check the relevant condition."
+                },
+                {
+                  "id": "B",
+                  "text": "They copy the wording of the definition without deciding what happens in the case."
+                },
+                {
+                  "id": "C",
+                  "text": "They choose the answer because one familiar keyword appears in the prompt."
+                },
+                {
+                  "id": "D",
+                  "text": "They skip the case details and use a related prerequisite automatically."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should identify applied use of Working memory constrains learning in a fresh case, not recall or keyword matching."
+            },
+            {
+              "id": "memory-system-model-core-construct-written",
+              "type": "written",
+              "prompt": "Construct a fresh example that uses Memory System Model, then construct a near miss that should not be handled the same way. Explain the difference.",
+              "rubric": "A satisfactory answer gives one valid fresh use of Working memory constrains learning, one plausible confusable non-use or boundary case, and a clear condition distinguishing them.",
+              "sample_answer": "One case should satisfy the condition for Working memory constrains learning; the near miss should change a relevant condition so the same move would be invalid or incomplete."
+            },
+            {
+              "id": "memory-system-model-core-mixed-review-mc",
+              "type": "multiple_choice",
+              "prompt": "In a mixed review, when should the learner choose Memory System Model as the main idea to use?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "When the case matches the conditions taught in this lesson, even if nearby ideas are also present."
+                },
+                {
+                  "id": "B",
+                  "text": "Whenever the newest vocabulary word from the lesson appears anywhere in the prompt."
+                },
+                {
+                  "id": "C",
+                  "text": "Only when no prerequisite ideas appear in the problem."
+                },
+                {
+                  "id": "D",
+                  "text": "Whenever the problem looks longer than the examples."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should choose Working memory constrains learning based on case conditions and relation to prerequisites, not surface cues."
+            }
+          ],
+          "examples": [
+            "A learner solving a multi-step arithmetic expression is overloaded if they must also consciously reconstruct every multiplication fact.",
+            "Boundary example: A learner sees a case that resembles Working memory constrains learning, but one condition changes. The learner checks the condition before deciding whether the idea applies.",
+            "Transfer example: In a mixed review, the learner chooses Working memory constrains learning for a new case and explains why a nearby prerequisite or confusable idea is not enough."
+          ]
+        }
+      ],
+      "tags": [
+        "working-memory",
+        "cognition"
+      ]
+    },
+    {
+      "id": "desirable-difficulty",
+      "title": "Desirable Difficulty",
+      "summary": "Useful learning effort should be challenging enough to strengthen knowledge but not so hard that it blocks progress.",
+      "knowledge_points": [
+        {
+          "id": "desirable-difficulty-core",
+          "title": "Productive effort versus overload",
+          "exposition": "A desirable difficulty makes the learner retrieve, discriminate, or apply knowledge. It becomes undesirable when missing prerequisites or excessive load prevent meaningful progress.",
+          "example": "Rule: if a task uses taught prerequisites but forces retrieval or discrimination, it is desirable; if it depends on untaught notation, it becomes overload. Classifying a fresh example after instruction is desirable; solving the same example with a new symbol system before that notation is taught is not. A copy-the-definition prompt is also not desirable because it adds little productive difficulty.",
+          "problems": [
+            {
+              "id": "desirable-difficulty-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "A learner just mastered how prerequisite arrows work in a three-node graph. Choose the next task that is most likely a desirable difficulty rather than mere recall or overload.",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Copy the definition of prerequisite arrow from the lesson."
+                },
+                {
+                  "id": "B",
+                  "text": "Given a new four-node graph with familiar notation, identify which unmastered node is ready."
+                },
+                {
+                  "id": "C",
+                  "text": "Analyze a 40-node graph using two new edge types that have not been explained."
+                },
+                {
+                  "id": "D",
+                  "text": "Read another paragraph about why graphs are useful."
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "The answer should choose a fresh application that uses taught prerequisites without adding excessive hidden load."
+            },
+            {
+              "id": "desirable-difficulty-core-written1",
+              "type": "written",
+              "prompt": "Rule check: a learner knows prerequisite arrows and can read a four-node graph, but has not learned weighted edges. Task A asks them to find the frontier in a new four-node graph. Task B asks them to find the frontier after interpreting unfamiliar edge weights. Which task is the desirable difficulty, which condition changes for the other task, and what should the tutor do?",
+              "rubric": "A satisfactory answer identifies Task A as desirable, Task B as overload because it adds untaught edge weights, and recommends teaching or removing the hidden prerequisite before using Task B.",
+              "sample_answer": "Task A is desirable because it changes the graph while using known notation. Task B changes the prerequisite condition by adding weighted edges, so the tutor should teach that notation first or simplify the task."
+            },
+            {
+              "id": "desirable-difficulty-core-application-mc",
+              "type": "multiple_choice",
+              "prompt": "A learner is working on a new item about Desirable Difficulty. Which response best shows they can use Productive effort versus overload rather than repeat a definition?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "They apply the idea to the details of the new case and check the relevant condition."
+                },
+                {
+                  "id": "B",
+                  "text": "They copy the wording of the definition without deciding what happens in the case."
+                },
+                {
+                  "id": "C",
+                  "text": "They choose the answer because one familiar keyword appears in the prompt."
+                },
+                {
+                  "id": "D",
+                  "text": "They skip the case details and use a related prerequisite automatically."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should identify applied use of Productive effort versus overload in a fresh case, not recall or keyword matching."
+            },
+            {
+              "id": "desirable-difficulty-core-construct-written",
+              "type": "written",
+              "prompt": "Construct a fresh example that uses Desirable Difficulty, then construct a near miss that should not be handled the same way. Explain the difference.",
+              "rubric": "A satisfactory answer gives one valid fresh use of Productive effort versus overload, one plausible confusable non-use or boundary case, and a clear condition distinguishing them.",
+              "sample_answer": "One case should satisfy the condition for Productive effort versus overload; the near miss should change a relevant condition so the same move would be invalid or incomplete."
+            }
+          ],
+          "key_prerequisites": [
+            "memory-system-model"
+          ],
+          "examples": [
+            "Rule: if a task uses taught prerequisites but forces retrieval or discrimination, it is desirable; if it depends on untaught notation, it becomes overload. Classifying a fresh example after instruction is desirable; solving the same example with a new symbol system before that notation is taught is not. A copy-the-definition prompt is also not desirable because it adds little productive difficulty.",
+            "Boundary example: A learner sees a case that resembles Productive effort versus overload, but one condition changes. The learner checks the condition before deciding whether the idea applies.",
+            "Transfer example: In a mixed review, the learner chooses Productive effort versus overload for a new case and explains why a nearby prerequisite or confusable idea is not enough."
+          ]
+        }
+      ],
+      "tags": [
+        "practice",
+        "difficulty"
+      ]
+    },
+    {
+      "id": "knowledge-graph-prerequisites",
+      "title": "Knowledge Graph Prerequisites",
+      "summary": "A course graph represents teachable topics and the prerequisite links that determine valid learning order.",
+      "knowledge_points": [
+        {
+          "id": "knowledge-graph-prerequisites-core",
+          "title": "Prerequisite links encode learning dependencies",
+          "exposition": "A knowledge graph breaks a course into topics and connects them when one topic must be known before another can be learned efficiently. These links let the system choose safe next lessons and diagnose prerequisite gaps.",
+          "example": "Rule: if topic A is required to learn topic B efficiently, add a prerequisite edge A -> B; if A is only related, use an association instead. Whole-number multiplication -> fraction multiplication is a prerequisite because the later task uses multiplication directly. Fraction multiplication and fraction comparison may be associated if one helps contrast the other but is not required for a specific lesson. If failures in B repeatedly localize to A, the graph can point remediation back to A.",
+          "problems": [
+            {
+              "id": "knowledge-graph-prerequisites-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "Mini graph: integer operations -> linear equations; fraction arithmetic -> rational equations; linear equations -> rational equations. A learner fails rational equations by distributing correctly but repeatedly adding fractions incorrectly. Which graph update or use is most justified?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Treat fraction arithmetic as a key prerequisite for rational equations and remediate it."
+                },
+                {
+                  "id": "B",
+                  "text": "Remove linear equations as a prerequisite because the current errors are in fractions."
+                },
+                {
+                  "id": "C",
+                  "text": "Add an association edge from rational equations to every earlier topic in the course."
+                },
+                {
+                  "id": "D",
+                  "text": "Ignore the graph because a single failure always means the current lesson is too advanced."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should use a specific prerequisite dependency to diagnose a local gap."
+            },
+            {
+              "id": "knowledge-graph-prerequisites-core-application-mc",
+              "type": "multiple_choice",
+              "prompt": "A learner is working on a new item about Knowledge Graph Prerequisites. Which response best shows they can use Prerequisite links encode learning dependencies rather than repeat a definition?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "They apply the idea to the details of the new case and check the relevant condition."
+                },
+                {
+                  "id": "B",
+                  "text": "They copy the wording of the definition without deciding what happens in the case."
+                },
+                {
+                  "id": "C",
+                  "text": "They choose the answer because one familiar keyword appears in the prompt."
+                },
+                {
+                  "id": "D",
+                  "text": "They skip the case details and use a related prerequisite automatically."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should identify applied use of Prerequisite links encode learning dependencies in a fresh case, not recall or keyword matching."
+            },
+            {
+              "id": "knowledge-graph-prerequisites-core-construct-written",
+              "type": "written",
+              "prompt": "Construct a fresh example that uses Knowledge Graph Prerequisites, then construct a near miss that should not be handled the same way. Explain the difference.",
+              "rubric": "A satisfactory answer gives one valid fresh use of Prerequisite links encode learning dependencies, one plausible confusable non-use or boundary case, and a clear condition distinguishing them.",
+              "sample_answer": "One case should satisfy the condition for Prerequisite links encode learning dependencies; the near miss should change a relevant condition so the same move would be invalid or incomplete."
+            },
+            {
+              "id": "knowledge-graph-prerequisites-core-mixed-review-mc",
+              "type": "multiple_choice",
+              "prompt": "In a mixed review, when should the learner choose Knowledge Graph Prerequisites as the main idea to use?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "When the case matches the conditions taught in this lesson, even if nearby ideas are also present."
+                },
+                {
+                  "id": "B",
+                  "text": "Whenever the newest vocabulary word from the lesson appears anywhere in the prompt."
+                },
+                {
+                  "id": "C",
+                  "text": "Only when no prerequisite ideas appear in the problem."
+                },
+                {
+                  "id": "D",
+                  "text": "Whenever the problem looks longer than the examples."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should choose Prerequisite links encode learning dependencies based on case conditions and relation to prerequisites, not surface cues."
+            }
+          ],
+          "examples": [
+            "Rule: if topic A is required to learn topic B efficiently, add a prerequisite edge A -> B; if A is only related, use an association instead. Whole-number multiplication -> fraction multiplication is a prerequisite because the later task uses multiplication directly. Fraction multiplication and fraction comparison may be associated if one helps contrast the other but is not required for a specific lesson. If failures in B repeatedly localize to A, the graph can point remediation back to A.",
+            "Boundary example: A learner sees a case that resembles Prerequisite links encode learning dependencies, but one condition changes. The learner checks the condition before deciding whether the idea applies.",
+            "Transfer example: In a mixed review, the learner chooses Prerequisite links encode learning dependencies for a new case and explains why a nearby prerequisite or confusable idea is not enough."
+          ]
+        }
+      ],
+      "tags": [
+        "graph",
+        "prerequisites"
+      ]
+    },
+    {
+      "id": "mastery-learning",
+      "title": "Mastery Learning",
+      "summary": "Learners should advance when performance shows the prerequisite knowledge is usable.",
+      "knowledge_points": [
+        {
+          "id": "mastery-learning-core",
+          "title": "Performance gates advancement",
+          "exposition": "Mastery learning uses demonstrated performance to decide when a learner is ready to move on. It avoids pushing learners into downstream topics while gaps remain in required knowledge.",
+          "example": "Rule: unlock a dependent lesson when prerequisite performance is reliable; hold or remediate when the prerequisite is still unstable. Five independent correct equation attempts with mixed signs can unlock a downstream inequality lesson. Alternating correct and incorrect attempts on sign handling should hold the gate. Repeated failures with the same sign error should trigger prerequisite remediation rather than simply repeating the downstream lesson.",
+          "problems": [
+            {
+              "id": "mastery-learning-core-written1",
+              "type": "written",
+              "prompt": "A learner self-rates 'ready' for the next unit. Their last five attempts on the prerequisite skill are: correct with hint, incorrect, correct independently, incorrect, correct with hint. Decide whether to unlock the dependent lesson and justify the decision using mastery learning rather than motivation or preference.",
+              "rubric": "A satisfactory answer uses performance evidence and should usually withhold the dependent lesson or assign targeted practice because independent reliable performance has not been shown.",
+              "sample_answer": "I would not unlock the dependent lesson yet. The pattern shows partial progress but not reliable independent mastery, since two attempts were incorrect and two correct attempts needed hints. I would assign targeted practice on the prerequisite and recheck independent performance."
+            },
+            {
+              "id": "mastery-learning-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "A downstream lesson requires prerequisite P. Which trace most strongly satisfies the mastery gate for P?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Correct, correct with hint, incorrect, correct with hint"
+                },
+                {
+                  "id": "B",
+                  "text": "Four independent correct attempts across mixed problem types"
+                },
+                {
+                  "id": "C",
+                  "text": "One correct answer immediately after rereading the worked example"
+                },
+                {
+                  "id": "D",
+                  "text": "High confidence rating with no recent attempts"
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "The answer should apply the unlock rule to reliable independent performance, not preference, hints, or a single familiar case."
+            },
+            {
+              "id": "mastery-learning-core-application-mc",
+              "type": "multiple_choice",
+              "prompt": "A learner is working on a new item about Mastery Learning. Which response best shows they can use Performance gates advancement rather than repeat a definition?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "They apply the idea to the details of the new case and check the relevant condition."
+                },
+                {
+                  "id": "B",
+                  "text": "They copy the wording of the definition without deciding what happens in the case."
+                },
+                {
+                  "id": "C",
+                  "text": "They choose the answer because one familiar keyword appears in the prompt."
+                },
+                {
+                  "id": "D",
+                  "text": "They skip the case details and use a related prerequisite automatically."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should identify applied use of Performance gates advancement in a fresh case, not recall or keyword matching."
+            },
+            {
+              "id": "mastery-learning-core-construct-written",
+              "type": "written",
+              "prompt": "Construct a fresh example that uses Mastery Learning, then construct a near miss that should not be handled the same way. Explain the difference.",
+              "rubric": "A satisfactory answer gives one valid fresh use of Performance gates advancement, one plausible confusable non-use or boundary case, and a clear condition distinguishing them.",
+              "sample_answer": "One case should satisfy the condition for Performance gates advancement; the near miss should change a relevant condition so the same move would be invalid or incomplete."
+            }
+          ],
+          "key_prerequisites": [
+            "knowledge-graph-prerequisites",
+            "desirable-difficulty"
+          ],
+          "examples": [
+            "Rule: unlock a dependent lesson when prerequisite performance is reliable; hold or remediate when the prerequisite is still unstable. Five independent correct equation attempts with mixed signs can unlock a downstream inequality lesson. Alternating correct and incorrect attempts on sign handling should hold the gate. Repeated failures with the same sign error should trigger prerequisite remediation rather than simply repeating the downstream lesson.",
+            "Boundary example: A learner sees a case that resembles Performance gates advancement, but one condition changes. The learner checks the condition before deciding whether the idea applies.",
+            "Transfer example: In a mixed review, the learner chooses Performance gates advancement for a new case and explains why a nearby prerequisite or confusable idea is not enough."
+          ]
+        }
+      ],
+      "tags": [
+        "mastery",
+        "state"
+      ]
+    },
+    {
+      "id": "knowledge-frontier",
+      "title": "Knowledge Frontier",
+      "summary": "The next lesson should usually come from the edge of what the learner has already mastered.",
+      "knowledge_points": [
+        {
+          "id": "knowledge-frontier-core",
+          "title": "Ready unmastered topics",
+          "exposition": "The knowledge frontier is the set of unmastered topics whose prerequisites are already mastered. It gives the system a principled search space for selecting next lessons.",
+          "example": "Rule: in a prerequisite graph, an unmastered node is on the frontier only when all of its prerequisites are mastered. If A is mastered and B and C each require only A, both B and C are frontier candidates. If D requires both B and C, D is not frontier yet when only C is mastered. If a graph has no directed prerequisite path from mastered nodes, nearest-unmastered logic becomes the fallback.",
+          "problems": [
+            {
+              "id": "knowledge-frontier-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "Graph edges: A -> B, A -> C, B -> D, C -> D, C -> E. Mastered: A and C. Unmastered: B, D, E. Which frontier set is correct?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "B and E, because all their prerequisites are mastered."
+                },
+                {
+                  "id": "B",
+                  "text": "B, D, and E, because each is adjacent to a mastered node."
+                },
+                {
+                  "id": "C",
+                  "text": "D only, because it has the most prerequisites."
+                },
+                {
+                  "id": "D",
+                  "text": "E only, because it is farthest from A."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should compute frontier nodes by checking every prerequisite, not just adjacency."
+            },
+            {
+              "id": "knowledge-frontier-core-written1",
+              "type": "written",
+              "prompt": "Graph edges: P -> Q, P -> R, Q -> S, R -> S. Mastered: P and Q. A learner claims S is frontier because one of its prerequisites is mastered. Diagnose the rule error and give the correct frontier set.",
+              "rubric": "A satisfactory answer states that all prerequisites must be mastered for directed frontier eligibility, excludes S because R is unmastered, and includes R as the frontier node.",
+              "sample_answer": "S is not frontier because it needs both Q and R, and R is not mastered. R is frontier because P is mastered and R is still unmastered."
+            },
+            {
+              "id": "knowledge-frontier-core-application-mc",
+              "type": "multiple_choice",
+              "prompt": "A learner is working on a new item about Knowledge Frontier. Which response best shows they can use Ready unmastered topics rather than repeat a definition?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "They apply the idea to the details of the new case and check the relevant condition."
+                },
+                {
+                  "id": "B",
+                  "text": "They copy the wording of the definition without deciding what happens in the case."
+                },
+                {
+                  "id": "C",
+                  "text": "They choose the answer because one familiar keyword appears in the prompt."
+                },
+                {
+                  "id": "D",
+                  "text": "They skip the case details and use a related prerequisite automatically."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should identify applied use of Ready unmastered topics in a fresh case, not recall or keyword matching."
+            },
+            {
+              "id": "knowledge-frontier-core-construct-written",
+              "type": "written",
+              "prompt": "Construct a fresh example that uses Knowledge Frontier, then construct a near miss that should not be handled the same way. Explain the difference.",
+              "rubric": "A satisfactory answer gives one valid fresh use of Ready unmastered topics, one plausible confusable non-use or boundary case, and a clear condition distinguishing them.",
+              "sample_answer": "One case should satisfy the condition for Ready unmastered topics; the near miss should change a relevant condition so the same move would be invalid or incomplete."
+            }
+          ],
+          "key_prerequisites": [
+            "knowledge-graph-prerequisites",
+            "mastery-learning"
+          ],
+          "examples": [
+            "Rule: in a prerequisite graph, an unmastered node is on the frontier only when all of its prerequisites are mastered. If A is mastered and B and C each require only A, both B and C are frontier candidates. If D requires both B and C, D is not frontier yet when only C is mastered. If a graph has no directed prerequisite path from mastered nodes, nearest-unmastered logic becomes the fallback.",
+            "Boundary example: A learner sees a case that resembles Ready unmastered topics, but one condition changes. The learner checks the condition before deciding whether the idea applies.",
+            "Transfer example: In a mixed review, the learner chooses Ready unmastered topics for a new case and explains why a nearby prerequisite or confusable idea is not enough."
+          ]
+        }
+      ],
+      "tags": [
+        "graph",
+        "frontier"
+      ]
+    },
+    {
+      "id": "cognitive-load",
+      "title": "Cognitive Load",
+      "summary": "Lessons should minimize unnecessary working-memory load while preserving useful practice effort.",
+      "knowledge_points": [
+        {
+          "id": "cognitive-load-core",
+          "title": "Small steps protect working memory",
+          "exposition": "Cognitive load rises when too many unfamiliar pieces must be coordinated at once. Small lessons, worked examples, and scaffolding reduce unnecessary load so the learner can focus on the intended idea.",
+          "example": "Rule: when several unfamiliar elements compete for working memory, split or sequence them; when those elements are already fluent, combining them can be appropriate. A tutor might first teach translating one sentence into one equation, then add diagram notation, then add decimals. For a learner already fluent with diagrams and decimals, the combined word problem may be acceptable because those elements no longer consume the same load.",
+          "problems": [
+            {
+              "id": "cognitive-load-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "A novice lesson asks students to read a word problem, learn a new diagram notation, choose a formula, and calculate with decimals. Error log: most students choose the right formula when it is given, but fail when diagram notation and decimals are included. Which redesign best targets cognitive load rather than mastery or motivation?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Split notation and decimal computation into earlier scaffolded steps before the full word problem."
+                },
+                {
+                  "id": "B",
+                  "text": "Require ten more full word problems without changing the lesson."
+                },
+                {
+                  "id": "C",
+                  "text": "Unlock the next unit because formula choice is sometimes correct."
+                },
+                {
+                  "id": "D",
+                  "text": "Switch to a group project so students can divide up the work."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should reduce extraneous simultaneous demands, not merely add volume or change format."
+            },
+            {
+              "id": "cognitive-load-core-written1",
+              "type": "written",
+              "prompt": "Two learners get the same combined diagram-and-decimal word problem. Learner A has mastered the diagram notation and decimal arithmetic; Learner B has not seen either. Apply the cognitive-load rule to decide whether the same task should be used for both.",
+              "rubric": "A satisfactory answer says the task may be reasonable for Learner A but should be split or sequenced for Learner B because unfamiliar elements change the load.",
+              "sample_answer": "Use the combined task for A if the target is word-problem setup. For B, teach the diagram convention and decimal handling separately before combining them."
+            },
+            {
+              "id": "cognitive-load-core-application-mc",
+              "type": "multiple_choice",
+              "prompt": "A learner is working on a new item about Cognitive Load. Which response best shows they can use Small steps protect working memory rather than repeat a definition?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "They apply the idea to the details of the new case and check the relevant condition."
+                },
+                {
+                  "id": "B",
+                  "text": "They copy the wording of the definition without deciding what happens in the case."
+                },
+                {
+                  "id": "C",
+                  "text": "They choose the answer because one familiar keyword appears in the prompt."
+                },
+                {
+                  "id": "D",
+                  "text": "They skip the case details and use a related prerequisite automatically."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should identify applied use of Small steps protect working memory in a fresh case, not recall or keyword matching."
+            },
+            {
+              "id": "cognitive-load-core-construct-written",
+              "type": "written",
+              "prompt": "Construct a fresh example that uses Cognitive Load, then construct a near miss that should not be handled the same way. Explain the difference.",
+              "rubric": "A satisfactory answer gives one valid fresh use of Small steps protect working memory, one plausible confusable non-use or boundary case, and a clear condition distinguishing them.",
+              "sample_answer": "One case should satisfy the condition for Small steps protect working memory; the near miss should change a relevant condition so the same move would be invalid or incomplete."
+            }
+          ],
+          "key_prerequisites": [
+            "memory-system-model"
+          ],
+          "examples": [
+            "Rule: when several unfamiliar elements compete for working memory, split or sequence them; when those elements are already fluent, combining them can be appropriate. A tutor might first teach translating one sentence into one equation, then add diagram notation, then add decimals. For a learner already fluent with diagrams and decimals, the combined word problem may be acceptable because those elements no longer consume the same load.",
+            "Boundary example: A learner sees a case that resembles Small steps protect working memory, but one condition changes. The learner checks the condition before deciding whether the idea applies.",
+            "Transfer example: In a mixed review, the learner chooses Small steps protect working memory for a new case and explains why a nearby prerequisite or confusable idea is not enough."
+          ]
+        }
+      ],
+      "tags": [
+        "working-memory",
+        "scaffolding"
+      ]
+    },
+    {
+      "id": "direct-instruction",
+      "title": "Direct Instruction",
+      "summary": "Beginners usually need clear explanations and worked examples before unguided exploration.",
+      "knowledge_points": [
+        {
+          "id": "direct-instruction-core",
+          "title": "Guidance before discovery",
+          "exposition": "When learners lack schemas, unguided discovery can waste effort and overload working memory. Direct instruction gives the learner a usable starting structure before practice.",
+          "example": "A tutor demonstrates how to apply a formula once before asking the learner to decide which formula fits a new case.",
+          "problems": [
+            {
+              "id": "direct-instruction-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "A class is learning a proof pattern they have never seen. Four lesson openings are proposed. Which best applies direct instruction while still leaving room for active learning?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Show a short worked example of the proof pattern, then ask students to adapt the next step in a similar case."
+                },
+                {
+                  "id": "B",
+                  "text": "Ask students to invent the proof pattern from scratch before seeing any example."
+                },
+                {
+                  "id": "C",
+                  "text": "Lecture through five proofs without asking students to make any decisions."
+                },
+                {
+                  "id": "D",
+                  "text": "Give only a vocabulary definition of proof and then start the assessment."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should combine initial guidance with a near-transfer task, distinguishing direct instruction from both unguided discovery and passive lecture."
+            },
+            {
+              "id": "direct-instruction-core-application-mc",
+              "type": "multiple_choice",
+              "prompt": "A learner is working on a new item about Direct Instruction. Which response best shows they can use Guidance before discovery rather than repeat a definition?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "They apply the idea to the details of the new case and check the relevant condition."
+                },
+                {
+                  "id": "B",
+                  "text": "They copy the wording of the definition without deciding what happens in the case."
+                },
+                {
+                  "id": "C",
+                  "text": "They choose the answer because one familiar keyword appears in the prompt."
+                },
+                {
+                  "id": "D",
+                  "text": "They skip the case details and use a related prerequisite automatically."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should identify applied use of Guidance before discovery in a fresh case, not recall or keyword matching."
+            },
+            {
+              "id": "direct-instruction-core-construct-written",
+              "type": "written",
+              "prompt": "Construct a fresh example that uses Direct Instruction, then construct a near miss that should not be handled the same way. Explain the difference.",
+              "rubric": "A satisfactory answer gives one valid fresh use of Guidance before discovery, one plausible confusable non-use or boundary case, and a clear condition distinguishing them.",
+              "sample_answer": "One case should satisfy the condition for Guidance before discovery; the near miss should change a relevant condition so the same move would be invalid or incomplete."
+            },
+            {
+              "id": "direct-instruction-core-mixed-review-mc",
+              "type": "multiple_choice",
+              "prompt": "In a mixed review, when should the learner choose Direct Instruction as the main idea to use?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "When the case matches the conditions taught in this lesson, even if nearby ideas are also present."
+                },
+                {
+                  "id": "B",
+                  "text": "Whenever the newest vocabulary word from the lesson appears anywhere in the prompt."
+                },
+                {
+                  "id": "C",
+                  "text": "Only when no prerequisite ideas appear in the problem."
+                },
+                {
+                  "id": "D",
+                  "text": "Whenever the problem looks longer than the examples."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should choose Guidance before discovery based on case conditions and relation to prerequisites, not surface cues."
+            }
+          ],
+          "key_prerequisites": [
+            "cognitive-load"
+          ],
+          "examples": [
+            "A tutor demonstrates how to apply a formula once before asking the learner to decide which formula fits a new case.",
+            "Boundary example: A learner sees a case that resembles Guidance before discovery, but one condition changes. The learner checks the condition before deciding whether the idea applies.",
+            "Transfer example: In a mixed review, the learner chooses Guidance before discovery for a new case and explains why a nearby prerequisite or confusable idea is not enough."
+          ]
+        }
+      ],
+      "tags": [
+        "instruction",
+        "worked-examples"
+      ]
+    },
+    {
+      "id": "deliberate-practice",
+      "title": "Deliberate Practice",
+      "summary": "Practice should target a specific weakness with effort, feedback, and adjustment.",
+      "knowledge_points": [
+        {
+          "id": "deliberate-practice-core",
+          "title": "Targeted strain with feedback",
+          "exposition": "Deliberate practice is not just doing many tasks. It is focused on improving a specific component of performance, requires effort, and uses feedback to guide the next attempt.",
+          "example": "If sign errors are blocking algebra, a short set isolating sign transformations is more deliberate than a broad mixed worksheet.",
+          "problems": [
+            {
+              "id": "deliberate-practice-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "Error log for a learner's last six algebra problems: four errors are from distributing a negative sign; one is a copying error; one is a fraction simplification error. Which practice assignment is most deliberate?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "A broad mixed worksheet covering all algebra skills equally."
+                },
+                {
+                  "id": "B",
+                  "text": "A focused set on distributing negative signs, with immediate correction after each attempt."
+                },
+                {
+                  "id": "C",
+                  "text": "A harder unit test to increase effort."
+                },
+                {
+                  "id": "D",
+                  "text": "Rereading the chapter section on algebra mistakes."
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "The answer should target the dominant performance weakness and include feedback."
+            },
+            {
+              "id": "deliberate-practice-core-application-mc",
+              "type": "multiple_choice",
+              "prompt": "A learner is working on a new item about Deliberate Practice. Which response best shows they can use Targeted strain with feedback rather than repeat a definition?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "They apply the idea to the details of the new case and check the relevant condition."
+                },
+                {
+                  "id": "B",
+                  "text": "They copy the wording of the definition without deciding what happens in the case."
+                },
+                {
+                  "id": "C",
+                  "text": "They choose the answer because one familiar keyword appears in the prompt."
+                },
+                {
+                  "id": "D",
+                  "text": "They skip the case details and use a related prerequisite automatically."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should identify applied use of Targeted strain with feedback in a fresh case, not recall or keyword matching."
+            },
+            {
+              "id": "deliberate-practice-core-construct-written",
+              "type": "written",
+              "prompt": "Construct a fresh example that uses Deliberate Practice, then construct a near miss that should not be handled the same way. Explain the difference.",
+              "rubric": "A satisfactory answer gives one valid fresh use of Targeted strain with feedback, one plausible confusable non-use or boundary case, and a clear condition distinguishing them.",
+              "sample_answer": "One case should satisfy the condition for Targeted strain with feedback; the near miss should change a relevant condition so the same move would be invalid or incomplete."
+            },
+            {
+              "id": "deliberate-practice-core-mixed-review-mc",
+              "type": "multiple_choice",
+              "prompt": "In a mixed review, when should the learner choose Deliberate Practice as the main idea to use?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "When the case matches the conditions taught in this lesson, even if nearby ideas are also present."
+                },
+                {
+                  "id": "B",
+                  "text": "Whenever the newest vocabulary word from the lesson appears anywhere in the prompt."
+                },
+                {
+                  "id": "C",
+                  "text": "Only when no prerequisite ideas appear in the problem."
+                },
+                {
+                  "id": "D",
+                  "text": "Whenever the problem looks longer than the examples."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should choose Targeted strain with feedback based on case conditions and relation to prerequisites, not surface cues."
+            }
+          ],
+          "key_prerequisites": [
+            "desirable-difficulty",
+            "direct-instruction"
+          ],
+          "examples": [
+            "If sign errors are blocking algebra, a short set isolating sign transformations is more deliberate than a broad mixed worksheet.",
+            "Boundary example: A learner sees a case that resembles Targeted strain with feedback, but one condition changes. The learner checks the condition before deciding whether the idea applies.",
+            "Transfer example: In a mixed review, the learner chooses Targeted strain with feedback for a new case and explains why a nearby prerequisite or confusable idea is not enough."
+          ]
+        }
+      ],
+      "tags": [
+        "practice",
+        "feedback"
+      ]
+    },
+    {
+      "id": "automaticity",
+      "title": "Automaticity",
+      "summary": "Foundational skills must become fast enough that they stop consuming working memory.",
+      "knowledge_points": [
+        {
+          "id": "automaticity-core",
+          "title": "Fluency frees capacity",
+          "exposition": "A prerequisite that requires conscious effort consumes working memory during later tasks. Automaticity lets the learner use foundational knowledge while focusing on the new idea.",
+          "example": "A learner who instantly knows basic multiplication can focus on exponent structure rather than recalculating every product.",
+          "problems": [
+            {
+              "id": "automaticity-core-written1",
+              "type": "written",
+              "prompt": "Two learners both score 90% on single-step multiplication. On multi-step fraction problems, Learner A pauses 2 seconds per multiplication fact and makes few working-memory errors; Learner B pauses 12 seconds per fact and frequently loses track of the fraction procedure. Diagnose the difference and name one next instructional move for Learner B.",
+              "rubric": "A satisfactory answer identifies weak automaticity, not conceptual absence alone, and proposes fluency-building or prerequisite practice before or alongside higher-level fraction work.",
+              "sample_answer": "Learner B may know multiplication but lacks automaticity, so multiplication consumes working memory during fraction procedures. I would assign short, targeted fluency practice on the relevant facts and then return to fraction problems once retrieval is faster."
+            },
+            {
+              "id": "automaticity-core-application-mc",
+              "type": "multiple_choice",
+              "prompt": "A learner is working on a new item about Automaticity. Which response best shows they can use Fluency frees capacity rather than repeat a definition?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "They apply the idea to the details of the new case and check the relevant condition."
+                },
+                {
+                  "id": "B",
+                  "text": "They copy the wording of the definition without deciding what happens in the case."
+                },
+                {
+                  "id": "C",
+                  "text": "They choose the answer because one familiar keyword appears in the prompt."
+                },
+                {
+                  "id": "D",
+                  "text": "They skip the case details and use a related prerequisite automatically."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should identify applied use of Fluency frees capacity in a fresh case, not recall or keyword matching."
+            },
+            {
+              "id": "automaticity-core-construct-written",
+              "type": "written",
+              "prompt": "Construct a fresh example that uses Automaticity, then construct a near miss that should not be handled the same way. Explain the difference.",
+              "rubric": "A satisfactory answer gives one valid fresh use of Fluency frees capacity, one plausible confusable non-use or boundary case, and a clear condition distinguishing them.",
+              "sample_answer": "One case should satisfy the condition for Fluency frees capacity; the near miss should change a relevant condition so the same move would be invalid or incomplete."
+            },
+            {
+              "id": "automaticity-core-mixed-review-mc",
+              "type": "multiple_choice",
+              "prompt": "In a mixed review, when should the learner choose Automaticity as the main idea to use?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "When the case matches the conditions taught in this lesson, even if nearby ideas are also present."
+                },
+                {
+                  "id": "B",
+                  "text": "Whenever the newest vocabulary word from the lesson appears anywhere in the prompt."
+                },
+                {
+                  "id": "C",
+                  "text": "Only when no prerequisite ideas appear in the problem."
+                },
+                {
+                  "id": "D",
+                  "text": "Whenever the problem looks longer than the examples."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should choose Fluency frees capacity based on case conditions and relation to prerequisites, not surface cues."
+            }
+          ],
+          "key_prerequisites": [
+            "memory-system-model",
+            "cognitive-load"
+          ],
+          "examples": [
+            "A learner who instantly knows basic multiplication can focus on exponent structure rather than recalculating every product.",
+            "Boundary example: A learner sees a case that resembles Fluency frees capacity, but one condition changes. The learner checks the condition before deciding whether the idea applies.",
+            "Transfer example: In a mixed review, the learner chooses Fluency frees capacity for a new case and explains why a nearby prerequisite or confusable idea is not enough."
+          ]
+        }
+      ],
+      "tags": [
+        "fluency",
+        "working-memory"
+      ]
+    },
+    {
+      "id": "active-learning",
+      "title": "Active Learning",
+      "summary": "Learning tasks should require retrieval, decision-making, or problem solving rather than passive exposure.",
+      "knowledge_points": [
+        {
+          "id": "active-learning-core",
+          "title": "Use knowledge instead of recognizing it",
+          "exposition": "Active learning asks the learner to do something with the idea: retrieve it, classify a case, solve a problem, or explain a decision. This exposes whether knowledge is usable.",
+          "example": "Instead of rereading a definition of prerequisite, the learner marks the prerequisite edge in a small graph.",
+          "problems": [
+            {
+              "id": "active-learning-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "A learner studies a short passage about photosynthesis. Which follow-up most strongly tests active use of the idea rather than recognition?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Highlight every sentence that contains the word photosynthesis."
+                },
+                {
+                  "id": "B",
+                  "text": "Given a new plant-growth scenario, predict what changes if light is removed and justify the prediction."
+                },
+                {
+                  "id": "C",
+                  "text": "Read a second passage that says the same thing in different words."
+                },
+                {
+                  "id": "D",
+                  "text": "Copy the definition into a notebook."
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "The answer should require transfer to a new case and a decision, not recognition or copying."
+            },
+            {
+              "id": "active-learning-core-application-mc",
+              "type": "multiple_choice",
+              "prompt": "A learner is working on a new item about Active Learning. Which response best shows they can use Use knowledge instead of recognizing it rather than repeat a definition?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "They apply the idea to the details of the new case and check the relevant condition."
+                },
+                {
+                  "id": "B",
+                  "text": "They copy the wording of the definition without deciding what happens in the case."
+                },
+                {
+                  "id": "C",
+                  "text": "They choose the answer because one familiar keyword appears in the prompt."
+                },
+                {
+                  "id": "D",
+                  "text": "They skip the case details and use a related prerequisite automatically."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should identify applied use of Use knowledge instead of recognizing it in a fresh case, not recall or keyword matching."
+            },
+            {
+              "id": "active-learning-core-construct-written",
+              "type": "written",
+              "prompt": "Construct a fresh example that uses Active Learning, then construct a near miss that should not be handled the same way. Explain the difference.",
+              "rubric": "A satisfactory answer gives one valid fresh use of Use knowledge instead of recognizing it, one plausible confusable non-use or boundary case, and a clear condition distinguishing them.",
+              "sample_answer": "One case should satisfy the condition for Use knowledge instead of recognizing it; the near miss should change a relevant condition so the same move would be invalid or incomplete."
+            },
+            {
+              "id": "active-learning-core-mixed-review-mc",
+              "type": "multiple_choice",
+              "prompt": "In a mixed review, when should the learner choose Active Learning as the main idea to use?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "When the case matches the conditions taught in this lesson, even if nearby ideas are also present."
+                },
+                {
+                  "id": "B",
+                  "text": "Whenever the newest vocabulary word from the lesson appears anywhere in the prompt."
+                },
+                {
+                  "id": "C",
+                  "text": "Only when no prerequisite ideas appear in the problem."
+                },
+                {
+                  "id": "D",
+                  "text": "Whenever the problem looks longer than the examples."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should choose Use knowledge instead of recognizing it based on case conditions and relation to prerequisites, not surface cues."
+            }
+          ],
+          "key_prerequisites": [
+            "desirable-difficulty"
+          ],
+          "examples": [
+            "Instead of rereading a definition of prerequisite, the learner marks the prerequisite edge in a small graph.",
+            "Boundary example: A learner sees a case that resembles Use knowledge instead of recognizing it, but one condition changes. The learner checks the condition before deciding whether the idea applies.",
+            "Transfer example: In a mixed review, the learner chooses Use knowledge instead of recognizing it for a new case and explains why a nearby prerequisite or confusable idea is not enough."
+          ]
+        }
+      ],
+      "tags": [
+        "retrieval",
+        "practice"
+      ]
+    },
+    {
+      "id": "layering",
+      "title": "Layering",
+      "summary": "New lessons should use earlier knowledge so progress also reinforces prerequisites.",
+      "knowledge_points": [
+        {
+          "id": "layering-core",
+          "title": "Build upward while reinforcing below",
+          "exposition": "Layering teaches new knowledge on top of mastered foundations. When designed well, a new task practices the new idea and gives meaningful repetitions of older ideas.",
+          "example": "A lesson on exponent notation can strengthen multiplication facts while teaching the new exponent representation.",
+          "problems": [
+            {
+              "id": "layering-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "A course has mastered topic P: plotting points. New topic L: slope as rate of change. Which task is the best example of layering rather than isolated review?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Plot five unrelated points, then stop before introducing slope."
+                },
+                {
+                  "id": "B",
+                  "text": "Use two plotted points to compute and interpret slope in a new context."
+                },
+                {
+                  "id": "C",
+                  "text": "Read the definition of slope twice without using coordinates."
+                },
+                {
+                  "id": "D",
+                  "text": "Skip plotting because slope is a later topic."
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "The answer should require the new concept while substantially exercising the mastered prerequisite."
+            },
+            {
+              "id": "layering-core-application-mc",
+              "type": "multiple_choice",
+              "prompt": "A learner is working on a new item about Layering. Which response best shows they can use Build upward while reinforcing below rather than repeat a definition?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "They apply the idea to the details of the new case and check the relevant condition."
+                },
+                {
+                  "id": "B",
+                  "text": "They copy the wording of the definition without deciding what happens in the case."
+                },
+                {
+                  "id": "C",
+                  "text": "They choose the answer because one familiar keyword appears in the prompt."
+                },
+                {
+                  "id": "D",
+                  "text": "They skip the case details and use a related prerequisite automatically."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should identify applied use of Build upward while reinforcing below in a fresh case, not recall or keyword matching."
+            },
+            {
+              "id": "layering-core-construct-written",
+              "type": "written",
+              "prompt": "Construct a fresh example that uses Layering, then construct a near miss that should not be handled the same way. Explain the difference.",
+              "rubric": "A satisfactory answer gives one valid fresh use of Build upward while reinforcing below, one plausible confusable non-use or boundary case, and a clear condition distinguishing them.",
+              "sample_answer": "One case should satisfy the condition for Build upward while reinforcing below; the near miss should change a relevant condition so the same move would be invalid or incomplete."
+            },
+            {
+              "id": "layering-core-mixed-review-mc",
+              "type": "multiple_choice",
+              "prompt": "In a mixed review, when should the learner choose Layering as the main idea to use?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "When the case matches the conditions taught in this lesson, even if nearby ideas are also present."
+                },
+                {
+                  "id": "B",
+                  "text": "Whenever the newest vocabulary word from the lesson appears anywhere in the prompt."
+                },
+                {
+                  "id": "C",
+                  "text": "Only when no prerequisite ideas appear in the problem."
+                },
+                {
+                  "id": "D",
+                  "text": "Whenever the problem looks longer than the examples."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should choose Build upward while reinforcing below based on case conditions and relation to prerequisites, not surface cues."
+            }
+          ],
+          "key_prerequisites": [
+            "knowledge-graph-prerequisites",
+            "mastery-learning"
+          ],
+          "examples": [
+            "A lesson on exponent notation can strengthen multiplication facts while teaching the new exponent representation.",
+            "Boundary example: A learner sees a case that resembles Build upward while reinforcing below, but one condition changes. The learner checks the condition before deciding whether the idea applies.",
+            "Transfer example: In a mixed review, the learner chooses Build upward while reinforcing below for a new case and explains why a nearby prerequisite or confusable idea is not enough."
+          ]
+        }
+      ],
+      "tags": [
+        "graph",
+        "review"
+      ]
+    },
+    {
+      "id": "non-interference",
+      "title": "Non-Interference",
+      "summary": "Closely related concepts should be sequenced to reduce confusion instead of maximizing topical adjacency.",
+      "knowledge_points": [
+        {
+          "id": "non-interference-core",
+          "title": "Avoid confusable adjacency",
+          "exposition": "Associative interference happens when similar new items compete in memory. A tutor can reduce confusion by spacing or contrasting similar ideas instead of teaching a long run of near-neighbors.",
+          "example": "Rule: avoid placing confusable new ideas back-to-back unless the lesson explicitly contrasts them; use spacing or contrast to reduce interference. Three similar verb endings taught in a row can cause swapping errors. If the next lesson directly compares the endings with side-by-side cues, adjacency can be useful. If the learner is already confusing them, the queue should separate or contrast them before adding another similar form.",
+          "problems": [
+            {
+              "id": "non-interference-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "A language course teaches three new verb endings that look similar. Next-day errors show students are choosing the right tense but swapping the endings. Which response best targets non-interference rather than mastery gating or spaced review?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Add an explicit contrast task and separate the most confusable endings across the next few lessons."
+                },
+                {
+                  "id": "B",
+                  "text": "Lock all future grammar until students can define the word tense."
+                },
+                {
+                  "id": "C",
+                  "text": "Schedule the exact same mixed quiz in three weeks without changing current sequencing."
+                },
+                {
+                  "id": "D",
+                  "text": "Teach the remaining similar endings immediately so the set is complete."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should address confusion among similar new items through spacing or contrast."
+            },
+            {
+              "id": "non-interference-core-written1",
+              "type": "written",
+              "prompt": "A course queue has New Rule A, New Rule B, and New Rule C. A and B have similar symbols and opposite actions; C uses unrelated notation. The learner just made A/B swap errors. Apply the non-interference rule to choose whether B or C should come next and why.",
+              "rubric": "A satisfactory answer chooses C next or inserts an explicit A/B contrast before B, explaining that similar adjacent rules are likely to interfere after swap errors.",
+              "sample_answer": "I would choose C next, or add a contrastive A/B repair first. Teaching B immediately after A without contrast risks strengthening the swap."
+            },
+            {
+              "id": "non-interference-core-application-mc",
+              "type": "multiple_choice",
+              "prompt": "A learner is working on a new item about Non-Interference. Which response best shows they can use Avoid confusable adjacency rather than repeat a definition?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "They apply the idea to the details of the new case and check the relevant condition."
+                },
+                {
+                  "id": "B",
+                  "text": "They copy the wording of the definition without deciding what happens in the case."
+                },
+                {
+                  "id": "C",
+                  "text": "They choose the answer because one familiar keyword appears in the prompt."
+                },
+                {
+                  "id": "D",
+                  "text": "They skip the case details and use a related prerequisite automatically."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should identify applied use of Avoid confusable adjacency in a fresh case, not recall or keyword matching."
+            },
+            {
+              "id": "non-interference-core-construct-written",
+              "type": "written",
+              "prompt": "Construct a fresh example that uses Non-Interference, then construct a near miss that should not be handled the same way. Explain the difference.",
+              "rubric": "A satisfactory answer gives one valid fresh use of Avoid confusable adjacency, one plausible confusable non-use or boundary case, and a clear condition distinguishing them.",
+              "sample_answer": "One case should satisfy the condition for Avoid confusable adjacency; the near miss should change a relevant condition so the same move would be invalid or incomplete."
+            }
+          ],
+          "key_prerequisites": [
+            "memory-system-model"
+          ],
+          "examples": [
+            "Rule: avoid placing confusable new ideas back-to-back unless the lesson explicitly contrasts them; use spacing or contrast to reduce interference. Three similar verb endings taught in a row can cause swapping errors. If the next lesson directly compares the endings with side-by-side cues, adjacency can be useful. If the learner is already confusing them, the queue should separate or contrast them before adding another similar form.",
+            "Boundary example: A learner sees a case that resembles Avoid confusable adjacency, but one condition changes. The learner checks the condition before deciding whether the idea applies.",
+            "Transfer example: In a mixed review, the learner chooses Avoid confusable adjacency for a new case and explains why a nearby prerequisite or confusable idea is not enough."
+          ]
+        }
+      ],
+      "tags": [
+        "scheduling",
+        "memory"
+      ]
+    },
+    {
+      "id": "spaced-repetition",
+      "title": "Spaced Repetition",
+      "summary": "Reviews should occur after delays so retrieval restores and strengthens memory efficiently.",
+      "knowledge_points": [
+        {
+          "id": "spaced-repetition-core",
+          "title": "Timed retrieval beats massed repetition",
+          "exposition": "Spaced repetition schedules review after forgetting has begun but before knowledge is lost. The goal is durable retention with fewer total repetitions.",
+          "example": "Rule: schedule review after some delay; if recall succeeds, lengthen the next interval; if recall fails, shorten the interval or remediate the prerequisite. A learner who recalls a topic tomorrow can review it several days later. If they miss that review because of a prerequisite gap, the system should repair the gap and schedule a sooner retry. Five immediate repeats do not exercise the same delayed-recall rule.",
+          "problems": [
+            {
+              "id": "spaced-repetition-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "Four review schedules are proposed after a learner first succeeds on a topic. Schedule A: five reviews in the next ten minutes. Schedule B: one delayed review after some forgetting, then longer intervals after successful recall. Schedule C: no review unless the learner requests it. Schedule D: review only by rereading the lesson before each new unit. Which schedule best implements spaced repetition?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Schedule A, because dense practice maximizes total repetitions quickly."
+                },
+                {
+                  "id": "B",
+                  "text": "Schedule B, because delayed successful retrieval can strengthen retention efficiently."
+                },
+                {
+                  "id": "C",
+                  "text": "Schedule C, because learner preference is the best forgetting signal."
+                },
+                {
+                  "id": "D",
+                  "text": "Schedule D, because rereading avoids the discomfort of retrieval."
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "The answer should distinguish delayed retrieval scheduling from massed repetition, no scheduling, and passive rereading."
+            },
+            {
+              "id": "spaced-repetition-core-written1",
+              "type": "written",
+              "prompt": "A learner succeeds on a review after a three-day delay. Another learner fails the same review and the error trace shows a missing prerequisite. Apply the spaced-repetition rule to choose the next interval/action for each.",
+              "rubric": "A satisfactory answer lengthens the interval after successful delayed recall and shortens or remediates after failure, especially when the failure localizes to a prerequisite.",
+              "sample_answer": "The successful learner can move to a longer interval. The failed learner should get targeted prerequisite repair and a nearer retry instead of a longer delay."
+            },
+            {
+              "id": "spaced-repetition-core-application-mc",
+              "type": "multiple_choice",
+              "prompt": "A learner is working on a new item about Spaced Repetition. Which response best shows they can use Timed retrieval beats massed repetition rather than repeat a definition?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "They apply the idea to the details of the new case and check the relevant condition."
+                },
+                {
+                  "id": "B",
+                  "text": "They copy the wording of the definition without deciding what happens in the case."
+                },
+                {
+                  "id": "C",
+                  "text": "They choose the answer because one familiar keyword appears in the prompt."
+                },
+                {
+                  "id": "D",
+                  "text": "They skip the case details and use a related prerequisite automatically."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should identify applied use of Timed retrieval beats massed repetition in a fresh case, not recall or keyword matching."
+            },
+            {
+              "id": "spaced-repetition-core-construct-written",
+              "type": "written",
+              "prompt": "Construct a fresh example that uses Spaced Repetition, then construct a near miss that should not be handled the same way. Explain the difference.",
+              "rubric": "A satisfactory answer gives one valid fresh use of Timed retrieval beats massed repetition, one plausible confusable non-use or boundary case, and a clear condition distinguishing them.",
+              "sample_answer": "One case should satisfy the condition for Timed retrieval beats massed repetition; the near miss should change a relevant condition so the same move would be invalid or incomplete."
+            }
+          ],
+          "key_prerequisites": [
+            "active-learning",
+            "desirable-difficulty"
+          ],
+          "examples": [
+            "Rule: schedule review after some delay; if recall succeeds, lengthen the next interval; if recall fails, shorten the interval or remediate the prerequisite. A learner who recalls a topic tomorrow can review it several days later. If they miss that review because of a prerequisite gap, the system should repair the gap and schedule a sooner retry. Five immediate repeats do not exercise the same delayed-recall rule.",
+            "Boundary example: A learner sees a case that resembles Timed retrieval beats massed repetition, but one condition changes. The learner checks the condition before deciding whether the idea applies.",
+            "Transfer example: In a mixed review, the learner chooses Timed retrieval beats massed repetition for a new case and explains why a nearby prerequisite or confusable idea is not enough."
+          ]
+        }
+      ],
+      "tags": [
+        "review",
+        "retrieval"
+      ]
+    },
+    {
+      "id": "interleaving",
+      "title": "Interleaving",
+      "summary": "Mixed practice improves choosing the right method once learners have enough foundation.",
+      "knowledge_points": [
+        {
+          "id": "interleaving-core",
+          "title": "Practice discrimination across types",
+          "exposition": "Blocked practice can help initial learning, but interleaving improves the learner's ability to decide which method fits a problem. It is useful after enough foundation exists to avoid pure confusion.",
+          "example": "A review set can mix graph frontier, spaced review, and remediation questions so the learner must choose the right concept.",
+          "problems": [
+            {
+              "id": "interleaving-core-written1",
+              "type": "written",
+              "prompt": "Practice data: during blocked practice, a learner gets 90% on area problems and 88% on perimeter problems. During a mixed quiz, accuracy drops to 52%, mostly because the learner chooses the wrong method. Diagnose why interleaving is relevant and name one prerequisite condition before increasing mixed practice.",
+              "rubric": "A satisfactory answer says the learner needs discrimination practice between problem types, while also noting that basic area and perimeter procedures must be sufficiently learned before heavy interleaving.",
+              "sample_answer": "The blocked scores show the learner can often execute each procedure when the type is known. The mixed quiz reveals weak method selection, so interleaving is relevant. Before increasing mixed practice, I would check that each procedure is stable enough that the difficulty is discrimination, not missing basics."
+            },
+            {
+              "id": "interleaving-core-application-mc",
+              "type": "multiple_choice",
+              "prompt": "A learner is working on a new item about Interleaving. Which response best shows they can use Practice discrimination across types rather than repeat a definition?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "They apply the idea to the details of the new case and check the relevant condition."
+                },
+                {
+                  "id": "B",
+                  "text": "They copy the wording of the definition without deciding what happens in the case."
+                },
+                {
+                  "id": "C",
+                  "text": "They choose the answer because one familiar keyword appears in the prompt."
+                },
+                {
+                  "id": "D",
+                  "text": "They skip the case details and use a related prerequisite automatically."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should identify applied use of Practice discrimination across types in a fresh case, not recall or keyword matching."
+            },
+            {
+              "id": "interleaving-core-construct-written",
+              "type": "written",
+              "prompt": "Construct a fresh example that uses Interleaving, then construct a near miss that should not be handled the same way. Explain the difference.",
+              "rubric": "A satisfactory answer gives one valid fresh use of Practice discrimination across types, one plausible confusable non-use or boundary case, and a clear condition distinguishing them.",
+              "sample_answer": "One case should satisfy the condition for Practice discrimination across types; the near miss should change a relevant condition so the same move would be invalid or incomplete."
+            },
+            {
+              "id": "interleaving-core-mixed-review-mc",
+              "type": "multiple_choice",
+              "prompt": "In a mixed review, when should the learner choose Interleaving as the main idea to use?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "When the case matches the conditions taught in this lesson, even if nearby ideas are also present."
+                },
+                {
+                  "id": "B",
+                  "text": "Whenever the newest vocabulary word from the lesson appears anywhere in the prompt."
+                },
+                {
+                  "id": "C",
+                  "text": "Only when no prerequisite ideas appear in the problem."
+                },
+                {
+                  "id": "D",
+                  "text": "Whenever the problem looks longer than the examples."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should choose Practice discrimination across types based on case conditions and relation to prerequisites, not surface cues."
+            }
+          ],
+          "key_prerequisites": [
+            "spaced-repetition",
+            "non-interference"
+          ],
+          "examples": [
+            "A review set can mix graph frontier, spaced review, and remediation questions so the learner must choose the right concept.",
+            "Boundary example: A learner sees a case that resembles Practice discrimination across types, but one condition changes. The learner checks the condition before deciding whether the idea applies.",
+            "Transfer example: In a mixed review, the learner chooses Practice discrimination across types for a new case and explains why a nearby prerequisite or confusable idea is not enough."
+          ]
+        }
+      ],
+      "tags": [
+        "review",
+        "mixed-practice"
+      ]
+    },
+    {
+      "id": "testing-effect",
+      "title": "Testing Effect",
+      "summary": "Retrieval practice is itself a learning event, not merely a measurement event.",
+      "knowledge_points": [
+        {
+          "id": "testing-effect-core",
+          "title": "Recall strengthens memory",
+          "exposition": "The testing effect says that trying to retrieve knowledge strengthens later recall more than restudying alone. A good test asks for retrieval or application, then uses feedback constructively.",
+          "example": "A review problem asking the learner to compute a frontier strengthens the frontier idea more than rereading the frontier definition.",
+          "problems": [
+            {
+              "id": "testing-effect-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "A history learner studied causes of a revolution yesterday. Which review task best uses the testing effect?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Reread the same paragraph and underline each cause."
+                },
+                {
+                  "id": "B",
+                  "text": "Look at a new timeline and, from memory, select which event most likely intensified an existing cause before checking feedback."
+                },
+                {
+                  "id": "C",
+                  "text": "Watch a video summary with captions."
+                },
+                {
+                  "id": "D",
+                  "text": "Copy the list of causes into a notebook."
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "The answer should require retrieval or application before feedback, not passive exposure."
+            },
+            {
+              "id": "testing-effect-core-application-mc",
+              "type": "multiple_choice",
+              "prompt": "A learner is working on a new item about Testing Effect. Which response best shows they can use Recall strengthens memory rather than repeat a definition?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "They apply the idea to the details of the new case and check the relevant condition."
+                },
+                {
+                  "id": "B",
+                  "text": "They copy the wording of the definition without deciding what happens in the case."
+                },
+                {
+                  "id": "C",
+                  "text": "They choose the answer because one familiar keyword appears in the prompt."
+                },
+                {
+                  "id": "D",
+                  "text": "They skip the case details and use a related prerequisite automatically."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should identify applied use of Recall strengthens memory in a fresh case, not recall or keyword matching."
+            },
+            {
+              "id": "testing-effect-core-construct-written",
+              "type": "written",
+              "prompt": "Construct a fresh example that uses Testing Effect, then construct a near miss that should not be handled the same way. Explain the difference.",
+              "rubric": "A satisfactory answer gives one valid fresh use of Recall strengthens memory, one plausible confusable non-use or boundary case, and a clear condition distinguishing them.",
+              "sample_answer": "One case should satisfy the condition for Recall strengthens memory; the near miss should change a relevant condition so the same move would be invalid or incomplete."
+            },
+            {
+              "id": "testing-effect-core-mixed-review-mc",
+              "type": "multiple_choice",
+              "prompt": "In a mixed review, when should the learner choose Testing Effect as the main idea to use?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "When the case matches the conditions taught in this lesson, even if nearby ideas are also present."
+                },
+                {
+                  "id": "B",
+                  "text": "Whenever the newest vocabulary word from the lesson appears anywhere in the prompt."
+                },
+                {
+                  "id": "C",
+                  "text": "Only when no prerequisite ideas appear in the problem."
+                },
+                {
+                  "id": "D",
+                  "text": "Whenever the problem looks longer than the examples."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should choose Recall strengthens memory based on case conditions and relation to prerequisites, not surface cues."
+            }
+          ],
+          "key_prerequisites": [
+            "active-learning",
+            "spaced-repetition"
+          ],
+          "examples": [
+            "A review problem asking the learner to compute a frontier strengthens the frontier idea more than rereading the frontier definition.",
+            "Boundary example: A learner sees a case that resembles Recall strengthens memory, but one condition changes. The learner checks the condition before deciding whether the idea applies.",
+            "Transfer example: In a mixed review, the learner chooses Recall strengthens memory for a new case and explains why a nearby prerequisite or confusable idea is not enough."
+          ]
+        }
+      ],
+      "tags": [
+        "retrieval",
+        "testing"
+      ]
+    },
+    {
+      "id": "targeted-remediation",
+      "title": "Targeted Remediation",
+      "summary": "Failure should trigger repair of the nearest relevant prerequisite rather than restarting broad units.",
+      "knowledge_points": [
+        {
+          "id": "targeted-remediation-core",
+          "title": "Repair the local cause",
+          "exposition": "A high-granularity graph lets the system respond to repeated failure by assigning the key prerequisite most likely responsible. This avoids both ignoring the gap and reteaching too much.",
+          "example": "Rule: remediate the smallest prerequisite that explains repeated failure; if the error is in the current concept, practice the current concept instead. Equation failures caused by sign errors should trigger signed-number remediation. Equation failures caused by choosing the wrong inverse operation should target equation-solving strategy. A single careless copy error is not enough evidence to assign a full prerequisite repair.",
+          "problems": [
+            {
+              "id": "targeted-remediation-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "A diagnostic trace for a chemistry learner shows: balances simple equations correctly; identifies reactants and products correctly; fails stoichiometry tasks when mole-ratio conversion is required. Which remediation is most targeted?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Restart the entire chemistry unit because stoichiometry is downstream."
+                },
+                {
+                  "id": "B",
+                  "text": "Assign practice on mole-ratio conversion, then return to stoichiometry tasks."
+                },
+                {
+                  "id": "C",
+                  "text": "Review reactant/product vocabulary because it appears in the same problems."
+                },
+                {
+                  "id": "D",
+                  "text": "Give only more full stoichiometry problems and wait for the gap to disappear."
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "The answer should use the error trace to target the nearest failed prerequisite, not the whole unit or an already-correct prerequisite."
+            },
+            {
+              "id": "targeted-remediation-core-written1",
+              "type": "written",
+              "prompt": "Failure trace: three misses on rational equations. Attempt 1 uses the right equation step but adds 1/2 + 1/3 as 2/5. Attempt 2 repeats the same fraction error. Attempt 3 copies a sign incorrectly but fixes it when prompted. Apply the remediation rule and explain what should not be remediated yet.",
+              "rubric": "A satisfactory answer targets fraction addition as the repeated prerequisite gap and avoids broad rational-equation reteaching or sign remediation based on one corrected copy error.",
+              "sample_answer": "Remediate fraction addition. The repeated failures localize there; the sign issue looks like a one-off copying error, and the equation step itself was chosen correctly."
+            },
+            {
+              "id": "targeted-remediation-core-application-mc",
+              "type": "multiple_choice",
+              "prompt": "A learner is working on a new item about Targeted Remediation. Which response best shows they can use Repair the local cause rather than repeat a definition?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "They apply the idea to the details of the new case and check the relevant condition."
+                },
+                {
+                  "id": "B",
+                  "text": "They copy the wording of the definition without deciding what happens in the case."
+                },
+                {
+                  "id": "C",
+                  "text": "They choose the answer because one familiar keyword appears in the prompt."
+                },
+                {
+                  "id": "D",
+                  "text": "They skip the case details and use a related prerequisite automatically."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should identify applied use of Repair the local cause in a fresh case, not recall or keyword matching."
+            },
+            {
+              "id": "targeted-remediation-core-construct-written",
+              "type": "written",
+              "prompt": "Construct a fresh example that uses Targeted Remediation, then construct a near miss that should not be handled the same way. Explain the difference.",
+              "rubric": "A satisfactory answer gives one valid fresh use of Repair the local cause, one plausible confusable non-use or boundary case, and a clear condition distinguishing them.",
+              "sample_answer": "One case should satisfy the condition for Repair the local cause; the near miss should change a relevant condition so the same move would be invalid or incomplete."
+            }
+          ],
+          "key_prerequisites": [
+            "knowledge-graph-prerequisites",
+            "mastery-learning"
+          ],
+          "examples": [
+            "Rule: remediate the smallest prerequisite that explains repeated failure; if the error is in the current concept, practice the current concept instead. Equation failures caused by sign errors should trigger signed-number remediation. Equation failures caused by choosing the wrong inverse operation should target equation-solving strategy. A single careless copy error is not enough evidence to assign a full prerequisite repair.",
+            "Boundary example: A learner sees a case that resembles Repair the local cause, but one condition changes. The learner checks the condition before deciding whether the idea applies.",
+            "Transfer example: In a mixed review, the learner chooses Repair the local cause for a new case and explains why a nearby prerequisite or confusable idea is not enough."
+          ]
+        }
+      ],
+      "tags": [
+        "remediation",
+        "graph"
+      ]
+    },
+    {
+      "id": "repetition-compression",
+      "title": "Repetition Compression",
+      "summary": "Some later tasks can count as review for earlier topics they substantially exercise.",
+      "knowledge_points": [
+        {
+          "id": "repetition-compression-core",
+          "title": "Implicit review through encompassing work",
+          "exposition": "When a later task necessarily uses an earlier skill, successful work can provide partial or full review credit for the earlier skill. This reduces redundant review while preserving retention.",
+          "example": "Rule: grant compressed review credit only when the current task genuinely exercises the earlier skill; do not grant credit for mere mention. Solving an equation with fraction arithmetic can review fraction addition and inverse operations. Reading a paragraph that mentions fractions should not give fraction-arithmetic credit. If a task uses the earlier skill only once as a side detail, the encompassing weight should be lower.",
+          "problems": [
+            {
+              "id": "repetition-compression-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "A learner completes a task: read a graph of a line, compute its slope from two points, then interpret the slope in context. Which review-credit decision is most defensible?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Give meaningful implicit credit to plotting/coordinate reading and slope computation, because both were required."
+                },
+                {
+                  "id": "B",
+                  "text": "Give full credit to every earlier algebra topic because all math topics are related."
+                },
+                {
+                  "id": "C",
+                  "text": "Give no credit to any prerequisite because the task was labeled as a slope lesson."
+                },
+                {
+                  "id": "D",
+                  "text": "Give credit only to the topic mentioned most often in the instructions, regardless of what was used."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should grant implicit review only for prerequisite skills substantially exercised by the task."
+            },
+            {
+              "id": "repetition-compression-core-written1",
+              "type": "written",
+              "prompt": "Task A asks the learner to solve 3/4x + 1/2 = 2 and interpret x. Task B asks the learner to read a paragraph saying that equations sometimes contain fractions. Which task should grant review credit for fraction arithmetic, and how should the rule affect the weight?",
+              "rubric": "A satisfactory answer grants credit to Task A, rejects credit for Task B, and notes that weight depends on how centrally the earlier skill is exercised.",
+              "sample_answer": "Task A should grant fraction-arithmetic review credit because the learner actually computes with fractions. Task B should not. If fractions are central to the solution, use a stronger encompassing weight."
+            },
+            {
+              "id": "repetition-compression-core-application-mc",
+              "type": "multiple_choice",
+              "prompt": "A learner is working on a new item about Repetition Compression. Which response best shows they can use Implicit review through encompassing work rather than repeat a definition?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "They apply the idea to the details of the new case and check the relevant condition."
+                },
+                {
+                  "id": "B",
+                  "text": "They copy the wording of the definition without deciding what happens in the case."
+                },
+                {
+                  "id": "C",
+                  "text": "They choose the answer because one familiar keyword appears in the prompt."
+                },
+                {
+                  "id": "D",
+                  "text": "They skip the case details and use a related prerequisite automatically."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should identify applied use of Implicit review through encompassing work in a fresh case, not recall or keyword matching."
+            },
+            {
+              "id": "repetition-compression-core-construct-written",
+              "type": "written",
+              "prompt": "Construct a fresh example that uses Repetition Compression, then construct a near miss that should not be handled the same way. Explain the difference.",
+              "rubric": "A satisfactory answer gives one valid fresh use of Implicit review through encompassing work, one plausible confusable non-use or boundary case, and a clear condition distinguishing them.",
+              "sample_answer": "One case should satisfy the condition for Implicit review through encompassing work; the near miss should change a relevant condition so the same move would be invalid or incomplete."
+            }
+          ],
+          "key_prerequisites": [
+            "spaced-repetition",
+            "layering"
+          ],
+          "examples": [
+            "Rule: grant compressed review credit only when the current task genuinely exercises the earlier skill; do not grant credit for mere mention. Solving an equation with fraction arithmetic can review fraction addition and inverse operations. Reading a paragraph that mentions fractions should not give fraction-arithmetic credit. If a task uses the earlier skill only once as a side detail, the encompassing weight should be lower.",
+            "Boundary example: A learner sees a case that resembles Implicit review through encompassing work, but one condition changes. The learner checks the condition before deciding whether the idea applies.",
+            "Transfer example: In a mixed review, the learner chooses Implicit review through encompassing work for a new case and explains why a nearby prerequisite or confusable idea is not enough."
+          ]
+        }
+      ],
+      "tags": [
+        "review",
+        "compression"
+      ]
+    },
+    {
+      "id": "learning-efficiency-technology",
+      "title": "Technology for Learning Efficiency",
+      "summary": "Technology is needed to coordinate personalization, scheduling, feedback, and accountability at scale.",
+      "knowledge_points": [
+        {
+          "id": "learning-efficiency-technology-core",
+          "title": "Private-tutor decisions at scale",
+          "exposition": "The Math Academy argument is that many scientifically supported strategies require fine-grained state tracking and rapid adaptation. Technology can maintain a learner profile, select frontier lessons, schedule review, and adjust remediation more consistently than a single classroom teacher can do manually for many students.",
+          "example": "A system can simultaneously know that one learner needs a frontier lesson, another needs delayed review, and a third needs prerequisite remediation.",
+          "problems": [
+            {
+              "id": "learning-efficiency-technology-core-written1",
+              "type": "written",
+              "prompt": "A dashboard must choose one next task for each learner. Learner A: all prerequisites for Topic X mastered, no due reviews. Learner B: mastered Topic Y 10 days ago, first delayed review is due. Learner C: failed Topic Z twice, both failures trace to prerequisite P. Assign the next task type for each learner and explain why this is hard to coordinate manually at class scale.",
+              "rubric": "A satisfactory answer assigns A a frontier lesson, B a review, and C targeted remediation, then explains that fine-grained state and scheduling across many learners motivates technology.",
+              "sample_answer": "A should get the frontier lesson X. B should get the due review for Y. C should get remediation on prerequisite P before more Z. Coordinating this for many learners requires continuous state tracking, timing, prerequisite tracing, and task selection."
+            },
+            {
+              "id": "learning-efficiency-technology-core-application-mc",
+              "type": "multiple_choice",
+              "prompt": "A learner is working on a new item about Technology for Learning Efficiency. Which response best shows they can use Private-tutor decisions at scale rather than repeat a definition?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "They apply the idea to the details of the new case and check the relevant condition."
+                },
+                {
+                  "id": "B",
+                  "text": "They copy the wording of the definition without deciding what happens in the case."
+                },
+                {
+                  "id": "C",
+                  "text": "They choose the answer because one familiar keyword appears in the prompt."
+                },
+                {
+                  "id": "D",
+                  "text": "They skip the case details and use a related prerequisite automatically."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should identify applied use of Private-tutor decisions at scale in a fresh case, not recall or keyword matching."
+            },
+            {
+              "id": "learning-efficiency-technology-core-construct-written",
+              "type": "written",
+              "prompt": "Construct a fresh example that uses Technology for Learning Efficiency, then construct a near miss that should not be handled the same way. Explain the difference.",
+              "rubric": "A satisfactory answer gives one valid fresh use of Private-tutor decisions at scale, one plausible confusable non-use or boundary case, and a clear condition distinguishing them.",
+              "sample_answer": "One case should satisfy the condition for Private-tutor decisions at scale; the near miss should change a relevant condition so the same move would be invalid or incomplete."
+            },
+            {
+              "id": "learning-efficiency-technology-core-mixed-review-mc",
+              "type": "multiple_choice",
+              "prompt": "In a mixed review, when should the learner choose Technology for Learning Efficiency as the main idea to use?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "When the case matches the conditions taught in this lesson, even if nearby ideas are also present."
+                },
+                {
+                  "id": "B",
+                  "text": "Whenever the newest vocabulary word from the lesson appears anywhere in the prompt."
+                },
+                {
+                  "id": "C",
+                  "text": "Only when no prerequisite ideas appear in the problem."
+                },
+                {
+                  "id": "D",
+                  "text": "Whenever the problem looks longer than the examples."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should choose Private-tutor decisions at scale based on case conditions and relation to prerequisites, not surface cues."
+            }
+          ],
+          "key_prerequisites": [
+            "two-sigma-target",
+            "knowledge-frontier",
+            "spaced-repetition",
+            "targeted-remediation"
+          ],
+          "examples": [
+            "A system can simultaneously know that one learner needs a frontier lesson, another needs delayed review, and a third needs prerequisite remediation.",
+            "Boundary example: A learner sees a case that resembles Private-tutor decisions at scale, but one condition changes. The learner checks the condition before deciding whether the idea applies.",
+            "Transfer example: In a mixed review, the learner chooses Private-tutor decisions at scale for a new case and explains why a nearby prerequisite or confusable idea is not enough."
+          ]
+        }
+      ],
+      "tags": [
+        "technology",
+        "personalization"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "two-sigma-target",
+      "to": "learning-efficiency-technology",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "science-adoption-gap",
+      "to": "desirable-difficulty",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "memory-system-model",
+      "to": "desirable-difficulty",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "memory-system-model",
+      "to": "cognitive-load",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "memory-system-model",
+      "to": "non-interference",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "knowledge-graph-prerequisites",
+      "to": "mastery-learning",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "desirable-difficulty",
+      "to": "mastery-learning",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "mastery-learning",
+      "to": "knowledge-frontier",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "knowledge-graph-prerequisites",
+      "to": "knowledge-frontier",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "cognitive-load",
+      "to": "direct-instruction",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "direct-instruction",
+      "to": "deliberate-practice",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "desirable-difficulty",
+      "to": "deliberate-practice",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "cognitive-load",
+      "to": "automaticity",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "desirable-difficulty",
+      "to": "active-learning",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "knowledge-graph-prerequisites",
+      "to": "layering",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "mastery-learning",
+      "to": "layering",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "active-learning",
+      "to": "spaced-repetition",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "desirable-difficulty",
+      "to": "spaced-repetition",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "spaced-repetition",
+      "to": "interleaving",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "non-interference",
+      "to": "interleaving",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "active-learning",
+      "to": "testing-effect",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "spaced-repetition",
+      "to": "testing-effect",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "mastery-learning",
+      "to": "targeted-remediation",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "knowledge-graph-prerequisites",
+      "to": "targeted-remediation",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "spaced-repetition",
+      "to": "repetition-compression",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "layering",
+      "to": "repetition-compression",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "knowledge-frontier",
+      "to": "learning-efficiency-technology",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "spaced-repetition",
+      "to": "learning-efficiency-technology",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "targeted-remediation",
+      "to": "learning-efficiency-technology",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "direct-instruction",
+      "to": "active-learning",
+      "kind": "association",
+      "weight": 1,
+      "metadata": {
+        "label": "Guided instruction and active problem solving are complementary, not opposites."
+      }
+    },
+    {
+      "from": "non-interference",
+      "to": "spaced-repetition",
+      "kind": "association",
+      "weight": 1,
+      "metadata": {
+        "label": "Both scheduling rules manage memory over time."
+      }
+    },
+    {
+      "from": "testing-effect",
+      "to": "spaced-repetition",
+      "kind": "association",
+      "weight": 1,
+      "metadata": {
+        "label": "Spaced reviews should usually be retrieval events."
+      }
+    },
+    {
+      "from": "testing-effect",
+      "to": "active-learning",
+      "kind": "encompassing",
+      "weight": 0.7
+    },
+    {
+      "from": "repetition-compression",
+      "to": "spaced-repetition",
+      "kind": "encompassing",
+      "weight": 0.8
+    },
+    {
+      "from": "repetition-compression",
+      "to": "layering",
+      "kind": "encompassing",
+      "weight": 0.7
+    },
+    {
+      "from": "learning-efficiency-technology",
+      "to": "knowledge-frontier",
+      "kind": "encompassing",
+      "weight": 0.5
+    },
+    {
+      "from": "learning-efficiency-technology",
+      "to": "targeted-remediation",
+      "kind": "encompassing",
+      "weight": 0.5
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="734" viewBox="0 0 1200 734" role="img" aria-labelledby="title desc">
+  <title id="title">A loop induction PHI has a start edge and a backedge</title>
+  <desc id="desc">A loop CFG shows entry providing 2 to the header PHI, the loop body using current, loopend computing next equal current plus 3, and a backedge providing next to the same PHI before an exit branch.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L12,6 L0,12 z" fill="#15211f"/></marker>
+    <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#aab8b3" stroke-width="3"/></pattern>
+  </defs>
+  <rect width="1200" height="734" fill="#f8f6ef"/>
+  <style>
+    text { font-family: "DejaVu Sans", Arial, sans-serif; fill: #15211f; }
+    .title { font-size: 31px; font-weight: 700; }
+    .subtitle { font-size: 17px; fill: #50615d; }
+    .label { font-size: 18px; font-weight: 650; }
+    .small { font-size: 15px; fill: #50615d; }
+    .tiny { font-size: 13px; fill: #50615d; }
+    .code { font-family: "DejaVu Sans Mono", monospace; font-size: 16px; }
+    .value { font-size: 18px; font-weight: 750; }
+  </style>
+  <text class="title" x="52" y="52">A loop induction PHI has a start edge and a backedge</text>
+  <text class="subtitle" x="52" y="82">Start 2 enters from entry; next = current + 3 returns from loopend</text>
+  <path d="M 306.5 190.0 L 400.4 190.0" fill="none" stroke="#15211f" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <path d="M 620.5 233.1 L 744.6 308.9" fill="none" stroke="#15211f" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <path d="M 755.2 398.2 L 619.6 488.6" fill="none" stroke="#15211f" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <path d="M 550.0 490.0 L 550.0 240.8" fill="none" stroke="#15211f" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <path d="M 709.0 535.0 L 920.2 535.0" fill="none" stroke="#15211f" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <rect x="308.4" y="178.0" width="90.1" height="25.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="353.4" y="195.0" text-anchor="middle"><tspan x="353.4" dy="0">[2, %entry]</tspan></text>
+  <rect x="651.7" y="259.0" width="61.7" height="25.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="682.5" y="276.0" text-anchor="middle"><tspan x="682.5" dy="0">current</tspan></text>
+  <rect x="635.3" y="431.4" width="104.3" height="25.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="687.4" y="448.4" text-anchor="middle"><tspan x="687.4" dy="0">body complete</tspan></text>
+  <rect x="483.6" y="353.4" width="132.7" height="25.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="550.0" y="370.4" text-anchor="middle"><tspan x="550.0" dy="0">[%next, %loopend]</tspan></text>
+  <rect x="755.3" y="523.0" width="118.5" height="25.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="814.6" y="540.0" text-anchor="middle"><tspan x="814.6" dy="0">condition false</tspan></text>
+  <rect x="77.5" y="149.0" width="225.0" height="82.0" rx="14" fill="#dbeafe" stroke="#2563eb" stroke-width="3"/><text class="label" x="190.0" y="196.0" text-anchor="middle"><tspan x="190.0" dy="0">entry: start = 2</tspan></text>
+  <rect x="410.0" y="149.0" width="280.0" height="82.0" rx="14" fill="#fef3c7" stroke="#b45309" stroke-width="3"/><text class="label" x="550.0" y="185.0" text-anchor="middle"><tspan x="550.0" dy="0">loop header PHI:</tspan><tspan x="550.0" dy="22">current</tspan></text>
+  <rect x="690.0" y="314.0" width="260.0" height="82.0" rx="14" fill="#ffffff" stroke="#15211f" stroke-width="3"/><text class="label" x="820.0" y="350.0" text-anchor="middle"><tspan x="820.0" dy="0">loop body uses</tspan><tspan x="820.0" dy="22">current</tspan></text>
+  <rect x="395.0" y="494.0" width="310.0" height="82.0" rx="14" fill="#ccfbf1" stroke="#0f766e" stroke-width="3"/><text class="code" x="550.0" y="530.0" text-anchor="middle"><tspan x="550.0" dy="0">loopend: next = current +</tspan><tspan x="550.0" dy="22">3</tspan></text>
+  <rect x="930.0" y="494.0" width="180.0" height="82.0" rx="14" fill="#e2e8f0" stroke="#50615d" stroke-width="3"/><text class="label" x="1020.0" y="541.0" text-anchor="middle"><tspan x="1020.0" dy="0">afterloop</tspan></text>
+  <text class="small" x="600.0" y="618.0" text-anchor="middle"><tspan x="600.0" dy="0">Dynamic induction values follow the recurrence 2, 5, 8, … while the post-body continuation condition</tspan><tspan x="600.0" dy="22">remains true.</tspan></text>
+  <line x1="52" y1="684" x2="1148" y2="684" stroke="#aab8b3"/>
+  <text class="tiny" x="52" y="711">Pair each incoming induction value with the block from which control reaches the loop header.</text>
+</svg>

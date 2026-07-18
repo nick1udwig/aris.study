@@ -1,0 +1,523 @@
+status: frozen-pass-a
+frozen_at: 2026-07-13
+course_id: postgresql-tutorial-agent-first
+candidate_suffix: sol-u-af-v0
+
+phase_barrier:
+  instructional_source_body_read_before_freeze: false
+  inspected_before_freeze:
+    - user scope statement
+    - filenames course-sources/tutorial.md and course-sources/tutorial-sql.md
+    - filenames in the existing course-graphs/postgresql-tutorial comparison directory
+  unavoidable_prior_influence: >-
+    The existing comparison directory exposed topic words in asset filenames, including joins,
+    transactions, windows, inheritance, and savepoints. No comparison graph, builder, asset body,
+    source heading, or tutorial passage was read. The blueprint below was chosen counterfactually
+    from the beginner's destination; advanced exposed topics were not added merely because their
+    filenames existed.
+
+learner_contract:
+  target: >-
+    An adult beginner who is comfortable with spreadsheet-like rows and columns but has not
+    written SQL or programmed before.
+  motivation: >-
+    Answer concrete questions from related data and make small corrections without guessing or
+    accidentally changing every row.
+  available_modalities:
+    - concise text
+    - PostgreSQL SQL code
+    - small source and result tables
+    - exact SVG process and relationship diagrams
+  tools:
+    - a PostgreSQL-compatible query client or practice environment
+  assumed_knowledge:
+    - basic computer use
+    - arithmetic with whole numbers and decimals
+    - spreadsheet-like rows, columns, and column headings
+  scope:
+    - read data with PostgreSQL SELECT queries
+    - filter, order, summarize, group, and join small tables
+    - create a small relational schema with practical constraints
+    - insert and target changes safely
+    - group dependent changes into an atomic transaction
+  exclusions:
+    - PostgreSQL installation and server administration
+    - roles, permissions, backup, replication, and performance tuning
+    - indexes and query-plan analysis
+    - views, recursive queries, window functions, inheritance, and procedural SQL
+    - production migration strategy and application-language database APIs
+  evidence_corpus:
+    - course-sources/tutorial.md
+    - course-sources/tutorial-sql.md
+    - official PostgreSQL documentation only if an essential frozen claim is unsupported locally
+  promise: >-
+    Learn SQL because it turns raw PostgreSQL tables into trustworthy answers and safe changes,
+    culminating in an overdue-loans report and an all-or-nothing return correction for a community
+    tool library.
+
+teaching_brief:
+  terminal_performance: >-
+    Given a small PostgreSQL schema for members, tools, and loans, write a joined summary query that
+    answers an operational question and write a guarded multi-statement transaction that corrects
+    related records atomically.
+  representative_case: >-
+    The tool library needs to know which members still hold tools and must record a returned tool
+    without leaving its loan and availability records inconsistent.
+  motivating_throughline: >-
+    Follow one question from a tiny calculation, through one table and related tables, into a useful
+    report; then move from reading data to changing it with explicit safety boundaries.
+  starting_mental_model: >-
+    A database is a large spreadsheet and SQL is a sequence of cell-by-cell commands.
+  bridge_moves:
+    - describe the result wanted instead of iterating through cells
+    - narrow columns and rows deliberately
+    - transform many rows into ordered summaries
+    - reconnect facts stored in separate tables
+    - encode data rules and target every write
+    - make dependent writes one atomic unit
+  detail_deferred_until_useful:
+    - three-valued logic until missing values affect a filter
+    - join preservation until unmatched rows matter
+    - schema constraints until the learner begins creating tables
+    - transaction control until a correction spans more than one statement
+  voice: >-
+    A calm pair-programming tutor: pose the tool-library need, show the smallest useful SQL move,
+    inspect the result together, and hand the learner a fresh case immediately.
+
+frozen_blueprint:
+  - id: pg-sql-expression-result
+    tags: [course-orientation, sql, postgresql]
+    why_now: Give a complete, runnable SQL win before introducing stored tables.
+    target: Write or predict a PostgreSQL SELECT of literal arithmetic expressions with clear aliases.
+    representative_task: Produce a one-row result named estimated_fee from a supplied days-late and daily-fee calculation.
+    error_models:
+      - writes only the arithmetic expression and omits SELECT
+      - quotes a numeric expression so it becomes text instead of a calculation
+      - omits or misplaces the alias, leaving an unclear result heading
+    prerequisites: []
+    unlocks: Treat SQL as a declarative request that returns a named result table.
+    examples:
+      ordinary: Calculate 4 * 1.50 AS estimated_fee.
+      boundary: Return literal text alongside a calculation without treating the calculation as text.
+      transfer: Compute a percentage-based replacement deposit from supplied numeric literals.
+    representation:
+      plan: A fenced SQL statement paired with its one-row result table.
+      learner_action: Trace each target-list expression to its result column.
+      visual_reason: Structured code and a result table expose the exact mapping more clearly than a separate image.
+    throughline_step: Turn the library's fee estimate into the learner's first SQL result.
+
+  - id: pg-sql-project-columns
+    why_now: Real tables contain more columns than a question needs.
+    target: Write a SELECT-FROM query that returns exactly the requested columns in the requested order.
+    representative_task: Return tool_id and tool_name, but not replacement_cost, from a supplied tools table.
+    error_models:
+      - uses SELECT * when the output contract names specific columns
+      - places table names in the target list instead of column names
+      - returns the right columns in an output order that violates the request
+    prerequisites:
+      - id: pg-sql-expression-result
+        witness: The target-list mapping learned with literal expressions is reused with stored columns.
+    unlocks: Shape a useful result before narrowing its rows.
+    examples:
+      ordinary: Select member_id and member_name from members.
+      boundary: Select two columns whose order differs from their table-definition order.
+      transfer: Project category and replacement_cost from tools for an export contract.
+    representation:
+      plan: A source-table grid with selected columns flowing to a smaller result grid.
+      learner_action: Mark which source columns survive into the output and in what order.
+      text_alternative: A source and result Markdown table with selected headings emphasized.
+    throughline_step: Keep only the facts the library question asks to see.
+
+  - id: pg-sql-filter-rows
+    why_now: A useful answer usually concerns some rows rather than the entire table.
+    target: Use one WHERE comparison to keep precisely the rows satisfying a supplied condition.
+    representative_task: Return loans whose due_day is earlier than 20 from a supplied loans table.
+    error_models:
+      - reverses the comparison operator
+      - filters in the SELECT list instead of a WHERE clause
+      - quotes a number and relies on an unintended type conversion
+    prerequisites:
+      - id: pg-sql-project-columns
+        witness: The filtering task must already form a SELECT-FROM result whose source rows can be tested.
+    unlocks: Ask focused questions and later target write operations.
+    examples:
+      ordinary: Keep tools with replacement_cost >= 50.
+      boundary: Distinguish < from <= at the cutoff value.
+      transfer: Filter member rows by an exact text category.
+    representation:
+      plan: A source-table grid with qualifying rows flowing to the result.
+      learner_action: Evaluate the predicate for each row and retain only true rows.
+      text_alternative: A row-by-row condition/result table.
+    throughline_step: Narrow the library's question to loans that meet one operational condition.
+
+  - id: pg-sql-combine-predicates
+    why_now: Operational questions commonly require several conditions at once.
+    target: Parenthesize AND, OR, and NOT predicates so a WHERE clause matches a stated rule.
+    representative_task: Keep unreturned loans that are either overdue or marked urgent, without admitting returned urgent loans.
+    error_models:
+      - assumes AND and OR group left-to-right without precedence or parentheses
+      - uses OR where every condition must hold
+      - negates only one comparison when the stated exception covers a group
+    prerequisites:
+      - id: pg-sql-filter-rows
+        witness: Combining predicates requires evaluating and applying individual WHERE conditions first.
+    unlocks: Express realistic multi-condition cohorts and safe write guards.
+    examples:
+      ordinary: Filter active members in one of two neighborhoods.
+      boundary: Show how parentheses change A OR B AND C.
+      transfer: Exclude a category while enforcing a maximum cost.
+    representation:
+      plan: A compact truth table for the stated business rule and its parenthesized predicate.
+      learner_action: Compare condition combinations with the rows the SQL admits.
+      visual_reason: An exact truth table is clearer and more accessible than an overlapping-region diagram.
+    throughline_step: Express the actual overdue-loan rule rather than a single rough cutoff.
+
+  - id: pg-sql-test-null
+    why_now: An unreturned loan is represented by a missing return value, which ordinary equality does not match.
+    target: Use IS NULL or IS NOT NULL to classify rows whose column value is missing or present.
+    representative_task: Return current loans by testing returned_on IS NULL.
+    error_models:
+      - writes = NULL or <> NULL
+      - treats NULL as an empty string or zero
+      - reverses IS NULL and IS NOT NULL for the requested cohort
+    prerequisites:
+      - id: pg-sql-filter-rows
+        witness: The learner applies the NULL test as the predicate in an existing WHERE filtering procedure.
+    unlocks: Correctly identify open versus completed records and reason about missing data boundaries.
+    examples:
+      ordinary: Find loans with no return date.
+      boundary: Contrast a NULL note with an empty-string note.
+      transfer: Find tools whose optional retired_on date is present.
+    representation:
+      plan: A small value/test/outcome table including a date, NULL, and an empty string.
+      learner_action: Predict which test returns true for each stored state.
+      visual_reason: The exact symbolic distinctions are clearest in a table and SQL code.
+    throughline_step: Identify which tool-library loans are genuinely still open.
+
+  - id: pg-sql-top-n
+    why_now: The library needs a repeatable priority list, not merely an unordered set.
+    target: Use ORDER BY with explicit direction and LIMIT to return a deterministic requested top-N result.
+    representative_task: Return the three highest replacement-cost tools, breaking ties by tool_id.
+    error_models:
+      - uses LIMIT without ordering and assumes stable top rows
+      - reverses ASC and DESC
+      - omits a tie-breaker when the requested result must be repeatable
+    prerequisites:
+      - id: pg-sql-project-columns
+        witness: The ranked result must first retrieve the requested output columns from a table.
+    unlocks: Build ranked work queues and ordered report outputs.
+    examples:
+      ordinary: Return the five latest loan IDs by borrowed_on descending.
+      boundary: Add a secondary key for equal primary sort values.
+      transfer: Return the alphabetically first two tool names.
+    representation:
+      plan: A before/after result table annotated with primary rank, tie-break, and cutoff.
+      learner_action: Apply sort keys in order, then draw the LIMIT boundary.
+      text_alternative: Numbered sort keys and a ranked Markdown table.
+    throughline_step: Turn matching loans into a stable priority queue.
+
+  - id: pg-sql-aggregate-rows
+    why_now: Managers often need one summary value rather than a list of matching rows.
+    target: Choose and apply an aggregate function that answers a supplied whole-table summary question.
+    representative_task: Count the current loan rows after a supplied filter.
+    error_models:
+      - chooses SUM when the question asks how many rows
+      - assumes COUNT(column) includes missing values without checking the column
+      - selects an ordinary column alongside an aggregate without a grouping rule
+    prerequisites:
+      - id: pg-sql-project-columns
+        witness: An aggregate is placed in the SELECT target list over a known FROM source.
+    unlocks: Compress a set of rows into counts, totals, averages, minima, or maxima.
+    examples:
+      ordinary: Count all tool rows with COUNT(*).
+      boundary: Contrast COUNT(*) with COUNT(returned_on) when some return dates are NULL.
+      transfer: Compute the average replacement_cost of a filtered category.
+    representation:
+      plan: Many input rows flowing through one named aggregate into a one-row result.
+      learner_action: Identify the input set, aggregate operation, and scalar output.
+      text_alternative: An input/operation/output table.
+    throughline_step: Replace a long loan list with one operational measure.
+
+  - id: pg-sql-group-summaries
+    why_now: One overall measure cannot compare categories or members.
+    target: Use GROUP BY so an aggregate produces one summary row per requested group.
+    representative_task: Count loan rows for each member_id.
+    error_models:
+      - omits GROUP BY while selecting a group label
+      - groups by the aggregated measure instead of the category key
+      - expects one source row per group rather than one result row per distinct key
+    prerequisites:
+      - id: pg-sql-aggregate-rows
+        witness: Each group is summarized by the already learned aggregate operation.
+    unlocks: Compare workload or inventory across members and categories.
+    examples:
+      ordinary: Count tools per category.
+      boundary: Show several source rows collapsing into one group row while a singleton group remains one row.
+      transfer: Average replacement cost per category.
+    representation:
+      plan: Colored or patterned rows partitioned into key buckets, each producing one summary row.
+      learner_action: Assign each input row to a group and compute the output for each bucket.
+      text_alternative: A sorted input table followed by a grouped summary table with explicit membership.
+    throughline_step: Compare open-loan workload member by member.
+
+  - id: pg-sql-filter-groups
+    why_now: A grouped report often needs only categories whose summary crosses a threshold.
+    target: Put row conditions in WHERE and aggregate-result conditions in HAVING.
+    representative_task: Return members with at least two current loans while excluding returned loans before grouping.
+    error_models:
+      - puts COUNT(*) in WHERE
+      - puts a simple source-row condition in HAVING and obscures the intended input set
+      - filters after grouping when the rule should change group membership first
+    prerequisites:
+      - id: pg-sql-group-summaries
+        witness: HAVING decides which already formed aggregate groups survive.
+      - id: pg-sql-filter-rows
+        witness: The task separately narrows source rows before grouping with WHERE.
+    unlocks: Produce threshold-based exception reports with the correct stage semantics.
+    examples:
+      ordinary: Keep categories with COUNT(*) >= 3.
+      boundary: Contrast WHERE returned_on IS NULL with HAVING COUNT(*) >= 2 in one query.
+      transfer: Keep neighborhoods whose average fee exceeds a supplied threshold.
+    representation:
+      plan: A query-stage flow showing WHERE before grouping and HAVING after aggregate computation.
+      learner_action: Place each stated condition at the stage where its referenced value exists.
+      text_alternative: A numbered stage list with intermediate tables.
+    throughline_step: Keep only members whose current-loan summary needs attention.
+
+  - id: pg-sql-inner-join
+    why_now: Member names and loan facts live in separate tables, so one-table queries cannot finish the report.
+    target: Write an INNER JOIN whose ON equality pairs related rows through supplied key columns.
+    representative_task: Return each matched loan_id with its member_name by joining loans.member_id to members.member_id.
+    error_models:
+      - omits the ON condition and creates every possible pair
+      - joins unrelated same-looking columns
+      - leaves a duplicated column name unqualified and makes the reference ambiguous
+    prerequisites:
+      - id: pg-sql-project-columns
+        witness: A joined result still requires selecting named output columns from its table sources.
+    unlocks: Reconnect normalized facts and build human-readable reports.
+    examples:
+      ordinary: Join each loan to its matching member.
+      boundary: Show that an unmatched source row contributes no inner-join result row.
+      transfer: Join loans to tools through tool_id and project names from the tool table.
+    representation:
+      plan: Two keyed table grids with explicit pairing lines and the resulting combined rows.
+      learner_action: Trace each output row to the equality match that produced it.
+      text_alternative: Two small source tables and an enumerated list of key matches.
+    throughline_step: Replace opaque member IDs in the loan report with member names.
+
+  - id: pg-sql-left-join
+    why_now: An inventory report must retain tools even when no matching loan exists.
+    target: Use LEFT JOIN to preserve every left-table row and recognize NULL-filled columns for missing matches.
+    representative_task: List every tool with any matching loan_id, including tools that have never been borrowed.
+    error_models:
+      - uses INNER JOIN and silently drops unmatched tools
+      - reverses left and right tables, preserving the wrong population
+      - adds a WHERE test on the right table that removes NULL-extended rows unintentionally
+    prerequisites:
+      - id: pg-sql-inner-join
+        witness: The learner must first understand equality-based row pairing before reasoning about preservation of nonmatches.
+    unlocks: Audit missing relationships and produce complete inventories.
+    examples:
+      ordinary: Preserve all tools while attaching matching loans.
+      boundary: Show one unmatched left row becoming a result row with NULL right-side fields.
+      transfer: Preserve all members while attaching any open loans.
+    representation:
+      plan: Pairing lines plus a visibly preserved unmatched left row and NULL-extended result cells.
+      learner_action: Identify which table defines the guaranteed population and trace unmatched output.
+      text_alternative: Key-match ledger including an explicit no-match row.
+    throughline_step: Make the report complete enough to reveal unused tools, not only active loans.
+
+  - id: pg-sql-create-table
+    why_now: After reading existing data, the learner is ready to define a small table of their own.
+    target: Write a PostgreSQL CREATE TABLE statement whose column names and basic data types match a supplied record design.
+    representative_task: Create a maintenance_log table with an integer ID, text note, date, and numeric cost.
+    error_models:
+      - stores numeric values in a text column without reason
+      - omits a required comma or parenthesis in the column-definition list
+      - confuses a row value with the column's reusable type declaration
+    prerequisites: []
+    unlocks: Materialize a relational design and later encode integrity rules.
+    examples:
+      ordinary: Define integer, text, date, and numeric columns for maintenance records.
+      boundary: Choose text rather than an integer for a value that may contain leading zeros and is not calculated.
+      transfer: Define a small reservations table from a field specification.
+    representation:
+      plan: A field-specification table translated line by line into fenced CREATE TABLE code.
+      learner_action: Match each data requirement to one column definition.
+      visual_reason: Exact tabular mappings and literal code are clearer than a separate diagram.
+    throughline_step: Give the library a durable place to store maintenance facts.
+
+  - id: pg-sql-enforce-relationships
+    why_now: A table definition should reject impossible or orphaned records rather than relying on memory.
+    target: Select and declare PRIMARY KEY, NOT NULL, UNIQUE, CHECK, and REFERENCES constraints from explicit data rules.
+    representative_task: Give each loan a unique ID, require its member ID, reject negative fees, and reference an existing member.
+    error_models:
+      - uses NOT NULL when the rule requires uniqueness rather than presence
+      - declares a foreign key against a non-corresponding parent column
+      - writes a CHECK condition that accepts the forbidden boundary value
+    prerequisites:
+      - id: pg-sql-create-table
+        witness: Constraints are attached to columns or tables inside an existing CREATE TABLE definition.
+    unlocks: Make invalid states fail at the database boundary and support trustworthy joins.
+    examples:
+      ordinary: Map identity, required-value, uniqueness, range, and parent-existence rules to constraints.
+      boundary: Distinguish NOT NULL from UNIQUE and test the inclusive edge of a CHECK.
+      transfer: Add a foreign key from reservations.tool_id to tools.tool_id.
+    representation:
+      plan: A parent/child key diagram paired with a rule-to-constraint table.
+      learner_action: Trace the foreign-key value to its allowed parent key and select constraints for other rules.
+      text_alternative: A schema table plus explicit valid and invalid row cases.
+    throughline_step: Prevent the maintenance and loan tables from accepting records the library cannot interpret.
+
+  - id: pg-sql-insert-rows
+    why_now: A useful schema needs new rows whose values align with its columns.
+    target: Write an INSERT with an explicit column list whose values align by position and respect supplied defaults.
+    representative_task: Add one new tool while allowing its generated ID or default status to be omitted.
+    error_models:
+      - gives values in table order while naming a different column order
+      - omits the column list and depends on a brittle implicit layout
+      - supplies a quoted text value where the stated schema requires a number or date literal
+    prerequisites:
+      - id: pg-sql-create-table
+        witness: The learner uses the table's named columns and types to align the inserted row.
+    unlocks: Add data deliberately and prepare multi-statement changes.
+    examples:
+      ordinary: Insert one maintenance record with an explicit column list.
+      boundary: Omit a column that has a supplied default while still naming all provided columns.
+      transfer: Insert several supplied tool rows in one VALUES list.
+    representation:
+      plan: A positional mapping table from INSERT column list to VALUES tuple.
+      learner_action: Pair every value with the column that will receive it.
+      visual_reason: An exact mapping table prevents positional ambiguity better than a free-form image.
+    throughline_step: Add the record needed for a real library change.
+
+  - id: pg-sql-target-data-changes
+    why_now: Corrections become dangerous when UPDATE or DELETE affects rows beyond the intended target.
+    target: Choose UPDATE or DELETE and write a WHERE guard that affects exactly the rows described by a supplied change request.
+    representative_task: Set returned_on for one loan_id without modifying every open loan.
+    error_models:
+      - omits WHERE and changes every row
+      - uses DELETE when the record should remain with changed values
+      - filters on a non-unique descriptive value when a supplied key identifies the intended row
+    prerequisites:
+      - id: pg-sql-filter-rows
+        witness: The WHERE condition selects the same target row set that the write statement will affect.
+    unlocks: Make focused corrections and recognize the blast radius before execution.
+    examples:
+      ordinary: Update one loan by primary-key equality.
+      boundary: Contrast deleting a mistaken row with setting an optional field to NULL.
+      transfer: Increase a fee only for open rows satisfying a supplied category and cutoff rule.
+    representation:
+      plan: Before/after tables with targeted rows outlined and unaffected rows retained.
+      learner_action: Evaluate the WHERE guard against every row before applying the change.
+      text_alternative: A row-by-row affected/not-affected ledger and resulting table.
+    throughline_step: Correct a returned loan without touching unrelated circulation history.
+
+  - id: pg-sql-atomic-transactions
+    why_now: One real-world correction may require several statements that must succeed or fail together.
+    target: Delimit a transaction with BEGIN and COMMIT or ROLLBACK so two supplied dependent changes are atomic.
+    representative_task: Mark a loan returned and mark its tool available, committing both or rolling both back after a failed check.
+    error_models:
+      - runs dependent statements outside one transaction
+      - commits after detecting that one required change failed
+      - assumes ROLLBACK preserves the earlier statement in the same transaction
+    prerequisites:
+      - id: pg-sql-target-data-changes
+        witness: The transaction's dependent statements include guarded changes whose intended row sets must already be understood.
+    unlocks: Protect consistency across multi-statement changes.
+    examples:
+      ordinary: Wrap two related updates in BEGIN/COMMIT.
+      boundary: Choose ROLLBACK after a verification query exposes the wrong affected row count.
+      transfer: Insert a loan and update tool availability as one unit.
+    representation:
+      plan: A transaction state flow showing tentative changes, the commit path, and rollback restoring the start state.
+      learner_action: Trace visible database state on success and failure paths.
+      text_alternative: A numbered before/tentative/commit-or-rollback state table.
+    throughline_step: Make the return correction all-or-nothing.
+
+  - id: pg-sql-report-capstone
+    why_now: The component query moves now need to become one operational answer.
+    target: Construct and justify a joined, filtered, grouped, thresholded, and ranked report query from a supplied schema and question.
+    representative_task: List the three members with at least two open loans, showing member name and open-loan count from highest to lowest.
+    error_models:
+      - joins correctly but counts returned loans because the row filter is missing
+      - filters COUNT(*) in WHERE rather than HAVING
+      - groups by an ID but selects an unrelated ungrouped label without a valid grouping choice
+    prerequisites:
+      - id: pg-sql-inner-join
+        witness: The report must pair loan rows with member rows to display names.
+      - id: pg-sql-filter-groups
+        witness: The report filters source rows before grouping and keeps groups by their aggregate count.
+      - id: pg-sql-top-n
+        witness: The final output must be ranked and cut to the requested three rows deterministically.
+    unlocks: Independently turn a multi-table operational question into a trustworthy PostgreSQL report.
+    examples:
+      ordinary: Build the overdue-member report clause by clause and inspect each intermediate row set.
+      boundary: Preserve tied counts with a deterministic member_id tie-break while still returning exactly N rows.
+      transfer: Rank tool categories by current-loan count using the same query stages.
+    representation:
+      plan: A selective data-flow diagram from joined rows through WHERE, grouping, HAVING, ordering, and LIMIT.
+      learner_action: Predict the intermediate relation after every stage and locate a faulty stage in a broken query.
+      text_alternative: Numbered query stages with small intermediate result tables.
+    throughline_step: Deliver the library's actionable overdue-loans report.
+
+  - id: pg-sql-safe-change-capstone
+    why_now: The course promise ends with a real correction that is both targeted and atomic.
+    target: Assemble and justify a transaction that inserts or changes supplied related records, verifies the target, and commits only the consistent result.
+    representative_task: Record a return, update tool availability, inspect both rows, and choose COMMIT or ROLLBACK from supplied verification output.
+    error_models:
+      - treats a syntactically successful statement as proof that the intended row was changed
+      - places the verification after COMMIT, too late to roll back the unit
+      - verifies one table but ignores the dependent record's state
+    prerequisites:
+      - id: pg-sql-atomic-transactions
+        witness: The capstone must group, verify, and finish multiple tentative changes as one unit.
+      - id: pg-sql-insert-rows
+        witness: Transfer cases add a related audit or circulation row with an explicit column/value mapping.
+    unlocks: Carry the beginner workflow from trustworthy reads to a controlled real-world write.
+    examples:
+      ordinary: Update two supplied records, verify both inside the transaction, then commit.
+      boundary: Roll back when verification shows zero or multiple target rows rather than exactly one.
+      transfer: Insert a new loan and change tool availability atomically.
+    representation:
+      plan: A transaction checklist and state diagram with a verification gate before COMMIT.
+      learner_action: Trace both related records and choose the finish path from the observed state.
+      text_alternative: A before/tentative/verification/final table for both records.
+    throughline_step: Complete the tool return without leaving a half-finished database state.
+
+tentative_prerequisite_edges:
+  - [pg-sql-expression-result, pg-sql-project-columns]
+  - [pg-sql-project-columns, pg-sql-filter-rows]
+  - [pg-sql-filter-rows, pg-sql-combine-predicates]
+  - [pg-sql-filter-rows, pg-sql-test-null]
+  - [pg-sql-project-columns, pg-sql-top-n]
+  - [pg-sql-project-columns, pg-sql-aggregate-rows]
+  - [pg-sql-aggregate-rows, pg-sql-group-summaries]
+  - [pg-sql-group-summaries, pg-sql-filter-groups]
+  - [pg-sql-filter-rows, pg-sql-filter-groups]
+  - [pg-sql-project-columns, pg-sql-inner-join]
+  - [pg-sql-inner-join, pg-sql-left-join]
+  - [pg-sql-create-table, pg-sql-enforce-relationships]
+  - [pg-sql-create-table, pg-sql-insert-rows]
+  - [pg-sql-filter-rows, pg-sql-target-data-changes]
+  - [pg-sql-target-data-changes, pg-sql-atomic-transactions]
+  - [pg-sql-inner-join, pg-sql-report-capstone]
+  - [pg-sql-filter-groups, pg-sql-report-capstone]
+  - [pg-sql-top-n, pg-sql-report-capstone]
+  - [pg-sql-atomic-transactions, pg-sql-safe-change-capstone]
+  - [pg-sql-insert-rows, pg-sql-safe-change-capstone]
+
+planned_associations:
+  - endpoints: [pg-sql-test-null, pg-sql-left-join]
+    reason: Both expose NULL in result reasoning, but neither capability is a hard prerequisite for the other when prompts supply the needed interpretation.
+  - endpoints: [pg-sql-enforce-relationships, pg-sql-inner-join]
+    reason: Foreign keys document intended relationships, while a join can be learned from a supplied key mapping without first writing constraints.
+
+planned_encompassing_policy: >-
+  Add only after final problems exist. The report capstone is expected to encompass inner joins,
+  row filtering, grouped summaries, group filtering, and top-N ranking. The safe-change capstone is
+  expected to encompass guarded changes, transactions, and insertion only in problems that actually
+  perform those skills. Use conservative weights based on the final task bank.
+
+source_grounding_change_log: []

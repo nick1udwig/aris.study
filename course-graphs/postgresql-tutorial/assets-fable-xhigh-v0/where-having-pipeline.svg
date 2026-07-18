@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 330" font-family="Verdana, DejaVu Sans, sans-serif">
+  <rect width="980" height="330" fill="#fffdf8"/>
+  <text x="30" y="34" font-size="16" font-weight="bold" fill="#1f2a37">One grouped query, four stages in fixed order</text>
+
+  <!-- Stage 1: WHERE -->
+  <rect x="30" y="60" width="200" height="120" rx="10" fill="#e8eef7" stroke="#31557f" stroke-width="1.8"/>
+  <text x="50" y="88" font-size="14" font-weight="bold" fill="#31557f">1 · WHERE</text>
+  <text x="50" y="112" font-size="11.5" fill="#374151">selects input rows</text>
+  <text x="50" y="132" font-size="11.5" fill="#374151">June window: 6 rows pass</text>
+  <text x="50" y="158" font-size="11" fill="#a03b2e">rows, before aggregation —</text>
+  <text x="50" y="172" font-size="11" fill="#a03b2e">no aggregates allowed here</text>
+
+  <line x1="230" y1="120" x2="266" y2="120" stroke="#1f2a37" stroke-width="2"/>
+  <path d="M268 120 l-10 -5 v10 z" fill="#1f2a37"/>
+
+  <!-- Stage 2: GROUP BY -->
+  <rect x="272" y="60" width="200" height="120" rx="10" fill="#fdf1e3" stroke="#b06c1f" stroke-width="1.8"/>
+  <text x="292" y="88" font-size="14" font-weight="bold" fill="#7a4a12">2 · GROUP BY</text>
+  <text x="292" y="112" font-size="11.5" fill="#374151">forms groups by cart:</text>
+  <text x="292" y="132" font-size="11.5" fill="#374151">Bumble · Clementine · Juniper</text>
+
+  <line x1="472" y1="120" x2="508" y2="120" stroke="#1f2a37" stroke-width="2"/>
+  <path d="M510 120 l-10 -5 v10 z" fill="#1f2a37"/>
+
+  <!-- Stage 3: aggregates -->
+  <rect x="514" y="60" width="200" height="120" rx="10" fill="#f3ecfa" stroke="#6d4f94" stroke-width="1.8"/>
+  <text x="534" y="88" font-size="14" font-weight="bold" fill="#6d4f94">3 · aggregates</text>
+  <text x="534" y="112" font-size="11.5" fill="#374151">one summary per group:</text>
+  <text x="534" y="132" font-size="11.5" fill="#374151">sum = 241.50 / 220.50</text>
+  <text x="534" y="150" font-size="11.5" fill="#374151">/ 168.00</text>
+
+  <line x1="714" y1="120" x2="750" y2="120" stroke="#1f2a37" stroke-width="2"/>
+  <path d="M752 120 l-10 -5 v10 z" fill="#1f2a37"/>
+
+  <!-- Stage 4: HAVING -->
+  <rect x="756" y="60" width="200" height="120" rx="10" fill="#e7f2ec" stroke="#2f6f4f" stroke-width="1.8"/>
+  <text x="776" y="88" font-size="14" font-weight="bold" fill="#2f6f4f">4 · HAVING</text>
+  <text x="776" y="112" font-size="11.5" fill="#374151">selects finished groups</text>
+  <text x="776" y="132" font-size="11.5" fill="#374151">sum &gt; 200: keeps Bumble,</text>
+  <text x="776" y="150" font-size="11.5" fill="#374151">Clementine; drops Juniper</text>
+  <text x="776" y="172" font-size="11" fill="#2f6f4f">group summaries, after</text>
+
+  <g font-size="12.5" fill="#374151">
+    <text x="30" y="228">WHERE picks what goes INTO the aggregation; HAVING picks among what comes OUT.</text>
+    <text x="30" y="252">That order is the whole rule: an aggregate can't appear in WHERE (its inputs aren't chosen yet),</text>
+    <text x="30" y="272">and HAVING is the first place a total, count, or maximum exists to be tested.</text>
+    <text x="30" y="302" fill="#6b7280">Routing a condition = asking what it tests: a row's own values → stage 1; a group's summary → stage 4.</text>
+  </g>
+</svg>

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700" role="img" aria-labelledby="title desc">
+  <title id="title">Fractional addends must refer to the same whole</title>
+  <desc id="desc">A six-part fund bar highlights three sixths for one half and a separate one sixth, totaling four of six parts. Those four parts are labeled 2400 dollars, so all six parts total 3600 dollars.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L12,6 L0,12 z" fill="#15211f"/></marker>
+    <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#aab8b3" stroke-width="3"/></pattern>
+  </defs>
+  <rect width="1200" height="700" fill="#f8f6ef"/>
+  <style>
+    text { font-family: "DejaVu Sans", Arial, sans-serif; fill: #15211f; }
+    .title { font-size: 31px; font-weight: 700; }
+    .subtitle { font-size: 17px; fill: #50615d; }
+    .label { font-size: 18px; font-weight: 650; }
+    .small { font-size: 15px; fill: #50615d; }
+    .tiny { font-size: 13px; fill: #50615d; }
+    .code { font-family: "DejaVu Sans Mono", monospace; font-size: 16px; }
+    .value { font-size: 18px; font-weight: 750; }
+  </style>
+  <text class="title" x="52" y="52">Fractional addends must refer to the same whole</text>
+  <text class="subtitle" x="52" y="82">One half plus one sixth of x equals four sixths, or two thirds, of x</text>
+  <text class="label" x="225" y="215" text-anchor="end">whole fund x</text>
+  <rect x="260.0" y="180" width="136.66666666666666" height="70" fill="#fef3c7" stroke="#15211f" stroke-width="2"/>
+  <text class="label" x="328.3" y="222.0" text-anchor="middle"><tspan x="328.3" dy="0">1/6</tspan></text>
+  <rect x="396.66666666666663" y="180" width="136.66666666666666" height="70" fill="#fef3c7" stroke="#15211f" stroke-width="2"/>
+  <text class="label" x="465.0" y="222.0" text-anchor="middle"><tspan x="465.0" dy="0">1/6</tspan></text>
+  <rect x="533.3333333333333" y="180" width="136.66666666666666" height="70" fill="#fef3c7" stroke="#15211f" stroke-width="2"/>
+  <text class="label" x="601.7" y="222.0" text-anchor="middle"><tspan x="601.7" dy="0">1/6</tspan></text>
+  <rect x="670.0" y="180" width="136.66666666666666" height="70" fill="#fef3c7" stroke="#15211f" stroke-width="2"/>
+  <text class="label" x="738.3" y="222.0" text-anchor="middle"><tspan x="738.3" dy="0">1/6</tspan></text>
+  <rect x="806.6666666666666" y="180" width="136.66666666666666" height="70" fill="#ffffff" stroke="#15211f" stroke-width="2"/>
+  <text class="label" x="875.0" y="222.0" text-anchor="middle"><tspan x="875.0" dy="0">1/6</tspan></text>
+  <rect x="943.3333333333333" y="180" width="136.66666666666666" height="70" fill="#ffffff" stroke="#15211f" stroke-width="2"/>
+  <text class="label" x="1011.7" y="222.0" text-anchor="middle"><tspan x="1011.7" dy="0">1/6</tspan></text>
+  <text class="small" x="260" y="274">1/2 = 3/6; plus 1/6 gives 4/6 = 2/3</text>
+  <text class="label" x="225" y="327" text-anchor="end">$2,400</text>
+  <rect x="260.0" y="292" width="136.66666666666666" height="70" fill="#fef3c7" stroke="#15211f" stroke-width="2"/>
+  <text class="label" x="328.3" y="334.0" text-anchor="middle"><tspan x="328.3" dy="0">$600</tspan></text>
+  <rect x="396.66666666666663" y="292" width="136.66666666666666" height="70" fill="#fef3c7" stroke="#15211f" stroke-width="2"/>
+  <text class="label" x="465.0" y="334.0" text-anchor="middle"><tspan x="465.0" dy="0">$600</tspan></text>
+  <rect x="533.3333333333333" y="292" width="136.66666666666666" height="70" fill="#fef3c7" stroke="#15211f" stroke-width="2"/>
+  <text class="label" x="601.7" y="334.0" text-anchor="middle"><tspan x="601.7" dy="0">$600</tspan></text>
+  <rect x="670.0" y="292" width="136.66666666666666" height="70" fill="#fef3c7" stroke="#15211f" stroke-width="2"/>
+  <text class="label" x="738.3" y="334.0" text-anchor="middle"><tspan x="738.3" dy="0">$600</tspan></text>
+  <text class="small" x="260" y="386">four sixth-parts total $2,400, so each sixth is $600</text>
+  <text class="code" x="600.0" y="595.0" text-anchor="middle"><tspan x="600.0" dy="0">(1/2)x + (1/6)x = (2/3)x = 2400;  x = $3,600</tspan></text>
+  <line x1="52" y1="650" x2="1148" y2="650" stroke="#aab8b3"/>
+  <text class="tiny" x="52" y="677">Translate both fractions to one partition before matching their total to $2,400.</text>
+</svg>

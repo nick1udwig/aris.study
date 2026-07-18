@@ -1,0 +1,792 @@
+{
+  "course_id": "the-math-academy-way",
+  "scope": [
+    "Instructional body: Chapters 1-32, lines 946-5947",
+    "Operational FAQs: lines 5958-6980",
+    "Marked in-progress chapters are covered only to the extent of their written source text",
+    "Front matter, repeated bibliographies, glossary, references, and future-addition notes receive explicit excluded dispositions"
+  ],
+  "target_learner": "An adult educator, coach, parent, curriculum designer, or serious learner who wants to evaluate and apply the book's learning-system model.",
+  "available_modalities": [
+    "text",
+    "small numerical tables",
+    "short learner-performance traces",
+    "small prerequisite graphs described in text"
+  ],
+  "tools_required": [],
+  "assumed_knowledge": [
+    "secondary-school reading comprehension",
+    "whole-number arithmetic",
+    "percentages and simple ratios",
+    "ability to interpret a small directed prerequisite graph"
+  ],
+  "entries": [
+    {
+      "source_anchor": "Chapter 1, Bloom's Two-Sigma Problem, Core Essence, and Tutoring Cost (lines 946-981, 1042-1065)",
+      "source_atom": "Individual tutoring produced very large gains, but universal human tutoring is prohibitively expensive; the practical target is to recover substantial unrealized learning at scale.",
+      "learner_action": "Evaluate whether an intervention addresses both effectiveness and scalability.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "tutoring-challenge",
+      "knowledge_point_id": "tutoring-challenge-core"
+    },
+    {
+      "source_anchor": "Chapter 1, Talent Development vs Traditional Schooling (lines 982-1041)",
+      "source_atom": "Talent development individualizes tasks and pace, requires mastery before advancement, and tracks longitudinal progress rather than ranking age peers on common tasks.",
+      "learner_action": "Classify and redesign instruction using talent-development criteria.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "individualized-talent-development",
+      "knowledge_point_id": "individualized-talent-development-core"
+    },
+    {
+      "source_anchor": "Chapter 1, Stages of Talent Development (lines 1066-1117) and Chapter 24 Launchpad (lines 5187-5202)",
+      "source_atom": "Talent develops from enjoyable sampling through strenuous skill refinement to individual style and frontier production; foundational acquisition should be front-loaded.",
+      "learner_action": "Match training activity to a learner's current development stage.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "staged-talent-development",
+      "knowledge_point_id": "staged-talent-development-core"
+    },
+    {
+      "source_anchor": "Chapter 2, Cognitive Learning Strategies (lines 1144-1175)",
+      "source_atom": "Active learning, deliberate practice, mastery, load control, automaticity, layering, non-interference, spacing, interleaving, retrieval, and gamification address complementary learning failures.",
+      "learner_action": "Select a mechanism-matched portfolio rather than treat one strategy as a complete solution.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "learning-strategy-portfolio",
+      "knowledge_point_id": "learning-strategy-portfolio-core"
+    },
+    {
+      "source_anchor": "Chapter 2, Persistence of Tradition through Educational Illusion (lines 1176-1307)",
+      "source_atom": "Evidence-based strategies remain underused because they conflict with tradition and often feel harder, while passive fluency creates a convenient illusion of learning for students and institutions.",
+      "learner_action": "Distinguish immediate performance or comfort from durable learning evidence in an adoption decision.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "strategy-adoption-barriers",
+      "knowledge_point_id": "strategy-adoption-barriers-core"
+    },
+    {
+      "source_anchor": "Chapter 2, Technology Changes Everything (lines 1308-1327)",
+      "source_atom": "The authors argue that modern technology revives underused strategies and is necessary to implement their individualized scheduling and computation fully at scale.",
+      "learner_action": "Separate a learning mechanism from the coordination work technology performs to deliver it.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "technology-learning-enabler",
+      "knowledge_point_id": "technology-learning-enabler-core"
+    },
+    {
+      "source_anchor": "Chapter 2, Accelerating Student Learning by 4x (lines 1328-1341)",
+      "source_atom": "The authors claim that serious Math Academy learners can cover about four times the material in the same study time as traditional classrooms by systematically applying the strategy portfolio through technology.",
+      "learner_action": "Restate and audit the attributed speedup claim without converting it into an unconditional fact.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "source-four-x-claim",
+      "knowledge_point_id": "source-four-x-claim-core"
+    },
+    {
+      "source_anchor": "Chapter 3, Memory Systems and Working-Memory Neuroscience (lines 1362-1408, 1476-1509)",
+      "source_atom": "Sensory memory registers input, working memory manipulates attended information, long-term storage reflects durable neural change, and working-memory activity reaches capacity-dependent limits.",
+      "learner_action": "Trace a learning episode and distinguish momentary comprehension from durable storage.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "memory-flow",
+      "knowledge_point_id": "memory-flow-core"
+    },
+    {
+      "source_anchor": "Chapter 3, Design Constraints through Computation Case Study (lines 1409-1475)",
+      "source_atom": "Limited working memory creates a bottleneck; too many unfamiliar elements coordinated at once cause cognitive overload.",
+      "learner_action": "Diagnose overload and reduce simultaneous demands without changing the final capability.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "working-memory-bottleneck",
+      "knowledge_point_id": "working-memory-bottleneck-core"
+    },
+    {
+      "source_anchor": "Chapter 4, Understanding the Knowledge Graph (lines 1538-1588)",
+      "source_atom": "A course graph represents fine-grained topics and genuine prerequisite relationships, revealing multiple valid paths through a connected curriculum.",
+      "learner_action": "Construct and justify prerequisite links with task-level witnesses.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "prerequisite-knowledge-graphs",
+      "knowledge_point_id": "prerequisite-knowledge-graphs-core"
+    },
+    {
+      "source_anchor": "Chapter 4, Using the Knowledge Graph (lines 1589-1661)",
+      "source_atom": "The knowledge frontier, direct prerequisites, key prerequisites, encompassings, and diagnostics support individualized scheduling and remediation.",
+      "learner_action": "Choose reachable work and interpret each graph link's operational role.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "graph-based-personalization",
+      "knowledge_point_id": "graph-based-personalization-core"
+    },
+    {
+      "source_anchor": "Chapter 5, Accountability through Tragedy of the Commons (lines 1662-1719)",
+      "source_atom": "Without accountability for durable learning, individually convenient choices can accumulate into weak collective outcomes.",
+      "learner_action": "Audit an incentive system and design a harder-to-game learning signal.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "learning-accountability",
+      "knowledge_point_id": "learning-accountability-core"
+    },
+    {
+      "source_anchor": "Chapter 5, Grades Can't Be Trusted (lines 1720-1783)",
+      "source_atom": "Grade inflation occurs when grades rise without corresponding achievement; it hides gaps, weakens feedback, and can advance learners into courses for which they are unprepared.",
+      "learner_action": "Interpret conflicting indicators and choose a standards-preserving placement response.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "objective-mastery-evidence",
+      "knowledge_point_id": "objective-mastery-evidence-core"
+    },
+    {
+      "source_anchor": "Chapter 5, Resistance to Objective Measurement (lines 1784-1849)",
+      "source_atom": "The authors argue that radical constructivist rejection of objective educational goals makes success and failure undetectable; understanding a learner's reasoning does not require accepting every solution as equally competent for a stated goal.",
+      "learner_action": "Reconstruct and apply the source-attributed argument to a concrete assessment dispute.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "objective-measurement-argument",
+      "knowledge_point_id": "objective-measurement-argument-core"
+    },
+    {
+      "source_anchor": "Chapter 5, Math Academy is Held Accountable for Student Learning (lines 1850-1863)",
+      "source_atom": "The authors describe reciprocal accountability: the product requires demonstrated learning from users, while users' success or failure pressures the provider to build complete, learnable paths and repair diagnosed gaps.",
+      "learner_action": "Specify evidence and consequences on both sides of a learning-product relationship.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "reciprocal-learning-accountability",
+      "knowledge_point_id": "reciprocal-learning-accountability-core"
+    },
+    {
+      "source_anchor": "Chapter 6, The Persistence of Neuromyths (lines 1917-1952)",
+      "source_atom": "Neuromyths oversimplify or misapply research and persist through scientific-sounding language, convenience, confirmation bias, and quick-fix appeal.",
+      "learner_action": "Audit the inference chain behind a brain-based educational claim.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "neuromyth-screening",
+      "knowledge_point_id": "neuromyth-screening-core"
+    },
+    {
+      "source_anchor": "Chapter 7, Learning Style Preferences are Irrelevant (lines 1969-1996)",
+      "source_atom": "People have modality preferences, but evidence does not show superior learning merely from matching instruction to those preferences.",
+      "learner_action": "Interpret a modality study and choose representations by content rather than labels.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "learning-style-myth",
+      "knowledge_point_id": "learning-style-myth-core"
+    },
+    {
+      "source_anchor": "Chapter 7, Working Memory Capacity Differences (lines 1997-2082)",
+      "source_atom": "Working-memory capacity varies and affects perceived effort, abstraction, transfer, and speed of acquisition.",
+      "learner_action": "Explain contrasting performance through processing demands and preserve a common learning goal.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "working-memory-variation",
+      "knowledge_point_id": "working-memory-variation-core"
+    },
+    {
+      "source_anchor": "Chapter 7, WMC Training Evidence through Practice Amounts (lines 2083-2138)",
+      "source_atom": "Generic working-memory training lacks transfer evidence; learners instead need different amounts of domain practice to reach the same criterion.",
+      "learner_action": "Allocate attempts adaptively under a fixed mastery bar.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "variable-practice-allocation",
+      "knowledge_point_id": "variable-practice-allocation-core"
+    },
+    {
+      "source_anchor": "Chapter 7, Mathematical Potential through Limited Skill-Acquisition Time (lines 2139-2320)",
+      "source_atom": "Abstraction demands and learning energy rise with mathematical level; nature, nurture, acquisition speed, and finite time all matter, but ordinary attainment often lies below potential.",
+      "learner_action": "Evaluate a ceiling claim without promising unlimited attainment or confusing a remediable stall with a limit.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "potential-abstraction-ceiling",
+      "knowledge_point_id": "potential-abstraction-ceiling-core"
+    },
+    {
+      "source_anchor": "Chapter 7, Struggle Does Not Imply Inability through Bite Size (lines 2321-2460)",
+      "source_atom": "Visible struggle may arise from foundations, practice quality, practice amount, motivation, or mismatched curriculum step size; each cause needs different evidence and repair.",
+      "learner_action": "Diagnose a struggle trace and select a cause-matched intervention.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "struggle-cause-diagnosis",
+      "knowledge_point_id": "struggle-cause-diagnosis-core"
+    },
+    {
+      "source_anchor": "Chapter 8, Direct Instruction (lines 2523-2672)",
+      "source_atom": "Novices need explicit communication, worked guidance, individual practice, and corrective feedback; professional emulation and group activity do not guarantee learning.",
+      "learner_action": "Choose or redesign novice instruction to reduce unproductive search while preserving active performance.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "direct-instruction",
+      "knowledge_point_id": "direct-instruction-core"
+    },
+    {
+      "source_anchor": "Chapter 8, Effective Practice Requires Effort (lines 2673-2798)",
+      "source_atom": "Testing, repetition, computation, and sometimes competition require effort but are necessary when they build reliable domain performance.",
+      "learner_action": "Distinguish desirable target-aligned effort from extraneous difficulty and design a defensible practice compromise.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "effortful-practice",
+      "knowledge_point_id": "effortful-practice-core"
+    },
+    {
+      "source_anchor": "Chapter 9, Acceleration through Depth of Learning (lines 2833-2948)",
+      "source_atom": "Acceleration is appropriate pacing after prerequisites are mastered; research reviewed by the source reports academic benefits without general harm, while comprehensive mastery protects depth.",
+      "learner_action": "Make a readiness decision and audit whether fast pacing preserved coverage and mastery.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "acceleration-readiness",
+      "knowledge_point_id": "acceleration-readiness-core"
+    },
+    {
+      "source_anchor": "Chapter 9, Course Continuity through Future Relevance (lines 2949-3010)",
+      "source_atom": "Post-calculus study is extensive; retained early mastery can support advanced placement, reduce risk, and open research or career opportunities, often more directly than grade-level puzzle specialization.",
+      "learner_action": "Plan a continuous advanced pathway and compare enrichment options by the learner's goal.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "acceleration-value",
+      "knowledge_point_id": "acceleration-value-core"
+    },
+    {
+      "source_anchor": "Chapter 10, Definition, Case Studies, Neuroscience, and Misconception Persistence (lines 3043-3238)",
+      "source_atom": "Learners improve more by performing exercises than by passively consuming content; understanding during exposure is not retained capability, and active-learning misconceptions persist despite broad evidence.",
+      "learner_action": "Classify an activity and redesign passive exposure into target performance.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "active-learning",
+      "knowledge_point_id": "active-learning-core"
+    },
+    {
+      "source_anchor": "Chapter 10, True Active Learning and Case Study 4 (lines 3063-3076, 3165-3186)",
+      "source_atom": "True active learning requires each individual to engage with every intended piece; class discussion and divided projects can leave most learners passive.",
+      "learner_action": "Audit participation evidence and redesign a group activity for individual coverage.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "individual-engagement",
+      "knowledge_point_id": "individual-engagement-core"
+    },
+    {
+      "source_anchor": "Chapter 11, Active Learning Should Not Imply Unguided Learning (lines 3269-3286)",
+      "source_atom": "Active learning is compatible with direct instruction and works through rapid cycles of minimum guidance, individual practice, and corrective feedback.",
+      "learner_action": "Design a short guidance-practice-feedback cycle for a novice skill.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "guided-active-cycle",
+      "knowledge_point_id": "guided-active-cycle-core"
+    },
+    {
+      "source_anchor": "Chapter 12, Deliberate Practice Definition (lines 3287-3346)",
+      "source_atom": "Deliberate practice uses individualized tasks just beyond current comfort, repetition, feedback, and successive refinement of a specific weakness.",
+      "learner_action": "Classify a practice session and redesign comfortable repetition into deliberate practice.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "deliberate-practice",
+      "knowledge_point_id": "deliberate-practice-core"
+    },
+    {
+      "source_anchor": "Chapter 12, Effort through Discomfort (lines 3347-3426)",
+      "source_atom": "Deliberate practice feels strenuous and can be uncomfortable; learning follows cycles of targeted strain, recovery, and adaptation rather than endless ease or indiscriminate suffering.",
+      "learner_action": "Distinguish productive strain from overload and schedule an adaptation cycle.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "strain-adaptation",
+      "knowledge_point_id": "strain-adaptation-core"
+    },
+    {
+      "source_anchor": "Chapter 12, Long-Term Compounding through Misinterpretations (lines 3427-3480)",
+      "source_atom": "Expertise results from accumulated incremental improvements over long periods; motivation, talent, or ten-year slogans do not substitute for deliberate-practice quality and volume.",
+      "learner_action": "Project cumulative improvement and audit a shortcut claim.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "compounding-expertise",
+      "knowledge_point_id": "compounding-expertise-core"
+    },
+    {
+      "source_anchor": "Chapter 13, Mastery Learning (lines 3513-3574)",
+      "source_atom": "Mastery learning makes prerequisite proficiency a gate; fully granular implementation requires individualized pacing and corrective opportunities.",
+      "learner_action": "Set and apply a baseline mastery gate to a dependency.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "mastery-learning",
+      "knowledge_point_id": "mastery-learning-core"
+    },
+    {
+      "source_anchor": "Chapter 13, Knowledge Frontier as Zone of Proximal Development (lines 3575-3602)",
+      "source_atom": "A learner's frontier consists of currently reachable topics at the edge of mastery and operationalizes a personalized zone of proximal development.",
+      "learner_action": "Choose a frontier task and reject work that is either redundant or blocked.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "knowledge-frontier",
+      "knowledge_point_id": "knowledge-frontier-core"
+    },
+    {
+      "source_anchor": "Chapter 14, Learning Staircase through Micro-Scaffolding (lines 3629-3678)",
+      "source_atom": "Fine scaffolding makes each learning step fit working-memory limits; lessons progress through worked examples and practice on increasingly difficult cases.",
+      "learner_action": "Split an overloaded lesson into coherent increasing steps.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "micro-scaffolding",
+      "knowledge_point_id": "micro-scaffolding-core"
+    },
+    {
+      "source_anchor": "Chapter 14, Expertise Reversal Effect (lines 3679-3686) and Practice FAQ (lines 5986-6035)",
+      "source_atom": "Guidance that benefits novices can become redundant for experts; open-ended work becomes appropriate after sufficient domain schemas exist.",
+      "learner_action": "Choose different support levels from demonstrated expertise and fade guidance conditionally.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "expertise-reversal",
+      "knowledge_point_id": "expertise-reversal-core"
+    },
+    {
+      "source_anchor": "Chapter 15, Importance and Exponent Computation Case Study (lines 3698-3839)",
+      "source_atom": "Automaticity executes low-level skills with little conscious effort, freeing working memory and enabling reliable complex performance.",
+      "learner_action": "Diagnose an automaticity bottleneck and prescribe fluency practice without confusing it with conceptual ignorance.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "automaticity",
+      "knowledge_point_id": "automaticity-core"
+    },
+    {
+      "source_anchor": "Chapter 15, Creativity through Academic Success (lines 3840-3915)",
+      "source_atom": "Automatic foundational knowledge supplies the components and working-memory space needed for creative combination, higher reasoning, and broad academic performance.",
+      "learner_action": "Trace a higher-order failure to a fluency burden without reducing creativity to memorization alone.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "automaticity-transfer",
+      "knowledge_point_id": "automaticity-transfer-core"
+    },
+    {
+      "source_anchor": "Chapter 16, Layering (lines 3958-4005)",
+      "source_atom": "Learning new topics that necessarily exercise earlier components facilitates acquisition and increases the structural integrity of existing knowledge.",
+      "learner_action": "Identify genuine layering and choose an advanced task that necessarily exercises a mastered component.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "layering",
+      "knowledge_point_id": "layering-core"
+    },
+    {
+      "source_anchor": "Chapter 17, Non-Interference (lines 4022-4059)",
+      "source_atom": "Closely related new items can interfere with recall; teaching them apart and alongside dissimilar material reduces confusion.",
+      "learner_action": "Diagnose an interference pattern and resequence instruction without violating prerequisites.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "non-interference",
+      "knowledge_point_id": "non-interference-core"
+    },
+    {
+      "source_anchor": "Chapter 18, Retaining Knowledge Indefinitely (lines 4060-4129)",
+      "source_atom": "A successful review after some forgetting restores and further consolidates memory, permitting progressively longer intervals; massed repetitions yield less durable benefit.",
+      "learner_action": "Compare review schedules and place a review after useful forgetting but before likely failure.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "spacing-effect",
+      "knowledge_point_id": "spacing-effect-core"
+    },
+    {
+      "source_anchor": "Chapter 18, Underuse through Calibration and Spiraling (lines 4130-4268)",
+      "source_atom": "Spaced repetition schedules expand through successful reviews, calibrate to individual learner-topic speed, can improve generalization, and differ from fixed spiraling.",
+      "learner_action": "Update a review schedule from performance and classify adaptive versus fixed revisiting.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "adaptive-spaced-repetition",
+      "knowledge_point_id": "adaptive-spaced-repetition-core"
+    },
+    {
+      "source_anchor": "Chapter 18, Repetition Compression (lines 4192-4224) and Practice FAQ Review Knockouts (lines 6114-6155)",
+      "source_atom": "Due repetitions can be compressed by selecting tasks whose encompassing component work supplies sufficient implicit review, sometimes knocking out separate reviews.",
+      "learner_action": "Select a compression task and reject false compression where a prerequisite is only mentioned or too weakly sampled.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "repetition-compression",
+      "knowledge_point_id": "repetition-compression-core"
+    },
+    {
+      "source_anchor": "Chapter 19, Interleaving through Benefits (lines 4313-4396)",
+      "source_atom": "Blocking rehearses one known procedure, while interleaving improves efficiency, discrimination, category induction, retention, and generalization by requiring method selection.",
+      "learner_action": "Diagnose blocked-practice fluency and construct a mixed set that tests discrimination.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "interleaving",
+      "knowledge_point_id": "interleaving-core"
+    },
+    {
+      "source_anchor": "Chapter 19, Desirable Difficulty through Micro- and Macro-Interleaving (lines 4397-4476)",
+      "source_atom": "Macro-interleaving alternates broad topic regions, while micro-interleaving mixes confusable cases within a region; both can feel disorienting because they remove cues.",
+      "learner_action": "Classify a mixed schedule by scale and repair an arrangement that confuses acquisition with review.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "interleaving-scales",
+      "knowledge_point_id": "interleaving-scales-core"
+    },
+    {
+      "source_anchor": "Chapter 20, Retrieval through Spaced Retrieval Practice (lines 4535-4580)",
+      "source_atom": "Retrieving information from memory produces better retention than restudy; spaced retrieval combines testing and spacing, with feedback after attempts.",
+      "learner_action": "Redesign a review around retrieval and apply a reference-last protocol.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "retrieval-practice",
+      "knowledge_point_id": "retrieval-practice-core"
+    },
+    {
+      "source_anchor": "Chapter 20, Anxiety through Timed Testing Implementation (lines 4581-4682)",
+      "source_atom": "Timed tests are appropriate after untimed proficiency, when they build automatic retrieval; premature or high-stakes timing is undesirable, while frequent low-stakes feedback can reduce anxiety.",
+      "learner_action": "Determine readiness for timing and design a low-stakes timed assessment with recovery.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "appropriate-timed-testing",
+      "knowledge_point_id": "appropriate-timed-testing-core"
+    },
+    {
+      "source_anchor": "Chapter 21, High-Granularity Remediation (lines 4729-4752)",
+      "source_atom": "High-granularity, high-integrity remediation targets the learner's precise weakness while preserving the original success criterion.",
+      "learner_action": "Distinguish remediation from answer-giving and design a targeted repair.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "targeted-remediation",
+      "knowledge_point_id": "targeted-remediation-core"
+    },
+    {
+      "source_anchor": "Chapter 21, Corrective through Content Remediation (lines 4753-4813)",
+      "source_atom": "Remediation may follow failure, prevent predicted struggle, repair lower-course foundations, or improve instructional content when many learners fail the same point.",
+      "learner_action": "Classify a remediation case and select a mode-matched intervention.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "remediation-modes",
+      "knowledge_point_id": "remediation-modes-core"
+    },
+    {
+      "source_anchor": "Chapter 22, Importance of Gamification (lines 4814-4852)",
+      "source_atom": "Gamification can improve learning, engagement, and enjoyment when aligned with course goals, learner motivation, context, and resistance to gaming.",
+      "learner_action": "Audit a game mechanic for alignment and exploitability.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "learning-aligned-gamification",
+      "knowledge_point_id": "learning-aligned-gamification-core"
+    },
+    {
+      "source_anchor": "Chapter 22, XP-Time Equivalence through Progress (lines 4853-4916)",
+      "source_atom": "The source calibrates one XP to a minute of focused productive work, scales awards by performance, uses penalties to close effort-avoidance loopholes, and distinguishes XP from nonlinear course progress.",
+      "learner_action": "Analyze an XP trace and predict how scoring rules change behavior or progress interpretation.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "xp-performance-incentives",
+      "knowledge_point_id": "xp-performance-incentives-core"
+    },
+    {
+      "source_anchor": "Chapter 23, Technology Requirement through Knowledge-Profile Heterogeneity (lines 4933-5086)",
+      "source_atom": "Teachers face structural labor limits: heterogeneous profiles require different tasks, amounts, timing, feedback, and bookkeeping, so technology is needed for full individualization at class scale.",
+      "learner_action": "Separate incentive problems from physical coordination limits and specify what automation must manage.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "technology-individualization",
+      "knowledge_point_id": "technology-individualization-core"
+    },
+    {
+      "source_anchor": "Chapter 24, Parental Support (lines 5097-5202) and Adult-Guidance FAQ (lines 6386-6481)",
+      "source_atom": "Most children need adults to monitor focused practice, set meaningful incentives, model values, solve problems promptly, and fade support only after habits become reliable.",
+      "learner_action": "Create an accountable support plan and identify evidence that supervision can be reduced.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "parental-support",
+      "knowledge_point_id": "parental-support-core"
+    },
+    {
+      "source_anchor": "Chapter 25, Reference Reliance and Multitasking (lines 5203-5241) plus Student-Behavior FAQ (lines 6294-6385)",
+      "source_atom": "Effective task conduct uses paper to externalize nonautomatic work, attempts retrieval before narrow reference checks, studies examples or feedback when needed, and avoids attention-switching while learning.",
+      "learner_action": "Select a tool-use protocol from the learner's current performance trace.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "practice-self-management",
+      "knowledge_point_id": "practice-self-management-core"
+    },
+    {
+      "source_anchor": "Chapter 26, Developing Habit (lines 5318-5427)",
+      "source_atom": "Habit predicts repeated behavior, reduces reliance on limited self-control, and forms through consistent contexts, repeated enactment, clear cues, and supportive environment design over variable timescales.",
+      "learner_action": "Design and audit a context-stable practice routine.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "habit-formation",
+      "knowledge_point_id": "habit-formation-core"
+    },
+    {
+      "source_anchor": "Chapter 27, Incentives and Motivation (lines 5428-5493)",
+      "source_atom": "Intrinsic motivation is not a proxy for performance; intrinsic and extrinsic motives can coexist, with incentives often stronger for quantity and intrinsic interest often stronger for quality.",
+      "learner_action": "Select an incentive contingency for a concrete performance goal and monitor unintended effects.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "motivation-incentives",
+      "knowledge_point_id": "motivation-incentives-core"
+    },
+    {
+      "source_anchor": "Chapter 25, Calibrating Praise (lines 5242-5317) and Chapter 28, John Wooden (lines 5494-5510)",
+      "source_atom": "Effective coaching uses concise instruction, demonstration, learner imitation, extensive tracked repetition, specific sincere praise, high standards, and context-sensitive transparent feedback.",
+      "learner_action": "Rewrite coaching feedback so it preserves standards and supplies an actionable next attempt.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "effective-coaching",
+      "knowledge_point_id": "effective-coaching-core"
+    },
+    {
+      "source_anchor": "Chapter 29, Fractional Implicit Repetition (lines 5522-5581)",
+      "source_atom": "Math Academy's FIRe model sends successful advanced-topic credit toward simpler exercised components, sends component failure upward, propagates across layers, and discounts partial encompassings.",
+      "learner_action": "Trace direction and magnitude of implicit repetition evidence through a small graph.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "fire-repetition-flow",
+      "knowledge_point_id": "fire-repetition-flow-core"
+    },
+    {
+      "source_anchor": "Chapter 29, Setting Encompassing Weights (lines 5582-5623)",
+      "source_atom": "Experts need only specify nearby nontrivial encompassing weights not inferred by flow; non-ancestor equivalent-topic links and mastery floors cover special cross-course cases.",
+      "learner_action": "Estimate and justify a weight from representative problem coverage and distinguish prerequisite familiarity from implicit practice.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "encompassing-weight-model",
+      "knowledge_point_id": "encompassing-weight-model-core"
+    },
+    {
+      "source_anchor": "Chapter 29, Student-Topic Learning Speeds through Model Structure (lines 5624-5702)",
+      "source_atom": "The described model treats speed as student ability divided by topic difficulty, estimates local ability from weighted recent answers plus graph propagation, and uses aggregate serious-assessment accuracy as a difficulty correction.",
+      "learner_action": "Predict relative speed and update it from individual plus population evidence.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "student-topic-learning-speed",
+      "knowledge_point_id": "student-topic-learning-speed-core"
+    },
+    {
+      "source_anchor": "Chapter 30, Minimizing Diagnostic Questions (lines 5703-5724)",
+      "source_atom": "Math Academy's described diagnostic uses causal and correlation-based propagation plus a compressed covering set to trade negligible precision for an order-of-magnitude question reduction.",
+      "learner_action": "Trace a diagnostic inference and identify its risk from erroneous input.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "adaptive-diagnostics",
+      "knowledge_point_id": "adaptive-diagnostics-core"
+    },
+    {
+      "source_anchor": "Chapter 30, Confidence through Diagnostic Questions (lines 5725-5810)",
+      "source_atom": "Plus-minus balances encode classification and confidence; prerequisite/postrequisite or accuracy/time conflicts can yield conditional completion, conservative versus aggressive mastery edges, and later supplemental diagnosis.",
+      "learner_action": "Interpret conflicting evidence and choose a diagnostic question that establishes full topic mastery with minimal irrelevant difficulty.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "diagnostic-confidence",
+      "knowledge_point_id": "diagnostic-confidence-core"
+    },
+    {
+      "source_anchor": "Chapter 31, Technical Deep Dive on Learning Efficiency (lines 5811-5921)",
+      "source_atom": "The source defines maximum efficiency through implicit repetitions in an encompassed graph and minimum efficiency through independent topics; actual efficiency depends primarily on performance and modestly on pace.",
+      "learner_action": "Calculate work multipliers and distinguish learning efficiency from raw pace or elapsed time.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "learning-efficiency",
+      "knowledge_point_id": "learning-efficiency-core"
+    },
+    {
+      "source_anchor": "Chapter 32, Core Topics and Mathematical Foundations (lines 5922-5947)",
+      "source_atom": "Core topics have broad prerequisite reach and are taught early for extra layering; standard courses still cover supplemental topics, while the adult Mathematical Foundations sequence intentionally removes non-university prerequisites.",
+      "learner_action": "Classify and order topics from downstream reach while distinguishing reordering from exclusion.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "core-topic-prioritization",
+      "knowledge_point_id": "core-topic-prioritization-core"
+    },
+    {
+      "source_anchor": "Practice Experience FAQ, How a Lesson Works (lines 5958-5975)",
+      "source_atom": "A lesson begins with an introduction, then proceeds through roughly three or four increasingly difficult KPs; each KP pairs a worked example with two to five adaptive practice questions and must be mastered before the next.",
+      "learner_action": "Interpret a lesson trace and choose whether to extend practice, advance a KP, or pause the lesson.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "lesson-structure-operations",
+      "knowledge_point_id": "lesson-structure-operations-core"
+    },
+    {
+      "source_anchor": "Practice Experience FAQ, Multiple Review Questions and Three-of-Five Outcomes (lines 6156-6175)",
+      "source_atom": "Reviews use multiple interleaved questions to cover KPs, test consistent mastery, and resist guessing; two three-of-five sequences can imply improvement or deterioration depending on answer order.",
+      "learner_action": "Compare equal-count answer sequences and justify different mastery decisions from their trajectories.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "review-evidence-sequences",
+      "knowledge_point_id": "review-evidence-sequences-core"
+    },
+    {
+      "source_anchor": "Practice Experience FAQ, Remediation (lines 6200-6267)",
+      "source_atom": "A first lesson failure usually triggers a break and reattempt; repeated failure at the same point triggers key-prerequisite reviews, while profile rollback proceeds faster when prior evidence was weak and slower when it was strong to resist intentional failure exploits.",
+      "learner_action": "Select the next system response from failure repetition, progress, and prior-confidence evidence.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "retry-remediation-policy",
+      "knowledge_point_id": "retry-remediation-policy-core"
+    },
+    {
+      "source_anchor": "Practice Experience FAQ, Task Dashboard (lines 6268-6293)",
+      "source_atom": "Dashboard tasks are dynamically selected; new lessons can remove due reviews, redundant lesson-review pairs are not offered together, ordering reflects importance but all options are strong, and selected tasks usually stay stable to reduce churn.",
+      "learner_action": "Explain a dashboard change or non-change from review coverage, frontier reach, and stability costs.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "dashboard-selection-policy",
+      "knowledge_point_id": "dashboard-selection-policy-core"
+    },
+    {
+      "source_anchor": "XP and Practice Schedules FAQ (lines 6482-6613)",
+      "source_atom": "XP is an imperfect effort proxy; frequent shorter sessions usually support retention better than infrequent marathons, progress estimates adapt, breaks increase review needs, and commitment should be judged against goals and alternatives.",
+      "learner_action": "Construct a sustainable schedule and revise forecasts from performance or interruptions.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "sustainable-practice-schedules",
+      "knowledge_point_id": "sustainable-practice-schedules-core"
+    },
+    {
+      "source_anchor": "Diagnostics FAQ (lines 6614-6716)",
+      "source_atom": "Accurate placement requires rested, focused, time-bounded, unassisted responses without guessing; credit follows demonstrated or inferred mastery, low-confidence credit can be removed, and supplemental diagnostics respond to graph changes rather than strong performance.",
+      "learner_action": "Choose valid diagnostic behavior and interpret an unexpected placement or later profile revision.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "diagnostic-conduct",
+      "knowledge_point_id": "diagnostic-conduct-core"
+    },
+    {
+      "source_anchor": "Curriculum FAQ, Short Lessons through Deep Understanding (lines 6717-6828, 6849-6854)",
+      "source_atom": "Short granular lessons can aggregate to comprehensive scope; concepts and procedures reinforce each other, procedural fluency supplies examples and intuition for later proofs, proof depth belongs to properly scoped later courses, and unprimed reviews or quizzes test whether added scaffolding produced durable learning.",
+      "learner_action": "Audit a curriculum-depth criticism by checking declared course scope, prerequisite sequence, and delayed independent performance.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "curriculum-sequencing-policy",
+      "knowledge_point_id": "curriculum-sequencing-policy-core"
+    },
+    {
+      "source_anchor": "Curriculum FAQ, Mathematical Foundations and Holistic Mode (lines 6821-6848)",
+      "source_atom": "The Mathematical Foundations sequence narrows adult preparation to prerequisites for university mathematics, and university courses disable holistic lower-grade gap filling so unrelated repair is deferred until a later goal requires it.",
+      "learner_action": "Decide which background gaps belong in the current learning plan from downstream prerequisite relevance and motivation costs.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "foundation-mode-policy",
+      "knowledge_point_id": "foundation-mode-policy-core"
+    },
+    {
+      "source_anchor": "Miscellaneous FAQ, Features That Do Not Exist (lines 6903-6948) plus anti-priming check (lines 6849-6854)",
+      "source_atom": "The source defends algorithmic task selection, evidence-derived profiles, unannounced quiz scope, continued practice after silly errors, and omission of a routine 'I don't know' button because user control or priming can weaken evidence and create avoidance exploits.",
+      "learner_action": "Audit a requested control by comparing user convenience with mastery validity and predictable misuse.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "platform-mastery-controls",
+      "knowledge_point_id": "platform-mastery-controls-core"
+    },
+    {
+      "source_anchor": "Miscellaneous FAQ, Product Fit and Support Boundaries (lines 6855-6880, 6893-6898, 6949-6980)",
+      "source_atom": "The source positions Math Academy as an efficiency-focused, effortful alternative to self-study for serious learners; it prioritizes hard-coded scaffolded learning orchestration over open-ended LLM dialogue, offers automated rather than human tutoring, and treats interrupted timed quizzes as completed evidence.",
+      "learner_action": "Classify whether a concrete request falls inside the stated product scope and identify the design tradeoff.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "product-scope-policies",
+      "knowledge_point_id": "product-scope-policies-core"
+    },
+    {
+      "source_anchor": "Practice FAQ, active learning and worked examples (lines 5964-6035)",
+      "source_atom": "The FAQ applies active learning, guidance, automaticity, and scaffolding to lesson behavior.",
+      "learner_action": "Explain why the lesson alternates examples with problems and why guidance fades.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "guided-active-cycle",
+      "knowledge_point_id": "guided-active-cycle-core"
+    },
+    {
+      "source_anchor": "Practice FAQ, quiz scope and pattern recognition (lines 6036-6053)",
+      "source_atom": "Broad unannounced quizzes measure retained automatic discrimination rather than recently primed performance.",
+      "learner_action": "Interpret lower quiz performance as evidence about retention and automaticity.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "appropriate-timed-testing",
+      "knowledge_point_id": "appropriate-timed-testing-core"
+    },
+    {
+      "source_anchor": "Practice FAQ, spaced repetition questions (lines 6054-6155)",
+      "source_atom": "Review timing, difficulty, and implicit credit follow adaptive spaced-repetition evidence and retrieval behavior.",
+      "learner_action": "Explain a review schedule or implicit-credit result from memory evidence rather than comfort.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "adaptive-spaced-repetition",
+      "knowledge_point_id": "adaptive-spaced-repetition-core"
+    },
+    {
+      "source_anchor": "Practice FAQ, interleaving questions (lines 6176-6199)",
+      "source_atom": "Interleaving can feel disorienting, uses initial focused doses, and may temporarily cluster tasks when dependencies or review conditions require it.",
+      "learner_action": "Distinguish desirable mixing from a broken or blocked schedule.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "interleaving-scales",
+      "knowledge_point_id": "interleaving-scales-core"
+    },
+    {
+      "source_anchor": "Student Behavior FAQ, adult guidance (lines 6386-6481)",
+      "source_atom": "Adults verify correct use, establish incentives, monitor dashboards, and fade help after independent habits form.",
+      "learner_action": "Design and fade adult oversight from behavioral evidence.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "parental-support",
+      "knowledge_point_id": "parental-support-core"
+    },
+    {
+      "source_anchor": "XP FAQ, awards and penalties (lines 6486-6535)",
+      "source_atom": "XP estimates productive effort, varies with performance, and uses penalties to deter blown-off work rather than punish learning errors.",
+      "learner_action": "Interpret an XP trace without treating XP as a perfect clock or mastery percentage.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "xp-performance-incentives",
+      "knowledge_point_id": "xp-performance-incentives-core"
+    },
+    {
+      "source_anchor": "Front matter, contents, copyright, and Preface (lines 1-945)",
+      "source_atom": "Navigation, publication metadata, scope questions, audience statement, and working-draft notice.",
+      "learner_action": "Locate the instructional body and understand its declared status.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "Navigation and publication metadata do not define an independently assessable learning capability; the working-draft status is preserved in the course source and source-map scope."
+    },
+    {
+      "source_anchor": "Key Papers and Additional Resources sections throughout Chapters 1-22 (lines 1118-1143 and analogous repeated sections)",
+      "source_atom": "Bibliographic citations, long quotations, and importance blurbs support claims developed in the instructional body.",
+      "learner_action": "Consult primary references when auditing the author's evidence claims.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "These are evidence and reading lists rather than separate course capabilities; their supported claims are mapped from the chapter bodies, and the graph consistently attributes author or product claims."
+    },
+    {
+      "source_anchor": "Miscellaneous FAQ, Why Math Academy Is Not Free (lines 6881-6892)",
+      "source_atom": "The authors explain product pricing, company solvency, market size, and a comparison with private tutoring cost.",
+      "learner_action": "Recognize the passage as commercial policy context rather than a learning capability.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "Pricing and business-solvency information does not define an independently assessable learning or platform-use capability for this course."
+    },
+    {
+      "source_anchor": "Miscellaneous FAQ, Content Authorship (lines 6899-6902)",
+      "source_atom": "The authors state that exercises are created in-house and checked through curriculum comparisons.",
+      "learner_action": "Recognize the passage as product provenance information.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "Content authorship provenance is informational product metadata, not an independently masterable learning-system capability."
+    },
+    {
+      "source_anchor": "Glossary (lines 6981-7187)",
+      "source_atom": "Alphabetical reference definitions repeat terminology taught in the chapters and FAQs.",
+      "learner_action": "Look up a term while working through its mapped lesson.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "The glossary is a duplicate reference aid; turning each repeated definition into another lesson would duplicate mastery atoms."
+    },
+    {
+      "source_anchor": "References (lines 7188-7535)",
+      "source_atom": "Full bibliographic records for cited work.",
+      "learner_action": "Resolve citations for independent source review.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "Bibliographic metadata is not instructional content and introduces no independent learner operation."
+    },
+    {
+      "source_anchor": "Notes for Future Additions (lines 7536-7936)",
+      "source_atom": "Unintegrated research excerpts, reminders, and candidate future sections such as chunking, coaching science, and elaborative interrogation.",
+      "learner_action": "Distinguish planning notes from the current authored instructional body.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "The source explicitly labels this back matter as notes for future additions; claims are fragmentary, duplicated, or not yet integrated into the book's instructional argument."
+    }
+  ]
+}
