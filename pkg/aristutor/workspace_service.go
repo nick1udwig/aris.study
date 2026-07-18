@@ -262,6 +262,9 @@ func (s Service) SubmitActivityStage(learnerID, attemptID ID, request SubmitActi
 	if request.AssistanceCost < 0 || request.AssistanceCost > 5 {
 		return ActivityAttempt{}, errors.New("assistance_cost must be between 0 and 5")
 	}
+	if request.DurationMS < 0 || request.DurationMS > int64(4*time.Hour/time.Millisecond) {
+		return ActivityAttempt{}, errors.New("duration_ms must be between 0 and 14400000")
+	}
 	if request.AssistanceCost > attempt.Definition.Support.MaxAssistanceLevel {
 		return ActivityAttempt{}, errors.New("assistance exceeds the activity support policy")
 	}
@@ -333,6 +336,7 @@ func (s Service) SubmitActivityStage(learnerID, attemptID ID, request SubmitActi
 		ID: nextWorkspaceID("stage"), AttemptID: attempt.ID, StageID: stage.ID,
 		Response: strings.TrimSpace(request.Response), ArtifactRevisionID: request.ArtifactRevisionID,
 		DialogueID: request.DialogueID, AssistanceCost: request.AssistanceCost, SubmittedAt: s.now(),
+		DurationMS: request.DurationMS,
 	}
 	payload := ActivityStageSubmittedPayload{Submission: submission, NextStageIndex: attempt.CurrentStageIndex + 1}
 	event, err := NewEvent(EventActivityStageSubmitted, learnerID, attempt.CourseID, attempt.SessionID, attempt.Definition.NodeID, payload)
@@ -763,7 +767,11 @@ func (s Service) CompleteAssessment(jobID ID, result AssessmentResult, evidence 
 	if err != nil {
 		return AssessmentJob{}, err
 	}
-	if job.Status != AssessmentRunning {
+	return s.completeClaimedAssessment(job, result, evidence)
+}
+
+func (s Service) completeClaimedAssessment(job AssessmentJob, result AssessmentResult, evidence []EvidenceObservationPayload) (AssessmentJob, error) {
+	if job.Status != AssessmentRunning || job.WorkerID == "" || job.AttemptCount < 1 {
 		return AssessmentJob{}, errors.New("assessment job is not running")
 	}
 	if err := validateAssessmentResult(job.Rubric, result); err != nil {
@@ -779,7 +787,7 @@ func (s Service) CompleteAssessment(jobID ID, result AssessmentResult, evidence 
 	}
 	payload := ActivityAssessedPayload{
 		JobID: job.ID, AttemptID: job.AttemptID, RevisionID: job.ArtifactRevisionID,
-		Result: result, Evidence: evidence,
+		Result: result, Evidence: evidence, WorkerID: job.WorkerID, AttemptCount: job.AttemptCount,
 	}
 	event, err := NewEvent(EventActivityAssessed, job.LearnerID, attempt.CourseID,
 		attempt.SessionID, attempt.Definition.NodeID, payload)
@@ -798,7 +806,11 @@ func (s Service) FailAssessment(jobID ID, cause error) (AssessmentJob, error) {
 	if err != nil {
 		return AssessmentJob{}, err
 	}
-	if job.Status != AssessmentRunning {
+	return s.failClaimedAssessment(job, cause)
+}
+
+func (s Service) failClaimedAssessment(job AssessmentJob, cause error) (AssessmentJob, error) {
+	if job.Status != AssessmentRunning || job.WorkerID == "" || job.AttemptCount < 1 {
 		return AssessmentJob{}, errors.New("assessment job is not running")
 	}
 	message := "assessment failed"
@@ -809,7 +821,37 @@ func (s Service) FailAssessment(jobID ID, cause error) (AssessmentJob, error) {
 		message = message[:2000]
 	}
 	event, err := NewEvent(EventAssessmentFailed, job.LearnerID, "", "", "",
-		AssessmentFailedPayload{JobID: job.ID, Error: message})
+		AssessmentFailedPayload{JobID: job.ID, Error: message, WorkerID: job.WorkerID, AttemptCount: job.AttemptCount})
+	if err != nil {
+		return AssessmentJob{}, err
+	}
+	event.At = s.now()
+	if err := s.Store.AppendEvent(event); err != nil {
+		return AssessmentJob{}, err
+	}
+	return s.Store.AssessmentJob(job.ID)
+}
+
+func (s Service) retryClaimedAssessment(job AssessmentJob, cause error) (AssessmentJob, error) {
+	if job.Status != AssessmentRunning || job.WorkerID == "" || job.AttemptCount < 1 {
+		return AssessmentJob{}, errors.New("assessment job is not running")
+	}
+	if job.AttemptCount >= 3 {
+		return s.failClaimedAssessment(job, cause)
+	}
+	message := "assessment attempt failed"
+	if cause != nil {
+		message = strings.TrimSpace(cause.Error())
+	}
+	if len(message) > 2000 {
+		message = message[:2000]
+	}
+	delay := 30 * time.Second * time.Duration(1<<(job.AttemptCount-1))
+	payload := AssessmentRetryScheduledPayload{
+		JobID: job.ID, WorkerID: job.WorkerID, AttemptCount: job.AttemptCount,
+		Error: message, AvailableAt: s.now().Add(delay),
+	}
+	event, err := NewEvent(EventAssessmentRetryScheduled, job.LearnerID, "", "", "", payload)
 	if err != nil {
 		return AssessmentJob{}, err
 	}

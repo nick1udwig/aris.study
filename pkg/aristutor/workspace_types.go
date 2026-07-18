@@ -35,6 +35,7 @@ type StageSubmission struct {
 	ArtifactRevisionID ID        `json:"artifact_revision_id,omitempty"`
 	DialogueID         ID        `json:"dialogue_id,omitempty"`
 	AssistanceCost     int       `json:"assistance_cost"`
+	DurationMS         int64     `json:"duration_ms,omitempty"`
 	SubmittedAt        time.Time `json:"submitted_at"`
 }
 
@@ -137,6 +138,9 @@ type AssessmentJob struct {
 	CreatedAt          time.Time           `json:"created_at"`
 	StartedAt          time.Time           `json:"started_at,omitempty"`
 	CompletedAt        time.Time           `json:"completed_at,omitempty"`
+	AttemptCount       int                 `json:"attempt_count"`
+	AvailableAt        time.Time           `json:"available_at,omitempty"`
+	LeaseExpiresAt     time.Time           `json:"lease_expires_at,omitempty"`
 	FeedbackWithheld   bool                `json:"feedback_withheld,omitempty"`
 }
 
@@ -152,6 +156,7 @@ type SubmitActivityStageRequest struct {
 	ArtifactRevisionID ID     `json:"artifact_revision_id,omitempty"`
 	DialogueID         ID     `json:"dialogue_id,omitempty"`
 	AssistanceCost     int    `json:"assistance_cost,omitempty"`
+	DurationMS         int64  `json:"duration_ms,omitempty"`
 }
 
 type CreateArtifactRequest struct {
@@ -206,16 +211,28 @@ type DialogueTurnAddedPayload struct {
 }
 
 type ActivityAssessedPayload struct {
-	JobID      ID                           `json:"job_id"`
-	AttemptID  ID                           `json:"attempt_id"`
-	RevisionID ID                           `json:"revision_id"`
-	Result     AssessmentResult             `json:"result"`
-	Evidence   []EvidenceObservationPayload `json:"evidence,omitempty"`
+	JobID        ID                           `json:"job_id"`
+	AttemptID    ID                           `json:"attempt_id"`
+	RevisionID   ID                           `json:"revision_id"`
+	Result       AssessmentResult             `json:"result"`
+	Evidence     []EvidenceObservationPayload `json:"evidence,omitempty"`
+	WorkerID     string                       `json:"worker_id,omitempty"`
+	AttemptCount int                          `json:"attempt_count,omitempty"`
 }
 
 type AssessmentFailedPayload struct {
-	JobID ID     `json:"job_id"`
-	Error string `json:"error"`
+	JobID        ID     `json:"job_id"`
+	Error        string `json:"error"`
+	WorkerID     string `json:"worker_id,omitempty"`
+	AttemptCount int    `json:"attempt_count,omitempty"`
+}
+
+type AssessmentRetryScheduledPayload struct {
+	JobID        ID        `json:"job_id"`
+	WorkerID     string    `json:"worker_id"`
+	AttemptCount int       `json:"attempt_count"`
+	Error        string    `json:"error"`
+	AvailableAt  time.Time `json:"available_at"`
 }
 
 type AssessmentAdjudicatedPayload struct {

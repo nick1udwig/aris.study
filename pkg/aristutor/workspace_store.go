@@ -442,7 +442,7 @@ func (s Store) StageSubmissions(attemptID ID) ([]StageSubmission, error) {
 		return nil, err
 	}
 	rows, err := db.Query(`SELECT id, attempt_id, stage_id, response, artifact_revision_id,
-		dialogue_id, assistance_cost, submitted_at FROM activity_stage_submissions
+		dialogue_id, assistance_cost, duration_ms, submitted_at FROM activity_stage_submissions
 		WHERE attempt_id = ? ORDER BY submitted_at, id`, attemptID)
 	if err != nil {
 		return nil, err
@@ -454,7 +454,7 @@ func (s Store) StageSubmissions(attemptID ID) ([]StageSubmission, error) {
 		var at string
 		if err := rows.Scan(&submission.ID, &submission.AttemptID, &submission.StageID,
 			&submission.Response, &submission.ArtifactRevisionID, &submission.DialogueID,
-			&submission.AssistanceCost, &at); err != nil {
+			&submission.AssistanceCost, &submission.DurationMS, &at); err != nil {
 			return nil, err
 		}
 		submission.SubmittedAt, err = parseSQLTime(at)
@@ -618,7 +618,8 @@ func (s Store) AssessmentJob(id ID) (AssessmentJob, error) {
 	}
 	job, err := scanAssessmentJob(db.QueryRow(`SELECT id, learner_id, attempt_id,
 		artifact_revision_id, kind, rubric_json, status, worker_id, result_json, error,
-		created_at, started_at, completed_at FROM assessment_jobs WHERE id = ?`, id))
+		created_at, started_at, completed_at, attempt_count, available_at, lease_expires_at
+		FROM assessment_jobs WHERE id = ?`, id))
 	if errors.Is(err, sql.ErrNoRows) {
 		return AssessmentJob{}, fmt.Errorf("assessment job %q not found", id)
 	}
@@ -632,6 +633,7 @@ func (s Store) AssessmentJobs(learnerID ID) ([]AssessmentJob, error) {
 	}
 	rows, err := db.Query(`SELECT id, learner_id, attempt_id, artifact_revision_id, kind,
 		rubric_json, status, worker_id, result_json, error, created_at, started_at, completed_at
+		, attempt_count, available_at, lease_expires_at
 		FROM assessment_jobs WHERE learner_id = ? ORDER BY created_at DESC, id`, learnerID)
 	if err != nil {
 		return nil, err
@@ -650,10 +652,10 @@ func (s Store) AssessmentJobs(learnerID ID) ([]AssessmentJob, error) {
 
 func scanAssessmentJob(scanner editionScanner) (AssessmentJob, error) {
 	var job AssessmentJob
-	var rubric, result, created, started, completed string
+	var rubric, result, created, started, completed, available, leaseExpires string
 	err := scanner.Scan(&job.ID, &job.LearnerID, &job.AttemptID, &job.ArtifactRevisionID,
 		&job.Kind, &rubric, &job.Status, &job.WorkerID, &result, &job.Error,
-		&created, &started, &completed)
+		&created, &started, &completed, &job.AttemptCount, &available, &leaseExpires)
 	if err != nil {
 		return AssessmentJob{}, err
 	}
@@ -677,11 +679,20 @@ func scanAssessmentJob(scanner editionScanner) (AssessmentJob, error) {
 	if err == nil && completed != "" {
 		job.CompletedAt, err = parseSQLTime(completed)
 	}
+	if err == nil && available != "" {
+		job.AvailableAt, err = parseSQLTime(available)
+	}
+	if err == nil && leaseExpires != "" {
+		job.LeaseExpiresAt, err = parseSQLTime(leaseExpires)
+	}
 	return job, err
 }
 
-// ClaimNextAssessmentJob is the durable queue boundary. The compare-and-set
-// update prevents two workers from evaluating the same revision.
+const assessmentJobLease = 5 * time.Minute
+
+// ClaimNextAssessmentJob is the durable queue boundary. Claims are leased, so
+// a process crash cannot leave work permanently running. The attempt counter
+// is also the fencing token used when a worker commits a result.
 func (s Store) ClaimNextAssessmentJob(workerID string, at time.Time) (AssessmentJob, bool, error) {
 	db, err := s.database()
 	if err != nil {
@@ -693,15 +704,23 @@ func (s Store) ClaimNextAssessmentJob(workerID string, at time.Time) (Assessment
 	}
 	defer tx.Rollback()
 	var id ID
-	err = tx.QueryRow(`SELECT id FROM assessment_jobs WHERE status = 'queued' ORDER BY created_at, id LIMIT 1`).Scan(&id)
+	atText := formatSQLTime(at)
+	err = tx.QueryRow(`SELECT id FROM assessment_jobs WHERE
+		(status = 'queued' AND (available_at = '' OR available_at <= ?)) OR
+		(status = 'running' AND lease_expires_at <> '' AND lease_expires_at <= ?)
+		ORDER BY CASE status WHEN 'running' THEN 0 ELSE 1 END, created_at, id LIMIT 1`, atText, atText).Scan(&id)
 	if errors.Is(err, sql.ErrNoRows) {
 		return AssessmentJob{}, false, nil
 	}
 	if err != nil {
 		return AssessmentJob{}, false, err
 	}
-	result, err := tx.Exec(`UPDATE assessment_jobs SET status = 'running', worker_id = ?, started_at = ?
-		WHERE id = ? AND status = 'queued'`, workerID, formatSQLTime(at), id)
+	result, err := tx.Exec(`UPDATE assessment_jobs SET status = 'running', worker_id = ?,
+		started_at = ?, lease_expires_at = ?, available_at = '', attempt_count = attempt_count + 1,
+		error = '' WHERE id = ? AND (
+			(status = 'queued' AND (available_at = '' OR available_at <= ?)) OR
+			(status = 'running' AND lease_expires_at <> '' AND lease_expires_at <= ?)
+		)`, workerID, atText, formatSQLTime(at.Add(assessmentJobLease)), id, atText, atText)
 	if err != nil {
 		return AssessmentJob{}, false, err
 	}

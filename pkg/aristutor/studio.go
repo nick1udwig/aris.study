@@ -62,7 +62,8 @@ type BlindAssessmentRequest struct {
 }
 
 type StudioInterventionRequest struct {
-	Message string `json:"message"`
+	Message    string `json:"message"`
+	DurationMS int64  `json:"duration_ms,omitempty"`
 }
 
 type StudioInterventionResult struct {
@@ -182,7 +183,7 @@ func (s Service) RunStudioIntervention(ctx context.Context, learnerID, attemptID
 		assistance = 2
 	}
 	attempt, err = s.SubmitActivityStage(learnerID, attempt.ID, SubmitActivityStageRequest{
-		StageID: stage.ID, DialogueID: dialogue.ID, AssistanceCost: assistance,
+		StageID: stage.ID, DialogueID: dialogue.ID, AssistanceCost: assistance, DurationMS: request.DurationMS,
 	})
 	if err != nil {
 		return StudioInterventionResult{}, err
@@ -264,42 +265,42 @@ func (s Service) RunNextAssessment(ctx context.Context, workerID string) (Assess
 	}
 	attempt, err := s.Store.ActivityAttempt(job.AttemptID)
 	if err != nil {
-		failed, failErr := s.FailAssessment(job.ID, err)
-		return failed, true, errors.Join(err, failErr)
+		retried, retryErr := s.retryClaimedAssessment(job, err)
+		return retried, true, errors.Join(err, retryErr)
 	}
 	revision, err := s.Store.ArtifactRevision(job.ArtifactRevisionID)
 	if err != nil {
-		failed, failErr := s.FailAssessment(job.ID, err)
-		return failed, true, errors.Join(err, failErr)
+		retried, retryErr := s.retryClaimedAssessment(job, err)
+		return retried, true, errors.Join(err, retryErr)
 	}
 	request := newBlindAssessmentRequest(attempt.Definition, revision, job.Rubric)
 	if attempt.SourcePacketID != "" {
 		packet, packetErr := s.LearnerSourcePacket(attempt.SourcePacketID)
 		if packetErr != nil {
-			failed, failErr := s.FailAssessment(job.ID, packetErr)
-			return failed, true, errors.Join(packetErr, failErr)
+			retried, retryErr := s.retryClaimedAssessment(job, packetErr)
+			return retried, true, errors.Join(packetErr, retryErr)
 		}
 		request.SourcePacket = &packet
 	}
 	result, err := s.ActivityAssessor.Assess(ctx, request)
 	if err != nil {
-		failed, failErr := s.FailAssessment(job.ID, err)
-		return failed, true, errors.Join(err, failErr)
+		retried, retryErr := s.retryClaimedAssessment(job, err)
+		return retried, true, errors.Join(err, retryErr)
 	}
 	if strings.TrimSpace(result.PolicyVersion) == "" {
 		result.PolicyVersion = blindAssessmentPolicyVersion
 	}
 	if err := s.validateAssessmentCitations(result, request.SourcePacket); err != nil {
-		failed, failErr := s.FailAssessment(job.ID, err)
-		return failed, true, errors.Join(err, failErr)
+		retried, retryErr := s.retryClaimedAssessment(job, err)
+		return retried, true, errors.Join(err, retryErr)
 	}
 	result = s.flagAssessmentDisagreement(job, result)
 	evidence, err := s.assessmentEvidence(attempt, job, revision, result)
 	if err != nil {
-		failed, failErr := s.FailAssessment(job.ID, err)
-		return failed, true, errors.Join(err, failErr)
+		retried, retryErr := s.retryClaimedAssessment(job, err)
+		return retried, true, errors.Join(err, retryErr)
 	}
-	completed, err := s.CompleteAssessment(job.ID, result, evidence)
+	completed, err := s.completeClaimedAssessment(job, result, evidence)
 	return completed, true, err
 }
 

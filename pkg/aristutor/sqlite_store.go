@@ -17,7 +17,7 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-const sqliteSchemaVersion = 11
+const sqliteSchemaVersion = 12
 const sqlTimeLayout = "2006-01-02T15:04:05.000000000Z07:00"
 
 type storeState struct {
@@ -254,6 +254,15 @@ var sqliteMigrations = map[int][]string{
 	9:  sqliteSchemaV9,
 	10: sqliteSchemaV10,
 	11: sqliteSchemaV11,
+	12: sqliteSchemaV12,
+}
+
+var sqliteSchemaV12 = []string{
+	`ALTER TABLE activity_stage_submissions ADD COLUMN duration_ms INTEGER NOT NULL DEFAULT 0`,
+	`ALTER TABLE assessment_jobs ADD COLUMN attempt_count INTEGER NOT NULL DEFAULT 0`,
+	`ALTER TABLE assessment_jobs ADD COLUMN available_at TEXT NOT NULL DEFAULT ''`,
+	`ALTER TABLE assessment_jobs ADD COLUMN lease_expires_at TEXT NOT NULL DEFAULT ''`,
+	`CREATE INDEX assessment_jobs_claim_idx ON assessment_jobs(status, available_at, lease_expires_at, created_at)`,
 }
 
 var sqliteSchemaV11 = []string{
@@ -992,7 +1001,7 @@ func projectQueryableEvent(tx *sql.Tx, event Event) error {
 	case EventActivityAttemptStarted, EventActivityStageSubmitted, EventActivityAttemptCompleted,
 		EventArtifactRevisionCreated, EventDialogueStarted, EventDialogueTurnAdded,
 		EventAssessmentQueued, EventActivityAssessed, EventAssessmentFailed, EventAssessmentAdjudicated,
-		EventReadingAnnotationAdded:
+		EventReadingAnnotationAdded, EventAssessmentRetryScheduled:
 		return projectWorkspaceEvent(tx, event)
 	default:
 		return nil
