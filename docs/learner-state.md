@@ -276,6 +276,34 @@ The learner UI writes
 `POST /learners/{learner}/courses/{course}/assistance` before revealing a
 reference. Tutor and evaluator assistance is written by the server.
 
+## Capability evidence and mastery
+
+Knowledge points are exposed as capabilities qualified by immutable course
+release: `course_id::release_id::capability_id`. `GET
+/courses/{course}/capabilities` returns that mapping. Each answer event embeds
+one immutable observation per rubric criterion and the SQLite transaction also
+projects those observations into the queryable `capability_observations`
+table. `GET /learners/{learner}/evidence` supports course, release, capability,
+activity, and limit filters.
+
+An observation carries outcome, score, activity and content versions,
+assessor confidence, latency, novelty class, retrieval delay, freshness,
+independence, assistance cost, eligibility, and projection-policy version.
+The deterministic projection keeps coached and independent criterion estimates
+separate and projects acquisition, retention, transfer, fluency,
+independence, and confidence independently. Ineligible observations remain in
+the audit log but do not change these estimates.
+
+Independent, sufficiently confident acquisition can certify a capability.
+Assistance, ambiguity, or abstention sets `needs_clean_confirmation`; only a
+fresh satisfactory no-help task clears it. A certified capability becomes
+durable only after delayed retrieval or transfer evidence. Once a node has
+eligible capability evidence, the capability `next_review_at` values own its
+review eligibility; legacy node review dates remain the fallback for unmigrated
+history. The compatibility node record links the evidence and qualified
+capability IDs and names the projection-policy version so event replay is
+auditable.
+
 Explicit queue items remain scoped to the selected course in this MVP. The
 catalog graph already uses qualified cross-course endpoints for frontier gates
 and implicit review credit, and catalog validation permits multiple disconnected

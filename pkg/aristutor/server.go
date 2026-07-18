@@ -166,6 +166,19 @@ func (api httpAPI) course(w http.ResponseWriter, r *http.Request) {
 		api.courseMedia(w, r, ID(parts[0]), ID(parts[2]))
 		return
 	}
+	if len(parts) == 2 && parts[1] == "capabilities" {
+		if r.Method != http.MethodGet {
+			w.WriteHeader(http.StatusMethodNotAllowed)
+			return
+		}
+		capabilities, err := api.service.Capabilities(ID(parts[0]))
+		if err != nil {
+			writeError(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"capabilities": capabilities})
+		return
+	}
 	if len(parts) != 1 {
 		http.NotFound(w, r)
 		return
@@ -278,6 +291,8 @@ func (api httpAPI) learners(w http.ResponseWriter, r *http.Request) {
 		switch parts[1] {
 		case "events":
 			api.learnerEvents(w, r, learnerID)
+		case "evidence":
+			api.learnerEvidence(w, r, learnerID)
 		case "ask":
 			api.generalAsk(w, r, learnerID)
 		default:
@@ -334,6 +349,28 @@ func (api httpAPI) learners(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeError(w, fmt.Errorf("unknown learner route %q", r.URL.Path))
+}
+
+func (api httpAPI) learnerEvidence(w http.ResponseWriter, r *http.Request, learnerID ID) {
+	if r.Method != http.MethodGet {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	limit, err := queryInt(r, "limit")
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	observations, err := api.service.Evidence(learnerID, EvidenceFilter{
+		CourseID: ID(r.URL.Query().Get("course")), ReleaseID: ID(r.URL.Query().Get("release")),
+		CapabilityID: ID(r.URL.Query().Get("capability")), ActivityID: ID(r.URL.Query().Get("activity")),
+		Limit: limit,
+	})
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"observations": observations})
 }
 
 func (api httpAPI) logRequests(next http.Handler) http.Handler {

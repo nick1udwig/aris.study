@@ -36,6 +36,160 @@ type KnowledgePoint struct {
 	KeyPrerequisites []ID             `json:"key_prerequisites,omitempty"`
 }
 
+type CapabilityType string
+
+const CapabilityKnowledgePoint CapabilityType = "knowledge_point"
+
+// CapabilityRef is the stable identity used by evidence. ReleaseID freezes the
+// meaning of a knowledge point even when a later course release reuses its
+// author-facing ID.
+type CapabilityRef struct {
+	CourseID     ID `json:"course_id"`
+	ReleaseID    ID `json:"release_id"`
+	CapabilityID ID `json:"capability_id"`
+}
+
+func (reference CapabilityRef) QualifiedID() string {
+	return string(reference.CourseID) + "::" + string(reference.ReleaseID) + "::" + string(reference.CapabilityID)
+}
+
+type Capability struct {
+	Ref        CapabilityRef  `json:"ref"`
+	Type       CapabilityType `json:"type"`
+	Title      string         `json:"title"`
+	RollupNode NodeRef        `json:"rollup_node"`
+}
+
+type EvidenceOutcome string
+
+const (
+	EvidenceSatisfactory   EvidenceOutcome = "satisfactory"
+	EvidenceUnsatisfactory EvidenceOutcome = "unsatisfactory"
+	EvidenceAmbiguous      EvidenceOutcome = "ambiguous"
+	EvidenceAbstained      EvidenceOutcome = "abstained"
+)
+
+type NoveltyClass string
+
+const (
+	NoveltyAcquisition NoveltyClass = "acquisition"
+	NoveltyRetrieval   NoveltyClass = "retrieval"
+	NoveltyTransfer    NoveltyClass = "transfer"
+	NoveltyDiagnostic  NoveltyClass = "diagnostic"
+)
+
+type CriterionJudgment struct {
+	Criterion  string          `json:"criterion"`
+	Outcome    EvidenceOutcome `json:"outcome"`
+	Score      float64         `json:"score"`
+	Feedback   string          `json:"feedback,omitempty"`
+	Confidence float64         `json:"confidence"`
+	Ambiguous  bool            `json:"ambiguous,omitempty"`
+}
+
+type EvidenceObservation struct {
+	ID                  ID              `json:"id"`
+	EventID             ID              `json:"event_id"`
+	LearnerID           ID              `json:"learner_id"`
+	Capability          CapabilityRef   `json:"capability"`
+	RollupNode          NodeRef         `json:"rollup_node"`
+	Criterion           string          `json:"criterion"`
+	Outcome             EvidenceOutcome `json:"outcome"`
+	Score               float64         `json:"score"`
+	CriterionFeedback   string          `json:"criterion_feedback,omitempty"`
+	ActivityID          ID              `json:"activity_id"`
+	ActivityVersion     string          `json:"activity_version"`
+	ContentVersion      string          `json:"content_version"`
+	Independent         bool            `json:"independent"`
+	AssistanceCost      int             `json:"assistance_cost"`
+	RetrievalDelayHours float64         `json:"retrieval_delay_hours,omitempty"`
+	Novelty             NoveltyClass    `json:"novelty"`
+	Fresh               bool            `json:"fresh"`
+	LatencyMS           int64           `json:"latency_ms,omitempty"`
+	Assessor            string          `json:"assessor"`
+	AssessorConfidence  float64         `json:"assessor_confidence"`
+	Ambiguous           bool            `json:"ambiguous,omitempty"`
+	Abstained           bool            `json:"abstained,omitempty"`
+	PolicyVersion       string          `json:"policy_version"`
+	Eligible            bool            `json:"eligible"`
+	ObservedAt          time.Time       `json:"observed_at"`
+}
+
+type EvidenceObservationPayload struct {
+	Capability          CapabilityRef   `json:"capability"`
+	RollupNode          NodeRef         `json:"rollup_node"`
+	Criterion           string          `json:"criterion"`
+	Outcome             EvidenceOutcome `json:"outcome"`
+	Score               float64         `json:"score"`
+	CriterionFeedback   string          `json:"criterion_feedback,omitempty"`
+	ActivityID          ID              `json:"activity_id"`
+	ActivityVersion     string          `json:"activity_version"`
+	ContentVersion      string          `json:"content_version"`
+	Independent         bool            `json:"independent"`
+	AssistanceCost      int             `json:"assistance_cost"`
+	RetrievalDelayHours float64         `json:"retrieval_delay_hours,omitempty"`
+	Novelty             NoveltyClass    `json:"novelty"`
+	Fresh               bool            `json:"fresh"`
+	LatencyMS           int64           `json:"latency_ms,omitempty"`
+	Assessor            string          `json:"assessor"`
+	AssessorConfidence  float64         `json:"assessor_confidence"`
+	Ambiguous           bool            `json:"ambiguous,omitempty"`
+	Abstained           bool            `json:"abstained,omitempty"`
+	PolicyVersion       string          `json:"policy_version"`
+	Eligible            bool            `json:"eligible"`
+}
+
+type EvidenceFilter struct {
+	LearnerID    ID
+	CourseID     ID
+	ReleaseID    ID
+	CapabilityID ID
+	ActivityID   ID
+	Independent  *bool
+	Eligible     *bool
+	Limit        int
+}
+
+type CriterionMastery struct {
+	Criterion                string          `json:"criterion"`
+	EvidenceCount            int             `json:"evidence_count"`
+	EligibleEvidenceCount    int             `json:"eligible_evidence_count"`
+	IndependentEvidenceCount int             `json:"independent_evidence_count"`
+	CoachedEvidenceCount     int             `json:"coached_evidence_count"`
+	IndependentEstimate      float64         `json:"independent_estimate"`
+	CoachedEstimate          float64         `json:"coached_estimate"`
+	Confidence               float64         `json:"confidence"`
+	LastOutcome              EvidenceOutcome `json:"last_outcome"`
+	LastObservedAt           time.Time       `json:"last_observed_at"`
+}
+
+type CapabilityMasteryRecord struct {
+	Capability                CapabilityRef               `json:"capability"`
+	RollupNode                NodeRef                     `json:"rollup_node"`
+	Criteria                  map[string]CriterionMastery `json:"criteria"`
+	EvidenceCount             int                         `json:"evidence_count"`
+	EligibleEvidenceCount     int                         `json:"eligible_evidence_count"`
+	AcquisitionEvidenceCount  int                         `json:"acquisition_evidence_count"`
+	RetentionEvidenceCount    int                         `json:"retention_evidence_count"`
+	TransferEvidenceCount     int                         `json:"transfer_evidence_count"`
+	FluencyEvidenceCount      int                         `json:"fluency_evidence_count"`
+	IndependenceEvidenceCount int                         `json:"independence_evidence_count"`
+	Acquisition               float64                     `json:"acquisition"`
+	Retention                 float64                     `json:"retention"`
+	Transfer                  float64                     `json:"transfer"`
+	Fluency                   float64                     `json:"fluency"`
+	Independence              float64                     `json:"independence"`
+	Confidence                float64                     `json:"confidence"`
+	NeedsCleanConfirmation    bool                        `json:"needs_clean_confirmation"`
+	Certified                 bool                        `json:"certified"`
+	Durable                   bool                        `json:"durable"`
+	NextReviewAt              time.Time                   `json:"next_review_at,omitempty"`
+	LastObservedAt            time.Time                   `json:"last_observed_at"`
+	LastIndependentAt         time.Time                   `json:"last_independent_at,omitempty"`
+	LastAssistedAt            time.Time                   `json:"last_assisted_at,omitempty"`
+	EvidenceIDs               []ID                        `json:"evidence_ids"`
+}
+
 type ProblemType string
 
 const (
@@ -131,20 +285,21 @@ type InterCourseEdge struct {
 }
 
 type LearnerProfile struct {
-	LearnerID          ID                      `json:"learner_id"`
-	TenantID           ID                      `json:"tenant_id"`
-	Interests          []string                `json:"interests,omitempty"`
-	Constraints        []string                `json:"constraints,omitempty"`
-	Mastery            map[ID]MasteryRecord    `json:"mastery"`
-	Reviews            map[ID]ReviewRecord     `json:"reviews"`
-	Queues             map[ID]LessonQueue      `json:"queues"`
-	Notes              map[ID][]LearnerNote    `json:"notes,omitempty"`
-	Diagnostics        map[ID]DiagnosticRecord `json:"diagnostics,omitempty"`
-	Remediations       map[ID]RemediationCase  `json:"remediations,omitempty"`
-	LessonBets         map[ID]LessonBet        `json:"lesson_bets,omitempty"`
-	ProblemCompletions []ProblemCompletion     `json:"problem_completions,omitempty"`
-	Rewards            RewardState             `json:"rewards"`
-	Metadata           map[string]any          `json:"metadata,omitempty"`
+	LearnerID          ID                                 `json:"learner_id"`
+	TenantID           ID                                 `json:"tenant_id"`
+	Interests          []string                           `json:"interests,omitempty"`
+	Constraints        []string                           `json:"constraints,omitempty"`
+	Mastery            map[ID]MasteryRecord               `json:"mastery"`
+	CapabilityMastery  map[string]CapabilityMasteryRecord `json:"capability_mastery"`
+	Reviews            map[ID]ReviewRecord                `json:"reviews"`
+	Queues             map[ID]LessonQueue                 `json:"queues"`
+	Notes              map[ID][]LearnerNote               `json:"notes,omitempty"`
+	Diagnostics        map[ID]DiagnosticRecord            `json:"diagnostics,omitempty"`
+	Remediations       map[ID]RemediationCase             `json:"remediations,omitempty"`
+	LessonBets         map[ID]LessonBet                   `json:"lesson_bets,omitempty"`
+	ProblemCompletions []ProblemCompletion                `json:"problem_completions,omitempty"`
+	Rewards            RewardState                        `json:"rewards"`
+	Metadata           map[string]any                     `json:"metadata,omitempty"`
 }
 
 type Session struct {
@@ -166,6 +321,9 @@ type MasteryRecord struct {
 	Fluent            bool       `json:"fluent,omitempty"`
 	Confidence        float64    `json:"confidence,omitempty"`
 	Provisional       bool       `json:"provisional,omitempty"`
+	EvidenceIDs       []ID       `json:"evidence_ids,omitempty"`
+	CapabilityIDs     []string   `json:"capability_ids,omitempty"`
+	ProjectionVersion string     `json:"projection_version,omitempty"`
 }
 
 type DiagnosticRecord struct {
@@ -353,17 +511,18 @@ type LessonFailedPayload struct {
 }
 
 type ProblemAnsweredPayload struct {
-	QueueID          ID     `json:"queue_id,omitempty"`
-	KnowledgePointID ID     `json:"knowledge_point_id"`
-	ProblemID        ID     `json:"problem_id"`
-	Answer           string `json:"answer"`
-	Satisfactory     bool   `json:"satisfactory"`
-	Feedback         string `json:"feedback,omitempty"`
-	Hint             string `json:"hint,omitempty"`
-	Evaluator        string `json:"evaluator,omitempty"`
-	DurationMS       int64  `json:"duration_ms,omitempty"`
-	ContentVersion   string `json:"content_version,omitempty"`
-	PracticeMode     string `json:"practice_mode,omitempty"`
+	QueueID          ID                           `json:"queue_id,omitempty"`
+	KnowledgePointID ID                           `json:"knowledge_point_id"`
+	ProblemID        ID                           `json:"problem_id"`
+	Answer           string                       `json:"answer"`
+	Satisfactory     bool                         `json:"satisfactory"`
+	Feedback         string                       `json:"feedback,omitempty"`
+	Hint             string                       `json:"hint,omitempty"`
+	Evaluator        string                       `json:"evaluator,omitempty"`
+	DurationMS       int64                        `json:"duration_ms,omitempty"`
+	ContentVersion   string                       `json:"content_version,omitempty"`
+	PracticeMode     string                       `json:"practice_mode,omitempty"`
+	Evidence         []EvidenceObservationPayload `json:"evidence,omitempty"`
 }
 
 type AssistanceKind string
@@ -631,12 +790,16 @@ type FinishEvidence struct {
 }
 
 type AnswerEvaluation struct {
-	Satisfactory    bool       `json:"satisfactory"`
-	Feedback        string     `json:"feedback,omitempty"`
-	Hint            string     `json:"hint,omitempty"`
-	Evaluator       string     `json:"evaluator"`
-	LessonBetFailed bool       `json:"lesson_bet_failed,omitempty"`
-	AgentTrace      AgentTrace `json:"agent_trace,omitempty"`
+	Satisfactory    bool                `json:"satisfactory"`
+	Feedback        string              `json:"feedback,omitempty"`
+	Hint            string              `json:"hint,omitempty"`
+	Evaluator       string              `json:"evaluator"`
+	Criteria        []CriterionJudgment `json:"criteria,omitempty"`
+	Confidence      float64             `json:"confidence,omitempty"`
+	Ambiguous       bool                `json:"ambiguous,omitempty"`
+	Abstained       bool                `json:"abstained,omitempty"`
+	LessonBetFailed bool                `json:"lesson_bet_failed,omitempty"`
+	AgentTrace      AgentTrace          `json:"agent_trace,omitempty"`
 }
 
 type TutorQuestion struct {
@@ -753,15 +916,16 @@ type jsonMap map[string]any
 
 func NewLearnerProfile(id ID) LearnerProfile {
 	return LearnerProfile{
-		LearnerID:    id,
-		TenantID:     DefaultTenantID,
-		Mastery:      map[ID]MasteryRecord{},
-		Reviews:      map[ID]ReviewRecord{},
-		Queues:       map[ID]LessonQueue{},
-		Notes:        map[ID][]LearnerNote{},
-		Diagnostics:  map[ID]DiagnosticRecord{},
-		Remediations: map[ID]RemediationCase{},
-		LessonBets:   map[ID]LessonBet{},
-		Metadata:     map[string]any{},
+		LearnerID:         id,
+		TenantID:          DefaultTenantID,
+		Mastery:           map[ID]MasteryRecord{},
+		CapabilityMastery: map[string]CapabilityMasteryRecord{},
+		Reviews:           map[ID]ReviewRecord{},
+		Queues:            map[ID]LessonQueue{},
+		Notes:             map[ID][]LearnerNote{},
+		Diagnostics:       map[ID]DiagnosticRecord{},
+		Remediations:      map[ID]RemediationCase{},
+		LessonBets:        map[ID]LessonBet{},
+		Metadata:          map[string]any{},
 	}
 }
