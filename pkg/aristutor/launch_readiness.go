@@ -8,7 +8,7 @@ import (
 )
 
 const (
-	launchReadinessPolicyVersion      = "learning-os-launch-v1"
+	launchReadinessPolicyVersion      = "learning-os-launch-v2"
 	minimumOperationalAssessments     = 500
 	maximumTerminalAssessmentFailures = .01
 	maximumAssessmentReviewRate       = .05
@@ -30,6 +30,7 @@ type VerificationAttestation struct {
 	CommitSHA           string `json:"commit_sha"`
 	UnitTestsPassed     bool   `json:"unit_tests_passed"`
 	VetPassed           bool   `json:"vet_passed"`
+	GraphSchemaVerified bool   `json:"graph_schema_v2_verified"`
 	CatalogVerified     bool   `json:"catalog_verified"`
 	TrajectoryScenarios int    `json:"trajectory_scenarios"`
 	TrajectoryPassed    int    `json:"trajectory_passed"`
@@ -147,13 +148,13 @@ func evaluateLaunchReadiness(request LaunchReadinessRequest, evaluation Assessme
 func verificationChecks(verification VerificationAttestation) []LaunchGateCheck {
 	code := LaunchGateCheck{
 		ID: "code_verification", Status: GateInsufficient,
-		Observed: fmt.Sprintf("commit=%s unit=%t vet=%t catalog=%t", verification.CommitSHA, verification.UnitTestsPassed, verification.VetPassed, verification.CatalogVerified),
-		Required: "commit-bound unit tests, go vet, and catalog verification all pass",
+		Observed: fmt.Sprintf("commit=%s unit=%t vet=%t graph_v2=%t catalog=%t", verification.CommitSHA, verification.UnitTestsPassed, verification.VetPassed, verification.GraphSchemaVerified, verification.CatalogVerified),
+		Required: "commit-bound unit tests, go vet, graph-schema-v2 check, and catalog verification all pass",
 		Detail:   "The CI workflow is the source of truth for this attestation.",
 	}
 	if len(strings.TrimSpace(verification.CommitSHA)) >= 7 {
 		code.Status = GatePass
-		if !verification.UnitTestsPassed || !verification.VetPassed || !verification.CatalogVerified {
+		if !verification.UnitTestsPassed || !verification.VetPassed || !verification.GraphSchemaVerified || !verification.CatalogVerified {
 			code.Status = GateFail
 		}
 	}

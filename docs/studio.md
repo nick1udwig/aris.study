@@ -45,3 +45,9 @@ blind assessor against anchored score ranges. A difference greater than 0.15
 between independent assessors marks the later job `needs_review`. Adjudication
 requires an identified actor and rationale, preserves the original result, and
 appends new evidence instead of rewriting history.
+
+The deployment-grade evaluator is `POST /admin/assessment-evaluation`. It runs
+every distinct case once and gates on coverage, pass rate, and mean absolute
+error; historical repeats cannot inflate coverage. Exact thresholds and the
+pilot/broad launch sequence are documented in
+[`evaluation-and-launch.md`](evaluation-and-launch.md).

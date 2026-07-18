@@ -15,6 +15,8 @@ boundary implemented by the API security layer.
 | Raw learner events and content analytics | no | assigned/aggregate | aggregate | read |
 | Content report resolution | no | assigned | write | write |
 | Remediation resolution/adjudication | no | assigned | write | write |
+| Own study consent, assignment treatment, withdrawal | read/write | read when assigned | no | read |
+| Study definitions, aggregate outcomes, model evaluation, launch gates | no | no | read/write | read/write |
 | Debug routes | no | no | local debug only | local debug only |
 
 Learner identity is derived from authenticated request context, never trusted
