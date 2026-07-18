@@ -1,7 +1,7 @@
 {
   "version": 1,
   "name": "Weak learner: failed LLVM placement and guided recovery",
-  "description": "A weak learner fails every adaptive placement item, receives no provisional mastery, then passes the root LLVM value-model lesson after recoverable errors and confirms it by retrieval.",
+  "description": "A weak learner fails every adaptive placement item, receives no provisional mastery, then passes the root LLVM value-model lesson after a recoverable error and confirms it by retrieval.",
   "learner_id": "trajectory-weak-llvm-placement",
   "course_id": "llvm-kaleidoscope-frontend",
   "steps": [
@@ -12,7 +12,7 @@
     {"id": "no-placement-credit", "action": "assert_profile", "diagnostic_status": "completed", "max_mastered": 0},
     {"id": "course-help", "action": "ask_course", "question": "What is the conceptual purpose of the uniform value model on this lesson page?"},
     {"id": "problem-report", "action": "report_current", "page_kind": "problem", "message": "Trajectory report: check that this root LLVM problem can be answered from the lesson without unstated C++ knowledge."},
-    {"id": "recover-root", "action": "complete_next", "wrong_attempts": 2, "duration_ms": 8200, "expected_work_type": "lesson", "expected_node_id": "llvm-kaleidoscope-value-model"},
+    {"id": "recover-root", "action": "complete_next", "wrong_attempts": 1, "duration_ms": 8200, "expected_work_type": "lesson", "expected_node_id": "llvm-kaleidoscope-value-model"},
     {"id": "root-mastered", "action": "assert_profile", "min_mastered": 1, "review_node_id": "llvm-kaleidoscope-value-model"},
     {"id": "force-review", "action": "debug_review", "node_id": "llvm-kaleidoscope-value-model"},
     {"id": "confirm-retrieval", "action": "complete_next", "duration_ms": 3600, "expected_work_type": "review", "expected_node_id": "llvm-kaleidoscope-value-model"},

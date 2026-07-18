@@ -21,8 +21,13 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: go test ./...
-      - run: npm test --workspaces --if-present
-      - run: npm run build --workspaces --if-present
-      - run: python3 scripts/verify_catalog.py
+      - run: npx playwright install --with-deps chromium
+      - name: Verify learning system
+        run: scripts/verify_learning_os.sh artifacts/verification-attestation.json
+      - name: Record verification attestation
+        run: |
+          echo '### Learning-system verification' >> "$GITHUB_STEP_SUMMARY"
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"
+          cat artifacts/verification-attestation.json >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
       - run: git diff --check

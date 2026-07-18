@@ -2,8 +2,8 @@
 
 Proposal 1 is exposed as a proactive learning product rather than a course
 picker plus chat. The same deterministic kernel now produces a learner-wide
-plan, a capability map, placement explanations, debriefs, and a weekly
-outlook.
+plan, a capability map, placement explanations, debriefs, a weekly outlook,
+and discovery across courses, bounded workspaces, and rights-cleared works.
 
 ## Learning contract
 
@@ -25,7 +25,8 @@ eligible.
 `GET /learners/{learner}/today?minutes=20` is read-only and deterministic. It
 collects candidates from every loaded course and applies this order:
 
-1. resume an active attempt without losing its fresh-item boundary;
+1. resume an active course, Studio, dialogue, source-response, or Great Works
+   attempt without losing its fresh-item boundary;
 2. perform actionable remediation or a due clean confirmation;
 3. protect due retrieval and active placement;
 4. use remaining time for prerequisite-ready, goal-aligned acquisition.
@@ -42,8 +43,10 @@ hard learning constraint. Up to five valid alternatives explain why they were
 not selected first.
 
 `POST /learners/{learner}/today/start` revalidates the candidate against a
-fresh plan, then creates exactly one ordinary validated course queue. Choosing
-something other than the first recommendation is allowed and records a
+fresh plan, then creates exactly one validated course queue or activity
+attempt. Delayed workspace stages remain visible with their availability time
+but cannot be started early. Choosing something other than the first
+recommendation is allowed and records a
 `today_plan_overridden` event with the selected and recommended IDs. Agents do
 not create eligibility or commit queues.
 
@@ -67,3 +70,8 @@ The learner frontend provides these as Today, Map, Plan, Placement report, and
 Session debrief workspaces. It permits an explicit valid alternative instead
 of hiding scheduling behind a model-generated answer.
 
+`GET /learners/{learner}/search?q=...` searches learner-safe metadata for
+courses, lessons, generic workspaces, Studio activities, reading guides, and
+rights-cleared works. Results can begin or resume the relevant surface. Search
+never indexes problem answers, rubrics hidden by a support policy, source
+bodies, annotations, artifacts, or dialogue.

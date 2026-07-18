@@ -41,7 +41,8 @@ func TestLaunchReadinessSeparatesPilotAndBroadEvidence(t *testing.T) {
 		MeanAbsoluteError: .02, Status: GatePass,
 	}
 	verification := VerificationAttestation{
-		CommitSHA: "abcdef123456", UnitTestsPassed: true, VetPassed: true, CatalogVerified: true,
+		CommitSHA: "abcdef123456", UnitTestsPassed: true, VetPassed: true,
+		GraphSchemaVerified: true, CatalogVerified: true,
 		TrajectoryScenarios: 9, TrajectoryPassed: 9, BrowserScenarios: 5, BrowserPassed: 5,
 	}
 	operations := AssessmentOperationsSummary{Total: 500, Completed: 490, Failed: 5, NeedsReview: 5, Terminal: 500, FailureRate: .01, NeedsReviewRate: .01}
@@ -63,6 +64,12 @@ func TestLaunchReadinessSeparatesPilotAndBroadEvidence(t *testing.T) {
 	if broad.Status != GateInsufficient {
 		t.Fatalf("underpowered broad readiness = %+v", broad)
 	}
+	verification.GraphSchemaVerified = false
+	pilot = evaluateLaunchReadiness(LaunchReadinessRequest{Tier: LaunchPilot, Verification: verification}, evaluation, AssessmentOperationsSummary{}, nil, now)
+	if pilot.Status != GateFail {
+		t.Fatalf("missing graph-schema verification did not block pilot: %+v", pilot)
+	}
+	verification.GraphSchemaVerified = true
 	verification.BrowserPassed = 4
 	pilot = evaluateLaunchReadiness(LaunchReadinessRequest{Tier: LaunchPilot, Verification: verification}, evaluation, AssessmentOperationsSummary{}, nil, now)
 	if pilot.Status != GateFail {
