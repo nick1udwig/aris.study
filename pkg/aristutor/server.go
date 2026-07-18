@@ -328,6 +328,8 @@ func (api httpAPI) learners(w http.ResponseWriter, r *http.Request) {
 			api.assessments(w, r, learnerID)
 		case "reading-recommendations":
 			api.readingRecommendations(w, r, learnerID)
+		case "search":
+			api.catalogSearch(w, r, learnerID)
 		default:
 			writeError(w, fmt.Errorf("unknown learner route %q", r.URL.Path))
 		}

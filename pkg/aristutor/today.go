@@ -113,6 +113,11 @@ func (s Service) buildTodayCandidates(learner LearnerProfile, contract LearningC
 	}
 	sortIDs(courseIDs)
 	var ranked []rankedTodayCandidate
+	activityCandidates, err := s.todayActivityCandidates(learner, contract, courses, now)
+	if err != nil {
+		return nil, err
+	}
+	ranked = append(ranked, activityCandidates...)
 	for _, courseID := range courseIDs {
 		course := courses[courseID]
 		graph, graphErr := NewGraph(course)
@@ -281,7 +286,7 @@ func (s Service) todayCandidate(course Course, curriculum *CurriculumGraph, lear
 	item.Reason = why
 	id := ID(fmt.Sprintf("today|%s|%s|%s|%s", course.ID, item.Type, item.NodeID, item.RemediationID))
 	return TodayCandidate{
-		ID: id, CourseID: course.ID, CourseTitle: course.Title, NodeID: node.ID, NodeTitle: node.Title,
+		Surface: "course", ID: id, CourseID: course.ID, CourseTitle: course.Title, NodeID: node.ID, NodeTitle: node.Title,
 		Item: item, TargetCapabilities: targets, GoalIDs: goalIDs, GoalServed: goalTitle,
 		EstimatedMinutes: minutes, ExpectedDurableGain: roundPolicyScore(gain), ValuePerMinute: roundPolicyScore(value),
 		EstimatedRecall: roundPolicyScore(recall), ReviewCostAvoidedMinutes: reviewAvoided,
@@ -313,6 +318,32 @@ func (s Service) StartTodayItem(learnerID ID, request TodayStartRequest) (TodayS
 		recommendedID = plan.Items[0].ID
 	}
 	overrode := recommendedID != "" && selected.ID != recommendedID
+	if selected.Surface == "activity" {
+		var attempt ActivityAttempt
+		if selected.Resume {
+			attempt, _, err = s.ActivityAttempt(learnerID, selected.AttemptID)
+			if err != nil {
+				return TodayStartResult{}, err
+			}
+			if attempt.Status != AttemptActive || attempt.ActivityID != selected.ActivityID || attempt.ActivityVersion != selected.ActivityVersion {
+				return TodayStartResult{}, errors.New("the resumable activity changed; refresh Today")
+			}
+			if !attempt.StageAvailableAt.IsZero() && attempt.StageAvailableAt.After(s.now()) {
+				return TodayStartResult{}, errors.New("the delayed activity stage is not available yet")
+			}
+		} else {
+			attempt, err = s.StartActivityAttempt(learnerID, StartActivityAttemptRequest{
+				ActivityID: selected.ActivityID, ActivityVersion: selected.ActivityVersion,
+			})
+			if err != nil {
+				return TodayStartResult{}, err
+			}
+		}
+		if overrode {
+			s.recordTodayOverride(learnerID, recommendedID, selected.ID, request.OverrideReason)
+		}
+		return TodayStartResult{Candidate: selected, ActivityAttempt: &attempt, Overrode: overrode}, nil
+	}
 	if selected.Resume {
 		learner, learnerErr := s.Learner(learnerID)
 		if learnerErr != nil {

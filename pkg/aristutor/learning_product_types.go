@@ -38,12 +38,18 @@ type LearningContractUpdate struct {
 }
 
 type TodayCandidate struct {
+	Surface                  string          `json:"surface"`
 	ID                       ID              `json:"id"`
-	CourseID                 ID              `json:"course_id"`
-	CourseTitle              string          `json:"course_title"`
-	NodeID                   ID              `json:"node_id"`
+	CourseID                 ID              `json:"course_id,omitempty"`
+	CourseTitle              string          `json:"course_title,omitempty"`
+	NodeID                   ID              `json:"node_id,omitempty"`
 	NodeTitle                string          `json:"node_title"`
-	Item                     QueueItem       `json:"item"`
+	Item                     QueueItem       `json:"item,omitempty"`
+	ActivityID               ID              `json:"activity_id,omitempty"`
+	ActivityVersion          string          `json:"activity_version,omitempty"`
+	ActivityKind             ActivityKind    `json:"activity_kind,omitempty"`
+	AttemptID                ID              `json:"attempt_id,omitempty"`
+	StageAvailableAt         time.Time       `json:"stage_available_at,omitempty"`
 	TargetCapabilities       []CapabilityRef `json:"target_capabilities"`
 	GoalIDs                  []ID            `json:"goal_ids,omitempty"`
 	EstimatedMinutes         int             `json:"estimated_minutes"`
@@ -83,9 +89,10 @@ type TodayStartRequest struct {
 }
 
 type TodayStartResult struct {
-	Candidate TodayCandidate `json:"candidate"`
-	Queue     LessonQueue    `json:"queue"`
-	Overrode  bool           `json:"overrode"`
+	Candidate       TodayCandidate   `json:"candidate"`
+	Queue           LessonQueue      `json:"queue,omitempty"`
+	ActivityAttempt *ActivityAttempt `json:"activity_attempt,omitempty"`
+	Overrode        bool             `json:"overrode"`
 }
 
 type TodayPlanOverriddenPayload struct {

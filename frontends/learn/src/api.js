@@ -100,6 +100,8 @@ export const api = {
   readingGuides: () => request("/reading-guides"),
   readingRecommendations: (learnerID) =>
     request(`/learners/${segment(learnerID)}/reading-recommendations`),
+  search: (learnerID, query) =>
+    request(`/learners/${segment(learnerID)}/search?q=${encodeURIComponent(query)}`),
   activityAttempts: (learnerID) => request(`/learners/${segment(learnerID)}/activity-attempts`),
   activityAttempt: (learnerID, attemptID) =>
     request(`/learners/${segment(learnerID)}/activity-attempts/${segment(attemptID)}`),
