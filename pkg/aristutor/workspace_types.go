@@ -24,6 +24,7 @@ type ActivityAttempt struct {
 	AssistanceCost    int                   `json:"assistance_cost"`
 	StartedAt         time.Time             `json:"started_at"`
 	CompletedAt       time.Time             `json:"completed_at,omitempty"`
+	StageAvailableAt  time.Time             `json:"stage_available_at,omitempty"`
 }
 
 type StageSubmission struct {
@@ -136,6 +137,7 @@ type AssessmentJob struct {
 	CreatedAt          time.Time           `json:"created_at"`
 	StartedAt          time.Time           `json:"started_at,omitempty"`
 	CompletedAt        time.Time           `json:"completed_at,omitempty"`
+	FeedbackWithheld   bool                `json:"feedback_withheld,omitempty"`
 }
 
 type StartActivityAttemptRequest struct {
@@ -214,4 +216,9 @@ type ActivityAssessedPayload struct {
 type AssessmentFailedPayload struct {
 	JobID ID     `json:"job_id"`
 	Error string `json:"error"`
+}
+
+type AssessmentAdjudicatedPayload struct {
+	Adjudication AssessmentAdjudication       `json:"adjudication"`
+	Evidence     []EvidenceObservationPayload `json:"evidence,omitempty"`
 }

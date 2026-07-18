@@ -119,6 +119,9 @@ func TestStudioRunsBoundedCoachRevisionCriticBlindAssessmentAndDelayedTransfer(t
 	if err != nil || !handled || blindJob.Status != AssessmentCompleted {
 		t.Fatalf("blind assessment = %+v, %t, %v", blindJob, handled, err)
 	}
+	if learnerJob := (httpAPI{service: service}).learnerFacingAssessment(blindJob); learnerJob.Result != nil || !learnerJob.FeedbackWithheld {
+		t.Fatalf("blind feedback was not sealed before transfer: %+v", learnerJob)
+	}
 	if len(assessor.requests) != 1 {
 		t.Fatalf("assessor requests = %+v", assessor.requests)
 	}
@@ -133,6 +136,9 @@ func TestStudioRunsBoundedCoachRevisionCriticBlindAssessmentAndDelayedTransfer(t
 	})
 	if err != nil || attempt.CurrentStageIndex != 5 {
 		t.Fatalf("blind stage = %+v, %v", attempt, err)
+	}
+	if attempt.StageAvailableAt.Sub(now) != 72*time.Hour {
+		t.Fatalf("transfer available_at = %s, want %s", attempt.StageAvailableAt, now.Add(72*time.Hour))
 	}
 	_, err = service.ReviseArtifact("learner", artifact.Artifact.ID, ReviseArtifactRequest{
 		ParentRevisionID: artifact.Artifact.CurrentRevisionID, StageID: "transfer", Body: "An early transfer answer.",
@@ -154,6 +160,13 @@ func TestStudioRunsBoundedCoachRevisionCriticBlindAssessmentAndDelayedTransfer(t
 	})
 	if err != nil || attempt.CurrentStageIndex != len(definition.Stages) {
 		t.Fatalf("transfer stage = %+v, %v", attempt, err)
+	}
+	storedBlind, err := store.AssessmentJob(blindJob.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if learnerJob := (httpAPI{service: service}).learnerFacingAssessment(storedBlind); learnerJob.Result == nil || learnerJob.FeedbackWithheld {
+		t.Fatalf("blind feedback did not release after transfer: %+v", learnerJob)
 	}
 	transferJob, err := service.QueueAssessment("learner", QueueAssessmentRequest{
 		AttemptID: attempt.ID, ArtifactRevisionID: artifact.Artifact.CurrentRevisionID, Kind: "transfer",

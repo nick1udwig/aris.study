@@ -191,7 +191,8 @@ func (s Service) StartActivityAttempt(learnerID ID, request StartActivityAttempt
 	if err := s.Store.AppendEvent(event); err != nil {
 		return ActivityAttempt{}, err
 	}
-	return s.Store.ActivityAttempt(attempt.ID)
+	started, _, err := s.ActivityAttempt(learnerID, attempt.ID)
+	return started, err
 }
 
 func (s Service) ActivityAttempts(learnerID ID) ([]ActivityAttempt, error) {
@@ -207,7 +208,31 @@ func (s Service) ActivityAttempt(learnerID, attemptID ID) (ActivityAttempt, []St
 		return ActivityAttempt{}, nil, errors.New("activity attempt belongs to another learner")
 	}
 	submissions, err := s.Store.StageSubmissions(attemptID)
-	return attempt, submissions, err
+	if err != nil {
+		return ActivityAttempt{}, nil, err
+	}
+	attempt = annotateStageAvailability(attempt, submissions)
+	return attempt, submissions, nil
+}
+
+func annotateStageAvailability(attempt ActivityAttempt, submissions []StageSubmission) ActivityAttempt {
+	if attempt.Status != AttemptActive || attempt.CurrentStageIndex <= 0 || attempt.CurrentStageIndex >= len(attempt.Definition.Stages) {
+		return attempt
+	}
+	stage := attempt.Definition.Stages[attempt.CurrentStageIndex]
+	if stage.DelayedHours <= 0 {
+		return attempt
+	}
+	previousStageID := attempt.Definition.Stages[attempt.CurrentStageIndex-1].ID
+	for _, submission := range submissions {
+		if submission.StageID == previousStageID {
+			availableAt := submission.SubmittedAt.Add(time.Duration(stage.DelayedHours * float64(time.Hour)))
+			if availableAt.After(attempt.StageAvailableAt) {
+				attempt.StageAvailableAt = availableAt
+			}
+		}
+	}
+	return attempt
 }
 
 func (s Service) SubmitActivityStage(learnerID, attemptID ID, request SubmitActivityStageRequest) (ActivityAttempt, error) {
@@ -297,7 +322,8 @@ func (s Service) SubmitActivityStage(learnerID, attemptID ID, request SubmitActi
 	if err := s.Store.AppendEvent(event); err != nil {
 		return ActivityAttempt{}, err
 	}
-	return s.Store.ActivityAttempt(attempt.ID)
+	updated, _, err := s.ActivityAttempt(learnerID, attempt.ID)
+	return updated, err
 }
 
 func (s Service) CompleteActivityAttempt(learnerID, attemptID ID) (ActivityAttempt, error) {

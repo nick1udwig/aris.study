@@ -17,7 +17,7 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-const sqliteSchemaVersion = 9
+const sqliteSchemaVersion = 10
 const sqlTimeLayout = "2006-01-02T15:04:05.000000000Z07:00"
 
 type storeState struct {
@@ -251,7 +251,49 @@ var sqliteMigrations = map[int][]string{
 			learner_id, course_id, activity_id, observed_at
 		)`,
 	},
-	9: sqliteSchemaV9,
+	9:  sqliteSchemaV9,
+	10: sqliteSchemaV10,
+}
+
+var sqliteSchemaV10 = []string{
+	`CREATE TABLE assessment_calibration_cases (
+		id TEXT PRIMARY KEY,
+		title TEXT NOT NULL,
+		activity_id TEXT NOT NULL,
+		activity_version TEXT NOT NULL,
+		activity_kind TEXT NOT NULL,
+		artifact_json TEXT NOT NULL,
+		source_packet_id TEXT NOT NULL DEFAULT '',
+		rubric_json TEXT NOT NULL,
+		expectations_json TEXT NOT NULL,
+		created_at TEXT NOT NULL
+	)`,
+	`CREATE TABLE assessment_calibration_runs (
+		id TEXT PRIMARY KEY,
+		case_id TEXT NOT NULL,
+		assessor TEXT NOT NULL,
+		result_json TEXT NOT NULL,
+		mean_absolute_error REAL NOT NULL,
+		passed INTEGER NOT NULL,
+		created_at TEXT NOT NULL,
+		FOREIGN KEY (case_id) REFERENCES assessment_calibration_cases(id) ON DELETE RESTRICT
+	)`,
+	`CREATE INDEX assessment_calibration_assessor_idx ON assessment_calibration_runs(assessor, created_at)`,
+	`CREATE TABLE assessment_adjudications (
+		id TEXT PRIMARY KEY,
+		event_id TEXT NOT NULL UNIQUE,
+		job_id TEXT NOT NULL,
+		learner_id TEXT NOT NULL,
+		adjudicator_id TEXT NOT NULL,
+		rationale TEXT NOT NULL,
+		original_result_json TEXT NOT NULL DEFAULT 'null',
+		final_result_json TEXT NOT NULL,
+		created_at TEXT NOT NULL,
+		FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE,
+		FOREIGN KEY (job_id) REFERENCES assessment_jobs(id) ON DELETE RESTRICT,
+		FOREIGN KEY (learner_id) REFERENCES learners(id) ON DELETE CASCADE
+	)`,
+	`CREATE INDEX assessment_adjudications_job_idx ON assessment_adjudications(job_id, created_at)`,
 }
 
 var sqliteSchemaV9 = []string{
@@ -714,7 +756,7 @@ func (s Store) appendEvent(event Event, expectedPlanningRevision *int64) (bool, 
 
 func eventAffectsQueuePlanning(eventType EventType) bool {
 	switch eventType {
-	case EventQueuePlanned, EventContentServed, EventWorkProgressed, EventLessonBetStarted, EventProblemAnswered, EventActivityAssessed, EventAssistanceRecorded, EventLessonCompleted, EventLessonFailed, EventReviewCompleted, EventDiagnosticStarted, EventDiagnosticAnswered, EventDiagnosticCancelled, EventRemediationStarted, EventRemediationResolved, EventLearningContractUpdated:
+	case EventQueuePlanned, EventContentServed, EventWorkProgressed, EventLessonBetStarted, EventProblemAnswered, EventActivityAssessed, EventAssessmentAdjudicated, EventAssistanceRecorded, EventLessonCompleted, EventLessonFailed, EventReviewCompleted, EventDiagnosticStarted, EventDiagnosticAnswered, EventDiagnosticCancelled, EventRemediationStarted, EventRemediationResolved, EventLearningContractUpdated:
 		return true
 	default:
 		return false
@@ -892,7 +934,7 @@ func projectQueryableEvent(tx *sql.Tx, event Event) error {
 		return nil
 	case EventActivityAttemptStarted, EventActivityStageSubmitted, EventActivityAttemptCompleted,
 		EventArtifactRevisionCreated, EventDialogueStarted, EventDialogueTurnAdded,
-		EventAssessmentQueued, EventActivityAssessed, EventAssessmentFailed:
+		EventAssessmentQueued, EventActivityAssessed, EventAssessmentFailed, EventAssessmentAdjudicated:
 		return projectWorkspaceEvent(tx, event)
 	default:
 		return nil

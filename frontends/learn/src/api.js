@@ -112,6 +112,11 @@ export const api = {
       method: "POST",
       body: JSON.stringify(submission),
     }),
+  studioIntervention: (learnerID, attemptID, requestBody) =>
+    request(`/learners/${segment(learnerID)}/studio/${segment(attemptID)}/intervene`, {
+      method: "POST",
+      body: JSON.stringify(requestBody),
+    }),
   completeActivityAttempt: (learnerID, attemptID) =>
     request(`/learners/${segment(learnerID)}/activity-attempts/${segment(attemptID)}/complete`, {
       method: "POST",
