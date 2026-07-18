@@ -186,7 +186,10 @@ content reports. Repeated localized failures create tracked remediation cases
 whose prerequisite work and target retest are prioritized by the deterministic
 queue selector. A failed lesson or retest closes its queue-scoped attempt so a
 retry cannot inherit completed problems or cumulative scoring evidence; open
-remediation interrupts unrelated queued work. If an old
+remediation interrupts unrelated queued work. References, tutor dialogue, and
+emitted hints are recorded against the active attempt and change what can
+count as independent retrieval. Escalated remediation has an owned,
+tenant-authorized resolution route instead of a terminal dead end. If an old
 `.aristutor/events.jsonl` exists and the SQL event table is empty, it is
 imported automatically and left untouched as a backup.
 

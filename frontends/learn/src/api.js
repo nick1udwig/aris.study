@@ -106,6 +106,11 @@ export const api = {
       method: "POST",
       body: JSON.stringify(submission),
     }),
+  recordAssistance: (learnerID, courseID, assistance) =>
+    request(`/learners/${segment(learnerID)}/courses/${segment(courseID)}/assistance`, {
+      method: "POST",
+      body: JSON.stringify(assistance),
+    }),
   debugSkipProblem: (learnerID, courseID, submission) =>
     request(`/learners/${segment(learnerID)}/courses/${segment(courseID)}/debug-skip-problem`, {
       method: "POST",

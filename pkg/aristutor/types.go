@@ -185,25 +185,47 @@ const (
 	RemediationOpen      RemediationStatus = "open"
 	RemediationRecovered RemediationStatus = "recovered"
 	RemediationEscalated RemediationStatus = "escalated"
+	RemediationResolved  RemediationStatus = "resolved"
+)
+
+type RemediationResolutionKind string
+
+const (
+	ResolutionAlternateRepresentation RemediationResolutionKind = "alternate_representation"
+	ResolutionPrerequisiteSplit       RemediationResolutionKind = "prerequisite_split"
+	ResolutionContentDefect           RemediationResolutionKind = "content_defect"
+	ResolutionEvaluatorDispute        RemediationResolutionKind = "evaluator_dispute"
+	ResolutionHumanReview             RemediationResolutionKind = "human_review"
+	ResolutionTemporaryBypass         RemediationResolutionKind = "temporary_bypass"
+	ResolutionRecovered               RemediationResolutionKind = "recovered"
+	ResolutionCurriculumMigration     RemediationResolutionKind = "curriculum_migration"
 )
 
 // RemediationCase is the durable feedback loop created after repeated,
 // localized failure. Prerequisites can live in other courses; their qualified
 // references let one remediation plan span a connected curriculum graph.
 type RemediationCase struct {
-	ID                     ID                `json:"id"`
-	Target                 NodeRef           `json:"target"`
-	KnowledgePointID       ID                `json:"knowledge_point_id,omitempty"`
-	Status                 RemediationStatus `json:"status"`
-	TriggerReason          string            `json:"trigger_reason,omitempty"`
-	TriggerFailureCount    int               `json:"trigger_failure_count"`
-	Prerequisites          []NodeRef         `json:"prerequisites,omitempty"`
-	CompletedPrerequisites map[string]bool   `json:"completed_prerequisites,omitempty"`
-	RetestAttempts         int               `json:"retest_attempts,omitempty"`
-	LastOutcome            string            `json:"last_outcome,omitempty"`
-	TriggeredAt            time.Time         `json:"triggered_at"`
-	UpdatedAt              time.Time         `json:"updated_at"`
-	CompletedAt            time.Time         `json:"completed_at,omitempty"`
+	ID                     ID                        `json:"id"`
+	Target                 NodeRef                   `json:"target"`
+	KnowledgePointID       ID                        `json:"knowledge_point_id,omitempty"`
+	Status                 RemediationStatus         `json:"status"`
+	TriggerReason          string                    `json:"trigger_reason,omitempty"`
+	TriggerFailureCount    int                       `json:"trigger_failure_count"`
+	Prerequisites          []NodeRef                 `json:"prerequisites,omitempty"`
+	CompletedPrerequisites map[string]bool           `json:"completed_prerequisites,omitempty"`
+	RetestAttempts         int                       `json:"retest_attempts,omitempty"`
+	LastOutcome            string                    `json:"last_outcome,omitempty"`
+	TriggeredAt            time.Time                 `json:"triggered_at"`
+	UpdatedAt              time.Time                 `json:"updated_at"`
+	CompletedAt            time.Time                 `json:"completed_at,omitempty"`
+	OwnerID                ID                        `json:"owner_id"`
+	NextAction             string                    `json:"next_action"`
+	ResolutionKind         RemediationResolutionKind `json:"resolution_kind,omitempty"`
+	ResolutionRationale    string                    `json:"resolution_rationale,omitempty"`
+	ResolvedBy             ID                        `json:"resolved_by,omitempty"`
+	ResolvedAt             time.Time                 `json:"resolved_at,omitempty"`
+	Replacement            *NodeRef                  `json:"replacement,omitempty"`
+	BypassUntil            time.Time                 `json:"bypass_until,omitempty"`
 }
 
 type RewardState struct {
@@ -283,6 +305,7 @@ const (
 	EventWorkProgressed             EventType = "work_progressed"
 	EventLessonBetStarted           EventType = "lesson_bet_started"
 	EventProblemAnswered            EventType = "problem_answered"
+	EventAssistanceRecorded         EventType = "assistance_recorded"
 	EventTutorAsked                 EventType = "tutor_asked"
 	EventPageReported               EventType = "page_reported"
 	EventLessonCompleted            EventType = "lesson_completed"
@@ -292,6 +315,7 @@ const (
 	EventDiagnosticAnswered         EventType = "diagnostic_answered"
 	EventDiagnosticCancelled        EventType = "diagnostic_cancelled"
 	EventRemediationStarted         EventType = "remediation_started"
+	EventRemediationResolved        EventType = "remediation_resolved"
 	EventContentReportStatusChanged EventType = "content_report_status_changed"
 	EventNoteAdded                  EventType = "note_added"
 )
@@ -342,6 +366,67 @@ type ProblemAnsweredPayload struct {
 	PracticeMode     string `json:"practice_mode,omitempty"`
 }
 
+type AssistanceKind string
+
+const (
+	AssistanceClarifyGoal       AssistanceKind = "clarify_goal"
+	AssistanceSelfExplanation   AssistanceKind = "self_explanation_prompt"
+	AssistanceRepresentation    AssistanceKind = "representation_cue"
+	AssistancePartialStep       AssistanceKind = "partial_step"
+	AssistanceWorkedExample     AssistanceKind = "worked_example"
+	AssistanceReferenceOpened   AssistanceKind = "reference_opened"
+	AssistanceTutorDialogue     AssistanceKind = "tutor_dialogue"
+	AssistanceEvaluatorHint     AssistanceKind = "evaluator_hint"
+	AssistanceSourceSegmentOpen AssistanceKind = "source_segment_opened"
+)
+
+// AssistanceEvent is immutable, attempt-scoped evidence that distinguishes
+// coached performance from independent performance.
+type AssistanceEvent struct {
+	ID               ID             `json:"id"`
+	EventID          ID             `json:"event_id"`
+	LearnerID        ID             `json:"learner_id"`
+	CourseID         ID             `json:"course_id"`
+	SessionID        ID             `json:"session_id,omitempty"`
+	QueueID          ID             `json:"queue_id"`
+	NodeID           ID             `json:"node_id"`
+	KnowledgePointID ID             `json:"knowledge_point_id,omitempty"`
+	ProblemID        ID             `json:"problem_id,omitempty"`
+	Kind             AssistanceKind `json:"kind"`
+	Level            int            `json:"level"`
+	Target           string         `json:"target,omitempty"`
+	ContentRevealed  bool           `json:"content_revealed,omitempty"`
+	Actor            string         `json:"actor"`
+	ContentVersion   string         `json:"content_version,omitempty"`
+	At               time.Time      `json:"at"`
+}
+
+type AssistanceRequest struct {
+	LearnerID        ID             `json:"learner_id,omitempty"`
+	CourseID         ID             `json:"course_id,omitempty"`
+	SessionID        ID             `json:"session_id,omitempty"`
+	QueueID          ID             `json:"queue_id"`
+	NodeID           ID             `json:"node_id"`
+	KnowledgePointID ID             `json:"knowledge_point_id,omitempty"`
+	ProblemID        ID             `json:"problem_id,omitempty"`
+	Kind             AssistanceKind `json:"kind"`
+	Level            int            `json:"level"`
+	Target           string         `json:"target,omitempty"`
+	ContentRevealed  bool           `json:"content_revealed,omitempty"`
+}
+
+type AssistanceRecordedPayload struct {
+	QueueID          ID             `json:"queue_id"`
+	KnowledgePointID ID             `json:"knowledge_point_id,omitempty"`
+	ProblemID        ID             `json:"problem_id,omitempty"`
+	Kind             AssistanceKind `json:"kind"`
+	Level            int            `json:"level"`
+	Target           string         `json:"target,omitempty"`
+	ContentRevealed  bool           `json:"content_revealed,omitempty"`
+	Actor            string         `json:"actor"`
+	ContentVersion   string         `json:"content_version,omitempty"`
+}
+
 const PracticeModeLessonBet = "lesson_bet"
 
 type WorkProgressPayload struct {
@@ -385,6 +470,27 @@ type RemediationStartedPayload struct {
 	TriggerReason       string    `json:"trigger_reason,omitempty"`
 	TriggerFailureCount int       `json:"trigger_failure_count"`
 	Prerequisites       []NodeRef `json:"prerequisites,omitempty"`
+}
+
+type RemediationResolutionRequest struct {
+	LearnerID   ID                        `json:"learner_id"`
+	Kind        RemediationResolutionKind `json:"kind"`
+	OwnerID     ID                        `json:"owner_id"`
+	NextAction  string                    `json:"next_action"`
+	Rationale   string                    `json:"rationale"`
+	Replacement *NodeRef                  `json:"replacement,omitempty"`
+	BypassUntil time.Time                 `json:"bypass_until,omitempty"`
+}
+
+type RemediationResolvedPayload struct {
+	CaseID      ID                        `json:"case_id"`
+	Kind        RemediationResolutionKind `json:"kind"`
+	OwnerID     ID                        `json:"owner_id"`
+	NextAction  string                    `json:"next_action"`
+	Rationale   string                    `json:"rationale"`
+	ResolvedBy  ID                        `json:"resolved_by"`
+	Replacement *NodeRef                  `json:"replacement,omitempty"`
+	BypassUntil time.Time                 `json:"bypass_until,omitempty"`
 }
 
 type ContentReportStatusChangedPayload struct {

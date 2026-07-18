@@ -1249,9 +1249,7 @@ async function handleClick(event) {
       await debugSkipCurrentProblem();
       break;
     case "open-reference":
-      state.lookedUp = true;
-      state.referenceOpen = true;
-      render();
+		await openReference();
       break;
     case "open-image":
       openImageViewer(actionElement);
@@ -1419,6 +1417,38 @@ async function openDebug() {
     state.debugPending = false;
     render();
   }
+}
+
+async function openReference() {
+	const work = state.work;
+	const course = state.activeCourse;
+	const screen = currentScreen();
+	if (!work || !course || !screen || state.pendingAction) {
+		return;
+	}
+	state.pendingAction = "reference";
+	state.courseError = "";
+	render();
+	try {
+		await api.recordAssistance(learnerID, course.id, {
+			session_id: work.queue.session_id,
+			queue_id: work.queue.id,
+			node_id: work.item.node_id,
+			knowledge_point_id: screen.knowledgePoint?.id || "",
+			problem_id: screen.problem?.id || "",
+			kind: "reference_opened",
+			level: 3,
+			target: "review source material",
+			content_revealed: true,
+		});
+		state.lookedUp = true;
+		state.referenceOpen = true;
+	} catch (error) {
+		state.courseError = errorMessage(error);
+	} finally {
+		state.pendingAction = "";
+		render();
+	}
 }
 
 function closeDebug() {
@@ -1941,7 +1971,6 @@ async function finishCurrentWork() {
       item: work.item,
       correct,
       total,
-      looked_up: state.lookedUp,
     });
     clearStoredAnswers(browserStorage(), answerStorageScope(work));
 
