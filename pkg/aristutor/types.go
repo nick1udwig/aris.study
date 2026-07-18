@@ -479,6 +479,15 @@ const (
 	EventNoteAdded                  EventType = "note_added"
 	EventLearningContractUpdated    EventType = "learning_contract_updated"
 	EventTodayPlanOverridden        EventType = "today_plan_overridden"
+	EventActivityAttemptStarted     EventType = "activity_attempt_started"
+	EventActivityStageSubmitted     EventType = "activity_stage_submitted"
+	EventActivityAttemptCompleted   EventType = "activity_attempt_completed"
+	EventArtifactRevisionCreated    EventType = "artifact_revision_created"
+	EventDialogueStarted            EventType = "dialogue_started"
+	EventDialogueTurnAdded          EventType = "dialogue_turn_added"
+	EventAssessmentQueued           EventType = "assessment_queued"
+	EventActivityAssessed           EventType = "activity_assessed"
+	EventAssessmentFailed           EventType = "assessment_failed"
 )
 
 type Event struct {
@@ -707,14 +716,15 @@ type NoteAddedPayload struct {
 }
 
 type WorkItem struct {
-	Queue           LessonQueue       `json:"queue"`
-	Item            QueueItem         `json:"item"`
-	Node            LessonNode        `json:"node"`
-	MediaAssets     []MediaAsset      `json:"media_assets,omitempty"`
-	ContentVersions map[string]string `json:"content_versions,omitempty"`
-	Position        WorkPosition      `json:"position"`
-	LessonBet       *LessonBet        `json:"lesson_bet,omitempty"`
-	CanBet          bool              `json:"can_bet,omitempty"`
+	Queue           LessonQueue          `json:"queue"`
+	Item            QueueItem            `json:"item"`
+	Node            LessonNode           `json:"node"`
+	Activities      []ActivityDefinition `json:"activities"`
+	MediaAssets     []MediaAsset         `json:"media_assets,omitempty"`
+	ContentVersions map[string]string    `json:"content_versions,omitempty"`
+	Position        WorkPosition         `json:"position"`
+	LessonBet       *LessonBet           `json:"lesson_bet,omitempty"`
+	CanBet          bool                 `json:"can_bet,omitempty"`
 }
 
 type WorkPosition struct {

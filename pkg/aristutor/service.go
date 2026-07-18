@@ -49,6 +49,28 @@ type Repository interface {
 	AssistanceForAttempt(learnerID, courseID, sessionID, queueID, nodeID ID) ([]AssistanceEvent, error)
 	ProblemAttemptCount(learnerID, courseID, queueID, nodeID, knowledgePointID, problemID ID) (int, error)
 	EvidenceObservations(filter EvidenceFilter) ([]EvidenceObservation, error)
+	PublishWork(publication WorkPublication) error
+	Works() ([]Work, error)
+	Work(id ID) (Work, error)
+	Editions(workID ID) ([]Edition, error)
+	Edition(id ID) (Edition, error)
+	Segments(editionID ID) ([]Segment, error)
+	Segment(id ID) (Segment, error)
+	PublishSourcePacket(packet SourcePacket) error
+	SourcePacket(id ID) (SourcePacket, error)
+	PublishActivityDefinition(definition ActivityDefinition) error
+	ActivityDefinition(id ID, version string) (ActivityDefinition, error)
+	ActivityDefinitions() ([]ActivityDefinition, error)
+	ActivityAttempt(id ID) (ActivityAttempt, error)
+	ActivityAttempts(learnerID ID) ([]ActivityAttempt, error)
+	StageSubmissions(attemptID ID) ([]StageSubmission, error)
+	Artifact(id ID) (ArtifactWithRevisions, error)
+	Artifacts(learnerID ID) ([]Artifact, error)
+	ArtifactRevision(id ID) (ArtifactRevision, error)
+	Dialogue(id ID) (DialogueSession, error)
+	AssessmentJob(id ID) (AssessmentJob, error)
+	AssessmentJobs(learnerID ID) ([]AssessmentJob, error)
+	ClaimNextAssessmentJob(workerID string, at time.Time) (AssessmentJob, bool, error)
 	ContentAnalytics(filter ContentAnalyticsFilter) ([]ContentMetric, error)
 	ContentSignals(filter ContentSignalFilter) ([]ContentSignal, error)
 	ClaimIdempotency(scope, key, requestHash string, at time.Time) (IdempotencyResult, bool, error)
@@ -977,6 +999,10 @@ func (s Service) nextWorkItemFromQueue(learnerID, courseID ID) (WorkItem, error)
 	if err != nil {
 		return WorkItem{}, err
 	}
+	releaseID, err := s.Store.CourseReleaseID(courseID)
+	if err != nil {
+		return WorkItem{}, err
+	}
 	learner, err := s.Learner(learnerID)
 	if err != nil {
 		return WorkItem{}, err
@@ -1001,7 +1027,7 @@ func (s Service) nextWorkItemFromQueue(learnerID, courseID ID) (WorkItem, error)
 				lessonAttemptFresh(learner.Mastery[item.NodeID], queue.CreatedAt) &&
 				(item.RemediationID == "" || remediationQueueItemActionable(learner, courseID, item)) {
 				s.Logger.Debugf("next work item selected learner=%s course=%s queue=%s type=%s node=%s reason=%q", learnerID, courseID, queue.ID, item.Type, item.NodeID, item.Reason)
-				return learnerWorkItem(course, queue, item, node, workPositionFrom(learner, courseID, queue.ID, item.NodeID), learner), nil
+				return learnerWorkItem(course, releaseID, queue, item, node, workPositionFrom(learner, courseID, queue.ID, item.NodeID), learner), nil
 			}
 		case QueueReview:
 			if diagnosticActive {
@@ -1013,7 +1039,7 @@ func (s Service) nextWorkItemFromQueue(learnerID, courseID ID) (WorkItem, error)
 			forcedAvailable := s.DebugUI && item.DebugForce && (review.LastReviewedAt.IsZero() || review.LastReviewedAt.Before(queue.CreatedAt))
 			if (((capabilityProjected && capabilityDue) || legacyDue) && reviewAttemptFresh(review, queue.CreatedAt)) || forcedAvailable {
 				s.Logger.Debugf("next work item selected learner=%s course=%s queue=%s type=%s node=%s reason=%q", learnerID, courseID, queue.ID, item.Type, item.NodeID, item.Reason)
-				return learnerWorkItem(course, queue, item, node, workPositionFrom(learner, courseID, queue.ID, item.NodeID), learner), nil
+				return learnerWorkItem(course, releaseID, queue, item, node, workPositionFrom(learner, courseID, queue.ID, item.NodeID), learner), nil
 			}
 		case QueueRemedy:
 			if diagnosticActive {
@@ -1022,14 +1048,14 @@ func (s Service) nextWorkItemFromQueue(learnerID, courseID ID) (WorkItem, error)
 			if item.RemediationID != "" {
 				if remediationQueueItemActionable(learner, courseID, item) {
 					s.Logger.Debugf("next work item selected learner=%s course=%s queue=%s type=%s node=%s remediation=%s", learnerID, courseID, queue.ID, item.Type, item.NodeID, item.RemediationID)
-					return learnerWorkItem(course, queue, item, node, workPositionFrom(learner, courseID, queue.ID, item.NodeID), learner), nil
+					return learnerWorkItem(course, releaseID, queue, item, node, workPositionFrom(learner, courseID, queue.ID, item.NodeID), learner), nil
 				}
 				continue
 			}
 			review := learner.Reviews[item.NodeID]
 			if review.LastReviewedAt.IsZero() || review.LastReviewedAt.Before(queue.CreatedAt) {
 				s.Logger.Debugf("next work item selected learner=%s course=%s queue=%s type=%s node=%s reason=%q", learnerID, courseID, queue.ID, item.Type, item.NodeID, item.Reason)
-				return learnerWorkItem(course, queue, item, node, workPositionFrom(learner, courseID, queue.ID, item.NodeID), learner), nil
+				return learnerWorkItem(course, releaseID, queue, item, node, workPositionFrom(learner, courseID, queue.ID, item.NodeID), learner), nil
 			}
 		case QueueRetest:
 			if diagnosticActive {
@@ -1037,19 +1063,19 @@ func (s Service) nextWorkItemFromQueue(learnerID, courseID ID) (WorkItem, error)
 			}
 			if remediationQueueItemActionable(learner, courseID, item) && remediationAttemptFresh(learner, item, queue.CreatedAt) {
 				s.Logger.Debugf("next work item selected learner=%s course=%s queue=%s type=%s node=%s remediation=%s", learnerID, courseID, queue.ID, item.Type, item.NodeID, item.RemediationID)
-				return learnerWorkItem(course, queue, item, node, workPositionFrom(learner, courseID, queue.ID, item.NodeID), learner), nil
+				return learnerWorkItem(course, releaseID, queue, item, node, workPositionFrom(learner, courseID, queue.ID, item.NodeID), learner), nil
 			}
 		case QueueDiagnostic:
 			diagnostic := learner.Diagnostics[courseID]
 			if diagnostic.Status == "active" && !diagnostic.Tested[item.NodeID] {
-				return learnerWorkItem(course, queue, item, node, workPositionFrom(learner, courseID, queue.ID, item.NodeID), learner), nil
+				return learnerWorkItem(course, releaseID, queue, item, node, workPositionFrom(learner, courseID, queue.ID, item.NodeID), learner), nil
 			}
 		}
 	}
 	return WorkItem{}, fmt.Errorf("queue %q has no actionable remaining items", queue.ID)
 }
 
-func learnerWorkItem(course Course, queue LessonQueue, item QueueItem, node LessonNode, position WorkPosition, learner LearnerProfile) WorkItem {
+func learnerWorkItem(course Course, releaseID ID, queue LessonQueue, item QueueItem, node LessonNode, position WorkPosition, learner LearnerProfile) WorkItem {
 	node = problemsForQueueItemForLearner(node, item, learner, course.ID, queue.CreatedAt)
 	if item.Type == QueueDiagnostic {
 		node = diagnosticNode(node)
@@ -1065,6 +1091,7 @@ func learnerWorkItem(course Course, queue LessonQueue, item QueueItem, node Less
 		Queue:       queue,
 		Item:        item,
 		Node:        sanitizeNodeForWork(node),
+		Activities:  []ActivityDefinition{LegacyActivityFromNode(course, releaseID, node, item)},
 		MediaAssets: mediaAssetsForNode(course, node),
 		Position:    position,
 		LessonBet:   lessonBet,

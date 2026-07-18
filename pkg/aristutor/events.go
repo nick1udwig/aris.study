@@ -186,6 +186,17 @@ func ApplyEvent(profile *LearnerProfile, courses map[ID]Course, event Event) err
 		if err := applyEvidenceObservations(profile, event, payload.Evidence); err != nil {
 			return fmt.Errorf("apply problem evidence: %w", err)
 		}
+	case EventActivityAssessed:
+		var payload ActivityAssessedPayload
+		if err := decodePayload(event.Payload, &payload); err != nil {
+			return err
+		}
+		if err := validateEvidenceObservations(payload.Evidence); err != nil {
+			return fmt.Errorf("validate activity evidence: %w", err)
+		}
+		if err := applyEvidenceObservations(profile, event, payload.Evidence); err != nil {
+			return fmt.Errorf("apply activity evidence: %w", err)
+		}
 	case EventLessonCompleted:
 		var payload LessonCompletedPayload
 		if err := decodePayload(event.Payload, &payload); err != nil {

@@ -34,6 +34,10 @@ func newHTTPHandler(service Service, frontendDir string) http.Handler {
 	mux.HandleFunc("/catalog", api.catalog)
 	mux.HandleFunc("/courses", api.courses)
 	mux.HandleFunc("/courses/", api.course)
+	mux.HandleFunc("/works", api.works)
+	mux.HandleFunc("/works/", api.work)
+	mux.HandleFunc("/source-packets/", api.sourcePacket)
+	mux.HandleFunc("/activities", api.activities)
 	mux.HandleFunc("/learners/", api.learners)
 	mux.HandleFunc("/events", api.events)
 	mux.HandleFunc("/analytics/content", api.contentAnalytics)
@@ -42,6 +46,9 @@ func newHTTPHandler(service Service, frontendDir string) http.Handler {
 	mux.HandleFunc("/remediations/", api.remediationResolution)
 	mux.HandleFunc("/admin/courses", api.adminCourses)
 	mux.HandleFunc("/admin/courses/", api.adminCourse)
+	mux.HandleFunc("/admin/works", api.adminWorks)
+	mux.HandleFunc("/admin/source-packets", api.adminSourcePackets)
+	mux.HandleFunc("/admin/activities", api.adminActivities)
 	if strings.TrimSpace(frontendDir) != "" {
 		registerFrontendVendor(mux, frontendDir)
 		mux.Handle("/", http.FileServer(http.Dir(frontendDir)))
@@ -305,6 +312,14 @@ func (api httpAPI) learners(w http.ResponseWriter, r *http.Request) {
 			api.weeklyOutlook(w, r, learnerID)
 		case "ask":
 			api.generalAsk(w, r, learnerID)
+		case "activity-attempts":
+			api.activityAttempts(w, r, learnerID)
+		case "artifacts":
+			api.artifacts(w, r, learnerID)
+		case "dialogues":
+			api.dialogues(w, r, learnerID)
+		case "assessments":
+			api.assessments(w, r, learnerID)
 		default:
 			writeError(w, fmt.Errorf("unknown learner route %q", r.URL.Path))
 		}
@@ -313,6 +328,22 @@ func (api httpAPI) learners(w http.ResponseWriter, r *http.Request) {
 	if len(parts) == 3 && parts[1] == "today" && parts[2] == "start" {
 		api.startToday(w, r, learnerID)
 		return
+	}
+	if len(parts) >= 3 {
+		switch parts[1] {
+		case "activity-attempts":
+			api.activityAttempt(w, r, learnerID, ID(parts[2]), parts[3:])
+			return
+		case "artifacts":
+			api.artifact(w, r, learnerID, ID(parts[2]), parts[3:])
+			return
+		case "dialogues":
+			api.dialogue(w, r, learnerID, ID(parts[2]), parts[3:])
+			return
+		case "assessments":
+			api.assessment(w, r, learnerID, ID(parts[2]), parts[3:])
+			return
+		}
 	}
 	if len(parts) < 3 || parts[1] != "courses" {
 		writeError(w, fmt.Errorf("unknown learner route %q", r.URL.Path))

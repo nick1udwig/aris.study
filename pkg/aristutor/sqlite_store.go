@@ -17,7 +17,7 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-const sqliteSchemaVersion = 8
+const sqliteSchemaVersion = 9
 const sqlTimeLayout = "2006-01-02T15:04:05.000000000Z07:00"
 
 type storeState struct {
@@ -251,6 +251,196 @@ var sqliteMigrations = map[int][]string{
 			learner_id, course_id, activity_id, observed_at
 		)`,
 	},
+	9: sqliteSchemaV9,
+}
+
+var sqliteSchemaV9 = []string{
+	`CREATE TABLE works (
+		id TEXT PRIMARY KEY,
+		title TEXT NOT NULL,
+		creator TEXT NOT NULL DEFAULT '',
+		kind TEXT NOT NULL DEFAULT '',
+		description TEXT NOT NULL DEFAULT '',
+		subjects_json TEXT NOT NULL DEFAULT '[]',
+		created_at TEXT NOT NULL
+	)`,
+	`CREATE TABLE editions (
+		id TEXT PRIMARY KEY,
+		work_id TEXT NOT NULL,
+		title TEXT NOT NULL,
+		language TEXT NOT NULL DEFAULT '',
+		publication_label TEXT NOT NULL DEFAULT '',
+		rights_status TEXT NOT NULL,
+		rights_note TEXT NOT NULL DEFAULT '',
+		source_url TEXT NOT NULL DEFAULT '',
+		content_hash TEXT NOT NULL,
+		version TEXT NOT NULL,
+		created_at TEXT NOT NULL,
+		FOREIGN KEY (work_id) REFERENCES works(id) ON DELETE RESTRICT,
+		CHECK (rights_status IN ('public_domain', 'licensed', 'rights_cleared', 'restricted'))
+	)`,
+	`CREATE INDEX editions_work_idx ON editions(work_id, created_at)`,
+	`CREATE TABLE segments (
+		id TEXT PRIMARY KEY,
+		edition_id TEXT NOT NULL,
+		parent_id TEXT NOT NULL DEFAULT '',
+		ordinal INTEGER NOT NULL,
+		title TEXT NOT NULL DEFAULT '',
+		stable_locator TEXT NOT NULL,
+		body TEXT NOT NULL,
+		spoiler_level INTEGER NOT NULL DEFAULT 0,
+		content_hash TEXT NOT NULL,
+		created_at TEXT NOT NULL,
+		UNIQUE (edition_id, stable_locator),
+		FOREIGN KEY (edition_id) REFERENCES editions(id) ON DELETE RESTRICT
+	)`,
+	`CREATE INDEX segments_edition_order_idx ON segments(edition_id, ordinal, id)`,
+	`CREATE TABLE source_packets (
+		id TEXT PRIMARY KEY,
+		edition_id TEXT NOT NULL,
+		title TEXT NOT NULL,
+		version TEXT NOT NULL,
+		instructions TEXT NOT NULL DEFAULT '',
+		citation_style TEXT NOT NULL DEFAULT '',
+		closed_book INTEGER NOT NULL DEFAULT 0,
+		fingerprint TEXT NOT NULL,
+		created_at TEXT NOT NULL,
+		FOREIGN KEY (edition_id) REFERENCES editions(id) ON DELETE RESTRICT
+	)`,
+	`CREATE TABLE source_packet_segments (
+		packet_id TEXT NOT NULL,
+		segment_id TEXT NOT NULL,
+		visibility TEXT NOT NULL,
+		position INTEGER NOT NULL,
+		PRIMARY KEY (packet_id, segment_id),
+		FOREIGN KEY (packet_id) REFERENCES source_packets(id) ON DELETE RESTRICT,
+		FOREIGN KEY (segment_id) REFERENCES segments(id) ON DELETE RESTRICT,
+		CHECK (visibility IN ('allowed', 'withheld'))
+	)`,
+	`CREATE INDEX source_packet_order_idx ON source_packet_segments(packet_id, visibility, position)`,
+	`CREATE TABLE activity_definitions (
+		id TEXT NOT NULL,
+		version TEXT NOT NULL,
+		kind TEXT NOT NULL,
+		title TEXT NOT NULL,
+		instructions TEXT NOT NULL DEFAULT '',
+		course_id TEXT NOT NULL DEFAULT '',
+		release_id TEXT NOT NULL DEFAULT '',
+		node_id TEXT NOT NULL DEFAULT '',
+		capability_targets_json TEXT NOT NULL DEFAULT '[]',
+		stages_json TEXT NOT NULL,
+		source_packet_id TEXT NOT NULL DEFAULT '',
+		support_policy_json TEXT NOT NULL,
+		rubric_json TEXT NOT NULL DEFAULT 'null',
+		estimated_minutes INTEGER NOT NULL,
+		created_at TEXT NOT NULL,
+		PRIMARY KEY (id, version)
+	)`,
+	`CREATE INDEX activity_definitions_kind_idx ON activity_definitions(kind, created_at)`,
+	`CREATE TABLE activity_attempts (
+		id TEXT PRIMARY KEY,
+		learner_id TEXT NOT NULL,
+		activity_id TEXT NOT NULL,
+		activity_version TEXT NOT NULL,
+		definition_json TEXT NOT NULL,
+		course_id TEXT NOT NULL DEFAULT '',
+		session_id TEXT NOT NULL DEFAULT '',
+		source_packet_id TEXT NOT NULL DEFAULT '',
+		status TEXT NOT NULL,
+		current_stage_index INTEGER NOT NULL DEFAULT 0,
+		assistance_cost INTEGER NOT NULL DEFAULT 0,
+		started_at TEXT NOT NULL,
+		completed_at TEXT NOT NULL DEFAULT '',
+		FOREIGN KEY (learner_id) REFERENCES learners(id) ON DELETE CASCADE,
+		CHECK (status IN ('active', 'completed', 'abandoned'))
+	)`,
+	`CREATE INDEX activity_attempts_learner_idx ON activity_attempts(learner_id, status, started_at)`,
+	`CREATE TABLE activity_stage_submissions (
+		id TEXT PRIMARY KEY,
+		event_id TEXT NOT NULL UNIQUE,
+		attempt_id TEXT NOT NULL,
+		stage_id TEXT NOT NULL,
+		response TEXT NOT NULL DEFAULT '',
+		artifact_revision_id TEXT NOT NULL DEFAULT '',
+		dialogue_id TEXT NOT NULL DEFAULT '',
+		assistance_cost INTEGER NOT NULL DEFAULT 0,
+		submitted_at TEXT NOT NULL,
+		FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE,
+		FOREIGN KEY (attempt_id) REFERENCES activity_attempts(id) ON DELETE CASCADE
+	)`,
+	`CREATE INDEX stage_submissions_attempt_idx ON activity_stage_submissions(attempt_id, submitted_at)`,
+	`CREATE TABLE artifacts (
+		id TEXT PRIMARY KEY,
+		learner_id TEXT NOT NULL,
+		attempt_id TEXT NOT NULL,
+		kind TEXT NOT NULL,
+		title TEXT NOT NULL,
+		current_revision_id TEXT NOT NULL,
+		created_at TEXT NOT NULL,
+		FOREIGN KEY (learner_id) REFERENCES learners(id) ON DELETE CASCADE,
+		FOREIGN KEY (attempt_id) REFERENCES activity_attempts(id) ON DELETE CASCADE
+	)`,
+	`CREATE INDEX artifacts_learner_idx ON artifacts(learner_id, created_at)`,
+	`CREATE TABLE artifact_revisions (
+		id TEXT PRIMARY KEY,
+		event_id TEXT NOT NULL UNIQUE,
+		artifact_id TEXT NOT NULL,
+		parent_revision_id TEXT NOT NULL DEFAULT '',
+		stage_id TEXT NOT NULL DEFAULT '',
+		body TEXT NOT NULL,
+		citations_json TEXT NOT NULL DEFAULT '[]',
+		content_hash TEXT NOT NULL,
+		created_at TEXT NOT NULL,
+		FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE,
+		FOREIGN KEY (artifact_id) REFERENCES artifacts(id) ON DELETE CASCADE
+	)`,
+	`CREATE INDEX artifact_revisions_lineage_idx ON artifact_revisions(artifact_id, created_at)`,
+	`CREATE TABLE dialogue_sessions (
+		id TEXT PRIMARY KEY,
+		learner_id TEXT NOT NULL,
+		attempt_id TEXT NOT NULL DEFAULT '',
+		source_packet_id TEXT NOT NULL DEFAULT '',
+		mode TEXT NOT NULL,
+		status TEXT NOT NULL,
+		created_at TEXT NOT NULL,
+		closed_at TEXT NOT NULL DEFAULT '',
+		FOREIGN KEY (learner_id) REFERENCES learners(id) ON DELETE CASCADE,
+		CHECK (status IN ('active', 'closed'))
+	)`,
+	`CREATE INDEX dialogue_sessions_learner_idx ON dialogue_sessions(learner_id, created_at)`,
+	`CREATE TABLE dialogue_turns (
+		id TEXT PRIMARY KEY,
+		event_id TEXT NOT NULL UNIQUE,
+		dialogue_id TEXT NOT NULL,
+		role TEXT NOT NULL,
+		content TEXT NOT NULL,
+		citations_json TEXT NOT NULL DEFAULT '[]',
+		created_at TEXT NOT NULL,
+		FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE,
+		FOREIGN KEY (dialogue_id) REFERENCES dialogue_sessions(id) ON DELETE CASCADE,
+		CHECK (role IN ('learner', 'tutor', 'system'))
+	)`,
+	`CREATE INDEX dialogue_turns_session_idx ON dialogue_turns(dialogue_id, created_at)`,
+	`CREATE TABLE assessment_jobs (
+		id TEXT PRIMARY KEY,
+		learner_id TEXT NOT NULL,
+		attempt_id TEXT NOT NULL,
+		artifact_revision_id TEXT NOT NULL,
+		kind TEXT NOT NULL,
+		rubric_json TEXT NOT NULL,
+		status TEXT NOT NULL,
+		worker_id TEXT NOT NULL DEFAULT '',
+		result_json TEXT NOT NULL DEFAULT 'null',
+		error TEXT NOT NULL DEFAULT '',
+		created_at TEXT NOT NULL,
+		started_at TEXT NOT NULL DEFAULT '',
+		completed_at TEXT NOT NULL DEFAULT '',
+		FOREIGN KEY (learner_id) REFERENCES learners(id) ON DELETE CASCADE,
+		FOREIGN KEY (attempt_id) REFERENCES activity_attempts(id) ON DELETE CASCADE,
+		CHECK (status IN ('queued', 'running', 'completed', 'failed', 'needs_review'))
+	)`,
+	`CREATE INDEX assessment_jobs_queue_idx ON assessment_jobs(status, created_at)`,
+	`CREATE INDEX assessment_jobs_learner_idx ON assessment_jobs(learner_id, created_at)`,
 }
 
 var sqliteSchemaV1 = []string{
@@ -524,7 +714,7 @@ func (s Store) appendEvent(event Event, expectedPlanningRevision *int64) (bool, 
 
 func eventAffectsQueuePlanning(eventType EventType) bool {
 	switch eventType {
-	case EventQueuePlanned, EventContentServed, EventWorkProgressed, EventLessonBetStarted, EventProblemAnswered, EventAssistanceRecorded, EventLessonCompleted, EventLessonFailed, EventReviewCompleted, EventDiagnosticStarted, EventDiagnosticAnswered, EventDiagnosticCancelled, EventRemediationStarted, EventRemediationResolved, EventLearningContractUpdated:
+	case EventQueuePlanned, EventContentServed, EventWorkProgressed, EventLessonBetStarted, EventProblemAnswered, EventActivityAssessed, EventAssistanceRecorded, EventLessonCompleted, EventLessonFailed, EventReviewCompleted, EventDiagnosticStarted, EventDiagnosticAnswered, EventDiagnosticCancelled, EventRemediationStarted, EventRemediationResolved, EventLearningContractUpdated:
 		return true
 	default:
 		return false
@@ -700,6 +890,10 @@ func projectQueryableEvent(tx *sql.Tx, event Event) error {
 			return fmt.Errorf("content report %q was not updated", payload.ReportID)
 		}
 		return nil
+	case EventActivityAttemptStarted, EventActivityStageSubmitted, EventActivityAttemptCompleted,
+		EventArtifactRevisionCreated, EventDialogueStarted, EventDialogueTurnAdded,
+		EventAssessmentQueued, EventActivityAssessed, EventAssessmentFailed:
+		return projectWorkspaceEvent(tx, event)
 	default:
 		return nil
 	}
