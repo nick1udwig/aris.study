@@ -58,6 +58,9 @@ type ContentRepository interface {
 	PublishCalibrationCase(calibration AssessmentCalibrationCase) error
 	CalibrationCase(id ID) (AssessmentCalibrationCase, error)
 	CalibrationCases() ([]AssessmentCalibrationCase, error)
+	PublishLearningStudy(study LearningStudy) error
+	LearningStudy(id ID, version string) (LearningStudy, error)
+	LearningStudies() ([]LearningStudy, error)
 }
 
 // LearnerRepository is the horizontally scalable data boundary. Its methods
@@ -87,6 +90,9 @@ type LearnerRepository interface {
 	ClaimNextAssessmentJob(workerID string, at time.Time) (AssessmentJob, bool, error)
 	RecordCalibrationRun(run AssessmentCalibrationRun) error
 	CalibrationRuns(assessor string) ([]AssessmentCalibrationRun, error)
+	StudyAssignment(learnerID, studyID ID, version string) (StudyAssignment, error)
+	StudyAssignments(learnerID ID) ([]StudyAssignment, error)
+	AssignmentsForStudy(studyID ID, version string) ([]StudyAssignment, error)
 	ContentAnalytics(filter ContentAnalyticsFilter) ([]ContentMetric, error)
 	ContentSignals(filter ContentSignalFilter) ([]ContentSignal, error)
 	ClaimIdempotency(scope, key, requestHash string, at time.Time) (IdempotencyResult, bool, error)

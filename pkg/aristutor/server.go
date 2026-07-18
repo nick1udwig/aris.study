@@ -55,6 +55,8 @@ func newHTTPHandler(service Service, frontendDir string) http.Handler {
 	mux.HandleFunc("/admin/calibration-cases", api.adminCalibrationCases)
 	mux.HandleFunc("/admin/calibration-cases/", api.adminCalibrationCase)
 	mux.HandleFunc("/admin/assessments/", api.adminAssessment)
+	mux.HandleFunc("/admin/studies", api.adminStudies)
+	mux.HandleFunc("/admin/studies/", api.adminStudy)
 	if strings.TrimSpace(frontendDir) != "" {
 		registerFrontendVendor(mux, frontendDir)
 		mux.Handle("/", http.FileServer(http.Dir(frontendDir)))
@@ -330,6 +332,8 @@ func (api httpAPI) learners(w http.ResponseWriter, r *http.Request) {
 			api.readingRecommendations(w, r, learnerID)
 		case "search":
 			api.catalogSearch(w, r, learnerID)
+		case "studies":
+			api.learnerStudies(w, r, learnerID)
 		default:
 			writeError(w, fmt.Errorf("unknown learner route %q", r.URL.Path))
 		}
@@ -337,6 +341,17 @@ func (api httpAPI) learners(w http.ResponseWriter, r *http.Request) {
 	}
 	if len(parts) == 3 && parts[1] == "today" && parts[2] == "start" {
 		api.startToday(w, r, learnerID)
+		return
+	}
+	if len(parts) == 4 && parts[1] == "studies" {
+		switch parts[3] {
+		case "assign":
+			api.assignLearnerStudy(w, r, learnerID, ID(parts[2]))
+		case "withdraw":
+			api.withdrawLearnerStudy(w, r, learnerID, ID(parts[2]))
+		default:
+			writeError(w, fmt.Errorf("unknown study route %q", r.URL.Path))
+		}
 		return
 	}
 	if len(parts) >= 3 {
