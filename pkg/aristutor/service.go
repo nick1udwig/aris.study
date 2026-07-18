@@ -745,8 +745,10 @@ func actionableQueueItems(queue LessonQueue, learner LearnerProfile, graph *Grap
 			}
 		case QueueReview:
 			review := learner.Reviews[item.NodeID]
+			capabilityDue, capabilityProjected := capabilityReviewDueForNode(learner, queue.CourseID, item.NodeID, now)
+			legacyDue := !capabilityProjected && !review.DueAt.IsZero() && !review.DueAt.After(now)
 			forcedAvailable := debugUI && item.DebugForce && (review.LastReviewedAt.IsZero() || review.LastReviewedAt.Before(queue.CreatedAt))
-			if ((!review.DueAt.IsZero() && !review.DueAt.After(now)) && reviewAttemptFresh(review, queue.CreatedAt)) || forcedAvailable {
+			if (((capabilityProjected && capabilityDue) || legacyDue) && reviewAttemptFresh(review, queue.CreatedAt)) || forcedAvailable {
 				items = append(items, item)
 			}
 		case QueueRemedy:
@@ -1006,8 +1008,10 @@ func (s Service) nextWorkItemFromQueue(learnerID, courseID ID) (WorkItem, error)
 				continue
 			}
 			review := learner.Reviews[item.NodeID]
+			capabilityDue, capabilityProjected := capabilityReviewDueForNode(learner, courseID, item.NodeID, s.now())
+			legacyDue := !capabilityProjected && !review.DueAt.IsZero() && !review.DueAt.After(s.now())
 			forcedAvailable := s.DebugUI && item.DebugForce && (review.LastReviewedAt.IsZero() || review.LastReviewedAt.Before(queue.CreatedAt))
-			if ((!review.DueAt.IsZero() && !review.DueAt.After(s.now())) && reviewAttemptFresh(review, queue.CreatedAt)) || forcedAvailable {
+			if (((capabilityProjected && capabilityDue) || legacyDue) && reviewAttemptFresh(review, queue.CreatedAt)) || forcedAvailable {
 				s.Logger.Debugf("next work item selected learner=%s course=%s queue=%s type=%s node=%s reason=%q", learnerID, courseID, queue.ID, item.Type, item.NodeID, item.Reason)
 				return learnerWorkItem(course, queue, item, node, workPositionFrom(learner, courseID, queue.ID, item.NodeID), learner), nil
 			}
