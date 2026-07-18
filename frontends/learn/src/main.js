@@ -60,6 +60,15 @@ const state = {
   debugError: "",
   debugReviewPending: "",
   debugReviewError: "",
+  today: null,
+  weeklyOutlook: null,
+  learningContract: null,
+  knowledgeMap: null,
+  placementReport: null,
+  debrief: null,
+  productPending: "",
+  productError: "",
+  alternativesOpen: false,
   lookedUp: false,
   referenceOpen: false,
   betNotice: "",
@@ -102,10 +111,13 @@ bootstrap();
 async function bootstrap() {
   render();
   try {
-    const [courses, profile, runtimeConfig] = await Promise.all([
+    const [courses, profile, runtimeConfig, today, weeklyOutlook, learningContract] = await Promise.all([
       api.courses(),
       api.learner(learnerID),
       api.runtimeConfig(),
+      api.today(learnerID),
+      api.weeklyOutlook(learnerID),
+      api.learningContract(learnerID),
     ]);
     state.courses = Array.isArray(courses) ? courses : [];
     state.profile = profile;
@@ -113,6 +125,9 @@ async function bootstrap() {
     state.graphViewerURL = typeof runtimeConfig?.graph_viewer_url === "string"
       ? runtimeConfig.graph_viewer_url.trim()
       : "";
+    state.today = today;
+    state.weeklyOutlook = weeklyOutlook;
+    state.learningContract = learningContract;
   } catch (error) {
     state.loadError = errorMessage(error);
   } finally {
@@ -143,6 +158,18 @@ function render() {
       break;
     case "profile":
       root.innerHTML = renderProfilePage();
+      break;
+    case "map":
+      root.innerHTML = renderKnowledgeMapPage();
+      break;
+    case "plan":
+      root.innerHTML = renderLearningPlanPage();
+      break;
+    case "placement":
+      root.innerHTML = renderPlacementReportPage();
+      break;
+    case "debrief":
+      root.innerHTML = renderDebriefPage();
       break;
     case "course":
       root.innerHTML = renderCoursePage();
@@ -202,6 +229,8 @@ function renderDashboard() {
           <span><strong>Aristutor</strong><small>A quiet place to learn</small></span>
         </a>
         <div class="learner-summary">
+          <button class="masthead-link" data-action="knowledge-map" type="button">Map</button>
+          <button class="masthead-link" data-action="learning-plan" type="button">Plan</button>
           <span class="xp-chip" aria-label="${xp} experience points"><span aria-hidden="true">✦</span>${xp} XP</span>
           <p class="folio">Learner&nbsp;·&nbsp;${escapeHTML(learnerID)}</p>
         </div>
@@ -209,10 +238,12 @@ function renderDashboard() {
 
       <main class="dashboard-main">
         <section class="dashboard-intro" aria-labelledby="dashboard-title">
-          <p class="kicker">Your reading desk</p>
-          <h1 id="dashboard-title">Where shall we begin?</h1>
-          <p>Return to a course, find a new subject, review your learner state, or ask the tutor a general question.</p>
+          <p class="kicker">Your learning day</p>
+          <h1 id="dashboard-title">Today’s useful struggle</h1>
+          <p>Aristutor has balanced due retrieval, recovery, your goals, and the time you chose. The policy is visible, and the choice remains yours.</p>
         </section>
+
+        ${renderTodayPlan()}
 
         <div class="dashboard-grid">
           <section class="desk-pane recent-pane" aria-labelledby="recent-title">
@@ -283,6 +314,84 @@ function renderDashboard() {
       </main>
       ${renderFooter()}
     </div>
+  `;
+}
+
+function renderTodayPlan() {
+  const plan = state.today;
+  if (!plan) {
+    return `
+      <section class="today-plan today-plan-empty" aria-busy="true">
+        <p class="kicker">Today</p><h2>Building a time-budgeted plan…</h2>
+      </section>
+    `;
+  }
+  const items = Array.isArray(plan.items) ? plan.items : [];
+  const alternatives = Array.isArray(plan.alternatives) ? plan.alternatives : [];
+  const outlook = state.weeklyOutlook;
+  return `
+    <section class="today-plan" aria-labelledby="today-title">
+      <div class="today-heading">
+        <div>
+          <p class="kicker">Today · ${escapeHTML(plan.policy_version || "deterministic policy")}</p>
+          <h2 id="today-title">${plan.planned_minutes || plan.available_minutes || 0} minutes, chosen across your learning</h2>
+        </div>
+        <div class="today-budget" aria-label="Weekly learning budget">
+          <strong>${Number(outlook?.remaining_minutes ?? Math.max(0, (plan.rolling_week_limit_minutes || 0) - (plan.rolling_week_used_minutes || 0)))} min</strong>
+          <span>left this rolling week</span>
+        </div>
+      </div>
+      <p class="today-explanation">${escapeHTML(plan.explanation || "")}</p>
+      ${state.productError ? `<p class="report-error" role="alert">${escapeHTML(state.productError)}</p>` : ""}
+      <div class="today-items">
+        ${items.length ? items.map((candidate, index) => renderTodayCandidate(candidate, index === 0, false)).join("") : `
+          <div class="today-empty"><strong>No session is scheduled.</strong><p>${escapeHTML(plan.explanation || "Choose a course to continue.")}</p></div>
+        `}
+      </div>
+      ${alternatives.length ? `
+        <button class="underlined-button today-alternatives-toggle" data-action="toggle-alternatives" type="button" aria-expanded="${state.alternativesOpen}">
+          ${state.alternativesOpen ? "Hide alternatives" : `Compare ${alternatives.length} valid alternative${alternatives.length === 1 ? "" : "s"}`}
+        </button>
+        ${state.alternativesOpen ? `<div class="today-alternatives">${alternatives.map((candidate) => renderTodayCandidate(candidate, false, true)).join("")}</div>` : ""}
+      ` : ""}
+      <div class="today-links">
+        <button class="underlined-button" data-action="knowledge-map" type="button">Inspect the knowledge map</button>
+        <button class="underlined-button" data-action="learning-plan" type="button">Edit goals and time budget</button>
+      </div>
+    </section>
+  `;
+}
+
+function renderTodayCandidate(candidate, primary, alternative) {
+  const busy = state.productPending === `today:${candidate.id}`;
+  const type = candidate.needs_clean_confirmation
+    ? "No-help confirmation"
+    : candidate.resume
+      ? "Resume"
+      : capitalize(candidate.item?.type || "lesson");
+  return `
+    <article class="today-item ${primary ? "today-item-primary" : ""} ${alternative ? "today-item-alternative" : ""}">
+      <div class="today-item-copy">
+        <div class="today-item-meta">
+          <span>${escapeHTML(type)}</span><span>${Number(candidate.estimated_minutes || 0)} min</span>
+          ${candidate.hard_constraint ? `<span class="today-priority">Protected</span>` : ""}
+        </div>
+        <h3>${renderInlineRichText(candidate.node_title || candidate.node_id)}</h3>
+        <p class="today-course">${renderInlineRichText(candidate.course_title || candidate.course_id)}</p>
+        <p>${escapeHTML(candidate.why_now || "")}</p>
+        <details class="recommendation-details">
+          <summary>Why this is eligible</summary>
+          <p>${escapeHTML(candidate.prerequisite_status || "")}</p>
+          ${candidate.goal_served ? `<p><strong>Goal served:</strong> ${escapeHTML(candidate.goal_served)}</p>` : ""}
+          ${candidate.review_cost_avoided_minutes ? `<p><strong>Review cost avoided:</strong> about ${Number(candidate.review_cost_avoided_minutes)} minutes</p>` : ""}
+          ${candidate.estimated_recall ? `<p><strong>Estimated recall:</strong> ${Math.round(Number(candidate.estimated_recall) * 100)}%</p>` : ""}
+          ${candidate.alternative_reason ? `<p><strong>Why it was not first:</strong> ${escapeHTML(candidate.alternative_reason)}</p>` : ""}
+        </details>
+      </div>
+      <button class="button ${primary ? "primary-button" : ""}" data-action="start-today" data-candidate-id="${escapeAttribute(candidate.id)}" type="button" ${state.productPending ? "disabled" : ""}>
+        ${busy ? "Opening…" : candidate.resume ? "Resume" : alternative ? "Choose instead" : "Begin"}
+      </button>
+    </article>
   `;
 }
 
@@ -366,6 +475,7 @@ function renderCourseCard(course, index) {
           : diagnostic?.status !== "completed"
             ? `<button class="button" data-action="start-diagnostic" data-course-id="${escapeAttribute(course.id)}" type="button">${diagnostic?.status === "cancelled" ? "Restart placement" : "Placement check"}</button>`
             : ""}
+        ${diagnostic ? `<button class="underlined-button" data-action="placement-report" data-course-id="${escapeAttribute(course.id)}" type="button">View placement report</button>` : ""}
         <button class="button course-card-action" data-action="open-course" data-course-id="${escapeAttribute(course.id)}" type="button">
           ${action}<span aria-hidden="true">→</span>
         </button>
@@ -383,6 +493,9 @@ function renderProfilePage() {
   const remediationCases = Object.values(profile.remediations || {});
   const openRemediations = remediationCases.filter((remediation) => remediation?.status === "open").length;
   const escalatedRemediations = remediationCases.filter((remediation) => remediation?.status === "escalated").length;
+  const capabilityRecords = Object.values(profile.capability_mastery || {});
+  const certifiedCapabilities = capabilityRecords.filter((record) => record?.certified).length;
+  const durableCapabilities = capabilityRecords.filter((record) => record?.durable).length;
   return `
     <div class="site-shell inner-shell">
       ${renderInnerHeader("Learner state", "A concise view of where you are now.")}
@@ -394,6 +507,7 @@ function renderProfilePage() {
         </section>
         <section class="profile-ledger" aria-label="Current learner statistics">
           ${renderLedgerRow("Lessons mastered", String(mastered), "Demonstrated mastery across all courses")}
+          ${renderLedgerRow("Capabilities certified", String(certifiedCapabilities), `${durableCapabilities} supported by delayed retrieval or transfer`)}
           ${renderLedgerRow("Courses in progress", String(openCourses), "Courses with a learning queue")}
           ${renderLedgerRow("Reviews scheduled", String(reviews), "Concepts waiting for spaced retrieval")}
           ${renderLedgerRow("Fluent skills", String(fluent), "Mastered skills confirmed under a time-aware retrieval check")}
@@ -401,6 +515,10 @@ function renderProfilePage() {
           ${renderLedgerRow("Experience points", String(profile.rewards?.experience_points || 0), "Awarded only for verified lesson and review outcomes")}
           ${renderLedgerRow("Practice streak", String(profile.rewards?.current_streak || 0), `Longest streak: ${profile.rewards?.longest_streak || 0} days`)}
         </section>
+        <div class="profile-product-links">
+          <button class="button primary-button" data-action="knowledge-map" type="button">Open knowledge map</button>
+          <button class="button" data-action="learning-plan" type="button">Edit learning plan</button>
+        </div>
         ${state.debugEnabled ? renderDebugReviews() : ""}
         <aside class="margin-note">
           <span aria-hidden="true">✦</span>
@@ -410,6 +528,192 @@ function renderProfilePage() {
       ${renderFooter()}
     </div>
   `;
+}
+
+function renderKnowledgeMapPage() {
+  const knowledgeMap = state.knowledgeMap;
+  return `
+    <div class="site-shell inner-shell">
+      ${renderInnerHeader("Knowledge map", "Evidence, uncertainty, readiness, and review in one place.")}
+      <main class="product-main map-main">
+        <section class="product-title-block">
+          <p class="kicker">Your model · ${escapeHTML(knowledgeMap?.policy_version || "capability evidence")}</p>
+          <h1>What you can do—and what comes next</h1>
+          <p>Lesson nodes are shown as learning bundles. Open each one to inspect the capability evidence beneath it.</p>
+        </section>
+        ${state.productPending === "map" ? `<p class="product-loading" aria-busy="true">Projecting your evidence…</p>` : ""}
+        ${state.productError ? `<p class="report-error" role="alert">${escapeHTML(state.productError)}</p>` : ""}
+        <div class="knowledge-map-courses">
+          ${(knowledgeMap?.courses || []).map((course) => `
+            <section class="map-course" aria-labelledby="map-${escapeAttribute(safeID(course.course_id))}">
+              <div class="map-course-heading">
+                <h2 id="map-${escapeAttribute(safeID(course.course_id))}">${renderInlineRichText(course.title)}</h2>
+                <button class="underlined-button" data-action="open-course" data-course-id="${escapeAttribute(course.course_id)}" type="button">Open course</button>
+              </div>
+              <div class="map-node-list">
+                ${(course.nodes || []).map(renderKnowledgeMapNode).join("")}
+              </div>
+            </section>
+          `).join("") || (!state.productPending ? `<p class="empty-note">No map nodes are available.</p>` : "")}
+        </div>
+      </main>
+      ${renderFooter()}
+    </div>
+  `;
+}
+
+function renderKnowledgeMapNode(node) {
+  const status = String(node.status || "unseen").replaceAll("_", " ");
+  return `
+    <details class="map-node map-status-${escapeAttribute(safeID(node.status || "unseen"))}" ${["confirmation_due", "review_due", "recovery"].includes(node.status) ? "open" : ""}>
+      <summary>
+        <span class="map-status-dot" aria-hidden="true"></span>
+        <span><strong>${renderInlineRichText(node.title || node.ref?.node_id)}</strong><small>${escapeHTML(status)}</small></span>
+        ${node.goal_ids?.length ? `<span class="map-goal">Goal path</span>` : ""}
+      </summary>
+      <div class="map-node-body">
+        <p>${escapeHTML(node.why || "")}</p>
+        ${node.prerequisites?.length ? `<p class="map-prerequisites"><strong>Prerequisites:</strong> ${node.prerequisites.map((reference) => escapeHTML(reference.node_id)).join(", ")}</p>` : ""}
+        <div class="capability-list">
+          ${(node.capabilities || []).map((capability) => `
+            <article class="capability-row">
+              <div><strong>${renderInlineRichText(capability.title || capability.ref?.capability_id)}</strong><small>${escapeHTML(String(capability.status || "unseen").replaceAll("_", " "))} · ${Number(capability.evidence_count || 0)} observation(s)</small></div>
+              <div class="capability-vectors" aria-label="Capability estimates">
+                ${renderCapabilityMeter("Acquire", capability.acquisition)}
+                ${renderCapabilityMeter("Retain", capability.retention)}
+                ${renderCapabilityMeter("Transfer", capability.transfer)}
+                ${renderCapabilityMeter("Independent", capability.independence)}
+              </div>
+            </article>
+          `).join("")}
+        </div>
+      </div>
+    </details>
+  `;
+}
+
+function renderCapabilityMeter(label, value) {
+  const percent = Math.round(clamp(Number(value || 0), 0, 1) * 100);
+  return `<span class="capability-meter"><small>${escapeHTML(label)}</small><span><i style="--meter:${percent}%"></i></span><em>${percent}%</em></span>`;
+}
+
+function renderLearningPlanPage() {
+  const contract = state.learningContract || { weekly_minutes: 120, default_session_minutes: 20, goals: [] };
+  return `
+    <div class="site-shell inner-shell">
+      ${renderInnerHeader("Learning plan", "Goals and workload guide the deterministic Today policy.")}
+      <main class="product-main contract-main">
+        <section class="product-title-block">
+          <p class="kicker">Learning contract · version ${Number(contract.version || 1)}</p>
+          <h1>Choose what progress should serve</h1>
+          <p>Goals influence eligible-work ranking. They never bypass prerequisites, due retrieval, recovery, or the fresh no-help boundary.</p>
+        </section>
+        ${state.productError ? `<p class="report-error" role="alert">${escapeHTML(state.productError)}</p>` : ""}
+        <form class="learning-contract-form" data-learning-contract-form>
+          <fieldset>
+            <legend>Time budget</legend>
+            <label>Minutes per rolling week<input name="weekly_minutes" type="number" min="30" max="10080" value="${Number(contract.weekly_minutes || 120)}" required></label>
+            <label>Default session minutes<input name="session_minutes" type="number" min="5" max="240" value="${Number(contract.default_session_minutes || 20)}" required></label>
+          </fieldset>
+          <fieldset>
+            <legend>Add a goal</legend>
+            <label>Goal title<input name="goal_title" type="text" maxlength="160" placeholder="e.g. Read primary sources with care"></label>
+            <label>Course<select name="goal_course"><option value="">Choose a course</option>${state.courses.map((course) => `<option value="${escapeAttribute(course.id)}">${escapeHTML(course.title)}</option>`).join("")}</select></label>
+            <label>Priority<select name="goal_priority"><option value="5">Highest</option><option value="4">High</option><option value="3" selected>Normal</option><option value="2">Low</option><option value="1">Exploratory</option></select></label>
+          </fieldset>
+          <fieldset>
+            <legend>Working preferences</legend>
+            <label>Preferred modalities<input name="modalities" type="text" value="${escapeAttribute((contract.preferred_modalities || []).join(", "))}" placeholder="writing, diagrams, dialogue"></label>
+            <label>Constraints<input name="constraints" type="text" value="${escapeAttribute((contract.constraints || []).join(", "))}" placeholder="weekdays only, no audio"></label>
+          </fieldset>
+          <button class="button primary-button" type="submit" ${state.productPending === "contract" ? "disabled" : ""}>${state.productPending === "contract" ? "Saving…" : "Save learning contract"}</button>
+        </form>
+        <section class="contract-goals" aria-labelledby="contract-goals-title">
+          <h2 id="contract-goals-title">Current goals</h2>
+          ${(contract.goals || []).map((goal) => `
+            <article class="contract-goal">
+              <div><strong>${escapeHTML(goal.title)}</strong><small>Priority ${Number(goal.priority || 3)} · ${(goal.course_ids || []).map(courseTitle).join(", ") || "capability target"}</small></div>
+              <button class="underlined-button" data-action="remove-goal" data-goal-id="${escapeAttribute(goal.id)}" type="button" ${state.productPending ? "disabled" : ""}>Remove</button>
+            </article>
+          `).join("") || `<p class="empty-note">No goal is set. Today will still protect reviews and choose eligible frontier work.</p>`}
+        </section>
+      </main>
+      ${renderFooter()}
+    </div>
+  `;
+}
+
+function renderPlacementReportPage() {
+  const report = state.placementReport;
+  return `
+    <div class="site-shell inner-shell">
+      ${renderInnerHeader("Placement report", "What was sampled, inferred, and left uncertain.")}
+      <main class="product-main placement-main">
+        ${state.productPending === "placement" ? `<p class="product-loading" aria-busy="true">Preparing the placement explanation…</p>` : ""}
+        ${state.productError ? `<p class="report-error" role="alert">${escapeHTML(state.productError)}</p>` : ""}
+        ${report ? `
+          <section class="product-title-block">
+            <p class="kicker">${escapeHTML(report.status)} · ${escapeHTML(report.course_title)}</p>
+            <h1>Your recommended starting edge</h1>
+            <p>${escapeHTML(report.explanation)}</p>
+          </section>
+          <div class="placement-grid">
+            ${renderPlacementList("Demonstrated", report.demonstrated_nodes, "Provisional until later closed-book confirmation")}
+            ${renderPlacementList("Uncertain", report.uncertain_nodes, "Taught normally; never guessed mastered")}
+            ${renderPlacementList("Start here", report.recommended_start, "Current prerequisite-ready frontier")}
+          </div>
+          <p class="placement-confidence">Placement confidence <strong>${Math.round(Number(report.estimated_placement_confidence || 0) * 100)}%</strong> from ${Number(report.questions_answered || 0)} sampled question(s).</p>
+          <button class="button primary-button" data-action="open-course" data-course-id="${escapeAttribute(report.course_id)}" type="button">Continue from this placement</button>
+        ` : ""}
+      </main>
+      ${renderFooter()}
+    </div>
+  `;
+}
+
+function renderPlacementList(title, values, note) {
+  return `<section class="placement-column"><h2>${escapeHTML(title)}</h2><p>${escapeHTML(note)}</p><ul>${(values || []).map((value) => `<li>${escapeHTML(value)}</li>`).join("") || `<li>None yet</li>`}</ul></section>`;
+}
+
+function renderDebriefPage() {
+  const debrief = state.debrief;
+  return `
+    <div class="site-shell inner-shell">
+      ${renderInnerHeader("Session debrief", "What changed, what used help, and what returns later.")}
+      <main class="product-main debrief-main">
+        ${debrief ? `
+          <section class="product-title-block">
+            <p class="kicker">${Number(debrief.active_minutes || 0)} active minutes</p>
+            <h1>Your evidence, not just completion</h1>
+            <p>${escapeHTML(debrief.summary || "")}</p>
+          </section>
+          <div class="debrief-ledger">
+            ${renderLedgerRow("Tasks attempted", String(debrief.attempts || 0), `${debrief.satisfactory || 0} satisfactory`)}
+            ${renderLedgerRow("Independent evidence", String(debrief.independent_evidence || 0), "Can support capability certification when fresh and confident")}
+            ${renderLedgerRow("Assisted evidence", String(debrief.assisted_evidence || 0), "Useful learning that schedules a no-help confirmation")}
+            ${renderLedgerRow("Capabilities practiced", String((debrief.capabilities || []).length), "Qualified to the exact course release")}
+          </div>
+          ${renderDebriefNotes("What went well", debrief.wins)}
+          ${renderDebriefNotes("What will return", debrief.follow_ups)}
+          ${debrief.next ? `<aside class="debrief-next"><p class="kicker">Next recommendation</p><h2>${renderInlineRichText(debrief.next.node_title)}</h2><p>${escapeHTML(debrief.next.why_now)}</p></aside>` : ""}
+          <div class="message-actions">
+            ${state.work ? `<button class="button primary-button" data-action="resume-after-debrief" type="button">Continue current course</button>` : ""}
+            <button class="button" data-action="dashboard" type="button">Return to Today</button>
+          </div>
+        ` : `<p class="product-loading">No completed session is ready to debrief.</p>`}
+      </main>
+      ${renderFooter()}
+    </div>
+  `;
+}
+
+function renderDebriefNotes(title, notes) {
+  if (!Array.isArray(notes) || !notes.length) return "";
+  return `<section class="debrief-notes"><h2>${escapeHTML(title)}</h2><ul>${notes.map((note) => `<li>${escapeHTML(note)}</li>`).join("")}</ul></section>`;
+}
+
+function courseTitle(courseID) {
+  return state.courses.find((course) => course.id === courseID)?.title || courseID;
 }
 
 function renderDebugReviews() {
@@ -1180,6 +1484,31 @@ async function handleClick(event) {
       state.tutorOpen = false;
       renderAndTop();
       break;
+    case "knowledge-map":
+      await openKnowledgeMap();
+      break;
+    case "learning-plan":
+      state.view = "plan";
+      state.productError = "";
+      renderAndTop();
+      break;
+    case "placement-report":
+      await openPlacementReport(actionElement.dataset.courseId || "");
+      break;
+    case "start-today":
+      await startTodayCandidate(actionElement.dataset.candidateId || "");
+      break;
+    case "toggle-alternatives":
+      state.alternativesOpen = !state.alternativesOpen;
+      render();
+      break;
+    case "remove-goal":
+      await removeLearningGoal(actionElement.dataset.goalId || "");
+      break;
+    case "resume-after-debrief":
+      state.view = state.activeCourse ? "course" : "dashboard";
+      renderAndTop();
+      break;
     case "profile":
       state.view = "profile";
       state.tutorOpen = false;
@@ -1505,6 +1834,11 @@ async function handleSubmit(event) {
     await submitPageReport(form);
     return;
   }
+  if (form.matches("[data-learning-contract-form]")) {
+    event.preventDefault();
+    await saveLearningContract(form);
+    return;
+  }
   if (!form.matches("[data-tutor-form]")) {
     return;
   }
@@ -1551,6 +1885,64 @@ async function handleSubmit(event) {
       root.querySelector(`[data-context="${CSS.escape(context)}"] textarea`)?.focus();
     });
   }
+}
+
+async function saveLearningContract(form) {
+  if (state.productPending) return;
+  const data = new FormData(form);
+  const weeklyMinutes = Number(data.get("weekly_minutes"));
+  const sessionMinutes = Number(data.get("session_minutes"));
+  const title = String(data.get("goal_title") || "").trim();
+  const courseID = String(data.get("goal_course") || "").trim();
+  const goals = [...(state.learningContract?.goals || [])];
+  if ((title && !courseID) || (!title && courseID)) {
+    state.productError = "A new goal needs both a title and a course.";
+    render();
+    return;
+  }
+  if (title && courseID) {
+    goals.push({
+      id: `goal-${Date.now()}`,
+      title,
+      course_ids: [courseID],
+      target_capabilities: [],
+      priority: Number(data.get("goal_priority") || 3),
+    });
+  }
+  const payload = {
+    weekly_minutes: weeklyMinutes,
+    default_session_minutes: sessionMinutes,
+    goals,
+    preferred_modalities: commaSeparatedValues(data.get("modalities")),
+    constraints: commaSeparatedValues(data.get("constraints")),
+  };
+  state.productPending = "contract";
+  state.productError = "";
+  render();
+  try {
+    state.learningContract = await api.updateLearningContract(learnerID, payload);
+    state.profile = await api.learner(learnerID);
+    await refreshProductSurfaces();
+  } catch (error) {
+    state.productError = errorMessage(error);
+  } finally {
+    state.productPending = "";
+    render();
+  }
+}
+
+function contractUpdatePayload(contract, goals) {
+  return {
+    weekly_minutes: Number(contract.weekly_minutes || 120),
+    default_session_minutes: Number(contract.default_session_minutes || 20),
+    goals,
+    preferred_modalities: contract.preferred_modalities || [],
+    constraints: contract.constraints || [],
+  };
+}
+
+function commaSeparatedValues(value) {
+  return String(value || "").split(",").map((item) => item.trim()).filter(Boolean);
 }
 
 async function submitPageReport(form) {
@@ -1624,6 +2016,82 @@ function showDashboard() {
   state.pendingAction = "";
   renderAndTop();
   refreshProfile();
+  refreshProductSurfaces();
+}
+
+async function openKnowledgeMap() {
+  state.view = "map";
+  state.productPending = "map";
+  state.productError = "";
+  renderAndTop();
+  try {
+    state.knowledgeMap = await api.knowledgeMap(learnerID);
+  } catch (error) {
+    state.productError = errorMessage(error);
+  } finally {
+    state.productPending = "";
+    render();
+  }
+}
+
+async function openPlacementReport(courseID) {
+  if (!courseID) return;
+  state.view = "placement";
+  state.placementReport = null;
+  state.productPending = "placement";
+  state.productError = "";
+  renderAndTop();
+  try {
+    state.placementReport = await api.placementReport(learnerID, courseID);
+  } catch (error) {
+    state.productError = errorMessage(error);
+  } finally {
+    state.productPending = "";
+    render();
+  }
+}
+
+async function startTodayCandidate(candidateID) {
+  if (!candidateID || state.productPending) return;
+  const firstID = state.today?.items?.[0]?.id || "";
+  const candidate = [...(state.today?.items || []), ...(state.today?.alternatives || [])]
+    .find((item) => item.id === candidateID);
+  if (!candidate) return;
+  state.productPending = `today:${candidateID}`;
+  state.productError = "";
+  render();
+  try {
+    await api.startToday(learnerID, {
+      candidate_id: candidateID,
+      plan_minutes: state.today?.requested_minutes || state.learningContract?.default_session_minutes || 20,
+      override_reason: candidateID === firstID ? "" : "Learner selected a valid alternative from Today.",
+    });
+    state.productPending = "";
+    await refreshProfile();
+    await openCourse(candidate.course_id);
+  } catch (error) {
+    state.productError = errorMessage(error);
+  } finally {
+    state.productPending = "";
+    render();
+  }
+}
+
+async function removeLearningGoal(goalID) {
+  if (!goalID || state.productPending || !state.learningContract) return;
+  const contract = state.learningContract;
+  state.productPending = "contract";
+  state.productError = "";
+  render();
+  try {
+    state.learningContract = await api.updateLearningContract(learnerID, contractUpdatePayload(contract, (contract.goals || []).filter((goal) => goal.id !== goalID)));
+    await refreshProductSurfaces();
+  } catch (error) {
+    state.productError = errorMessage(error);
+  } finally {
+    state.productPending = "";
+    render();
+  }
 }
 
 async function openCourse(courseID) {
@@ -1975,6 +2443,12 @@ async function finishCurrentWork() {
     clearStoredAnswers(browserStorage(), answerStorageScope(work));
 
     try {
+      state.debrief = await api.debrief(learnerID, work.queue.session_id);
+    } catch {
+      state.debrief = null;
+    }
+
+    try {
       const nextWork = await api.next(learnerID, state.activeCourse.id);
       setWork(nextWork);
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1986,6 +2460,11 @@ async function finishCurrentWork() {
       state.screens = [];
       state.courseFinished = true;
     }
+    if (state.debrief) {
+      state.view = "debrief";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    refreshProductSurfaces();
   } catch (error) {
     state.courseError = errorMessage(error);
   } finally {
@@ -2002,6 +2481,24 @@ async function refreshProfile() {
     }
   } catch {
     // The current screen remains usable; foreground actions surface their errors.
+  }
+}
+
+async function refreshProductSurfaces() {
+  try {
+    const [today, weeklyOutlook, learningContract] = await Promise.all([
+      api.today(learnerID),
+      api.weeklyOutlook(learnerID),
+      api.learningContract(learnerID),
+    ]);
+    state.today = today;
+    state.weeklyOutlook = weeklyOutlook;
+    state.learningContract = learningContract;
+    if (["dashboard", "profile", "plan", "debrief"].includes(state.view)) {
+      render();
+    }
+  } catch {
+    // Foreground product actions surface errors; a stale summary remains safe.
   }
 }
 
@@ -2099,7 +2596,7 @@ function renderAndTop() {
 }
 
 function emptyProfile() {
-  return { learner_id: learnerID, mastery: {}, reviews: {}, queues: {}, remediations: {}, rewards: {}, metadata: {} };
+  return { learner_id: learnerID, mastery: {}, capability_mastery: {}, reviews: {}, queues: {}, remediations: {}, rewards: {}, metadata: {} };
 }
 
 function experiencePoints(profile) {

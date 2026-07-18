@@ -293,11 +293,25 @@ func (api httpAPI) learners(w http.ResponseWriter, r *http.Request) {
 			api.learnerEvents(w, r, learnerID)
 		case "evidence":
 			api.learnerEvidence(w, r, learnerID)
+		case "learning-contract":
+			api.learningContract(w, r, learnerID)
+		case "today":
+			api.today(w, r, learnerID)
+		case "knowledge-map":
+			api.knowledgeMap(w, r, learnerID)
+		case "debrief":
+			api.sessionDebrief(w, r, learnerID)
+		case "weekly-outlook":
+			api.weeklyOutlook(w, r, learnerID)
 		case "ask":
 			api.generalAsk(w, r, learnerID)
 		default:
 			writeError(w, fmt.Errorf("unknown learner route %q", r.URL.Path))
 		}
+		return
+	}
+	if len(parts) == 3 && parts[1] == "today" && parts[2] == "start" {
+		api.startToday(w, r, learnerID)
 		return
 	}
 	if len(parts) < 3 || parts[1] != "courses" {
@@ -335,6 +349,8 @@ func (api httpAPI) learners(w http.ResponseWriter, r *http.Request) {
 			api.debugReview(w, r, learnerID, courseID)
 		case "diagnostic":
 			api.diagnostic(w, r, learnerID, courseID)
+		case "placement-report":
+			api.placementReport(w, r, learnerID, courseID)
 		case "finish":
 			api.finish(w, r, learnerID, courseID)
 		case "complete":
@@ -349,6 +365,120 @@ func (api httpAPI) learners(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeError(w, fmt.Errorf("unknown learner route %q", r.URL.Path))
+}
+
+func (api httpAPI) learningContract(w http.ResponseWriter, r *http.Request, learnerID ID) {
+	switch r.Method {
+	case http.MethodGet:
+		profile, err := api.service.Learner(learnerID)
+		if err != nil {
+			writeError(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, effectiveLearningContract(profile.LearningContract))
+	case http.MethodPut:
+		var update LearningContractUpdate
+		if err := readJSON(r, &update); err != nil {
+			writeError(w, err)
+			return
+		}
+		contract, err := api.service.UpdateLearningContract(learnerID, update)
+		if err != nil {
+			writeError(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, contract)
+	default:
+		w.WriteHeader(http.StatusMethodNotAllowed)
+	}
+}
+
+func (api httpAPI) today(w http.ResponseWriter, r *http.Request, learnerID ID) {
+	if r.Method != http.MethodGet {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	minutes, err := queryInt(r, "minutes")
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	plan, err := api.service.Today(learnerID, minutes)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, plan)
+}
+
+func (api httpAPI) startToday(w http.ResponseWriter, r *http.Request, learnerID ID) {
+	if r.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	var request TodayStartRequest
+	if err := readJSON(r, &request); err != nil {
+		writeError(w, err)
+		return
+	}
+	result, err := api.service.StartTodayItem(learnerID, request)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, result)
+}
+
+func (api httpAPI) knowledgeMap(w http.ResponseWriter, r *http.Request, learnerID ID) {
+	if r.Method != http.MethodGet {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	result, err := api.service.LearnerKnowledgeMap(learnerID)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, result)
+}
+
+func (api httpAPI) sessionDebrief(w http.ResponseWriter, r *http.Request, learnerID ID) {
+	if r.Method != http.MethodGet {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	result, err := api.service.SessionDebrief(learnerID, ID(strings.TrimSpace(r.URL.Query().Get("session"))))
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, result)
+}
+
+func (api httpAPI) weeklyOutlook(w http.ResponseWriter, r *http.Request, learnerID ID) {
+	if r.Method != http.MethodGet {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	result, err := api.service.WeeklyOutlook(learnerID)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, result)
+}
+
+func (api httpAPI) placementReport(w http.ResponseWriter, r *http.Request, learnerID, courseID ID) {
+	if r.Method != http.MethodGet {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	result, err := api.service.PlacementReport(learnerID, courseID)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, result)
 }
 
 func (api httpAPI) learnerEvidence(w http.ResponseWriter, r *http.Request, learnerID ID) {

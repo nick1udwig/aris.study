@@ -85,6 +85,25 @@ func ApplyEvent(profile *LearnerProfile, courses map[ID]Course, event Event) err
 		if payload.TenantID != "" {
 			profile.TenantID = payload.TenantID
 		}
+	case EventLearningContractUpdated:
+		var payload LearningContractUpdatedPayload
+		if err := decodePayload(event.Payload, &payload); err != nil {
+			return err
+		}
+		profile.LearningContract = payload.Contract
+		profile.Constraints = append([]string(nil), payload.Contract.Constraints...)
+	case EventTodayPlanOverridden:
+		var payload TodayPlanOverriddenPayload
+		if err := decodePayload(event.Payload, &payload); err != nil {
+			return err
+		}
+		profile.Metadata["last_today_override"] = map[string]any{
+			"policy_version": payload.PolicyVersion,
+			"recommended_id": payload.RecommendedID,
+			"selected_id":    payload.SelectedID,
+			"reason":         payload.Reason,
+			"at":             event.At.Format(time.RFC3339Nano),
+		}
 	case EventSessionStarted:
 		profile.Metadata["last_session_id"] = string(event.SessionID)
 		profile.Metadata["last_course_id"] = string(event.CourseID)

@@ -8,6 +8,8 @@ The current implementation focuses on:
 - event-sourced learner state
 - release-qualified capability evidence with separate acquisition, retention,
   transfer, fluency, independence, and confidence projections
+- learner-wide, goal- and time-conditioned Today planning with inspectable
+  alternatives, knowledge map, placement report, debrief, and weekly outlook
 - knowledge-frontier computation
 - spaced-review bookkeeping with implicit encompassing credit
 - deterministic urgency/cost review-set compression across due graph nodes
@@ -84,6 +86,8 @@ Authentication is mandatory for learner data and mutations. Copy
 [`docs/authentication.md`](docs/authentication.md). The learner UI accepts an
 `access_token` once in the URL and keeps it only for the browser session.
 CLI requests read `ARISTUTOR_TOKEN`. Every mutation is durably idempotent.
+The learner-facing planning policy and endpoints are documented in
+[`docs/learning-product.md`](docs/learning-product.md).
 
 The backend uses `codex app-server` for queue planning, tutoring, and written
 answer evaluation. Queue population uses `--model gpt-5.6-sol --effort xhigh`

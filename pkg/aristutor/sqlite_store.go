@@ -524,7 +524,7 @@ func (s Store) appendEvent(event Event, expectedPlanningRevision *int64) (bool, 
 
 func eventAffectsQueuePlanning(eventType EventType) bool {
 	switch eventType {
-	case EventQueuePlanned, EventContentServed, EventWorkProgressed, EventLessonBetStarted, EventProblemAnswered, EventAssistanceRecorded, EventLessonCompleted, EventLessonFailed, EventReviewCompleted, EventDiagnosticStarted, EventDiagnosticAnswered, EventDiagnosticCancelled, EventRemediationStarted, EventRemediationResolved:
+	case EventQueuePlanned, EventContentServed, EventWorkProgressed, EventLessonBetStarted, EventProblemAnswered, EventAssistanceRecorded, EventLessonCompleted, EventLessonFailed, EventReviewCompleted, EventDiagnosticStarted, EventDiagnosticAnswered, EventDiagnosticCancelled, EventRemediationStarted, EventRemediationResolved, EventLearningContractUpdated:
 		return true
 	default:
 		return false
@@ -768,6 +768,7 @@ func loadLearner(reader sqlReader, learnerID ID) (LearnerProfile, error) {
 		Remediations      map[ID]RemediationCase             `json:"remediations"`
 		LessonBets        map[ID]LessonBet                   `json:"lesson_bets"`
 		CapabilityMastery map[string]CapabilityMasteryRecord `json:"capability_mastery"`
+		LearningContract  LearningContract                   `json:"learning_contract"`
 		Rewards           RewardState                        `json:"rewards"`
 	}
 	if err := unmarshalJSONColumn(learningStateJSON, &learningState); err != nil {
@@ -795,6 +796,9 @@ func loadLearner(reader sqlReader, learnerID ID) (LearnerProfile, error) {
 	}
 	if learningState.CapabilityMastery != nil {
 		profile.CapabilityMastery = learningState.CapabilityMastery
+	}
+	if learningState.LearningContract.Version > 0 {
+		profile.LearningContract = learningState.LearningContract
 	}
 	profile.Rewards = learningState.Rewards
 
@@ -1041,8 +1045,9 @@ func saveLearner(tx *sql.Tx, profile LearnerProfile, fallbackCreatedAt time.Time
 		Remediations      map[ID]RemediationCase             `json:"remediations"`
 		LessonBets        map[ID]LessonBet                   `json:"lesson_bets"`
 		CapabilityMastery map[string]CapabilityMasteryRecord `json:"capability_mastery"`
+		LearningContract  LearningContract                   `json:"learning_contract"`
 		Rewards           RewardState                        `json:"rewards"`
-	}{profile.Diagnostics, profile.Remediations, profile.LessonBets, profile.CapabilityMastery, profile.Rewards})
+	}{profile.Diagnostics, profile.Remediations, profile.LessonBets, profile.CapabilityMastery, profile.LearningContract, profile.Rewards})
 	if err != nil {
 		return err
 	}
