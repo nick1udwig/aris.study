@@ -15,7 +15,7 @@ func TestRemediationResolutionClosesSchedulingDeadEnd(t *testing.T) {
 	}
 	start, err := NewEvent(EventRemediationStarted, "ada", "tmaw", "session", "active-learning", RemediationStartedPayload{
 		CaseID: "case-one", Target: NodeRef{CourseID: "tmaw", NodeID: "active-learning"},
-		KnowledgePointID: "active-learning-core", TriggerFailureCount: 2,
+		TargetCapability: CapabilityRef{CourseID: "tmaw", ReleaseID: "tmaw@test", CapabilityID: "active-learning-core"}, TriggerFailureCount: 2,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -59,7 +59,8 @@ func TestRemediationResolutionEndpointRequiresTenantAuthority(t *testing.T) {
 		t.Fatal(err)
 	}
 	start, _ := NewEvent(EventRemediationStarted, "ada", "tmaw", "session", "active-learning", RemediationStartedPayload{
-		CaseID: "case-one", Target: NodeRef{CourseID: "tmaw", NodeID: "active-learning"}, TriggerFailureCount: 2,
+		CaseID: "case-one", Target: NodeRef{CourseID: "tmaw", NodeID: "active-learning"},
+		TargetCapability: CapabilityRef{CourseID: "tmaw", ReleaseID: "tmaw@test", CapabilityID: "active-learning-core"}, TriggerFailureCount: 2,
 	})
 	if err := store.AppendEvent(start); err != nil {
 		t.Fatal(err)

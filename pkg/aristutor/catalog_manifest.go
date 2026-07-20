@@ -16,7 +16,7 @@ import (
 
 const (
 	CatalogManifestFilename = "catalog-manifest.json"
-	CatalogManifestVersion  = 2
+	CatalogManifestVersion  = 3
 	SourceMapSchemaVersion  = 2
 
 	CourseReleasePublished = "published"

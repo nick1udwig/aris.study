@@ -5,7 +5,7 @@ import "fmt"
 // MathAcademyWayCourse is the in-memory content fixture. writeTestCourse adds
 // the explicit release contract used by runtime course files.
 func MathAcademyWayCourse() Course {
-	return Course{
+	course := Course{
 		ID:          "tmaw",
 		Title:       "The Math Academy Way",
 		Description: "A graphified course on the learning-science and system-design principles motivating Aristutor.",
@@ -74,9 +74,9 @@ func MathAcademyWayCourse() Course {
 					"What extra information can an encompassing edge provide beyond a prerequisite edge?",
 				}, "mastery-learning"),
 			}, "graph"),
-			lesson("knowledge-frontier", "Knowledge Frontier", "The frontier is the set of unmastered lessons closest to what the learner has mastered and ready to learn next.", []KnowledgePoint{
-				kp("knowledge-frontier-core", "Edge of mastery", "In a prerequisite graph, a frontier node is unmastered while its prerequisites are mastered. In a more general graph, nearest unmastered nodes approximate the edge of mastery.", "If A unlocks B and C, and A is mastered while B and C are not, B and C are frontier candidates.", []string{
-					"Compute the frontier for a graph where A is mastered and A points to B and C.",
+			lesson("knowledge-frontier", "Knowledge Frontier", "The frontier is the set of not-yet-ready activities whose exact capability requirements meet their authored levels.", []KnowledgePoint{
+				kp("knowledge-frontier-core", "Capability-derived activity boundary", "In a prerequisite graph, an activity is on the frontier when its targets are not ready and every required capability meets the edge's authored minimum level. Screen position and activity completion do not substitute for those levels.", "If activity B and C each require capability A at ready-to-layer, and A has qualifying evidence while B and C do not, B and C are frontier candidates.", []string{
+					"Compute the frontier for a graph where capability A is ready-to-layer and activities B and C require A.",
 					"Why should the tutor usually select new lessons from the frontier?",
 				}, "knowledge-graph"),
 			}, "graph", "state"),
@@ -131,7 +131,7 @@ func MathAcademyWayCourse() Course {
 			lesson("repetition-compression", "Repetition Compression", "Use encompassing edges to choose fewer tasks that cover more due reviews.", []KnowledgePoint{
 				kp("repetition-compression-core", "One task can review many concepts", "If an advanced task fully encompasses earlier concepts, completing it can count as review for those earlier concepts. This keeps learning time focused on progress.", "A queue chooses a frontier lesson that also practices an older due prerequisite, avoiding a separate explicit review.", []string{
 					"How can an encompassing edge reduce the number of explicit reviews?",
-					"What danger appears if the system ignores implicit review credit?",
+					"What danger appears if the system ignores valid mapped partial practice?",
 				}, "spaced-repetition", "layering"),
 			}, "review", "graph"),
 			lesson("lesson-queue", "Lesson Queue", "The tutor agent maintains a seeded queue of next tasks, balancing frontier lessons, reviews, and remediation.", []KnowledgePoint{
@@ -141,44 +141,45 @@ func MathAcademyWayCourse() Course {
 				}, "knowledge-frontier", "repetition-compression", "non-interference"),
 			}, "queue", "agent"),
 			lesson("learner-state", "Learner State and Action Logs", "Learner state is reconstructed from logged actions so debugging and consistency checks can replay history.", []KnowledgePoint{
-				kp("learner-state-core", "Event log as source of truth", "Every meaningful action is appended to a log. The current profile is a projection over that log, including mastery flags, due reviews, notes, and queues.", "A developer replays all events for learner A and reconstructs the same frontier and review schedule seen in the app.", []string{
+				kp("learner-state-core", "Event log as source of truth", "Every meaningful action is appended to a log. The current profile projects criterion evidence into capability levels and clocks while keeping placement, activity progress, notes, and queues separate.", "A developer replays all events for learner A and reconstructs the same capability frontier and review schedule seen in the app.", []string{
 					"Why should state be reconstructable from an action log?",
 					"What learner-state field is especially useful for frontier computation?",
 				}, "lesson-queue"),
 			}, "state", "debugging"),
 		},
-		Edges: []Edge{
-			pre("active-learning", "mastery-learning"),
-			pre("active-learning", "spaced-repetition"),
-			pre("direct-instruction", "cognitive-load"),
-			pre("direct-instruction", "deliberate-practice"),
-			pre("deliberate-practice", "mastery-learning"),
-			pre("mastery-learning", "knowledge-graph"),
-			pre("knowledge-graph", "knowledge-frontier"),
-			pre("knowledge-graph", "layering"),
-			pre("knowledge-frontier", "non-interference"),
-			pre("cognitive-load", "automaticity"),
-			pre("spaced-repetition", "interleaving"),
-			pre("spaced-repetition", "testing-effect"),
-			pre("spaced-repetition", "repetition-compression"),
-			pre("layering", "repetition-compression"),
-			pre("mastery-learning", "targeted-remediation"),
-			pre("knowledge-graph", "targeted-remediation"),
-			pre("knowledge-frontier", "lesson-queue"),
-			pre("non-interference", "lesson-queue"),
-			pre("repetition-compression", "lesson-queue"),
-			pre("lesson-queue", "learner-state"),
-			assoc("interleaving", "non-interference", "similar scheduling principles"),
-			assoc("testing-effect", "active-learning", "retrieval is an active learning mechanism"),
-			assoc("automaticity", "cognitive-load", "automaticity lowers cognitive load"),
-			encompass("lesson-queue", "knowledge-frontier", 0.7),
-			encompass("lesson-queue", "non-interference", 0.5),
-			encompass("repetition-compression", "spaced-repetition", 0.8),
-			encompass("repetition-compression", "layering", 0.8),
-			encompass("testing-effect", "active-learning", 0.6),
-			encompass("learner-state", "lesson-queue", 0.5),
-		},
 	}
+	course.CapabilityEdges = testNodeEdges(course.ID, []Edge{
+		pre("active-learning", "mastery-learning"),
+		pre("active-learning", "spaced-repetition"),
+		pre("direct-instruction", "cognitive-load"),
+		pre("direct-instruction", "deliberate-practice"),
+		pre("deliberate-practice", "mastery-learning"),
+		pre("mastery-learning", "knowledge-graph"),
+		pre("knowledge-graph", "knowledge-frontier"),
+		pre("knowledge-graph", "layering"),
+		pre("knowledge-frontier", "non-interference"),
+		pre("cognitive-load", "automaticity"),
+		pre("spaced-repetition", "interleaving"),
+		pre("spaced-repetition", "testing-effect"),
+		pre("spaced-repetition", "repetition-compression"),
+		pre("layering", "repetition-compression"),
+		pre("mastery-learning", "targeted-remediation"),
+		pre("knowledge-graph", "targeted-remediation"),
+		pre("knowledge-frontier", "lesson-queue"),
+		pre("non-interference", "lesson-queue"),
+		pre("repetition-compression", "lesson-queue"),
+		pre("lesson-queue", "learner-state"),
+		assoc("interleaving", "non-interference", "similar scheduling principles"),
+		assoc("testing-effect", "active-learning", "retrieval is an active learning mechanism"),
+		assoc("automaticity", "cognitive-load", "automaticity lowers cognitive load"),
+		encompass("lesson-queue", "knowledge-frontier", 0.7),
+		encompass("lesson-queue", "non-interference", 0.5),
+		encompass("repetition-compression", "spaced-repetition", 0.8),
+		encompass("repetition-compression", "layering", 0.8),
+		encompass("testing-effect", "active-learning", 0.6),
+		encompass("learner-state", "lesson-queue", 0.5),
+	})
+	return finalizeTestCourse(course, "tmaw@test")
 }
 
 func lesson(id, title, summary string, points []KnowledgePoint, tags ...string) LessonNode {
@@ -198,7 +199,7 @@ func kp(id, title, exposition, example string, questions []string, prereqs ...st
 	}
 	out.Problems = addTestReviewProblems(out.ID, out.Problems)
 	for _, prereq := range prereqs {
-		out.KeyPrerequisites = append(out.KeyPrerequisites, ID(prereq))
+		out.KeyPrerequisites = append(out.KeyPrerequisites, CapabilityRef{CourseID: "tmaw", CapabilityID: ID(prereq)})
 	}
 	return out
 }
@@ -243,4 +244,20 @@ func assoc(from, to, label string) Edge {
 
 func encompass(from, to string, weight float64) Edge {
 	return Edge{From: ID(from), To: ID(to), Kind: EdgeEncompassing, Weight: weight}
+}
+
+func testNodeEdges(courseID ID, edges []Edge) []CapabilityEdge {
+	result := make([]CapabilityEdge, 0, len(edges))
+	for _, edge := range edges {
+		minimum := CapabilityLevel("")
+		if edge.Kind == EdgePrerequisite {
+			minimum = CapabilityReadyToLayer
+		}
+		result = append(result, CapabilityEdge{
+			From: CapabilityRef{CourseID: courseID, CapabilityID: edge.From},
+			To:   CapabilityRef{CourseID: courseID, CapabilityID: edge.To},
+			Kind: edge.Kind, MinimumLevel: minimum, Weight: edge.Weight, Metadata: edge.Metadata,
+		})
+	}
+	return result
 }

@@ -59,11 +59,24 @@ func newHTTPHandler(service Service, frontendDir string) http.Handler {
 	mux.HandleFunc("/admin/studies", api.adminStudies)
 	mux.HandleFunc("/admin/studies/", api.adminStudy)
 	mux.HandleFunc("/admin/launch-readiness", api.adminLaunchReadiness)
+	mux.HandleFunc("/admin/fresh-item-jobs", api.adminFreshItemJobs)
+	mux.HandleFunc("/admin/fresh-item-jobs/", api.adminFreshItemJob)
 	if strings.TrimSpace(frontendDir) != "" {
 		registerFrontendVendor(mux, frontendDir)
-		mux.Handle("/", http.FileServer(http.Dir(frontendDir)))
+		mux.Handle("/", revalidatingFrontend(http.FileServer(http.Dir(frontendDir))))
 	}
 	return api.logRequests(api.protect(mux))
+}
+
+// revalidatingFrontend prevents a development browser from combining source
+// files from different revisions. Stable /src URLs are intentional while the
+// Go server serves the unbuilt learner app, so every navigation must validate
+// them instead of relying on heuristic freshness from Last-Modified.
+func revalidatingFrontend(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-cache")
+		next.ServeHTTP(w, r)
+	})
 }
 
 func registerFrontendVendor(mux *http.ServeMux, frontendDir string) {
@@ -92,7 +105,10 @@ func (api httpAPI) runtimeConfig(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusMethodNotAllowed)
 		return
 	}
-	config := map[string]any{"debug_ui": api.service.DebugUI, "authentication_required": true}
+	config := map[string]any{
+		"debug_ui": api.service.DebugUI, "authentication_required": true,
+		"fresh_item_runtime": api.service.FreshItems != nil,
+	}
 	if graphViewerURL := strings.TrimSpace(api.service.GraphViewerURL); graphViewerURL != "" {
 		config["graph_viewer_url"] = graphViewerURL
 	}
@@ -415,12 +431,6 @@ func (api httpAPI) learners(w http.ResponseWriter, r *http.Request) {
 			api.placementReport(w, r, learnerID, courseID)
 		case "finish":
 			api.finish(w, r, learnerID, courseID)
-		case "complete":
-			api.complete(w, r, learnerID, courseID)
-		case "fail":
-			api.fail(w, r, learnerID, courseID)
-		case "review":
-			api.review(w, r, learnerID, courseID)
 		default:
 			writeError(w, fmt.Errorf("unknown learner course route %q", parts[3]))
 		}
@@ -636,12 +646,12 @@ func (api httpAPI) reviews(w http.ResponseWriter, r *http.Request, learnerID, co
 		w.WriteHeader(http.StatusMethodNotAllowed)
 		return
 	}
-	reviews, err := api.service.DueReviews(learnerID, courseID)
+	reviews, err := api.service.DueCapabilities(learnerID, courseID)
 	if err != nil {
 		writeError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"due_reviews": reviews})
+	writeJSON(w, http.StatusOK, map[string]any{"due_capabilities": reviews})
 }
 
 func (api httpAPI) queue(w http.ResponseWriter, r *http.Request, learnerID, courseID ID) {
@@ -1005,84 +1015,22 @@ func (api httpAPI) replenishQueueIfLowAsync(learnerID, courseID ID) {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 		defer cancel()
 		_, err := api.service.ReplenishQueue(ctx, PlanQueueOptions{LearnerID: learnerID, CourseID: courseID, MaxItems: 5})
+		if isPlannerQueueValidationError(err) {
+			api.service.Logger.Warnf("background planner returned an invalid queue; retrying learner=%s course=%s error=%v", learnerID, courseID, err)
+			_, err = api.service.ReplenishQueue(ctx, PlanQueueOptions{LearnerID: learnerID, CourseID: courseID, MaxItems: 5})
+		}
 		if err != nil {
+			if isPlannerQueueValidationError(err) {
+				if _, floorErr := api.service.EnsureQueueFloor(learnerID, courseID); floorErr == nil {
+					api.service.Logger.Warnf("background planner returned invalid queues twice; retaining local queue learner=%s course=%s error=%v", learnerID, courseID, err)
+					return
+				}
+			}
 			api.service.Logger.Warnf("background queue replenishment failed learner=%s course=%s error=%v", learnerID, courseID, err)
 			return
 		}
 		api.service.Logger.Debugf("background queue replenishment completed learner=%s course=%s", learnerID, courseID)
 	}()
-}
-
-func (api httpAPI) complete(w http.ResponseWriter, r *http.Request, learnerID, courseID ID) {
-	if r.Method != http.MethodPost {
-		w.WriteHeader(http.StatusMethodNotAllowed)
-		return
-	}
-	var payload struct {
-		SessionID ID  `json:"session_id,omitempty"`
-		NodeID    ID  `json:"node_id"`
-		Correct   int `json:"correct"`
-		Total     int `json:"total"`
-	}
-	if err := readJSON(r, &payload); err != nil {
-		writeError(w, err)
-		return
-	}
-	profile, err := api.service.FinishQueueItemWithEvidence(learnerID, courseID, payload.SessionID,
-		QueueItem{Type: QueueLesson, NodeID: payload.NodeID}, FinishEvidence{Correct: payload.Correct, Total: payload.Total, RequireStoredEvidence: true})
-	if err != nil {
-		writeError(w, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, profile)
-}
-
-func (api httpAPI) fail(w http.ResponseWriter, r *http.Request, learnerID, courseID ID) {
-	if r.Method != http.MethodPost {
-		w.WriteHeader(http.StatusMethodNotAllowed)
-		return
-	}
-	var payload struct {
-		SessionID        ID     `json:"session_id,omitempty"`
-		NodeID           ID     `json:"node_id"`
-		KnowledgePointID ID     `json:"knowledge_point_id,omitempty"`
-		Reason           string `json:"reason,omitempty"`
-	}
-	if err := readJSON(r, &payload); err != nil {
-		writeError(w, err)
-		return
-	}
-	profile, err := api.service.RecordLessonFailed(learnerID, courseID, payload.SessionID, payload.NodeID, payload.KnowledgePointID, payload.Reason)
-	if err != nil {
-		writeError(w, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, profile)
-}
-
-func (api httpAPI) review(w http.ResponseWriter, r *http.Request, learnerID, courseID ID) {
-	if r.Method != http.MethodPost {
-		w.WriteHeader(http.StatusMethodNotAllowed)
-		return
-	}
-	var payload struct {
-		SessionID ID   `json:"session_id,omitempty"`
-		NodeID    ID   `json:"node_id"`
-		Correct   int  `json:"correct"`
-		Total     int  `json:"total"`
-		LookedUp  bool `json:"looked_up,omitempty"`
-	}
-	if err := readJSON(r, &payload); err != nil {
-		writeError(w, err)
-		return
-	}
-	profile, err := api.service.FinishQueueItemWithEvidence(learnerID, courseID, payload.SessionID,
-		QueueItem{Type: QueueReview, NodeID: payload.NodeID}, FinishEvidence{Correct: payload.Correct, Total: payload.Total, LookedUp: payload.LookedUp, RequireStoredEvidence: true})
-	if err != nil {
-		writeError(w, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, profile)
 }
 
 func (api httpAPI) events(w http.ResponseWriter, r *http.Request) {
@@ -1236,24 +1184,40 @@ func (api httpAPI) learnerEvents(w http.ResponseWriter, r *http.Request, learner
 }
 
 func RunHTTP(ctx context.Context, addr string, service Service, frontendDirs ...string) error {
+	if service.FreshItems != nil {
+		if err := service.FreshItems.Validate(); err != nil {
+			return fmt.Errorf("fresh-item runtime configuration: %w", err)
+		}
+	}
 	handler := NewHTTPHandler(service)
 	if len(frontendDirs) > 0 && strings.TrimSpace(frontendDirs[0]) != "" {
 		handler = NewHTTPHandlerWithFrontend(service, frontendDirs[0])
 	}
 	server := &http.Server{Addr: addr, Handler: handler}
 	workerCtx, stopWorker := context.WithCancel(ctx)
-	workerDone := make(chan error, 1)
+	assessmentWorkerDone := make(chan error, 1)
 	if service.ActivityAssessor != nil {
 		go func() {
-			workerDone <- service.RunAssessmentWorker(workerCtx, "http-assessment-worker", 500*time.Millisecond)
+			assessmentWorkerDone <- service.RunAssessmentWorker(workerCtx, "http-assessment-worker", 500*time.Millisecond)
 		}()
 	} else {
-		close(workerDone)
+		close(assessmentWorkerDone)
+	}
+	freshItemWorkerDone := make(chan error, 1)
+	if service.FreshItems != nil {
+		go func() {
+			freshItemWorkerDone <- service.RunFreshItemWorker(workerCtx, "http-fresh-item-worker", 500*time.Millisecond)
+		}()
+	} else {
+		close(freshItemWorkerDone)
 	}
 	defer func() {
 		stopWorker()
 		if service.ActivityAssessor != nil {
-			<-workerDone
+			<-assessmentWorkerDone
+		}
+		if service.FreshItems != nil {
+			<-freshItemWorkerDone
 		}
 		service.WaitForQueueReplenishments()
 	}()

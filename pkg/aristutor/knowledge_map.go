@@ -15,7 +15,10 @@ func (s Service) LearnerKnowledgeMap(learnerID ID) (KnowledgeMap, error) {
 	if err != nil {
 		return KnowledgeMap{}, err
 	}
-	now := s.now()
+	return learnerKnowledgeMapFrom(learnerID, learner, courses, curriculum, s.now())
+}
+
+func learnerKnowledgeMapFrom(learnerID ID, learner LearnerProfile, courses map[ID]Course, curriculum *CurriculumGraph, now time.Time) (KnowledgeMap, error) {
 	contract := effectiveLearningContract(learner.LearningContract)
 	result := KnowledgeMap{
 		LearnerID: learnerID, GeneratedAt: now, PolicyVersion: KnowledgeMapPolicyVersion,
@@ -28,10 +31,6 @@ func (s Service) LearnerKnowledgeMap(learnerID ID) (KnowledgeMap, error) {
 	sortIDs(courseIDs)
 	for _, courseID := range courseIDs {
 		course := courses[courseID]
-		releaseID, releaseErr := s.Store.CourseReleaseID(courseID)
-		if releaseErr != nil {
-			return KnowledgeMap{}, releaseErr
-		}
 		frontier := setFromIDs(curriculum.KnowledgeFrontier(learner, courseID))
 		due := setFromIDs(curriculum.DueReviewIDs(learner, courseID, now))
 		mappedCourse := KnowledgeMapCourse{CourseID: courseID, Title: course.Title, Nodes: []KnowledgeMapNode{}}
@@ -41,30 +40,28 @@ func (s Service) LearnerKnowledgeMap(learnerID ID) (KnowledgeMap, error) {
 				Prerequisites: sortedNodeRefs(curriculum.Prerequisites[NodeRef{CourseID: courseID, NodeID: node.ID}]),
 				Capabilities:  []KnowledgeMapCapability{},
 			}
-			refs := make([]CapabilityRef, 0, len(node.KnowledgePoints))
-			allCertified := len(node.KnowledgePoints) > 0
-			allDurable := len(node.KnowledgePoints) > 0
-			anyLearning := false
-			anyConfirmation := false
-			for _, knowledgePoint := range node.KnowledgePoints {
-				reference := CapabilityRef{CourseID: courseID, ReleaseID: releaseID, CapabilityID: knowledgePoint.ID}
-				refs = append(refs, reference)
-				record := learner.CapabilityMastery[reference.QualifiedID()]
-				status := capabilityMapStatus(record, now)
+			definition, definitionErr := lessonActivityForNode(course, node.ID)
+			if definitionErr != nil {
+				return KnowledgeMap{}, definitionErr
+			}
+			refs := append([]CapabilityRef(nil), definition.CapabilityTargets...)
+			for _, reference := range refs {
+				capability := curriculum.Capabilities[reference]
+				record := learner.CapabilityState[reference.QualifiedID()]
+				hypothesis, conditionallyPlaced := activePlacementHypothesis(learner, reference)
+				status := capabilityMapStatus(record, conditionallyPlaced, now)
 				mapped.Capabilities = append(mapped.Capabilities, KnowledgeMapCapability{
-					Ref: reference, Title: knowledgePoint.Title, Status: status,
+					Ref: reference, Title: capability.Title, Status: status,
 					Acquisition: record.Acquisition, Retention: record.Retention, Transfer: record.Transfer,
 					Fluency: record.Fluency, Independence: record.Independence, Confidence: record.Confidence,
-					NeedsCleanConfirmation: record.NeedsCleanConfirmation, NextReviewAt: record.NextReviewAt,
+					NeedsCleanConfirmation: record.NeedsCleanConfirmation,
+					ConditionalPlacement:   conditionallyPlaced, PlacementBasis: hypothesis.Basis,
+					NextReviewAt:  capabilityNextReviewAt(learner, reference),
 					EvidenceCount: record.EvidenceCount,
 				})
-				allCertified = allCertified && record.Certified
-				allDurable = allDurable && record.Durable
-				anyLearning = anyLearning || record.EligibleEvidenceCount > 0
-				anyConfirmation = anyConfirmation || record.NeedsCleanConfirmation
 			}
 			mapped.GoalIDs, _, _ = matchingGoalsForNode(contract, course, curriculum, node.ID, refs, now)
-			mapped.Status, mapped.Why = knowledgeMapNodeStatus(learner, mapped.Ref, frontier[node.ID], due[node.ID], allCertified, allDurable, anyLearning, anyConfirmation)
+			mapped.Status, mapped.Why = knowledgeMapNodeStatus(learner, course, mapped.Ref, frontier[node.ID], due[node.ID])
 			mappedCourse.Nodes = append(mappedCourse.Nodes, mapped)
 		}
 		result.Courses = append(result.Courses, mappedCourse)
@@ -72,16 +69,24 @@ func (s Service) LearnerKnowledgeMap(learnerID ID) (KnowledgeMap, error) {
 	return result, nil
 }
 
-func capabilityMapStatus(record CapabilityMasteryRecord, now time.Time) string {
+func capabilityMapStatus(record CapabilityState, conditionallyPlaced bool, now time.Time) string {
 	switch {
+	case record.RecoveryRequired:
+		return "recovery"
 	case record.NeedsCleanConfirmation:
 		return "confirmation_due"
+	case record.Automatic:
+		return "automatic"
 	case record.Durable:
 		return "durable"
-	case record.Certified && !record.NextReviewAt.IsZero() && !record.NextReviewAt.After(now):
+	case record.ReadyToLayer && !record.NextReviewAt.IsZero() && !record.NextReviewAt.After(now):
 		return "review_due"
-	case record.Certified:
-		return "certified"
+	case record.IndependentlyConfirmed:
+		return "independently_confirmed"
+	case record.ReadyToLayer:
+		return "ready_to_layer"
+	case conditionallyPlaced:
+		return "conditional_ready"
 	case record.EligibleEvidenceCount > 0:
 		return "learning"
 	default:
@@ -89,27 +94,44 @@ func capabilityMapStatus(record CapabilityMasteryRecord, now time.Time) string {
 	}
 }
 
-func knowledgeMapNodeStatus(learner LearnerProfile, ref NodeRef, frontier, due, allCertified, allDurable, anyLearning, anyConfirmation bool) (string, string) {
+func knowledgeMapNodeStatus(learner LearnerProfile, course Course, ref NodeRef, frontier, due bool) (string, string) {
 	for _, remediation := range learner.Remediations {
 		if remediationIsUnresolved(remediation.Status) && remediation.Target == ref {
 			return "recovery", "A targeted recovery plan must be resolved before ordinary advancement."
 		}
 	}
+	state := nodeLearningState(course, ref.NodeID, learner)
+	if len(state.Capabilities) == 0 && state.ActivityCompleted {
+		return "activity_completed", "Orientation activity complete; no knowledge or retention claim is attached."
+	}
+	anyLearning := false
+	anyConfirmation := false
+	for _, reference := range state.Capabilities {
+		record := learner.CapabilityState[reference.QualifiedID()]
+		anyLearning = anyLearning || record.EligibleEvidenceCount > 0
+		anyConfirmation = anyConfirmation || record.NeedsCleanConfirmation
+	}
 	switch {
+	case state.RecoveryRequired:
+		return "recovery", "A current capability failure requires targeted recovery before advancement."
 	case anyConfirmation:
 		return "confirmation_due", "Assisted performance is recorded; a fresh no-help task is required."
 	case due:
 		return "review_due", "At least one capability has reached its calibrated retrieval window."
-	case allDurable:
+	case state.Automatic:
+		return "automatic", "Every capability is independently confirmed and meets its fluency threshold."
+	case state.Durable:
 		return "durable", "Independent delayed retrieval or transfer supports durable capability claims."
-	case allCertified:
-		return "certified", "Fresh independent evidence supports every current capability in this lesson."
+	case state.IndependentlyConfirmed:
+		return "independently_confirmed", "Unprimed evidence independently confirms every capability."
+	case state.ConditionalReady:
+		return "conditional_ready", "Placement evidence tentatively opens this material; later unprimed work must confirm it."
+	case state.ReadyToLayer:
+		return "ready_to_layer", "Acquisition evidence is sufficient to build on this lesson's capabilities."
 	case anyLearning:
 		return "learning", "The lesson has evidence, but one or more capability claims still need confirmation."
-	case learner.Mastery[ref.NodeID].Provisional:
-		return "provisional", "Placement inferred this node; later closed-book evidence must confirm it."
-	case learner.Mastery[ref.NodeID].IsMastered:
-		return "completed", "The lesson roll-up is complete; capability evidence determines certification and review timing."
+	case state.ActivityCompleted:
+		return "activity_completed", "The lesson workflow is complete, but its knowledge targets are not yet ready to layer."
 	case frontier:
 		return "ready", "All prerequisite gates are satisfied, so this lesson is eligible now."
 	default:
@@ -147,9 +169,10 @@ func (s Service) PlacementReport(learnerID, courseID ID) (PlacementReport, error
 	diagnostic, hasDiagnostic := learner.Diagnostics[courseID]
 	report := PlacementReport{
 		LearnerID: learnerID, CourseID: courseID, CourseTitle: course.Title,
-		Status: "not_started", GeneratedAt: s.now(), TestedNodes: []ID{},
-		DemonstratedNodes: []ID{}, UncertainNodes: []ID{},
-		RecommendedStart: curriculum.KnowledgeFrontier(learner, courseID),
+		Status: "not_started", GeneratedAt: s.now(), TestedActivities: []ID{},
+		PassedProbes: []ID{}, FailedProbes: []ID{},
+		DirectHypotheses: []PlacementHypothesis{}, InferredHypotheses: []PlacementHypothesis{},
+		RecommendedActivities: curriculum.KnowledgeFrontier(learner, courseID),
 	}
 	if !hasDiagnostic {
 		report.Explanation = "No placement evidence exists yet. Begin the adaptive check or start at an eligible root."
@@ -157,26 +180,44 @@ func (s Service) PlacementReport(learnerID, courseID ID) (PlacementReport, error
 	}
 	report.Status = diagnostic.Status
 	report.QuestionsAnswered = diagnostic.QuestionsAnswered
+	report.MaxQuestions = diagnostic.MaxQuestions
 	for nodeID, tested := range diagnostic.Tested {
 		if tested {
-			report.TestedNodes = append(report.TestedNodes, nodeID)
+			report.TestedActivities = append(report.TestedActivities, nodeID)
 			if diagnostic.Passed[nodeID] {
-				report.DemonstratedNodes = append(report.DemonstratedNodes, nodeID)
+				report.PassedProbes = append(report.PassedProbes, nodeID)
 			} else {
-				report.UncertainNodes = append(report.UncertainNodes, nodeID)
+				report.FailedProbes = append(report.FailedProbes, nodeID)
 			}
 		}
 	}
-	sortIDs(report.TestedNodes)
-	sortIDs(report.DemonstratedNodes)
-	sortIDs(report.UncertainNodes)
+	for _, hypothesis := range learner.PlacementHypotheses {
+		if hypothesis.SourceNode.CourseID != courseID {
+			continue
+		}
+		switch hypothesis.Basis {
+		case PlacementDiagnosticDirect:
+			report.DirectHypotheses = append(report.DirectHypotheses, hypothesis)
+		case PlacementPrerequisiteInference:
+			report.InferredHypotheses = append(report.InferredHypotheses, hypothesis)
+		}
+	}
+	sortIDs(report.TestedActivities)
+	sortIDs(report.PassedProbes)
+	sortIDs(report.FailedProbes)
+	sort.Slice(report.DirectHypotheses, func(i, j int) bool {
+		return report.DirectHypotheses[i].Capability.QualifiedID() < report.DirectHypotheses[j].Capability.QualifiedID()
+	})
+	sort.Slice(report.InferredHypotheses, func(i, j int) bool {
+		return report.InferredHypotheses[i].Capability.QualifiedID() < report.InferredHypotheses[j].Capability.QualifiedID()
+	})
 	if diagnostic.MaxQuestions > 0 {
-		coverage := float64(diagnostic.QuestionsAnswered) / float64(diagnostic.MaxQuestions)
-		report.EstimatedPlacement = clamp01(0.35 + 0.55*coverage)
+		report.SamplingCoverage = clamp01(float64(diagnostic.QuestionsAnswered) / float64(diagnostic.MaxQuestions))
 	}
 	report.Explanation = fmt.Sprintf(
-		"Placement sampled %d node(s), inferred prerequisite closure only provisionally, and recommends the current frontier %v. Uncertain nodes are taught normally rather than guessed mastered.",
-		len(report.TestedNodes), report.RecommendedStart,
+		"Placement sampled %d activity presentation(s): %d passed and %d missed. It currently holds %d direct and %d inferred navigation hypotheses; neither is a knowledge claim. The recommended activity frontier is %v.",
+		len(report.TestedActivities), len(report.PassedProbes), len(report.FailedProbes),
+		len(report.DirectHypotheses), len(report.InferredHypotheses), report.RecommendedActivities,
 	)
 	return report, nil
 }

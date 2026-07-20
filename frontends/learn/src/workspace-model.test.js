@@ -6,6 +6,8 @@ import {
   activityArtifactForStage,
   annotationCountForStage,
   currentArtifactRevision,
+  horizontalSwipeDirection,
+  readingPageState,
   selectedPacketCitations,
   sourcesAreVisible,
 } from "./workspace-model.js";
@@ -18,10 +20,9 @@ const attempt = {
   definition: {
     kind: "studio",
     title: "Argument studio",
-    support: { require_closed_book: true },
     stages: [
       { id: "initial", title: "Initial", kind: "attempt", required: true },
-      { id: "transfer", title: "Transfer", kind: "transfer", independent: true, required: true },
+      { id: "transfer", title: "Transfer", kind: "transfer", independent: true, closed_book: true, required: true },
     ],
   },
 };
@@ -59,6 +60,21 @@ test("reading retrieval starts from a blank independent artifact and counts only
   const after = { artifact: { current_revision_id: "after-r" }, revisions: [{ id: "after-r", stage_id: "after", body: "Do not prefill me" }] };
   assert.equal(activityArtifactForStage(reading, [after]), null);
   assert.equal(annotationCountForStage([{ step_id: "during-1" }, { step_id: "during-2" }], "during-2"), 1);
+});
+
+test("reading pages open on the current revealed segment and clamp stale indexes", () => {
+  const packet = { segments: [{ id: "p1" }, { id: "p2" }, { id: "p3" }] };
+  assert.deepEqual(readingPageState(packet, { segment_ids: ["p2"] }).page, { id: "p2" });
+  assert.equal(readingPageState(packet, { segment_ids: ["p2"] }, 99).index, 2);
+  assert.equal(readingPageState(packet, { segment_ids: ["p2"] }, 0).canPrevious, false);
+  assert.equal(readingPageState(packet, { segment_ids: ["p2"] }, 0).canNext, true);
+});
+
+test("horizontal swipe intent ignores vertical scrolling and short drags", () => {
+  assert.equal(horizontalSwipeDirection(300, 100, 180, 112), "left");
+  assert.equal(horizontalSwipeDirection(20, 100, 120, 105), "right");
+  assert.equal(horizontalSwipeDirection(20, 100, 60, 102), "");
+  assert.equal(horizontalSwipeDirection(20, 100, 110, 240), "");
 });
 
 test("workspace markup has landmarks, labels, progress semantics, and no hidden source text", () => {
@@ -99,8 +115,11 @@ test("reading workspace exposes recommendation rationale and gates progression o
   const guide = { steps: [{ id: "during-1", segment_ids: ["s1"], annotation_prompts: ["What changes your prediction?"] }] };
   const gated = renderActivityWorkspace({ attempt: readingAttempt, packet, guide });
   assert.match(gated, /What changes your prediction/);
-  assert.match(gated, /data-reading-annotation-form/);
-  assert.match(gated, /Add 1 more anchored annotation/);
+  assert.match(gated, /press and hold a word/);
+  assert.match(gated, /data-reading-selection-action/);
+  assert.match(gated, /data-reading-segment-body/);
+  assert.doesNotMatch(gated, /annotation-kind/);
+  assert.match(gated, /Add 1 more note before turning the page/);
   assert.doesNotMatch(gated, /FUTURE SPOILER/);
   const ready = renderActivityWorkspace({ attempt: readingAttempt, packet, guide, annotations: [{ step_id: "during-1", segment_id: "s1", kind: "claim", body: "My note" }] });
   assert.doesNotMatch(ready, /Add 1 more anchored annotation/);

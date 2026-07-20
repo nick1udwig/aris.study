@@ -17,7 +17,7 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-const sqliteSchemaVersion = 13
+const sqliteSchemaVersion = 18
 const sqlTimeLayout = "2006-01-02T15:04:05.000000000Z07:00"
 
 type storeState struct {
@@ -256,6 +256,96 @@ var sqliteMigrations = map[int][]string{
 	11: sqliteSchemaV11,
 	12: sqliteSchemaV12,
 	13: sqliteSchemaV13,
+	14: {
+		`ALTER TABLE activity_stage_submissions ADD COLUMN citations_json TEXT NOT NULL DEFAULT '[]'`,
+	},
+	15: {
+		`ALTER TABLE capability_observations ADD COLUMN context TEXT NOT NULL DEFAULT 'scaffolded_practice'`,
+		`ALTER TABLE capability_observations ADD COLUMN required_criteria_json TEXT NOT NULL DEFAULT '[]'`,
+		`ALTER TABLE capability_observations ADD COLUMN evidence_policy_json TEXT NOT NULL DEFAULT '{}'`,
+		`DROP TABLE mastery_records`,
+		`DROP TABLE review_records`,
+	},
+	16: {
+		`ALTER TABLE capability_observations ADD COLUMN coverage_weight REAL NOT NULL DEFAULT 1`,
+	},
+	17: {
+		`CREATE TABLE generated_items (
+			id TEXT PRIMARY KEY,
+			course_id TEXT NOT NULL,
+			release_id TEXT NOT NULL,
+			node_id TEXT NOT NULL,
+			knowledge_point_id TEXT NOT NULL,
+			capability_id TEXT NOT NULL,
+			partition TEXT NOT NULL,
+			problem_json TEXT NOT NULL,
+			content_hash TEXT NOT NULL,
+			content_version TEXT NOT NULL,
+			status TEXT NOT NULL,
+			provenance_json TEXT NOT NULL,
+			validation_json TEXT NOT NULL,
+			generation_trace_json TEXT NOT NULL,
+			review_trace_json TEXT NOT NULL,
+			rejection_reasons_json TEXT NOT NULL,
+			created_at TEXT NOT NULL,
+			approved_at TEXT NOT NULL DEFAULT '',
+			UNIQUE(course_id, release_id, knowledge_point_id, content_hash),
+			UNIQUE(course_id, release_id, knowledge_point_id, content_version),
+			CHECK (partition IN ('acquisition', 'review')),
+			CHECK (status IN ('approved', 'rejected'))
+		)`,
+		`CREATE INDEX generated_items_target_idx ON generated_items(
+			course_id, release_id, capability_id, status, created_at
+		)`,
+	},
+	18: {
+		`CREATE TABLE fresh_item_jobs (
+			id TEXT PRIMARY KEY,
+			course_id TEXT NOT NULL,
+			release_id TEXT NOT NULL,
+			capability_id TEXT NOT NULL,
+			partition TEXT NOT NULL,
+			requested_count INTEGER NOT NULL,
+			approved_count INTEGER NOT NULL DEFAULT 0,
+			model TEXT NOT NULL,
+			effort TEXT NOT NULL,
+			review_model TEXT NOT NULL,
+			review_effort TEXT NOT NULL,
+			evaluator_model TEXT NOT NULL,
+			evaluator_effort TEXT NOT NULL,
+			skill_json TEXT NOT NULL,
+			max_rounds INTEGER NOT NULL,
+			max_attempts INTEGER NOT NULL,
+			trigger TEXT NOT NULL,
+			requested_by TEXT NOT NULL DEFAULT '',
+			status TEXT NOT NULL,
+			worker_id TEXT NOT NULL DEFAULT '',
+			attempt_count INTEGER NOT NULL DEFAULT 0,
+			report_json TEXT NOT NULL DEFAULT 'null',
+			error TEXT NOT NULL DEFAULT '',
+			created_at TEXT NOT NULL,
+			started_at TEXT NOT NULL DEFAULT '',
+			completed_at TEXT NOT NULL DEFAULT '',
+			available_at TEXT NOT NULL DEFAULT '',
+			lease_expires_at TEXT NOT NULL DEFAULT '',
+			CHECK (partition IN ('acquisition', 'review')),
+			CHECK (requested_count BETWEEN 1 AND 20),
+			CHECK (approved_count BETWEEN 0 AND requested_count),
+			CHECK (max_rounds BETWEEN 1 AND 10),
+			CHECK (max_attempts BETWEEN 1 AND 10),
+			CHECK (trigger IN ('runtime', 'tutor', 'admin')),
+			CHECK (status IN ('queued', 'running', 'completed', 'failed'))
+		)`,
+		`CREATE UNIQUE INDEX fresh_item_jobs_active_target_idx ON fresh_item_jobs(
+			course_id, release_id, capability_id, partition
+		) WHERE status IN ('queued', 'running')`,
+		`CREATE INDEX fresh_item_jobs_claim_idx ON fresh_item_jobs(
+			status, available_at, lease_expires_at, created_at
+		)`,
+		`CREATE INDEX fresh_item_jobs_target_idx ON fresh_item_jobs(
+			course_id, release_id, capability_id, partition, created_at
+		)`,
+	},
 }
 
 var sqliteSchemaV13 = []string{
@@ -773,7 +863,8 @@ func (s Store) AppendEvent(event Event) error {
 }
 
 // AppendEventIfPlanningVersion atomically rejects a stale queue-planning
-// result when mastery, reviews, or the active queue changed during generation.
+// result when capability knowledge, review clocks, or the active queue changed
+// during generation.
 func (s Store) AppendEventIfPlanningVersion(event Event, expected int64) (bool, error) {
 	return s.appendEvent(event, &expected)
 }
@@ -873,7 +964,7 @@ func eventAffectsQueuePlanning(eventType EventType) bool {
 
 func eventUsesCourseGraph(eventType EventType) bool {
 	switch eventType {
-	case EventLessonCompleted, EventLessonFailed, EventReviewCompleted, EventDiagnosticAnswered:
+	case EventLessonCompleted, EventLessonFailed, EventReviewCompleted, EventDiagnosticAnswered, EventRemediationStarted:
 		return true
 	default:
 		return false
@@ -928,33 +1019,25 @@ func projectQueryableEvent(tx *sql.Tx, event Event) error {
 		if err != nil {
 			return err
 		}
-		for index, observation := range payload.Evidence {
-			_, err := tx.Exec(`
-				INSERT INTO capability_observations(
-					id, event_id, observation_index, learner_id, course_id, release_id,
-					capability_id, rollup_course_id, rollup_node_id, criterion, outcome,
-					score, criterion_feedback, activity_id, activity_version, content_version,
-					independent, assistance_cost, retrieval_delay_hours, novelty, fresh,
-					latency_ms, assessor, assessor_confidence, ambiguous, abstained,
-					policy_version, eligible, observed_at
-				) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-				ID(fmt.Sprintf("obs_%s_%d", event.ID, index)), event.ID, index,
-				event.LearnerID, observation.Capability.CourseID, observation.Capability.ReleaseID,
-				observation.Capability.CapabilityID, observation.RollupNode.CourseID,
-				observation.RollupNode.NodeID, observation.Criterion, observation.Outcome,
-				observation.Score, observation.CriterionFeedback, observation.ActivityID,
-				observation.ActivityVersion, observation.ContentVersion,
-				boolInt(observation.Independent), observation.AssistanceCost,
-				observation.RetrievalDelayHours, observation.Novelty, boolInt(observation.Fresh),
-				observation.LatencyMS, observation.Assessor, observation.AssessorConfidence,
-				boolInt(observation.Ambiguous), boolInt(observation.Abstained),
-				observation.PolicyVersion, boolInt(observation.Eligible), formatSQLTime(event.At),
-			)
-			if err != nil {
-				return err
-			}
+		return insertCapabilityObservations(tx, event, payload.Evidence)
+	case EventActivityAssessed:
+		var payload ActivityAssessedPayload
+		if err := decodePayload(event.Payload, &payload); err != nil {
+			return err
 		}
-		return nil
+		if err := projectWorkspaceEvent(tx, event); err != nil {
+			return err
+		}
+		return insertCapabilityObservations(tx, event, payload.Evidence)
+	case EventAssessmentAdjudicated:
+		var payload AssessmentAdjudicatedPayload
+		if err := decodePayload(event.Payload, &payload); err != nil {
+			return err
+		}
+		if err := projectWorkspaceEvent(tx, event); err != nil {
+			return err
+		}
+		return insertCapabilityObservations(tx, event, payload.Evidence)
 	case EventAssistanceRecorded:
 		var payload AssistanceRecordedPayload
 		if err := decodePayload(event.Payload, &payload); err != nil {
@@ -1042,7 +1125,7 @@ func projectQueryableEvent(tx *sql.Tx, event Event) error {
 		return nil
 	case EventActivityAttemptStarted, EventActivityStageSubmitted, EventActivityAttemptCompleted,
 		EventArtifactRevisionCreated, EventDialogueStarted, EventDialogueTurnAdded,
-		EventAssessmentQueued, EventActivityAssessed, EventAssessmentFailed, EventAssessmentAdjudicated,
+		EventAssessmentQueued, EventAssessmentFailed,
 		EventReadingAnnotationAdded, EventAssessmentRetryScheduled:
 		return projectWorkspaceEvent(tx, event)
 	case EventStudyAssigned, EventStudyWithdrawn:
@@ -1050,6 +1133,44 @@ func projectQueryableEvent(tx *sql.Tx, event Event) error {
 	default:
 		return nil
 	}
+}
+
+func insertCapabilityObservations(tx *sql.Tx, event Event, observations []EvidenceObservationPayload) error {
+	for index, observation := range observations {
+		criteriaJSON, err := json.Marshal(observation.RequiredCriteria)
+		if err != nil {
+			return err
+		}
+		policyJSON, err := json.Marshal(observation.EvidencePolicy)
+		if err != nil {
+			return err
+		}
+		_, err = tx.Exec(`
+			INSERT INTO capability_observations(
+				id, event_id, observation_index, learner_id, course_id, release_id,
+				capability_id, rollup_course_id, rollup_node_id, criterion, outcome,
+				score, criterion_feedback, activity_id, activity_version, content_version,
+				independent, assistance_cost, retrieval_delay_hours, novelty, context, fresh,
+				latency_ms, assessor, assessor_confidence, coverage_weight, ambiguous, abstained,
+				policy_version, required_criteria_json, evidence_policy_json, eligible, observed_at
+			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			ID(fmt.Sprintf("obs_%s_%d", event.ID, index)), event.ID, index,
+			event.LearnerID, observation.Capability.CourseID, observation.Capability.ReleaseID,
+			observation.Capability.CapabilityID, observation.RollupNode.CourseID,
+			observation.RollupNode.NodeID, observation.Criterion, observation.Outcome,
+			observation.Score, observation.CriterionFeedback, observation.ActivityID,
+			observation.ActivityVersion, observation.ContentVersion,
+			boolInt(observation.Independent), observation.AssistanceCost,
+			observation.RetrievalDelayHours, observation.Novelty, observation.Context,
+			boolInt(observation.Fresh), observation.LatencyMS, observation.Assessor,
+			observation.AssessorConfidence, normalizedCoverageWeight(observation.CoverageWeight), boolInt(observation.Ambiguous), boolInt(observation.Abstained),
+			observation.PolicyVersion, string(criteriaJSON), string(policyJSON), boolInt(observation.Eligible), formatSQLTime(event.At),
+		)
+		if err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 type sqlReader interface {
@@ -1111,12 +1232,14 @@ func loadLearner(reader sqlReader, learnerID ID) (LearnerProfile, error) {
 		return LearnerProfile{}, fmt.Errorf("decode learner metadata: %w", err)
 	}
 	var learningState struct {
-		Diagnostics       map[ID]DiagnosticRecord            `json:"diagnostics"`
-		Remediations      map[ID]RemediationCase             `json:"remediations"`
-		LessonBets        map[ID]LessonBet                   `json:"lesson_bets"`
-		CapabilityMastery map[string]CapabilityMasteryRecord `json:"capability_mastery"`
-		LearningContract  LearningContract                   `json:"learning_contract"`
-		Rewards           RewardState                        `json:"rewards"`
+		Diagnostics         map[ID]DiagnosticRecord        `json:"diagnostics"`
+		Remediations        map[ID]RemediationCase         `json:"remediations"`
+		LessonBets          map[ID]LessonBet               `json:"lesson_bets"`
+		CapabilityState     map[string]CapabilityState     `json:"capability_state"`
+		PlacementHypotheses map[string]PlacementHypothesis `json:"placement_hypotheses"`
+		ActivityProgress    map[string]ActivityProgress    `json:"activity_progress"`
+		LearningContract    LearningContract               `json:"learning_contract"`
+		Rewards             RewardState                    `json:"rewards"`
 	}
 	if err := unmarshalJSONColumn(learningStateJSON, &learningState); err != nil {
 		return LearnerProfile{}, fmt.Errorf("decode learner learning state: %w", err)
@@ -1141,8 +1264,14 @@ func loadLearner(reader sqlReader, learnerID ID) (LearnerProfile, error) {
 	if learningState.LessonBets != nil {
 		profile.LessonBets = learningState.LessonBets
 	}
-	if learningState.CapabilityMastery != nil {
-		profile.CapabilityMastery = learningState.CapabilityMastery
+	if learningState.CapabilityState != nil {
+		profile.CapabilityState = learningState.CapabilityState
+	}
+	if learningState.PlacementHypotheses != nil {
+		profile.PlacementHypotheses = learningState.PlacementHypotheses
+	}
+	if learningState.ActivityProgress != nil {
+		profile.ActivityProgress = learningState.ActivityProgress
 	}
 	if learningState.LearningContract.Version > 0 {
 		profile.LearningContract = learningState.LearningContract
@@ -1150,94 +1279,6 @@ func loadLearner(reader sqlReader, learnerID ID) (LearnerProfile, error) {
 	profile.Rewards = learningState.Rewards
 
 	rows, err := reader.Query(`
-		SELECT node_id, is_mastered, updated_at, attempts, correct, last_failure_at,
-			average_duration_ms, timed_attempts, fluent, confidence, provisional,
-			evidence_ids_json, capability_ids_json, projection_version
-		FROM mastery_records WHERE learner_id = ?`, learnerID)
-	if err != nil {
-		return LearnerProfile{}, err
-	}
-	for rows.Next() {
-		var nodeID ID
-		var mastered, fluent, provisional int
-		var updatedAt, lastFailure, evidenceIDsJSON, capabilityIDsJSON string
-		var record MasteryRecord
-		if err := rows.Scan(&nodeID, &mastered, &updatedAt, &record.Attempts, &record.Correct, &lastFailure,
-			&record.AverageDurationMS, &record.TimedAttempts, &fluent, &record.Confidence, &provisional,
-			&evidenceIDsJSON, &capabilityIDsJSON, &record.ProjectionVersion); err != nil {
-			rows.Close()
-			return LearnerProfile{}, err
-		}
-		record.IsMastered = mastered != 0
-		record.Fluent = fluent != 0
-		record.Provisional = provisional != 0
-		if err := unmarshalJSONColumn(evidenceIDsJSON, &record.EvidenceIDs); err != nil {
-			rows.Close()
-			return LearnerProfile{}, fmt.Errorf("decode mastery evidence ids: %w", err)
-		}
-		if err := unmarshalJSONColumn(capabilityIDsJSON, &record.CapabilityIDs); err != nil {
-			rows.Close()
-			return LearnerProfile{}, fmt.Errorf("decode mastery capability ids: %w", err)
-		}
-		record.UpdatedAt, err = parseSQLTime(updatedAt)
-		if err != nil {
-			rows.Close()
-			return LearnerProfile{}, err
-		}
-		if lastFailure != "" {
-			failureAt, err := parseSQLTime(lastFailure)
-			if err != nil {
-				rows.Close()
-				return LearnerProfile{}, err
-			}
-			record.LastFailure = &failureAt
-		}
-		profile.Mastery[nodeID] = record
-	}
-	if err := rows.Close(); err != nil {
-		return LearnerProfile{}, err
-	}
-
-	rows, err = reader.Query(`
-		SELECT node_id, due_at, successful_reps, effective_reps, implicit_reps,
-			interval_hours, ease_factor, lapses, last_score, last_looked_up,
-			last_reviewed_at, last_scheduled_at
-		FROM review_records WHERE learner_id = ?`, learnerID)
-	if err != nil {
-		return LearnerProfile{}, err
-	}
-	for rows.Next() {
-		var dueAt, reviewedAt, scheduledAt string
-		var lookedUp int
-		var record ReviewRecord
-		if err := rows.Scan(
-			&record.NodeID, &dueAt, &record.SuccessfulReps, &record.EffectiveReps,
-			&record.ImplicitReps, &record.IntervalHours, &record.EaseFactor,
-			&record.Lapses, &record.LastScore, &lookedUp, &reviewedAt, &scheduledAt,
-		); err != nil {
-			rows.Close()
-			return LearnerProfile{}, err
-		}
-		record.LastLookedUp = lookedUp != 0
-		if record.DueAt, err = parseSQLTime(dueAt); err != nil {
-			rows.Close()
-			return LearnerProfile{}, err
-		}
-		if record.LastReviewedAt, err = parseSQLTime(reviewedAt); err != nil {
-			rows.Close()
-			return LearnerProfile{}, err
-		}
-		if record.LastScheduledAt, err = parseSQLTime(scheduledAt); err != nil {
-			rows.Close()
-			return LearnerProfile{}, err
-		}
-		profile.Reviews[record.NodeID] = record
-	}
-	if err := rows.Close(); err != nil {
-		return LearnerProfile{}, err
-	}
-
-	rows, err = reader.Query(`
 		SELECT course_id, queue_id, session_id, seed, created_at, trace_provider,
 			trace_thread_id, trace_turn_id, trace_prompt, trace_raw, trace_at
 		FROM lesson_queues WHERE learner_id = ?`, learnerID)
@@ -1388,13 +1429,15 @@ func saveLearner(tx *sql.Tx, profile LearnerProfile, fallbackCreatedAt time.Time
 		fallbackCreatedAt = time.Now().UTC()
 	}
 	learningState, err := json.Marshal(struct {
-		Diagnostics       map[ID]DiagnosticRecord            `json:"diagnostics"`
-		Remediations      map[ID]RemediationCase             `json:"remediations"`
-		LessonBets        map[ID]LessonBet                   `json:"lesson_bets"`
-		CapabilityMastery map[string]CapabilityMasteryRecord `json:"capability_mastery"`
-		LearningContract  LearningContract                   `json:"learning_contract"`
-		Rewards           RewardState                        `json:"rewards"`
-	}{profile.Diagnostics, profile.Remediations, profile.LessonBets, profile.CapabilityMastery, profile.LearningContract, profile.Rewards})
+		Diagnostics         map[ID]DiagnosticRecord        `json:"diagnostics"`
+		Remediations        map[ID]RemediationCase         `json:"remediations"`
+		LessonBets          map[ID]LessonBet               `json:"lesson_bets"`
+		CapabilityState     map[string]CapabilityState     `json:"capability_state"`
+		PlacementHypotheses map[string]PlacementHypothesis `json:"placement_hypotheses"`
+		ActivityProgress    map[string]ActivityProgress    `json:"activity_progress"`
+		LearningContract    LearningContract               `json:"learning_contract"`
+		Rewards             RewardState                    `json:"rewards"`
+	}{profile.Diagnostics, profile.Remediations, profile.LessonBets, profile.CapabilityState, profile.PlacementHypotheses, profile.ActivityProgress, profile.LearningContract, profile.Rewards})
 	if err != nil {
 		return err
 	}
@@ -1414,61 +1457,11 @@ func saveLearner(tx *sql.Tx, profile LearnerProfile, fallbackCreatedAt time.Time
 	); err != nil {
 		return err
 	}
-	for _, table := range []string{"mastery_records", "review_records", "queue_items", "lesson_queues", "learner_notes"} {
+	for _, table := range []string{"queue_items", "lesson_queues", "learner_notes"} {
 		if _, err := tx.Exec("DELETE FROM "+table+" WHERE learner_id = ?", profile.LearnerID); err != nil {
 			return err
 		}
 	}
-
-	for _, nodeID := range sortedMasteryIDs(profile.Mastery) {
-		record := profile.Mastery[nodeID]
-		evidenceIDs, err := json.Marshal(nonNilIDs(record.EvidenceIDs))
-		if err != nil {
-			return err
-		}
-		capabilityIDs, err := json.Marshal(nonNilStrings(record.CapabilityIDs))
-		if err != nil {
-			return err
-		}
-		lastFailure := ""
-		if record.LastFailure != nil {
-			lastFailure = formatSQLTime(*record.LastFailure)
-		}
-		if _, err := tx.Exec(`
-			INSERT INTO mastery_records(
-				learner_id, node_id, is_mastered, updated_at, attempts, correct, last_failure_at,
-				average_duration_ms, timed_attempts, fluent, confidence, provisional,
-				evidence_ids_json, capability_ids_json, projection_version
-			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			profile.LearnerID, nodeID, boolInt(record.IsMastered), formatSQLTime(record.UpdatedAt),
-			record.Attempts, record.Correct, lastFailure, record.AverageDurationMS,
-			record.TimedAttempts, boolInt(record.Fluent), record.Confidence, boolInt(record.Provisional),
-			string(evidenceIDs), string(capabilityIDs), record.ProjectionVersion,
-		); err != nil {
-			return err
-		}
-	}
-
-	for _, nodeID := range sortedReviewIDs(profile.Reviews) {
-		record := profile.Reviews[nodeID]
-		if record.NodeID == "" {
-			record.NodeID = nodeID
-		}
-		if _, err := tx.Exec(`
-			INSERT INTO review_records(
-				learner_id, node_id, due_at, successful_reps, effective_reps,
-				implicit_reps, interval_hours, ease_factor, lapses, last_score,
-				last_looked_up, last_reviewed_at, last_scheduled_at
-			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			profile.LearnerID, record.NodeID, formatSQLTime(record.DueAt), record.SuccessfulReps,
-			record.EffectiveReps, record.ImplicitReps, record.IntervalHours,
-			record.EaseFactor, record.Lapses, record.LastScore, boolInt(record.LastLookedUp),
-			formatSQLTime(record.LastReviewedAt), formatSQLTime(record.LastScheduledAt),
-		); err != nil {
-			return err
-		}
-	}
-
 	for _, courseID := range sortedQueueCourseIDs(profile.Queues) {
 		queue := profile.Queues[courseID]
 		if _, err := tx.Exec(`
@@ -1484,7 +1477,7 @@ func saveLearner(tx *sql.Tx, profile LearnerProfile, fallbackCreatedAt time.Time
 			return err
 		}
 		for position, item := range queue.Items {
-			reviewOf, err := json.Marshal(nonNilIDs(item.ReviewOf))
+			reviewOf, err := json.Marshal(nonNilCapabilityRefs(item.ReviewOf))
 			if err != nil {
 				return err
 			}
@@ -1869,22 +1862,11 @@ func nonNilStrings(values []string) []string {
 	return values
 }
 
-func sortedMasteryIDs(values map[ID]MasteryRecord) []ID {
-	ids := make([]ID, 0, len(values))
-	for id := range values {
-		ids = append(ids, id)
+func nonNilCapabilityRefs(values []CapabilityRef) []CapabilityRef {
+	if values == nil {
+		return []CapabilityRef{}
 	}
-	sortIDs(ids)
-	return ids
-}
-
-func sortedReviewIDs(values map[ID]ReviewRecord) []ID {
-	ids := make([]ID, 0, len(values))
-	for id := range values {
-		ids = append(ids, id)
-	}
-	sortIDs(ids)
-	return ids
+	return values
 }
 
 func sortedQueueCourseIDs(values map[ID]LessonQueue) []ID {

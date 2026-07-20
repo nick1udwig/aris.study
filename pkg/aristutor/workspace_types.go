@@ -28,15 +28,16 @@ type ActivityAttempt struct {
 }
 
 type StageSubmission struct {
-	ID                 ID        `json:"id"`
-	AttemptID          ID        `json:"attempt_id"`
-	StageID            ID        `json:"stage_id"`
-	Response           string    `json:"response,omitempty"`
-	ArtifactRevisionID ID        `json:"artifact_revision_id,omitempty"`
-	DialogueID         ID        `json:"dialogue_id,omitempty"`
-	AssistanceCost     int       `json:"assistance_cost"`
-	DurationMS         int64     `json:"duration_ms,omitempty"`
-	SubmittedAt        time.Time `json:"submitted_at"`
+	ID                 ID         `json:"id"`
+	AttemptID          ID         `json:"attempt_id"`
+	StageID            ID         `json:"stage_id"`
+	Response           string     `json:"response,omitempty"`
+	ArtifactRevisionID ID         `json:"artifact_revision_id,omitempty"`
+	DialogueID         ID         `json:"dialogue_id,omitempty"`
+	Citations          []Citation `json:"citations,omitempty"`
+	AssistanceCost     int        `json:"assistance_cost"`
+	DurationMS         int64      `json:"duration_ms,omitempty"`
+	SubmittedAt        time.Time  `json:"submitted_at"`
 }
 
 type Artifact struct {
@@ -151,12 +152,13 @@ type StartActivityAttemptRequest struct {
 }
 
 type SubmitActivityStageRequest struct {
-	StageID            ID     `json:"stage_id"`
-	Response           string `json:"response,omitempty"`
-	ArtifactRevisionID ID     `json:"artifact_revision_id,omitempty"`
-	DialogueID         ID     `json:"dialogue_id,omitempty"`
-	AssistanceCost     int    `json:"assistance_cost,omitempty"`
-	DurationMS         int64  `json:"duration_ms,omitempty"`
+	StageID            ID         `json:"stage_id"`
+	Response           string     `json:"response,omitempty"`
+	ArtifactRevisionID ID         `json:"artifact_revision_id,omitempty"`
+	DialogueID         ID         `json:"dialogue_id,omitempty"`
+	Citations          []Citation `json:"citations,omitempty"`
+	AssistanceCost     int        `json:"assistance_cost,omitempty"`
+	DurationMS         int64      `json:"duration_ms,omitempty"`
 }
 
 type CreateArtifactRequest struct {

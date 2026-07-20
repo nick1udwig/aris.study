@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"unicode/utf8"
 )
 
 func DefaultLearningContract() LearningContract {
@@ -59,6 +60,112 @@ func (s Service) UpdateLearningContract(learnerID ID, update LearningContractUpd
 		return LearningContract{}, err
 	}
 	return contract, nil
+}
+
+func (s Service) applyTutorGoalAction(learnerID, preferredCourseID ID, action TutorGoalAction) (LearningContract, bool, error) {
+	profile, err := s.Learner(learnerID)
+	if err != nil {
+		return LearningContract{}, false, err
+	}
+	contract := effectiveLearningContract(profile.LearningContract)
+	goals := append([]LearningGoal(nil), contract.Goals...)
+	operation := strings.ToLower(strings.TrimSpace(action.Operation))
+	goalID := ID(strings.TrimSpace(string(action.GoalID)))
+
+	switch operation {
+	case "", "none":
+		return contract, false, nil
+	case "remove":
+		if goalID == "" {
+			return LearningContract{}, false, errors.New("tutor goal removal requires an existing goal id")
+		}
+		index := -1
+		for i, goal := range goals {
+			if goal.ID == goalID {
+				index = i
+				break
+			}
+		}
+		if index < 0 {
+			return LearningContract{}, false, fmt.Errorf("tutor goal removal references unknown goal %q", goalID)
+		}
+		goals = append(goals[:index], goals[index+1:]...)
+	case "upsert":
+		title := strings.TrimSpace(action.Title)
+		if title == "" {
+			return LearningContract{}, false, errors.New("tutor goal update requires a title")
+		}
+		if utf8.RuneCountInString(title) > 160 {
+			return LearningContract{}, false, errors.New("tutor goal title must be at most 160 characters")
+		}
+		motivation := strings.TrimSpace(action.Motivation)
+		if utf8.RuneCountInString(motivation) > 1000 {
+			return LearningContract{}, false, errors.New("tutor goal motivation must be at most 1000 characters")
+		}
+		courseIDs := uniqueSortedIDs(action.CourseIDs)
+		if len(courseIDs) == 0 && preferredCourseID != "" {
+			courseIDs = []ID{preferredCourseID}
+		}
+		index := -1
+		if goalID != "" {
+			for i, goal := range goals {
+				if goal.ID == goalID {
+					index = i
+					break
+				}
+			}
+			if index < 0 {
+				return LearningContract{}, false, fmt.Errorf("tutor goal update references unknown goal %q", goalID)
+			}
+		} else if preferredCourseID != "" {
+			for i, goal := range goals {
+				for _, courseID := range goal.CourseIDs {
+					if courseID == preferredCourseID {
+						index = i
+						goalID = goal.ID
+						break
+					}
+				}
+				if index >= 0 {
+					break
+				}
+			}
+		}
+		priority := action.Priority
+		if priority == 0 {
+			priority = 3
+		}
+		if index >= 0 {
+			goal := goals[index]
+			goal.Title = title
+			if motivation != "" {
+				goal.Motivation = motivation
+			}
+			if len(courseIDs) > 0 {
+				goal.CourseIDs = courseIDs
+			}
+			goals[index] = goal
+		} else {
+			if len(courseIDs) == 0 {
+				return LearningContract{}, false, errors.New("a new tutor-set goal requires a course")
+			}
+			goals = append(goals, LearningGoal{
+				ID: ID(fmt.Sprintf("goal_tutor_%d", s.now().UnixNano())), Title: title, Motivation: motivation,
+				CourseIDs: courseIDs, Priority: priority,
+			})
+		}
+	default:
+		return LearningContract{}, false, fmt.Errorf("unsupported tutor goal operation %q", operation)
+	}
+
+	updated, err := s.UpdateLearningContract(learnerID, LearningContractUpdate{
+		WeeklyMinutes: contract.WeeklyMinutes, DefaultSessionMinutes: contract.DefaultSessionMinutes,
+		Goals: goals, PreferredModalities: contract.PreferredModalities, Constraints: contract.Constraints,
+	})
+	if err != nil {
+		return LearningContract{}, false, err
+	}
+	return updated, true, nil
 }
 
 func (s Service) validatedLearningContract(update LearningContractUpdate) (LearningContract, error) {

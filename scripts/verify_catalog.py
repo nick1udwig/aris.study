@@ -42,8 +42,8 @@ def canonical_graphs(root: pathlib.Path) -> set[str]:
 def verify(catalog: pathlib.Path, run_go_validation: bool = True) -> None:
     manifest_path = catalog / "catalog-manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    if manifest.get("schema_version") != 2:
-        raise ValueError("catalog manifest schema_version must be 2")
+    if manifest.get("schema_version") != 3:
+        raise ValueError("catalog manifest schema_version must be 3")
     if manifest.get("canonical_builder") != "skills/course-graph-builder":
         raise ValueError("canonical_builder must be skills/course-graph-builder")
     quality = manifest.get("quality_policy", {})
@@ -77,8 +77,17 @@ def verify(catalog: pathlib.Path, run_go_validation: bool = True) -> None:
         if sha256(source_path) != release.get("source_map_sha256"):
             raise ValueError(f"{release_id}: source-map SHA-256 mismatch")
         graph = json.loads(graph_path.read_text(encoding="utf-8"))
-        if graph.get("schema_version") != 2:
-            raise ValueError(f"{release_id}: graph schema_version must be 2")
+        if graph.get("schema_version") != 3:
+            raise ValueError(f"{release_id}: graph schema_version must be 3")
+
+        if "edges" in graph or "inter_course_edges" in graph:
+            raise ValueError(f"{release_id}: obsolete node-edge fields are forbidden")
+
+        capabilities = graph.get("capabilities")
+        activities = graph.get("activities")
+        capability_edges = graph.get("capability_edges")
+        if not isinstance(capabilities, list) or not isinstance(activities, list) or not isinstance(capability_edges, list):
+            raise ValueError(f"{release_id}: capability-first contract is incomplete")
         if graph.get("id") != course_id:
             raise ValueError(f"{release_id}: graph course ID mismatch")
         if graph.get("release_id") != release_id:

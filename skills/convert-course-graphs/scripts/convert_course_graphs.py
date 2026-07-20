@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert obsolete Aristutor course graphs to the mandatory v2 contract."""
+"""Convert obsolete Aristutor course graphs to the capability-first v3 contract."""
 
 from __future__ import annotations
 
@@ -15,11 +15,11 @@ from dataclasses import dataclass
 from typing import Any, Sequence
 
 
-COURSE_SCHEMA_VERSION = 2
+COURSE_SCHEMA_VERSION = 3
 SOURCE_MAP_SCHEMA_VERSION = 2
-CATALOG_SCHEMA_VERSION = 2
-OLD_COURSE_SCHEMA_VERSIONS = {None, 0, 1}
-OLD_CATALOG_SCHEMA_VERSIONS = {1}
+CATALOG_SCHEMA_VERSION = 3
+OLD_COURSE_SCHEMA_VERSIONS = {None, 0, 1, 2}
+OLD_CATALOG_SCHEMA_VERSIONS = {1, 2}
 
 
 class ConversionError(ValueError):
@@ -62,14 +62,84 @@ def qualified_ref(course_id: str, release_id: str, capability_id: str) -> dict[s
     }
 
 
+def ref_key(reference: dict[str, Any]) -> tuple[str, str, str]:
+    return (
+        required_text(reference, "course_id"),
+        required_text(reference, "release_id"),
+        required_text(reference, "capability_id"),
+    )
+
+
+def capability_criteria_index(
+    graph: dict[str, Any], release_id: str
+) -> dict[tuple[str, str, str], list[str]]:
+    if graph.get("schema_version") == COURSE_SCHEMA_VERSION:
+        capabilities = required_list(graph, "capabilities")
+    else:
+        capabilities, _ = generated_contract(graph, release_id)
+    result: dict[tuple[str, str, str], list[str]] = {}
+    for capability in capabilities:
+        if not isinstance(capability, dict) or not isinstance(capability.get("ref"), dict):
+            raise ConversionError("capabilities must contain qualified refs")
+        criteria = capability.get("criteria")
+        if not isinstance(criteria, list) or not criteria:
+            raise ConversionError("capabilities require authored criteria")
+        result[ref_key(capability["ref"])] = [required_text(item, "id") for item in criteria]
+    return result
+
+
+def inferred_criterion_mappings(
+    source: dict[str, Any],
+    target: dict[str, Any],
+    criteria_index: dict[tuple[str, str, str], list[str]],
+) -> list[dict[str, str]]:
+    source_ids = set(criteria_index.get(ref_key(source), []))
+    target_ids = criteria_index.get(ref_key(target), [])
+    if not target_ids or any(criterion not in source_ids for criterion in target_ids):
+        raise ConversionError(
+            "cannot infer encompassing criterion mapping; author it explicitly"
+        )
+    return [
+        {"from_criterion": criterion, "to_criterion": criterion}
+        for criterion in target_ids
+    ]
+
+
 def capability_for(
     course_id: str, release_id: str, node: dict[str, Any], knowledge_point: dict[str, Any]
 ) -> dict[str, Any]:
+    problems = knowledge_point.get("problems", [])
+    if not isinstance(problems, list):
+        raise ConversionError(
+            f"knowledge point {knowledge_point.get('id')!r}: problems must be a list"
+        )
+    acquisition_cases = sum(
+        1 for problem in problems
+        if isinstance(problem, dict) and not bool(problem.get("reserved_for_review", False))
+    )
     return {
         "ref": qualified_ref(course_id, release_id, required_text(knowledge_point, "id")),
         "type": "knowledge_point",
         "title": required_text(knowledge_point, "title"),
+        "description": required_text(knowledge_point, "title"),
         "rollup_node": {"course_id": course_id, "node_id": required_text(node, "id")},
+        "criteria": [
+            {
+                "id": "correctness",
+                "title": "Correctness",
+                "description": "The response is correct and satisfies the task's authored rubric.",
+                "minimum_score": 0.7,
+            }
+        ],
+        "evidence_policy": {
+            "minimum_ready_observations": min(2, max(1, acquisition_cases)),
+            "minimum_independent_confirmations": 1,
+            "minimum_acquisition": 0.7,
+            "minimum_confidence": 0.5,
+            "minimum_retention": 0.65,
+            "minimum_transfer": 0.75,
+            "minimum_fluency": 0.7,
+        },
     }
 
 
@@ -84,12 +154,13 @@ def lesson_activity_for(
     for point in points:
         if not isinstance(point, dict):
             raise ConversionError(f"node {node_id!r}: knowledge points must be objects")
-        targets.append(qualified_ref(course_id, release_id, required_text(point, "id")))
         problems = point.get("problems", [])
         if not isinstance(problems, list):
             raise ConversionError(
                 f"knowledge point {point.get('id')!r}: problems must be a list"
             )
+        if problems:
+            targets.append(qualified_ref(course_id, release_id, required_text(point, "id")))
         minutes += 2 + len(problems) * 2
     activity: dict[str, Any] = {
         "id": f"lesson:{course_id}:{node_id}",
@@ -161,46 +232,225 @@ def generated_contract(graph: dict[str, Any], release_id: str) -> tuple[list[Any
             if point_id in seen_points:
                 raise ConversionError(f"duplicate knowledge-point id {point_id!r}")
             seen_points.add(point_id)
-            capabilities.append(capability_for(course_id, release_id, node, point))
+            problems = point.get("problems", [])
+            if not isinstance(problems, list):
+                raise ConversionError(f"knowledge point {point_id!r}: problems must be a list")
+            if problems:
+                capabilities.append(capability_for(course_id, release_id, node, point))
         activities.append(lesson_activity_for(course_id, release_id, node))
     return capabilities, activities
 
 
-def convert_graph(graph: dict[str, Any], release_id: str) -> dict[str, Any]:
+def graph_capability_index(graph: dict[str, Any], release_id: str) -> dict[str, list[dict[str, str]]]:
+    course_id = required_text(graph, "id")
+    index: dict[str, list[dict[str, str]]] = {}
+    for node in required_list(graph, "nodes"):
+        if not isinstance(node, dict):
+            raise ConversionError("course nodes must be objects")
+        node_id = required_text(node, "id")
+        refs: list[dict[str, str]] = []
+        for point in required_list(node, "knowledge_points"):
+            if not isinstance(point, dict):
+                raise ConversionError(f"node {node_id!r}: knowledge points must be objects")
+            problems = point.get("problems", [])
+            if not isinstance(problems, list):
+                raise ConversionError(f"knowledge point {point.get('id')!r}: problems must be a list")
+            if problems:
+                refs.append(qualified_ref(course_id, release_id, required_text(point, "id")))
+        index[node_id] = refs
+    return index
+
+
+def converted_nodes(
+    graph: dict[str, Any], course_id: str, release_id: str,
+    node_capabilities: dict[str, list[dict[str, str]]],
+) -> list[dict[str, Any]]:
+    nodes = json.loads(json.dumps(required_list(graph, "nodes")))
+    for node in nodes:
+        for point in required_list(node, "knowledge_points"):
+            converted: list[dict[str, str]] = []
+            for prerequisite in point.get("key_prerequisites", []):
+                if isinstance(prerequisite, str):
+                    if prerequisite not in node_capabilities:
+                        raise ConversionError(
+                            f"knowledge point {point.get('id')!r}: unknown key prerequisite node {prerequisite!r}"
+                        )
+                    converted.extend(node_capabilities[prerequisite])
+                elif isinstance(prerequisite, dict):
+                    converted.append(prerequisite)
+                else:
+                    raise ConversionError("key prerequisites must be node ids or capability refs")
+            if converted:
+                unique = {json.dumps(item, sort_keys=True): item for item in converted}
+                point["key_prerequisites"] = [unique[key] for key in sorted(unique)]
+            else:
+                point.pop("key_prerequisites", None)
+    return nodes
+
+
+def merge_lesson_activities(
+    graph: dict[str, Any], generated: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    existing = graph.get("activities")
+    if not isinstance(existing, list):
+        return generated
+    expected = {item["node_id"]: item for item in generated}
+    result: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for original in existing:
+        if not isinstance(original, dict):
+            raise ConversionError("activities must be objects")
+        item = json.loads(json.dumps(original))
+        if item.get("kind") == "lesson":
+            node_id = item.get("node_id")
+            contract = expected.get(node_id)
+            if contract is None:
+                raise ConversionError(f"lesson activity names unknown node {node_id!r}")
+            for key in ("id", "version", "course_id", "release_id", "node_id", "capability_targets"):
+                item[key] = contract[key]
+            seen.add(node_id)
+        result.append(item)
+    for node_id, item in expected.items():
+        if node_id not in seen:
+            result.append(item)
+    return result
+
+
+def append_unique(values: list[dict[str, Any]], value: dict[str, Any]) -> None:
+    encoded = json.dumps(value, sort_keys=True)
+    if all(json.dumps(existing, sort_keys=True) != encoded for existing in values):
+        values.append(value)
+
+
+def convert_graph(
+    graph: dict[str, Any], release_id: str,
+    catalog_index: dict[str, tuple[str, dict[str, list[dict[str, str]]]]] | None = None,
+    criteria_index: dict[tuple[str, str, str], list[str]] | None = None,
+) -> dict[str, Any]:
     if not release_id.strip():
         raise ConversionError("release id must be a non-empty string")
     version = graph.get("schema_version")
+    local_criteria = capability_criteria_index(graph, release_id)
+    if criteria_index is None:
+        criteria_index = local_criteria
+    else:
+        criteria_index = {**criteria_index, **local_criteria}
     if version == COURSE_SCHEMA_VERSION:
-        validate_current_graph(graph, release_id)
-        return graph
+        normalized = json.loads(json.dumps(graph))
+        for edge in normalized.get("capability_edges", []):
+            if edge.get("kind") == "prerequisite":
+                edge.setdefault("minimum_level", "ready_to_layer")
+            elif edge.get("kind") == "encompassing" and not edge.get("criterion_mappings"):
+                edge["criterion_mappings"] = inferred_criterion_mappings(
+                    edge.get("from", {}), edge.get("to", {}), criteria_index
+                )
+        for activity in normalized.get("activities", []):
+            requirements = activity.get("prerequisite_capabilities", [])
+            for index, requirement in enumerate(requirements):
+                if isinstance(requirement, dict) and "capability" not in requirement:
+                    requirements[index] = {
+                        "capability": requirement,
+                        "minimum_level": "ready_to_layer",
+                    }
+        validate_current_graph(normalized, release_id, catalog_index)
+        return graph if normalized == graph else normalized
     if version not in OLD_COURSE_SCHEMA_VERSIONS:
         raise ConversionError(f"unsupported input course schema version {version!r}")
-    if "capabilities" in graph or "activities" in graph or "release_id" in graph:
-        raise ConversionError("partially converted graph; remove ambiguous contract fields or repair v2 explicitly")
+    course_id = required_text(graph, "id")
+    if version == 2 and graph.get("release_id") != release_id:
+        raise ConversionError(f"course {course_id!r}: release_id mismatch")
+    local_index = graph_capability_index(graph, release_id)
+    if catalog_index is None:
+        catalog_index = {course_id: (release_id, local_index)}
+    capabilities, generated_activities = generated_contract(graph, release_id)
+    activities = merge_lesson_activities(graph, generated_activities)
+    activity_by_node = {
+        item.get("node_id"): item for item in activities
+        if isinstance(item, dict) and item.get("kind") == "lesson"
+    }
 
-    capabilities, activities = generated_contract(graph, release_id)
-    result: dict[str, Any] = {"schema_version": COURSE_SCHEMA_VERSION}
-    for key, value in graph.items():
-        if key == "schema_version":
+    capability_edges: list[dict[str, Any]] = []
+    old_edges: list[tuple[dict[str, Any], str]] = []
+    for edge in graph.get("edges", []):
+        old_edges.append((edge, course_id))
+    for edge in graph.get("inter_course_edges", []):
+        old_edges.append((edge, ""))
+    for edge, local_course in old_edges:
+        if not isinstance(edge, dict):
+            raise ConversionError("course edges must be objects")
+        if local_course:
+            from_course = to_course = local_course
+            from_node, to_node = edge.get("from"), edge.get("to")
+        else:
+            from_endpoint, to_endpoint = edge.get("from"), edge.get("to")
+            if not isinstance(from_endpoint, dict) or not isinstance(to_endpoint, dict):
+                raise ConversionError("inter-course edges require object endpoints")
+            from_course, from_node = from_endpoint.get("course_id"), from_endpoint.get("node_id")
+            to_course, to_node = to_endpoint.get("course_id"), to_endpoint.get("node_id")
+        if from_course not in catalog_index or to_course not in catalog_index:
+            raise ConversionError("edge references a course unavailable to the converter")
+        _, from_nodes = catalog_index[from_course]
+        _, to_nodes = catalog_index[to_course]
+        if from_node not in from_nodes or to_node not in to_nodes:
+            raise ConversionError("edge references an unknown node")
+        from_refs, to_refs = from_nodes[from_node], to_nodes[to_node]
+        kind = edge.get("kind")
+        if kind == "prerequisite" and not from_refs:
+            if to_course != course_id:
+                raise ConversionError("completion-only cross-course prerequisites must be declared by the target course")
+            target = activity_by_node.get(to_node)
+            if target is None:
+                raise ConversionError("missing target lesson for completion prerequisite")
+            values = target.setdefault("completion_prerequisites", [])
+            source_release = catalog_index[from_course][0]
+            append_unique(values, {"id": f"lesson:{from_course}:{from_node}", "version": source_release})
             continue
-        result[key] = value
-        if key == "id":
-            result["release_id"] = release_id
-    if "release_id" not in result:
-        raise ConversionError("course id is required")
-    rebuilt: dict[str, Any] = {}
-    for key, value in result.items():
-        if key == "nodes":
-            rebuilt["capabilities"] = capabilities
-            rebuilt["activities"] = activities
+        if kind == "prerequisite" and not to_refs:
+            if to_course != course_id:
+                raise ConversionError("capability-to-completion cross-course prerequisites must be declared by the target course")
+            target = activity_by_node.get(to_node)
+            if target is None:
+                raise ConversionError("missing target lesson for capability prerequisite")
+            values = target.setdefault("prerequisite_capabilities", [])
+            for reference in from_refs:
+                append_unique(values, {"capability": reference, "minimum_level": "ready_to_layer"})
+            continue
+        if not from_refs or not to_refs:
+            continue
+        for source in from_refs:
+            for target in to_refs:
+                converted_edge: dict[str, Any] = {"from": source, "to": target, "kind": kind}
+                if kind == "prerequisite":
+                    converted_edge["minimum_level"] = "ready_to_layer"
+                elif kind == "encompassing":
+                    converted_edge["criterion_mappings"] = inferred_criterion_mappings(
+                        source, target, criteria_index
+                    )
+                if edge.get("weight") not in (None, 0):
+                    converted_edge["weight"] = edge["weight"]
+                if edge.get("metadata"):
+                    converted_edge["metadata"] = edge["metadata"]
+                append_unique(capability_edges, converted_edge)
+
+    rebuilt: dict[str, Any] = {"schema_version": COURSE_SCHEMA_VERSION}
+    for key, value in graph.items():
+        if key in {"schema_version", "release_id", "capabilities", "activities", "nodes", "edges", "inter_course_edges", "capability_edges"}:
+            continue
         rebuilt[key] = value
-    if "nodes" not in result:
-        raise ConversionError("nodes must be present")
-    validate_current_graph(rebuilt, release_id)
+    rebuilt["id"] = course_id
+    rebuilt["release_id"] = release_id
+    rebuilt["capabilities"] = capabilities
+    rebuilt["capability_edges"] = capability_edges
+    rebuilt["activities"] = activities
+    rebuilt["nodes"] = converted_nodes(graph, course_id, release_id, local_index)
+    validate_current_graph(rebuilt, release_id, catalog_index)
     return rebuilt
 
 
-def validate_current_graph(graph: dict[str, Any], release_id: str) -> None:
+def validate_current_graph(
+    graph: dict[str, Any], release_id: str,
+    catalog_index: dict[str, tuple[str, dict[str, list[dict[str, str]]]]] | None = None,
+) -> None:
     if graph.get("schema_version") != COURSE_SCHEMA_VERSION:
         raise ConversionError(f"course schema_version must be {COURSE_SCHEMA_VERSION}")
     course_id = required_text(graph, "id")
@@ -209,8 +459,20 @@ def validate_current_graph(graph: dict[str, Any], release_id: str) -> None:
             f"course {course_id!r}: release_id is {graph.get('release_id')!r}, want {release_id!r}"
         )
     capabilities, lessons = generated_contract(graph, release_id)
-    if graph.get("capabilities") != capabilities:
-        raise ConversionError(f"course {course_id!r}: explicit capabilities do not match knowledge points")
+    actual_capabilities = required_list(graph, "capabilities")
+    expected_refs = {json.dumps(item["ref"], sort_keys=True) for item in capabilities}
+    actual_refs = {
+        json.dumps(item.get("ref"), sort_keys=True)
+        for item in actual_capabilities if isinstance(item, dict)
+    }
+    if expected_refs != actual_refs:
+        raise ConversionError(f"course {course_id!r}: explicit capabilities do not match assessable knowledge points")
+    for capability in actual_capabilities:
+        if not isinstance(capability, dict) or not isinstance(capability.get("criteria"), list) or not capability["criteria"]:
+            raise ConversionError(f"course {course_id!r}: every capability requires authored criteria")
+        policy = capability.get("evidence_policy")
+        if not isinstance(policy, dict) or int(policy.get("minimum_ready_observations", 0)) < 1:
+            raise ConversionError(f"course {course_id!r}: every capability requires an evidence policy")
     activities = required_list(graph, "activities")
     if any(not isinstance(item, dict) for item in activities):
         raise ConversionError(f"course {course_id!r}: activities must be objects")
@@ -247,6 +509,16 @@ def validate_current_graph(graph: dict[str, Any], release_id: str) -> None:
         raise ConversionError(
             f"course {course_id!r}: missing lesson activities for nodes {missing}"
         )
+    edges = required_list(graph, "capability_edges")
+    if any(not isinstance(edge, dict) for edge in edges):
+        raise ConversionError(f"course {course_id!r}: capability edges must be objects")
+    if "edges" in graph or "inter_course_edges" in graph:
+        raise ConversionError(f"course {course_id!r}: v3 graphs cannot contain node edges")
+    for index, edge in enumerate(edges):
+        if edge.get("kind") == "encompassing" and not edge.get("criterion_mappings"):
+            raise ConversionError(
+                f"course {course_id!r}: capability_edges[{index}] requires criterion_mappings"
+            )
 
 
 def convert_source_map(
@@ -296,6 +568,9 @@ def plan_catalog(catalog: pathlib.Path) -> list[PlannedWrite]:
     releases = required_list(manifest, "releases")
     writes: list[PlannedWrite] = []
     converted_releases: list[dict[str, Any]] = []
+    loaded: list[tuple[dict[str, Any], str, str, pathlib.Path, pathlib.Path]] = []
+    catalog_index: dict[str, tuple[str, dict[str, list[dict[str, str]]]]] = {}
+    criteria_index: dict[tuple[str, str, str], list[str]] = {}
     for release in releases:
         if not isinstance(release, dict):
             raise ConversionError("catalog releases must be objects")
@@ -303,7 +578,14 @@ def plan_catalog(catalog: pathlib.Path) -> list[PlannedWrite]:
         release_id = required_text(release, "release_id")
         graph_path = confined(catalog, required_text(release, "graph_path"))
         source_path = confined(catalog, required_text(release, "source_map_path"))
-        converted_graph = convert_graph(load_object(graph_path), release_id)
+        graph = load_object(graph_path)
+        loaded.append((release, course_id, release_id, graph_path, source_path))
+        catalog_index[course_id] = (release_id, graph_capability_index(graph, release_id))
+        criteria_index.update(capability_criteria_index(graph, release_id))
+    for release, course_id, release_id, graph_path, source_path in loaded:
+        converted_graph = convert_graph(
+            load_object(graph_path), release_id, catalog_index, criteria_index
+        )
         if converted_graph.get("id") != course_id:
             raise ConversionError(f"release {release_id!r}: graph course id mismatch")
         converted_source = convert_source_map(load_object(source_path), course_id, release_id)

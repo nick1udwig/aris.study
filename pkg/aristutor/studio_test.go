@@ -59,8 +59,8 @@ func TestStudioRunsBoundedCoachRevisionCriticBlindAssessmentAndDelayedTransfer(t
 		ID: "studio-rubric", Version: "v1", Title: "Argument rubric",
 		Criteria: []RubricCriterion{{
 			ID: "analysis", Title: "Analysis", Description: "Makes a warranted claim", Weight: 1,
-			Capability: reference,
-			Levels:     []RubricLevel{{Score: 0, Description: "No warrant"}, {Score: 1, Description: "Specific warrant"}},
+			Capability: reference, CapabilityCriterionID: "correctness",
+			Levels: []RubricLevel{{Score: 0, Description: "No warrant"}, {Score: 1, Description: "Specific warrant"}},
 		}},
 	}
 	definition := NewStudioActivity("argument-studio", "v1", "Argument studio", "Develop and test a warranted claim.", []CapabilityRef{reference}, "", rubric)
@@ -192,8 +192,16 @@ func TestStudioRunsBoundedCoachRevisionCriticBlindAssessmentAndDelayedTransfer(t
 			transfer = observation
 		}
 	}
-	if !transfer.Independent || transfer.RetrievalDelayHours < 72 || !transfer.Eligible {
+	if !transfer.Independent || !transfer.Fresh || transfer.RetrievalDelayHours < 72 || !transfer.Eligible {
 		t.Fatalf("transfer evidence = %+v", transfer)
+	}
+	profile, err := service.Learner("learner")
+	if err != nil {
+		t.Fatal(err)
+	}
+	capability := profile.CapabilityState[reference.QualifiedID()]
+	if !capability.IndependentlyConfirmed || !capability.Durable {
+		t.Fatalf("delayed fresh Studio transfer did not project durable capability: %+v", capability)
 	}
 }
 

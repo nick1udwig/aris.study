@@ -44,7 +44,7 @@ func (p CodexAppServerPlanner) PlanQueue(ctx context.Context, req PlanRequest) (
 		effort = DefaultQueuePlannerEffort
 	}
 	effort = normalizedCodexEffort(effort)
-	p.Logger.Debugf("planner: starting codex app-server model=%s effort=%s prompt_bytes=%d frontier=%v due_reviews=%v", model, effort, len(prompt), req.Frontier, req.DueReviews)
+	p.Logger.Debugf("planner: starting codex app-server model=%s effort=%s prompt_bytes=%d frontier=%v due_capabilities=%v", model, effort, len(prompt), req.Frontier, req.DueCapabilities)
 	client := NewCodexAppServerClient(bin, p.CWD)
 	if err := client.Start(ctx); err != nil {
 		return LessonQueue{}, err
@@ -87,19 +87,30 @@ func (p CodexAppServerPlanner) PlanQueue(ctx context.Context, req PlanRequest) (
 }
 
 type CodexAppServerClient struct {
-	bin    string
-	cwd    string
-	cmd    *exec.Cmd
-	stdin  *bufio.Writer
-	stdout *bufio.Scanner
-	stderr bytes.Buffer
-	nextID int
-	mu     sync.Mutex
+	bin          string
+	cwd          string
+	cmd          *exec.Cmd
+	stdin        *bufio.Writer
+	stdout       *bufio.Scanner
+	stderr       bytes.Buffer
+	nextID       int
+	mu           sync.Mutex
+	dynamicTools map[string]map[string]CodexDynamicTool
 }
 
 type CodexTurnOptions struct {
 	Effort       string
 	OutputSchema any
+}
+
+// CodexDynamicTool is a thread-scoped, client-implemented tool exposed through
+// the app-server protocol. Tool results enter model context only when the model
+// elects to call the tool.
+type CodexDynamicTool struct {
+	Name        string
+	Description string
+	InputSchema any
+	Handler     func(context.Context, json.RawMessage) (string, error)
 }
 
 func NewCodexAppServerClient(bin, cwd string) *CodexAppServerClient {
@@ -153,7 +164,7 @@ func (c *CodexAppServerClient) Initialize(ctx context.Context) error {
 	return c.notify("initialized", map[string]any{})
 }
 
-func (c *CodexAppServerClient) StartThread(ctx context.Context, model string) (string, error) {
+func (c *CodexAppServerClient) StartThread(ctx context.Context, model string, dynamicTools ...CodexDynamicTool) (string, error) {
 	params := map[string]any{
 		"model":          model,
 		"ephemeral":      true,
@@ -163,6 +174,13 @@ func (c *CodexAppServerClient) StartThread(ctx context.Context, model string) (s
 	}
 	if c.cwd != "" {
 		params["cwd"] = c.cwd
+	}
+	toolSpecs, toolsByName, err := codexDynamicToolSpecs(dynamicTools)
+	if err != nil {
+		return "", err
+	}
+	if len(toolSpecs) > 0 {
+		params["dynamicTools"] = toolSpecs
 	}
 	result, err := c.call(ctx, "thread/start", params)
 	if err != nil {
@@ -179,7 +197,52 @@ func (c *CodexAppServerClient) StartThread(ctx context.Context, model string) (s
 	if decoded.Thread.ID == "" {
 		return "", errors.New("codex app-server thread/start returned no thread id")
 	}
+	if len(toolsByName) > 0 {
+		if c.dynamicTools == nil {
+			c.dynamicTools = map[string]map[string]CodexDynamicTool{}
+		}
+		c.dynamicTools[decoded.Thread.ID] = toolsByName
+	}
 	return decoded.Thread.ID, nil
+}
+
+func codexDynamicToolSpecs(tools []CodexDynamicTool) ([]map[string]any, map[string]CodexDynamicTool, error) {
+	if len(tools) == 0 {
+		return nil, nil, nil
+	}
+	specs := make([]map[string]any, 0, len(tools))
+	byName := make(map[string]CodexDynamicTool, len(tools))
+	for _, tool := range tools {
+		name := strings.TrimSpace(tool.Name)
+		if name == "" {
+			return nil, nil, errors.New("codex dynamic tool name is required")
+		}
+		if strings.TrimSpace(tool.Description) == "" {
+			return nil, nil, fmt.Errorf("codex dynamic tool %q description is required", name)
+		}
+		if tool.Handler == nil {
+			return nil, nil, fmt.Errorf("codex dynamic tool %q handler is required", name)
+		}
+		if _, duplicate := byName[name]; duplicate {
+			return nil, nil, fmt.Errorf("duplicate codex dynamic tool %q", name)
+		}
+		tool.Name = name
+		if tool.InputSchema == nil {
+			tool.InputSchema = map[string]any{
+				"type":                 "object",
+				"properties":           map[string]any{},
+				"additionalProperties": false,
+			}
+		}
+		byName[name] = tool
+		specs = append(specs, map[string]any{
+			"type":        "function",
+			"name":        name,
+			"description": tool.Description,
+			"inputSchema": tool.InputSchema,
+		})
+	}
+	return specs, byName, nil
 }
 
 func (c *CodexAppServerClient) StartTurnAndCollect(ctx context.Context, threadID, prompt string, opts CodexTurnOptions) (string, error) {
@@ -219,6 +282,16 @@ func (c *CodexAppServerClient) collectTurn(ctx context.Context, requestID int) (
 		if err := json.Unmarshal(c.stdout.Bytes(), &msg); err != nil {
 			continue
 		}
+		var method string
+		if raw, ok := msg["method"]; ok {
+			_ = json.Unmarshal(raw, &method)
+		}
+		if method == "item/tool/call" {
+			if err := c.handleDynamicToolCall(ctx, msg); err != nil {
+				return "", err
+			}
+			continue
+		}
 		if rawID, ok := msg["id"]; ok {
 			var responseID int
 			_ = json.Unmarshal(rawID, &responseID)
@@ -227,10 +300,6 @@ func (c *CodexAppServerClient) collectTurn(ctx context.Context, requestID int) (
 					return "", fmt.Errorf("codex app-server turn/start error: %s", string(rawErr))
 				}
 			}
-		}
-		var method string
-		if raw, ok := msg["method"]; ok {
-			_ = json.Unmarshal(raw, &method)
 		}
 		switch method {
 		case "item/agentMessage/delta":
@@ -285,6 +354,43 @@ func (c *CodexAppServerClient) collectTurn(ctx context.Context, requestID int) (
 		return "", err
 	}
 	return "", fmt.Errorf("codex app-server stream ended before turn/completed: %s", strings.TrimSpace(c.stderr.String()))
+}
+
+func (c *CodexAppServerClient) handleDynamicToolCall(ctx context.Context, msg map[string]json.RawMessage) error {
+	rawID, ok := msg["id"]
+	if !ok {
+		return errors.New("codex app-server dynamic tool call returned no request id")
+	}
+	var params struct {
+		Arguments json.RawMessage `json:"arguments"`
+		ThreadID  string          `json:"threadId"`
+		Tool      string          `json:"tool"`
+	}
+	if err := json.Unmarshal(msg["params"], &params); err != nil {
+		return c.sendDynamicToolResponse(rawID, "", fmt.Errorf("invalid dynamic tool call: %w", err))
+	}
+	tool, found := c.dynamicTools[params.ThreadID][params.Tool]
+	if !found {
+		return c.sendDynamicToolResponse(rawID, "", fmt.Errorf("dynamic tool %q is not registered for thread", params.Tool))
+	}
+	output, err := tool.Handler(ctx, params.Arguments)
+	return c.sendDynamicToolResponse(rawID, output, err)
+}
+
+func (c *CodexAppServerClient) sendDynamicToolResponse(rawID json.RawMessage, output string, toolErr error) error {
+	success := toolErr == nil
+	if toolErr != nil {
+		output = "Tool call failed: " + toolErr.Error()
+	}
+	return c.send(map[string]any{
+		"id": rawID,
+		"result": map[string]any{
+			"success": success,
+			"contentItems": []map[string]string{
+				{"type": "inputText", "text": output},
+			},
+		},
+	})
 }
 
 type completedTurnItem struct {
@@ -346,6 +452,16 @@ func normalizedCodexEffort(effort string) string {
 }
 
 func plannerOutputSchema(maxItems int) map[string]any {
+	capabilityRef := map[string]any{
+		"type":                 "object",
+		"additionalProperties": false,
+		"properties": map[string]any{
+			"course_id":     map[string]any{"type": "string"},
+			"release_id":    map[string]any{"type": "string"},
+			"capability_id": map[string]any{"type": "string"},
+		},
+		"required": []string{"course_id", "release_id", "capability_id"},
+	}
 	items := map[string]any{
 		"type":     "array",
 		"minItems": 1,
@@ -353,10 +469,10 @@ func plannerOutputSchema(maxItems int) map[string]any {
 			"type":                 "object",
 			"additionalProperties": false,
 			"properties": map[string]any{
-				"type":      map[string]any{"type": "string", "enum": []string{string(QueueLesson), string(QueueReview), string(QueueRemedy)}},
+				"type":      map[string]any{"type": "string", "enum": []string{string(QueueLesson), string(QueueReview)}},
 				"node_id":   map[string]any{"type": "string"},
 				"reason":    map[string]any{"type": "string"},
-				"review_of": map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
+				"review_of": map[string]any{"type": "array", "items": capabilityRef},
 			},
 			"required": []string{"type", "node_id", "reason", "review_of"},
 		},

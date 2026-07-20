@@ -36,8 +36,8 @@ func (s Store) EvidenceObservations(filter EvidenceFilter) ([]EvidenceObservatio
 			rollup_course_id, rollup_node_id, criterion, outcome, score,
 			criterion_feedback, activity_id, activity_version, content_version,
 			independent, assistance_cost, retrieval_delay_hours, novelty, fresh,
-			latency_ms, assessor, assessor_confidence, ambiguous, abstained,
-			policy_version, eligible, observed_at
+			latency_ms, assessor, assessor_confidence, coverage_weight, ambiguous, abstained,
+			policy_version, context, required_criteria_json, evidence_policy_json, eligible, observed_at
 		FROM capability_observations
 		WHERE 1 = 1`
 	arguments := []any{}
@@ -80,7 +80,7 @@ func (s Store) EvidenceObservations(filter EvidenceFilter) ([]EvidenceObservatio
 	for rows.Next() {
 		var observation EvidenceObservation
 		var independent, fresh, ambiguous, abstained, eligible int
-		var observedAt string
+		var observedAt, criteriaJSON, policyJSON string
 		if err := rows.Scan(
 			&observation.ID, &observation.EventID, &observation.LearnerID,
 			&observation.Capability.CourseID, &observation.Capability.ReleaseID,
@@ -90,8 +90,8 @@ func (s Store) EvidenceObservations(filter EvidenceFilter) ([]EvidenceObservatio
 			&observation.ActivityVersion, &observation.ContentVersion, &independent,
 			&observation.AssistanceCost, &observation.RetrievalDelayHours,
 			&observation.Novelty, &fresh, &observation.LatencyMS, &observation.Assessor,
-			&observation.AssessorConfidence, &ambiguous, &abstained,
-			&observation.PolicyVersion, &eligible, &observedAt,
+			&observation.AssessorConfidence, &observation.CoverageWeight, &ambiguous, &abstained,
+			&observation.PolicyVersion, &observation.Context, &criteriaJSON, &policyJSON, &eligible, &observedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -100,6 +100,12 @@ func (s Store) EvidenceObservations(filter EvidenceFilter) ([]EvidenceObservatio
 		observation.Ambiguous = ambiguous != 0
 		observation.Abstained = abstained != 0
 		observation.Eligible = eligible != 0
+		if err := unmarshalJSONColumn(criteriaJSON, &observation.RequiredCriteria); err != nil {
+			return nil, err
+		}
+		if err := unmarshalJSONColumn(policyJSON, &observation.EvidencePolicy); err != nil {
+			return nil, err
+		}
 		observation.ObservedAt, err = parseSQLTime(observedAt)
 		if err != nil {
 			return nil, err
@@ -146,6 +152,10 @@ func validateEvidenceObservation(observation EvidenceObservationPayload) error {
 		observation.AssessorConfidence < 0 || observation.AssessorConfidence > 1 {
 		return fmt.Errorf("assessor confidence must be between 0 and 1")
 	}
+	coverage := normalizedCoverageWeight(observation.CoverageWeight)
+	if math.IsNaN(coverage) || math.IsInf(coverage, 0) || coverage <= 0 || coverage > 1 {
+		return fmt.Errorf("evidence coverage weight must be in (0, 1]")
+	}
 	if observation.AssistanceCost < 0 || observation.RetrievalDelayHours < 0 || observation.LatencyMS < 0 {
 		return fmt.Errorf("evidence cost, delay, and latency cannot be negative")
 	}
@@ -158,9 +168,21 @@ func validateEvidenceObservation(observation EvidenceObservationPayload) error {
 		return fmt.Errorf("unknown evidence outcome %q", observation.Outcome)
 	}
 	switch observation.Novelty {
-	case NoveltyAcquisition, NoveltyRetrieval, NoveltyTransfer, NoveltyDiagnostic:
+	case NoveltyAcquisition, NoveltyRetrieval, NoveltyTransfer:
 	default:
 		return fmt.Errorf("unknown evidence novelty %q", observation.Novelty)
 	}
+	switch observation.Context {
+	case EvidenceContextScaffolded, EvidenceContextUnprimed, EvidenceContextAuthentic:
+	default:
+		return fmt.Errorf("unknown evidence context %q", observation.Context)
+	}
 	return nil
+}
+
+func normalizedCoverageWeight(weight float64) float64 {
+	if weight == 0 {
+		return 1
+	}
+	return weight
 }

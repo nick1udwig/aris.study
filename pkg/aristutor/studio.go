@@ -82,18 +82,21 @@ func NewStudioActivity(id ID, version, title, instructions string, targets []Cap
 		},
 		Stages: []ActivityStage{
 			{ID: "initial", Kind: StageAttempt, Title: "Initial attempt", EstimatedMinutes: 15,
-				RequiresArtifact: true, Independent: true, Novelty: NoveltyAcquisition, Required: true},
+				RequiresArtifact: true, Independent: true, Novelty: NoveltyAcquisition,
+				EvidenceContext: EvidenceContextScaffolded, Required: true},
 			{ID: "coach", Kind: StageCoach, Title: "Socratic coach", EstimatedMinutes: 8,
 				RequiresDialogue: true, Required: true},
 			{ID: "revision", Kind: StageRevise, Title: "Revision", EstimatedMinutes: 15,
-				RequiresArtifact: true, Required: true},
+				RequiresArtifact: true, Novelty: NoveltyAcquisition,
+				EvidenceContext: EvidenceContextScaffolded, Required: true},
 			{ID: "critic", Kind: StageReflect, Title: "Criterion critic", EstimatedMinutes: 8,
 				RequiresDialogue: true, Required: true},
 			{ID: "blind", Kind: StageAssess, Title: "Blind assessment", EstimatedMinutes: 4,
-				RequiresArtifact: true, RequiresAssessment: true, WithholdFeedback: true, Required: true},
+				RequiresArtifact: true, RequiresAssessment: true, Novelty: NoveltyAcquisition,
+				EvidenceContext: EvidenceContextScaffolded, WithholdFeedback: true, Required: true},
 			{ID: "transfer", Kind: StageTransfer, Title: "Delayed transfer", EstimatedMinutes: 20,
-				RequiresArtifact: true, Independent: true, DelayedHours: 72, Novelty: NoveltyTransfer,
-				WithholdFeedback: true, Required: true},
+				RequiresArtifact: true, Independent: true, ClosedBook: true, DelayedHours: 72, Novelty: NoveltyTransfer,
+				EvidenceContext: EvidenceContextAuthentic, WithholdFeedback: true, Required: true},
 		},
 	}
 }
@@ -295,12 +298,7 @@ func (s Service) RunNextAssessment(ctx context.Context, workerID string) (Assess
 		return retried, true, errors.Join(err, retryErr)
 	}
 	result = s.flagAssessmentDisagreement(job, result)
-	evidence, err := s.assessmentEvidence(attempt, job, revision, result)
-	if err != nil {
-		retried, retryErr := s.retryClaimedAssessment(job, err)
-		return retried, true, errors.Join(err, retryErr)
-	}
-	completed, err := s.completeClaimedAssessment(job, result, evidence)
+	completed, err := s.completeClaimedAssessment(job, result)
 	return completed, true, err
 }
 
@@ -375,15 +373,14 @@ func (s Service) flagAssessmentDisagreement(job AssessmentJob, result Assessment
 }
 
 func (s Service) assessmentEvidence(attempt ActivityAttempt, job AssessmentJob, revision ArtifactRevision, result AssessmentResult) ([]EvidenceObservationPayload, error) {
-	stage := ActivityStage{Novelty: NoveltyAcquisition}
+	var stage ActivityStage
+	stageFound := false
 	for _, candidate := range attempt.Definition.Stages {
 		if candidate.ID == revision.StageID {
 			stage = candidate
+			stageFound = true
 			break
 		}
-	}
-	if stage.Novelty == "" {
-		stage.Novelty = NoveltyAcquisition
 	}
 	assistance := 0
 	submissions, err := s.Store.StageSubmissions(attempt.ID)
@@ -423,31 +420,96 @@ func (s Service) assessmentEvidence(attempt ActivityAttempt, job AssessmentJob, 
 			break
 		}
 	}
-	criterionByID := map[ID]RubricCriterion{}
+	judgmentByID := map[ID]CriterionAssessment{}
+	for _, judgment := range result.Criteria {
+		judgmentByID[judgment.CriterionID] = judgment
+	}
+	freshByCapability := map[CapabilityRef]bool{}
+	evidenceVersion := stageEvidenceActivityVersion(attempt.ActivityVersion, revision.StageID)
 	for _, criterion := range job.Rubric.Criteria {
-		criterionByID[criterion.ID] = criterion
+		if criterion.Capability == (CapabilityRef{}) {
+			continue
+		}
+		if _, known := freshByCapability[criterion.Capability]; known {
+			continue
+		}
+		prior, err := s.Store.EvidenceObservations(EvidenceFilter{
+			LearnerID: attempt.LearnerID, CourseID: criterion.Capability.CourseID,
+			ReleaseID: criterion.Capability.ReleaseID, CapabilityID: criterion.Capability.CapabilityID,
+			ActivityID: attempt.ActivityID,
+		})
+		if err != nil {
+			return nil, err
+		}
+		fresh := true
+		for _, observation := range prior {
+			if observation.ActivityVersion == evidenceVersion {
+				fresh = false
+				break
+			}
+		}
+		freshByCapability[criterion.Capability] = fresh
 	}
 	var evidence []EvidenceObservationPayload
-	for _, judgment := range result.Criteria {
-		criterion, ok := criterionByID[judgment.CriterionID]
-		if !ok || criterion.Capability.CourseID == "" {
+	for _, criterion := range job.Rubric.Criteria {
+		if criterion.Capability.CourseID == "" {
 			continue
+		}
+		judgment, ok := judgmentByID[criterion.ID]
+		if !ok {
+			if !result.Abstained {
+				return nil, fmt.Errorf("assessment omitted rubric criterion %q", criterion.ID)
+			}
+			judgment = CriterionAssessment{
+				CriterionID: criterion.ID, Outcome: EvidenceAbstained,
+				Feedback: "The assessor abstained from this criterion.",
+			}
+		}
+		if !stageFound || stage.Novelty == "" || stage.EvidenceContext == "" {
+			return nil, fmt.Errorf("assessed artifact stage %q requires explicit novelty and evidence_context", revision.StageID)
+		}
+		course, err := s.Course(criterion.Capability.CourseID)
+		if err != nil {
+			return nil, err
+		}
+		capability, ok := courseCapability(course, criterion.Capability)
+		if !ok {
+			return nil, fmt.Errorf("rubric criterion %q references unavailable capability %q", criterion.ID, criterion.Capability.QualifiedID())
 		}
 		eligible := !result.Ambiguous && !result.Abstained && result.Confidence >= .7 && judgment.Confidence >= .7
 		evidence = append(evidence, EvidenceObservationPayload{
 			Capability: criterion.Capability,
-			RollupNode: NodeRef{CourseID: attempt.CourseID, NodeID: attempt.Definition.NodeID},
-			Criterion:  string(criterion.ID), Outcome: judgment.Outcome, Score: judgment.Score,
+			RollupNode: capability.RollupNode,
+			Criterion:  string(criterion.CapabilityCriterionID), Outcome: judgment.Outcome, Score: judgment.Score,
 			CriterionFeedback: judgment.Feedback, ActivityID: attempt.ActivityID,
-			ActivityVersion: attempt.ActivityVersion, ContentVersion: revision.ContentHash,
+			ActivityVersion: evidenceVersion, ContentVersion: evidenceVersion,
 			Independent: stage.Independent && assistance == 0, AssistanceCost: assistance,
-			RetrievalDelayHours: delay, Novelty: stage.Novelty, Fresh: true,
-			Assessor: result.Assessor, AssessorConfidence: judgment.Confidence,
+			RetrievalDelayHours: delay, Novelty: stage.Novelty, Context: stage.EvidenceContext,
+			Fresh:    freshByCapability[criterion.Capability],
+			Assessor: result.Assessor, AssessorConfidence: judgment.Confidence, CoverageWeight: 1,
 			Ambiguous: result.Ambiguous, Abstained: result.Abstained,
-			PolicyVersion: evidencePolicyVersion, Eligible: eligible,
+			PolicyVersion: evidencePolicyVersion, RequiredCriteria: append([]CapabilityCriterion(nil), capability.Criteria...),
+			EvidencePolicy: capability.EvidencePolicy, Eligible: eligible,
 		})
 	}
+	// Eligibility is a property of the capability attempt, not of one rubric
+	// row. One uncertain required criterion makes the entire bundle ineligible.
+	eligibleByCapability := map[string]bool{}
+	for index, observation := range evidence {
+		key := observation.Capability.QualifiedID()
+		if _, seen := eligibleByCapability[key]; !seen {
+			eligibleByCapability[key] = true
+		}
+		eligibleByCapability[key] = eligibleByCapability[key] && evidence[index].Eligible
+	}
+	for index := range evidence {
+		evidence[index].Eligible = eligibleByCapability[evidence[index].Capability.QualifiedID()]
+	}
 	return evidence, nil
+}
+
+func stageEvidenceActivityVersion(activityVersion string, stageID ID) string {
+	return activityVersion + "::stage:" + string(stageID)
 }
 
 func minFloat(left, right float64) float64 {

@@ -2,6 +2,7 @@ package aristutor
 
 import (
 	"context"
+	"encoding/json"
 	"strings"
 	"testing"
 	"time"
@@ -98,14 +99,14 @@ func TestKnowledgeFrontierProgressesFromRoots(t *testing.T) {
 	if !containsID(initial, "active-learning") || !containsID(initial, "direct-instruction") {
 		t.Fatalf("initial frontier = %v, want roots active-learning and direct-instruction", initial)
 	}
-	learner.Mastery["active-learning"] = MasteryRecord{IsMastered: true, UpdatedAt: time.Now()}
+	setTestNodeReady(&learner, course, "active-learning", time.Now())
 	next := graph.KnowledgeFrontier(learner)
 	if !containsID(next, "spaced-repetition") {
 		t.Fatalf("frontier after active-learning = %v, want spaced-repetition", next)
 	}
 }
 
-func TestReplaySchedulesReviewsAndImplicitCredit(t *testing.T) {
+func TestReplayKeepsActivityCompletionSeparateFromKnowledgeClaims(t *testing.T) {
 	course := MathAcademyWayCourse()
 	courses := map[ID]Course{course.ID: course}
 	first, err := NewEvent(EventLessonCompleted, "learner", course.ID, "session", "active-learning", LessonCompletedPayload{Correct: 3, Total: 3})
@@ -120,18 +121,18 @@ func TestReplaySchedulesReviewsAndImplicitCredit(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ReplayLearner() error = %v", err)
 	}
-	if !learner.Mastery["testing-effect"].IsMastered {
-		t.Fatal("testing-effect should be mastered after successful completion")
+	if len(learner.CapabilityState) != 0 {
+		t.Fatalf("completion created capability state: %+v", learner.CapabilityState)
 	}
-	if learner.Reviews["testing-effect"].DueAt.IsZero() {
-		t.Fatal("completion should schedule an explicit future review")
-	}
-	if learner.Reviews["active-learning"].ImplicitReps == 0 {
-		t.Fatal("testing-effect should give implicit review credit to active-learning")
+	for _, nodeID := range []ID{"active-learning", "testing-effect"} {
+		definition, _ := lessonActivityForNode(course, nodeID)
+		if learner.ActivityProgress[ActivityRef{ID: definition.ID, Version: definition.Version}.QualifiedID()].Completions != 1 {
+			t.Fatalf("activity %s was not completed", nodeID)
+		}
 	}
 }
 
-func TestRepeatedFailureSchedulesKeyPrerequisiteRemediation(t *testing.T) {
+func TestRepeatedFailureSummaryDoesNotInventPrerequisiteReviewState(t *testing.T) {
 	course := MathAcademyWayCourse()
 	courses := map[ID]Course{course.ID: course}
 	first, err := NewEvent(EventLessonFailed, "learner", course.ID, "session", "lesson-queue", LessonFailedPayload{KnowledgePointID: "lesson-queue-core"})
@@ -146,15 +147,16 @@ func TestRepeatedFailureSchedulesKeyPrerequisiteRemediation(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ReplayLearner() error = %v", err)
 	}
-	for _, id := range []ID{"knowledge-frontier", "repetition-compression", "non-interference"} {
-		review := learner.Reviews[id]
-		if review.NodeID == "" || review.DueAt.IsZero() {
-			t.Fatalf("expected remedial review for %s, got %+v", id, review)
-		}
+	if len(learner.CapabilityState) != 0 {
+		t.Fatalf("failure summaries manufactured prerequisite review state: %+v", learner.CapabilityState)
+	}
+	target := testCapabilityReference(course, "lesson-queue-core")
+	if got := intFromAny(learner.Metadata["failure_count:"+target.QualifiedID()]); got != 2 {
+		t.Fatalf("failure count = %d, want 2 for service-level remediation trigger", got)
 	}
 }
 
-func TestFailedLessonDoesNotCreateSpacedReviewForUnmasteredNode(t *testing.T) {
+func TestLowScoreCompletionStillRecordsActivityButNotKnowledge(t *testing.T) {
 	course := MathAcademyWayCourse()
 	courses := map[ID]Course{course.ID: course}
 	event, err := NewEvent(EventLessonCompleted, "learner", course.ID, "session", "direct-instruction", LessonCompletedPayload{Correct: 1, Total: 2})
@@ -165,11 +167,12 @@ func TestFailedLessonDoesNotCreateSpacedReviewForUnmasteredNode(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ReplayLearner() error = %v", err)
 	}
-	if learner.Mastery["direct-instruction"].IsMastered {
-		t.Fatal("low-score completion should not mark mastery")
+	if len(learner.CapabilityState) != 0 {
+		t.Fatal("completion summary should not create knowledge state")
 	}
-	if _, ok := learner.Reviews["direct-instruction"]; ok {
-		t.Fatal("unmastered failed lesson should not be scheduled as spaced review")
+	definition, _ := lessonActivityForNode(course, "direct-instruction")
+	if learner.ActivityProgress[ActivityRef{ID: definition.ID, Version: definition.Version}.QualifiedID()].Completions != 1 {
+		t.Fatal("activity completion missing")
 	}
 }
 
@@ -208,11 +211,11 @@ func TestServicePlanQueueLogsSessionSeedAndQueue(t *testing.T) {
 
 func TestMultipleChoiceEvaluationUsesCode(t *testing.T) {
 	problem := Problem{Type: ProblemMultipleChoice, CorrectAnswer: "B"}
-	correct := EvaluateMultipleChoice(problem, " b ")
+	correct := EvaluateMultipleChoice(problem, evaluatorTestCapability(), " b ")
 	if !correct.Satisfactory || correct.Evaluator != "code" {
 		t.Fatalf("correct evaluation = %+v, want satisfactory code result", correct)
 	}
-	wrong := EvaluateMultipleChoice(problem, "A")
+	wrong := EvaluateMultipleChoice(problem, evaluatorTestCapability(), "A")
 	if wrong.Satisfactory {
 		t.Fatalf("wrong evaluation = %+v, want unsatisfactory result", wrong)
 	}
@@ -246,7 +249,7 @@ func TestSubmitAnswerLogsProblemAttempt(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Learner() error = %v", err)
 	}
-	prefix := "problem:active-learning:active-learning-core:active-learning-core-mc1"
+	prefix := "problem:tmaw:active-learning:active-learning-core:active-learning-core-mc1"
 	if got := intFromAny(profile.Metadata[prefix+":attempts"]); got != 1 {
 		t.Fatalf("attempts metadata = %d, want 1", got)
 	}
@@ -259,6 +262,76 @@ func TestSubmitAnswerLogsProblemAttempt(t *testing.T) {
 	}
 	if events[len(events)-1].Type != EventProblemAnswered {
 		t.Fatalf("last event = %s, want %s", events[len(events)-1].Type, EventProblemAnswered)
+	}
+}
+
+func TestDeferredAnswerRecordsNotYetWithoutCallingWrittenEvaluator(t *testing.T) {
+	store := newTestStore(t)
+	service := NewService(store, stubPlanner{items: []QueueItem{{Type: QueueLesson, NodeID: "active-learning"}}})
+	if _, err := service.CreateLearner("learner"); err != nil {
+		t.Fatalf("CreateLearner() error = %v", err)
+	}
+	queue, err := service.PlanQueue(context.Background(), PlanQueueOptions{
+		LearnerID: "learner", CourseID: "tmaw", Seed: 29, MaxItems: 1,
+	})
+	if err != nil {
+		t.Fatalf("PlanQueue() error = %v", err)
+	}
+	work, err := service.NextWorkItem("learner", "tmaw")
+	if err != nil {
+		t.Fatalf("NextWorkItem() error = %v", err)
+	}
+	var problemID ID
+	for _, problem := range work.Node.KnowledgePoints[0].Problems {
+		if problem.Type == ProblemWritten {
+			problemID = problem.ID
+			break
+		}
+	}
+	if problemID == "" {
+		t.Fatal("active queue did not expose a written problem for the deferral test")
+	}
+	result, err := service.SubmitAnswer(context.Background(), AnswerSubmission{
+		LearnerID:        "learner",
+		CourseID:         "tmaw",
+		SessionID:        queue.SessionID,
+		QueueID:          queue.ID,
+		NodeID:           "active-learning",
+		KnowledgePointID: "active-learning-core",
+		ProblemID:        problemID,
+		Deferred:         true,
+	})
+	if err != nil {
+		t.Fatalf("SubmitAnswer(deferred) error = %v", err)
+	}
+	if !result.Deferred || result.Satisfactory || result.Evaluator != "learner-deferred" || result.Hint != "" {
+		t.Fatalf("SubmitAnswer(deferred) = %+v, want an explicit not-yet result", result)
+	}
+	if len(result.Criteria) == 0 || result.Criteria[0].Outcome != EvidenceUnsatisfactory {
+		t.Fatalf("deferred criteria = %+v, want auditable unsatisfactory evidence", result.Criteria)
+	}
+	profile, err := service.Learner("learner")
+	if err != nil {
+		t.Fatalf("Learner() error = %v", err)
+	}
+	prefix := "problem:tmaw:active-learning:active-learning-core:" + string(problemID)
+	if got := intFromAny(profile.Metadata[prefix+":attempts"]); got != 1 {
+		t.Fatalf("deferred attempts metadata = %d, want 1", got)
+	}
+	stats, err := store.ProblemAttemptStats("learner", "tmaw", queue.SessionID, queue.ID, "active-learning")
+	if err != nil {
+		t.Fatalf("ProblemAttemptStats() error = %v", err)
+	}
+	if stats.Attempts != 1 || stats.CompletedProblems != 0 {
+		t.Fatalf("deferred attempt stats = %+v, want one attempt and no false completion", stats)
+	}
+	events, err := store.EventsForLearner("learner")
+	if err != nil {
+		t.Fatalf("EventsForLearner() error = %v", err)
+	}
+	last := events[len(events)-1]
+	if last.Type != EventProblemAnswered || last.Payload["deferred"] != true {
+		t.Fatalf("deferred event = %+v, want problem_answered with deferred=true", last)
 	}
 }
 
@@ -581,7 +654,7 @@ func TestAskGeneralTutorUsesCourseCatalogAndLogsQuestion(t *testing.T) {
 		t.Fatalf("general tutor request = %+v, want catalog without lesson context", tutor.last)
 	}
 	for _, course := range tutor.last.Courses {
-		if len(course.MediaAssets) != 0 || len(course.Edges) != 0 || len(course.InterCourseEdges) != 0 {
+		if len(course.MediaAssets) != 0 || len(course.CapabilityEdges) != 0 {
 			t.Fatalf("general tutor course %q contains non-catalog graph detail", course.ID)
 		}
 		for _, node := range course.Nodes {
@@ -604,6 +677,102 @@ func TestAskGeneralTutorUsesCourseCatalogAndLogsQuestion(t *testing.T) {
 	last := events[len(events)-1]
 	if last.Type != EventTutorAsked || last.CourseID != "" || last.NodeID != "" {
 		t.Fatalf("last event = %+v, want general tutor event", last)
+	}
+}
+
+func TestGeneralTutorCanSetAndReviseAnExplicitlyRequestedGoal(t *testing.T) {
+	store := newTestStore(t)
+	tutor := &stubTutor{
+		answer: "I set that as your course goal.",
+		goalAction: &TutorGoalAction{
+			Operation: "upsert", Title: "Explain active learning clearly", CourseIDs: []ID{"tmaw"}, Priority: 3,
+		},
+	}
+	service := NewService(store, stubPlanner{})
+	service.Tutor = tutor
+	if _, err := service.CreateLearner("learner"); err != nil {
+		t.Fatalf("CreateLearner() error = %v", err)
+	}
+	answer, err := service.AskGeneralTutor(context.Background(), TutorQuestion{
+		LearnerID: "learner", GoalCourseID: "tmaw",
+		Conversation: []TutorConversationTurn{{Role: "learner", Content: "I want to use this material in my teaching."}},
+		Question:     "Please set that as my learning goal.",
+	})
+	if err != nil {
+		t.Fatalf("AskGeneralTutor() error = %v", err)
+	}
+	if answer.LearningContract == nil || len(answer.LearningContract.Goals) != 1 {
+		t.Fatalf("answer contract = %+v, want one tutor-set goal", answer.LearningContract)
+	}
+	goal := answer.LearningContract.Goals[0]
+	if goal.Title != "Explain active learning clearly" || !containsID(goal.CourseIDs, "tmaw") {
+		t.Fatalf("goal = %+v, want course-scoped tutor goal", goal)
+	}
+	if len(tutor.last.Question.Conversation) != 1 || tutor.last.Question.GoalCourseID != "tmaw" {
+		t.Fatalf("tutor context = %+v, want conversation and enrollment course", tutor.last.Question)
+	}
+
+	tutor.goalAction = &TutorGoalAction{
+		Operation: "upsert", GoalID: goal.ID, Title: "Teach active learning with concrete examples", CourseIDs: []ID{"tmaw"}, Priority: 4,
+	}
+	revised, err := service.AskGeneralTutor(context.Background(), TutorQuestion{
+		LearnerID: "learner", Question: "Revise my learning goal to focus on teaching with examples.",
+	})
+	if err != nil {
+		t.Fatalf("AskGeneralTutor() revision error = %v", err)
+	}
+	if revised.LearningContract == nil || len(revised.LearningContract.Goals) != 1 || revised.LearningContract.Goals[0].Title != "Teach active learning with concrete examples" {
+		t.Fatalf("revised contract = %+v, want one updated goal", revised.LearningContract)
+	}
+}
+
+func TestGeneralTutorIgnoresUnrequestedGoalMutation(t *testing.T) {
+	store := newTestStore(t)
+	tutor := &stubTutor{
+		answer: "Here is how the course is organized.",
+		goalAction: &TutorGoalAction{
+			Operation: "upsert", Title: "An unsolicited goal", CourseIDs: []ID{"tmaw"}, Priority: 3,
+		},
+	}
+	service := NewService(store, stubPlanner{})
+	service.Tutor = tutor
+	if _, err := service.CreateLearner("learner"); err != nil {
+		t.Fatalf("CreateLearner() error = %v", err)
+	}
+	answer, err := service.AskGeneralTutor(context.Background(), TutorQuestion{
+		LearnerID: "learner", Question: "How is this course organized?",
+	})
+	if err != nil {
+		t.Fatalf("AskGeneralTutor() error = %v", err)
+	}
+	if answer.LearningContract != nil {
+		t.Fatalf("answer contract = %+v, want no unsolicited update", answer.LearningContract)
+	}
+	profile, err := service.Learner("learner")
+	if err != nil {
+		t.Fatalf("Learner() error = %v", err)
+	}
+	if len(profile.LearningContract.Goals) != 0 {
+		t.Fatalf("learner goals = %+v, want no unsolicited mutation", profile.LearningContract.Goals)
+	}
+}
+
+func TestTutorGoalEditRequestRequiresAnExplicitInstruction(t *testing.T) {
+	tests := []struct {
+		question string
+		want     bool
+	}{
+		{"Please set that as my learning goal.", true},
+		{"Revise my learning goal to focus on teaching.", true},
+		{"Could you remove the old goal?", true},
+		{"What goals are currently set?", false},
+		{"I am upset about my current goal.", false},
+		{"How does this course fit my objectives?", false},
+	}
+	for _, test := range tests {
+		if got := tutorGoalEditRequested(test.question); got != test.want {
+			t.Errorf("tutorGoalEditRequested(%q) = %t, want %t", test.question, got, test.want)
+		}
 	}
 }
 
@@ -644,6 +813,70 @@ func TestGeneralTutorPromptOmitsAssessmentContent(t *testing.T) {
 	}
 }
 
+func TestTutorContextIsLazyAndFullProfileRemainsAvailable(t *testing.T) {
+	profile := NewLearnerProfile("learner")
+	profile.Constraints = []string{"state-only constraint"}
+	profile.Metadata["served_content\x00node"] = "full-state-only sentinel"
+	profile.Queues["tmaw"] = LessonQueue{
+		ID: "queue", CourseID: "tmaw",
+		AgentTrace: AgentTrace{Prompt: "full-state-only prior prompt", Raw: "full-state-only prior result"},
+	}
+	course := MathAcademyWayCourse()
+	course.Nodes[1].KnowledgePoints[0].Exposition = "other-node content only available on demand"
+	requests := []TutorRequest{
+		{
+			Course: course, Node: course.Nodes[0], Learner: profile,
+			Question: TutorQuestion{NodeID: course.Nodes[0].ID, Question: "What does this mean?"},
+		},
+		{
+			Courses: []Course{course}, Learner: profile,
+			Question: TutorQuestion{Question: "How am I doing?"},
+		},
+	}
+	for _, request := range requests {
+		prompt, err := BuildTutorPrompt(request)
+		if err != nil {
+			t.Fatalf("BuildTutorPrompt() error = %v", err)
+		}
+		for _, required := range []string{`"access": "on_demand"`, `"tool": "inspect_learning_context"`} {
+			if !strings.Contains(prompt, required) {
+				t.Fatalf("tutor prompt omitted learner-state reference %s", required)
+			}
+		}
+		for _, fullStateOnly := range []string{"state-only constraint", "full-state-only sentinel", "full-state-only prior prompt", "full-state-only prior result", `"capability_state"`, "other-node content only available on demand"} {
+			if strings.Contains(prompt, fullStateOnly) {
+				t.Fatalf("tutor prompt eagerly embedded learner state %q", fullStateOnly)
+			}
+		}
+	}
+
+	tool := tutorContextDynamicTool(TutorRequest{Course: course, Learner: profile})
+	if tool.Name != TutorContextToolName {
+		t.Fatalf("context tool name = %q, want %q", tool.Name, TutorContextToolName)
+	}
+	stateJSON, err := tool.Handler(context.Background(), json.RawMessage(`{"view":"profile","profile_section":"full"}`))
+	if err != nil {
+		t.Fatalf("context tool error = %v", err)
+	}
+	var response struct {
+		Data LearnerProfile `json:"data"`
+	}
+	if err := json.Unmarshal([]byte(stateJSON), &response); err != nil {
+		t.Fatalf("context tool returned invalid JSON: %v", err)
+	}
+	gotJSON, err := json.Marshal(response.Data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantJSON, err := json.Marshal(profile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(gotJSON) != string(wantJSON) {
+		t.Fatalf("context tool profile = %s, want complete snapshot %s", gotJSON, wantJSON)
+	}
+}
+
 func TestLearnerForPlannerStripsRecursiveTrace(t *testing.T) {
 	profile := NewLearnerProfile("learner")
 	profile.Queues["tmaw"] = LessonQueue{
@@ -656,15 +889,15 @@ func TestLearnerForPlannerStripsRecursiveTrace(t *testing.T) {
 		},
 	}
 	req := PlanRequest{
-		Course:      MathAcademyWayCourse(),
-		Learner:     LearnerForPlanner(profile),
-		SessionID:   "session",
-		Seed:        1,
-		Frontier:    []ID{"active-learning"},
-		DueReviews:  []ID{},
-		MaxItems:    1,
-		TutorRules:  DefaultTutorRules(),
-		RequestedAt: time.Now(),
+		Course:          MathAcademyWayCourse(),
+		Learner:         LearnerForPlanner(profile),
+		SessionID:       "session",
+		Seed:            1,
+		Frontier:        []ID{"active-learning"},
+		DueCapabilities: []CapabilityRef{},
+		MaxItems:        1,
+		TutorRules:      DefaultTutorRules(),
+		RequestedAt:     time.Now(),
 	}
 	prompt, err := BuildPlannerPrompt(req)
 	if err != nil {
@@ -679,15 +912,15 @@ func TestLearnerForPlannerStripsRecursiveTrace(t *testing.T) {
 
 func TestPlannerPromptUsesSlimCourseContext(t *testing.T) {
 	req := PlanRequest{
-		Course:      MathAcademyWayCourse(),
-		Learner:     NewLearnerProfile("learner"),
-		SessionID:   "session",
-		Seed:        1,
-		Frontier:    []ID{"active-learning"},
-		DueReviews:  []ID{},
-		MaxItems:    1,
-		TutorRules:  DefaultTutorRules(),
-		RequestedAt: time.Now(),
+		Course:          MathAcademyWayCourse(),
+		Learner:         NewLearnerProfile("learner"),
+		SessionID:       "session",
+		Seed:            1,
+		Frontier:        []ID{"active-learning"},
+		DueCapabilities: []CapabilityRef{},
+		MaxItems:        1,
+		TutorRules:      DefaultTutorRules(),
+		RequestedAt:     time.Now(),
 	}
 	prompt, err := BuildPlannerPrompt(req)
 	if err != nil {
@@ -699,6 +932,71 @@ func TestPlannerPromptUsesSlimCourseContext(t *testing.T) {
 	for _, forbidden := range []string{"Passive fluency can feel productive", "Why can following along"} {
 		if strings.Contains(prompt, forbidden) {
 			t.Fatalf("planner prompt should omit full lesson content, found %q", forbidden)
+		}
+	}
+}
+
+func TestPlannerContractKeepsDueCapabilityIdentity(t *testing.T) {
+	course := MathAcademyWayCourse()
+	reference := course.Capabilities[0].Ref
+	req := PlanRequest{
+		Course: course, Learner: NewLearnerProfile("learner"), SessionID: "session", Seed: 1,
+		Frontier: []ID{"active-learning"}, DueCapabilities: []CapabilityRef{reference},
+		MaxItems: 1, TutorRules: DefaultTutorRules(), RequestedAt: time.Now(),
+	}
+	prompt, err := BuildPlannerPrompt(req)
+	if err != nil {
+		t.Fatalf("BuildPlannerPrompt() error = %v", err)
+	}
+	for _, required := range []string{"\"due_capabilities\"", "\"course_id\"", "\"release_id\"", "\"capability_id\""} {
+		if !strings.Contains(prompt, required) {
+			t.Fatalf("planner prompt omitted %s", required)
+		}
+	}
+	if strings.Contains(prompt, "\"due_reviews\"") {
+		t.Fatal("planner prompt collapsed due capabilities into legacy due_reviews")
+	}
+	raw := `{"items":[{"type":"review","node_id":"active-learning","reason":"retrieve","review_of":[{"course_id":"` +
+		string(reference.CourseID) + `","release_id":"` + string(reference.ReleaseID) + `","capability_id":"` +
+		string(reference.CapabilityID) + `"}]}],"rationale":"due"}`
+	items, err := parsePlannerItems(raw)
+	if err != nil {
+		t.Fatalf("parsePlannerItems() error = %v", err)
+	}
+	if len(items) != 1 || len(items[0].ReviewOf) != 1 || items[0].ReviewOf[0] != reference {
+		t.Fatalf("parsed review targets = %+v, want %+v", items, reference)
+	}
+	schemaJSON, err := json.Marshal(plannerOutputSchema(1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(schemaJSON), "capability_id") {
+		t.Fatal("planner output schema does not require qualified capability references")
+	}
+	if strings.Contains(string(schemaJSON), `"remedy"`) {
+		t.Fatal("planner output schema lets the model invent deterministic remediation work")
+	}
+}
+
+func TestPlannerContextKeepsPlacementSeparateFromCapabilityState(t *testing.T) {
+	course := MathAcademyWayCourse()
+	reference := course.Capabilities[0].Ref
+	profile := NewLearnerProfile("learner")
+	profile.PlacementHypotheses[reference.QualifiedID()] = PlacementHypothesis{
+		Capability: reference, RollupNode: course.Capabilities[0].RollupNode,
+		SourceNode: course.Capabilities[0].RollupNode, Basis: PlacementDiagnosticDirect,
+		Confidence: 0.8, GrantedAt: time.Now(), ConfirmBy: time.Now().Add(24 * time.Hour),
+	}
+	prompt, err := BuildPlannerPrompt(PlanRequest{
+		Course: course, Learner: profile, SessionID: "session", Seed: 1,
+		Frontier: []ID{"active-learning"}, MaxItems: 1, TutorRules: DefaultTutorRules(), RequestedAt: time.Now(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, required := range []string{`"capability_state": {}`, `"placement_hypotheses"`, `"diagnostic_direct"`} {
+		if !strings.Contains(prompt, required) {
+			t.Fatalf("planner prompt omitted separate placement state %s", required)
 		}
 	}
 }
@@ -723,15 +1021,16 @@ func (p stubPlanner) PlanQueue(_ context.Context, req PlanRequest) (LessonQueue,
 }
 
 type stubTutor struct {
-	answer string
-	last   TutorRequest
-	calls  int
+	answer     string
+	goalAction *TutorGoalAction
+	last       TutorRequest
+	calls      int
 }
 
 func (t *stubTutor) AskTutor(_ context.Context, req TutorRequest) (TutorAnswer, error) {
 	t.calls++
 	t.last = req
-	return TutorAnswer{Answer: t.answer, Tutor: "test-stub"}, nil
+	return TutorAnswer{Answer: t.answer, Tutor: "test-stub", GoalAction: t.goalAction}, nil
 }
 
 func containsID(ids []ID, target ID) bool {

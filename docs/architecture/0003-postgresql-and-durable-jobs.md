@@ -62,6 +62,22 @@ The selected row is updated and committed before any model call. Model work is
 never performed while holding the database transaction. Completion uses
 `WHERE status = 'running' AND worker_id = $worker AND attempt_count = $token`.
 
+## Fresh-item publication jobs
+
+`fresh_item_jobs` applies the same lease and fencing protocol to asynchronous
+problem-bank replenishment. Its identity is learner-independent and exact:
+course, release, capability, and acquisition/review partition. A partial unique
+index permits only one queued or running job for that target. The row snapshots
+author, reviewer, and evaluator models and efforts plus the complete selected
+skill tree, so retry or restart cannot change the authoring policy.
+
+The request transaction only enqueues or deduplicates. The worker commits its
+claim before starting an authoring model, counts approvals by job provenance,
+and uses worker ID plus attempt count for retry, completion, and failure. Its
+timeout is shorter than its lease. PostgreSQL must preserve these constraints
+and use `FOR UPDATE SKIP LOCKED` for multi-worker claims before horizontal
+runtime generation is enabled.
+
 ## Cutover sequence
 
 1. Create PostgreSQL tables with `TIMESTAMPTZ`, `BOOLEAN`, and `JSONB`; install

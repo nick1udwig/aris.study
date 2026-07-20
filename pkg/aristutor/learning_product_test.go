@@ -114,7 +114,7 @@ func TestTodayChoosesAcrossCoursesExplainsAndAllowsOverride(t *testing.T) {
 	}
 }
 
-func TestTodayPrioritizesAssistedCleanConfirmationAndMapExplainsIt(t *testing.T) {
+func TestTodayDefersAssistedCleanConfirmationUntilNextDayThenPrioritizesIt(t *testing.T) {
 	store := newLearningProductStore(t)
 	service := NewService(store, stubPlanner{})
 	now := time.Date(2026, 7, 17, 12, 0, 0, 0, time.UTC)
@@ -151,11 +151,32 @@ func TestTodayPrioritizesAssistedCleanConfirmationAndMapExplainsIt(t *testing.T)
 	if err != nil {
 		t.Fatal(err)
 	}
+	if len(plan.Items) == 0 || plan.Items[0].CourseID != "course-b" || plan.Items[0].Item.Type != QueueLesson {
+		t.Fatalf("same-day plan = %+v, want other eligible work during confirmation cooldown", plan)
+	}
+	for _, item := range plan.Items {
+		if item.CourseID == "course-a" && item.Item.Type == QueueLesson {
+			t.Fatalf("same-day plan replayed assisted acquisition as a lesson: %+v", item)
+		}
+	}
+	mapped, err := service.LearnerKnowledgeMap("learner")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := mapNodeStatus(mapped, "course-a", "a-root"); got != "confirmation_due" {
+		t.Fatalf("map status = %q, want confirmation_due", got)
+	}
+
+	service.Clock = fixedTestClock{at: now.Add(22*time.Hour + time.Second)}
+	plan, err = service.Today("learner", 20)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(plan.Items) == 0 || plan.Items[0].CourseID != "course-a" || plan.Items[0].Item.Type != QueueReview || !plan.Items[0].NeedsCleanConfirmation {
-		t.Fatalf("plan = %+v, want clean confirmation before goal acquisition", plan)
+		t.Fatalf("next-day plan = %+v, want clean confirmation before goal acquisition", plan)
 	}
 	if !strings.Contains(plan.Items[0].WhyNow, "fresh no-help") {
-		t.Fatalf("why_now = %q", plan.Items[0].WhyNow)
+		t.Fatalf("next-day why_now = %q", plan.Items[0].WhyNow)
 	}
 	started, err := service.StartTodayItem("learner", TodayStartRequest{CandidateID: plan.Items[0].ID, PlanMinutes: 20})
 	if err != nil {
@@ -170,13 +191,6 @@ func TestTodayPrioritizesAssistedCleanConfirmationAndMapExplainsIt(t *testing.T)
 	}
 	if work.Item.Type != QueueReview || work.Node.ID != "a-root" {
 		t.Fatalf("clean confirmation work = %+v", work)
-	}
-	mapped, err := service.LearnerKnowledgeMap("learner")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := mapNodeStatus(mapped, "course-a", "a-root"); got != "confirmation_due" {
-		t.Fatalf("map status = %q, want confirmation_due", got)
 	}
 }
 
@@ -224,8 +238,8 @@ func TestCapabilityReviewIntervalRespondsToAssessmentConfidence(t *testing.T) {
 	low.AssessorConfidence = 0.5
 	applyTestEvidenceEvent(t, &lowProfile, "low-confidence", base, low)
 
-	highDue := highProfile.CapabilityMastery[reference.QualifiedID()].NextReviewAt
-	lowDue := lowProfile.CapabilityMastery[reference.QualifiedID()].NextReviewAt
+	highDue := highProfile.CapabilityState[reference.QualifiedID()].NextReviewAt
+	lowDue := lowProfile.CapabilityState[reference.QualifiedID()].NextReviewAt
 	if !lowDue.Before(highDue) || lowDue.Sub(base) >= 20*time.Hour {
 		t.Fatalf("confidence-aware review dates: low=%s high=%s", lowDue, highDue)
 	}
@@ -261,7 +275,8 @@ func TestPlacementDebriefWeeklyOutlookAndHTTPProductRoutes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if report.QuestionsAnswered != 1 || len(report.UncertainNodes) != 1 || report.UncertainNodes[0] != "a-root" || report.Explanation == "" {
+	if report.QuestionsAnswered != 1 || report.MaxQuestions != 2 || report.SamplingCoverage != 0.5 ||
+		len(report.FailedProbes) != 1 || report.FailedProbes[0] != "a-root" || report.Explanation == "" {
 		t.Fatalf("placement report = %+v", report)
 	}
 

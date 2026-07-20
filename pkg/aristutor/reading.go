@@ -187,6 +187,9 @@ func (guide *ReadingGuide) Prepare(publication WorkPublication, packet SourcePac
 		case ReadingAfter:
 			stage.Kind = StageReflect
 			stage.RequiresArtifact = true
+			stage.Independent = true
+			stage.Novelty = NoveltyAcquisition
+			stage.EvidenceContext = EvidenceContextAuthentic
 			if len(step.SegmentIDs) != 0 || step.RequiredAnnotations != 0 || !step.Assess {
 				return ActivityDefinition{}, errors.New("after-reading step must assess an artifact without redefining source access")
 			}
@@ -194,7 +197,9 @@ func (guide *ReadingGuide) Prepare(publication WorkPublication, packet SourcePac
 			stage.Kind = StageTransfer
 			stage.RequiresArtifact = true
 			stage.Independent = true
+			stage.ClosedBook = true
 			stage.Novelty = NoveltyTransfer
+			stage.EvidenceContext = EvidenceContextAuthentic
 			stage.DelayedHours = step.DelayedHours
 			stage.WithholdFeedback = true
 			if step.DelayedHours < 24 || len(step.SegmentIDs) != 0 || step.RequiredAnnotations != 0 || !step.Assess {
@@ -225,7 +230,7 @@ func (guide *ReadingGuide) Prepare(publication WorkPublication, packet SourcePac
 		ReleaseID: guide.ReleaseID, NodeID: guide.NodeID,
 		CapabilityTargets: guide.CapabilityTargets, Stages: stages,
 		SourcePacketID: guide.SourcePacketID,
-		Support:        SupportPolicy{MaxAssistanceLevel: 2, AllowedKinds: []string{"vocabulary", "socratic_question"}, RevealRubric: true, RequireClosedBook: true},
+		Support:        SupportPolicy{MaxAssistanceLevel: 2, AllowedKinds: []string{"vocabulary", "socratic_question"}, RevealRubric: true},
 		Rubric:         &guide.Rubric, EstimatedMinutes: estimated, CreatedAt: at,
 	}, nil
 }

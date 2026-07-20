@@ -88,8 +88,9 @@ func loadCoursesFromRoot(courseRoot string) (map[ID]Course, error) {
 }
 
 // LoadCourseCatalog validates every canonical course beneath a root together,
-// including catalog-wide node identity, inter-course endpoints, and global
-// prerequisite cycles, without opening learner storage.
+// including release-qualified capability endpoints and global prerequisite
+// cycles, without opening learner storage. Presentation node IDs are local to
+// their course and may be reused by unrelated courses.
 func LoadCourseCatalog(courseRoot string) (map[ID]Course, error) {
 	return loadCoursesFromRoot(courseRoot)
 }

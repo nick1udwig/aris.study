@@ -126,41 +126,27 @@ func (s Service) WeeklyOutlook(learnerID ID) (WeeklyOutlook, error) {
 		outlook.SuggestedSessions = int(math.Ceil(float64(remaining) / float64(contract.DefaultSessionMinutes)))
 	}
 	dueByDate := map[string]int{}
-	seenCapabilityNodes := map[string]bool{}
-	nodeCourses := map[ID]ID{}
-	courses, err := s.Store.LoadCourses()
-	if err != nil {
-		return WeeklyOutlook{}, err
-	}
-	for courseID, course := range courses {
-		for _, node := range course.Nodes {
-			nodeCourses[node.ID] = courseID
-		}
-	}
-	for _, record := range learner.CapabilityMastery {
+	dueAtByCapability := map[string]time.Time{}
+	for _, record := range learner.CapabilityState {
 		if record.EligibleEvidenceCount == 0 {
 			continue
 		}
-		seenCapabilityNodes[nodeRefKey(record.RollupNode)] = true
 		if record.NextReviewAt.IsZero() || record.NextReviewAt.After(now.Add(7*24*time.Hour)) {
 			continue
 		}
-		date := record.NextReviewAt.UTC().Format("2006-01-02")
-		if record.NextReviewAt.Before(now) {
-			date = now.UTC().Format("2006-01-02")
-		}
-		dueByDate[date]++
+		dueAtByCapability[record.Capability.QualifiedID()] = record.NextReviewAt
 	}
-	for nodeID, review := range learner.Reviews {
-		if review.DueAt.IsZero() || review.DueAt.After(now.Add(7*24*time.Hour)) {
+	for key, hypothesis := range learner.PlacementHypotheses {
+		if hypothesis.ConfirmBy.IsZero() || hypothesis.ConfirmBy.After(now.Add(7*24*time.Hour)) {
 			continue
 		}
-		courseID := nodeCourses[nodeID]
-		if seenCapabilityNodes[nodeRefKey(NodeRef{CourseID: courseID, NodeID: nodeID})] {
-			continue
+		if existing, ok := dueAtByCapability[key]; !ok || hypothesis.ConfirmBy.Before(existing) {
+			dueAtByCapability[key] = hypothesis.ConfirmBy
 		}
-		date := review.DueAt.UTC().Format("2006-01-02")
-		if review.DueAt.Before(now) {
+	}
+	for _, dueAt := range dueAtByCapability {
+		date := dueAt.UTC().Format("2006-01-02")
+		if dueAt.Before(now) {
 			date = now.UTC().Format("2006-01-02")
 		}
 		dueByDate[date]++

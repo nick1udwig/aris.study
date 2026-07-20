@@ -30,7 +30,7 @@ func TestAssessmentLeaseIsReclaimedFencedRetriedAndEventuallyTerminal(t *testing
 		t.Fatalf("reclaimed claim = %+v, %t, %v", second, ok, err)
 	}
 	result := durableAssessmentResult()
-	if _, err := service.completeClaimedAssessment(first, result, nil); err == nil || !strings.Contains(err.Error(), "was not updated") {
+	if _, err := service.completeClaimedAssessment(first, result); err == nil || !strings.Contains(err.Error(), "was not updated") {
 		t.Fatalf("stale worker was not fenced: %v", err)
 	}
 	stored, err := store.AssessmentJob(job.ID)

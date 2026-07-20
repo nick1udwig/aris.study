@@ -219,7 +219,7 @@ export const api = {
   askGeneralTutor: (learnerID, question) =>
     request(`/learners/${segment(learnerID)}/ask`, {
       method: "POST",
-      body: JSON.stringify({ question }),
+      body: JSON.stringify(question),
     }),
   reportPage: (learnerID, courseID, report) =>
     request(`/learners/${segment(learnerID)}/courses/${segment(courseID)}/report`, {

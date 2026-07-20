@@ -29,11 +29,15 @@ func projectWorkspaceEvent(tx *sql.Tx, event Event) error {
 			return err
 		}
 		submission := payload.Submission
+		citations, err := json.Marshal(submission.Citations)
+		if err != nil {
+			return fmt.Errorf("encode stage submission citations: %w", err)
+		}
 		if _, err := tx.Exec(`INSERT INTO activity_stage_submissions(id, event_id, attempt_id,
-			stage_id, response, artifact_revision_id, dialogue_id, assistance_cost, duration_ms, submitted_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, submission.ID, event.ID, submission.AttemptID,
+			stage_id, response, artifact_revision_id, dialogue_id, citations_json, assistance_cost, duration_ms, submitted_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, submission.ID, event.ID, submission.AttemptID,
 			submission.StageID, submission.Response, submission.ArtifactRevisionID,
-			submission.DialogueID, submission.AssistanceCost, submission.DurationMS,
+			submission.DialogueID, string(citations), submission.AssistanceCost, submission.DurationMS,
 			formatSQLTime(submission.SubmittedAt)); err != nil {
 			return err
 		}
@@ -158,7 +162,7 @@ func projectWorkspaceEvent(tx *sql.Tx, event Event) error {
 		if err := requireOneRow(result, "running assessment job", payload.JobID); err != nil {
 			return err
 		}
-		return projectActivityEvidence(tx, event, payload.Evidence)
+		return nil
 	case EventAssessmentFailed:
 		var payload AssessmentFailedPayload
 		if err := decodePayload(event.Payload, &payload); err != nil {
@@ -209,40 +213,10 @@ func projectWorkspaceEvent(tx *sql.Tx, event Event) error {
 		if err := requireOneRow(result, "reviewable assessment job", adjudication.JobID); err != nil {
 			return err
 		}
-		return projectActivityEvidence(tx, event, payload.Evidence)
+		return nil
 	default:
 		return nil
 	}
-}
-
-func projectActivityEvidence(tx *sql.Tx, event Event, observations []EvidenceObservationPayload) error {
-	for index, observation := range observations {
-		_, err := tx.Exec(`
-			INSERT INTO capability_observations(
-				id, event_id, observation_index, learner_id, course_id, release_id,
-				capability_id, rollup_course_id, rollup_node_id, criterion, outcome,
-				score, criterion_feedback, activity_id, activity_version, content_version,
-				independent, assistance_cost, retrieval_delay_hours, novelty, fresh,
-				latency_ms, assessor, assessor_confidence, ambiguous, abstained,
-				policy_version, eligible, observed_at
-			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			ID(fmt.Sprintf("obs_%s_%d", event.ID, index)), event.ID, index,
-			event.LearnerID, observation.Capability.CourseID, observation.Capability.ReleaseID,
-			observation.Capability.CapabilityID, observation.RollupNode.CourseID,
-			observation.RollupNode.NodeID, observation.Criterion, observation.Outcome,
-			observation.Score, observation.CriterionFeedback, observation.ActivityID,
-			observation.ActivityVersion, observation.ContentVersion,
-			boolInt(observation.Independent), observation.AssistanceCost,
-			observation.RetrievalDelayHours, observation.Novelty, boolInt(observation.Fresh),
-			observation.LatencyMS, observation.Assessor, observation.AssessorConfidence,
-			boolInt(observation.Ambiguous), boolInt(observation.Abstained),
-			observation.PolicyVersion, boolInt(observation.Eligible), formatSQLTime(event.At),
-		)
-		if err != nil {
-			return err
-		}
-	}
-	return nil
 }
 
 func requireOneRow(result sql.Result, kind string, id ID) error {

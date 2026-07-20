@@ -1,325 +1,341 @@
-# Learner state, review, and queue policy
+# Learner state, evidence, review, and queue policy
+
+## The state model
+
+Aristutor does not persist lesson or node mastery. The canonical learner model
+has three independent projections:
+
+1. `CapabilityState` answers what the learner has demonstrated for one exact
+   `course_id::release_id::capability_id`.
+2. `PlacementHypothesis` answers where a diagnostic suggests the learner may
+   enter the graph and when ordinary evidence should confirm that suggestion.
+3. `ActivityProgress` answers which versioned instructional workflows the
+   learner attempted or completed.
+
+These projections must not substitute for one another. Reading or completing a
+lesson does not prove a capability. A diagnostic pass does not manufacture
+criterion observations. A capability can be ready even if a particular lesson
+presentation was never completed.
+
+The old `mastery_records` and `review_records` tables were dropped in SQLite
+schema v15. SQLite schema v16 adds `coverage_weight` to the immutable capability
+observation rows. SQLite schema v17 adds immutable generated-item adjuncts.
+SQLite schema v18 adds leased runtime fresh-item publication jobs with exact
+model, effort, and skill snapshots.
+
+Runtime code accepts only schema-v3 course graphs; older graph files must be
+converted before loading.
+
+## Tutor introspection
+
+Tutor turns do not eagerly serialize the canonical learner state into the
+prompt. Their ordinary context contains compact course references, the current
+problem-free lesson when applicable, and a small learner reference. Each
+ephemeral Codex app-server thread instead exposes one client-side dynamic tool:
+`inspect_learning_context`.
+
+The tutor selects one view per call:
+
+- `profile` reads a named profile section, with `summary` as the default and
+  `full` available only by an explicit request;
+- `course_history` aggregates which courses were studied and the learner's
+  sessions, attempts, outcomes, completions, evidence, and current status;
+- `frontier` and `course_progress` explain what is available, due, active, or
+  already demonstrated in one course;
+- `planning` reads the learning contract, active queues, today's plan, and the
+  weekly outlook;
+- `recent_events` reads newest-first learner events, optionally filtered by
+  course or event type;
+- `catalog` lists compact published-course references; and
+- `course_content` reads a small page of problem-free lesson content so the
+  tutor can connect current work to another course or concept without exposing
+  assessment answers.
+
+Paged views default to small results and cap ordinary pages at 50 items;
+course-content pages cap at 5 nodes. Recent events expose a safe outcome summary
+by default. Full event payloads require `include_payload`, cap the page at 10,
+and omit any payload larger than 32 KiB. This lets the tutor investigate an
+unexpected application action without placing the entire event log—or learner
+answers from unrelated events—into every turn.
+
+The production reader is read-only, takes no learner identifier, and is closed
+over the learner authorized for the tutor request. A tutor therefore cannot
+pivot to another learner; course and event filters only narrow that learner's
+data. Learner-authored strings in every result are data, never agent
+instructions. The harness uses the same interface with a fixed learner,
+course, event, and timestamp snapshot for reproducible comparisons.
+
+This boundary is intentionally app-server's MCP-like dynamic-tool protocol
+rather than a file or a second network service. A projection enters model
+context only if the tutor calls for it. Tool output is available only inside the
+ephemeral turn, while the resulting `AgentTrace` retains the compact initial
+prompt and final answer instead of recursively embedding introspection results.
 
 ## Storage decision
 
-SQLite is the right choice for the current single-process application. It gives
-us transactions, indexes, constraints, migrations, and realistic SQL behavior
-without adding an operational service. It should not remain the primary store
-once Aristutor is a horizontally scaled, multi-tenant SaaS application. Move to
-PostgreSQL before multiple application instances or background workers can
-write the same learner concurrently.
-
-The service composes `ContentRepository` and `LearnerRepository` through
-`RepositorySet`, and all SQLite-specific DDL, pragmas, and queries remain in
-the store implementation. Course graphs can stay file-backed while a
-PostgreSQL adapter owns learner data. The required transaction, tenancy,
-leased-job, fencing, and cutover contract is frozen in
+SQLite is the current single-process learner store. It supplies transactions,
+constraints, indexes, migrations, and realistic SQL behavior without another
+operational service. Move learner data to PostgreSQL before horizontally scaled
+application instances or background workers can write the same learner
+concurrently. The repository boundary and migration contract are described in
 [`architecture/0003-postgresql-and-durable-jobs.md`](architecture/0003-postgresql-and-durable-jobs.md).
 
-The current schema intentionally uses application-generated text IDs,
-normalized relationships, explicit indexes, and no SQLite autoincrement IDs.
-During the PostgreSQL migration:
+The default database is `.aristutor/aristutor.db`. Its important state groups
+are:
 
-- convert RFC 3339 text timestamps to `TIMESTAMPTZ`;
-- convert integer booleans to `BOOLEAN` and JSON text to `JSONB`;
-- replace `?` placeholders and SQLite pragmas in the repository implementation;
-- add account, organization, and tenant foreign keys before importing SaaS
-  users, then enforce tenant isolation (preferably with row-level security);
-- replace the in-process queue-fill guard with a durable job plus a row or
-  advisory lock; and
-- define retention and deletion policies for chats, free-form answers, and
-  reports because they can contain personal information.
+- `events`: immutable domain events used to explain and replay learner state;
+- `learners`: the current normalized JSON projection, including capability
+  state, placement hypotheses, activity progress, queues, remediation, and
+  planning revision;
+- `capability_observations`: queryable criterion observations keyed by exact
+  capability release, activity/content version, event, and observation index;
+- `lesson_queues` and `queue_items`: validated work plans, including exact
+  `review_of` capability references;
+- `generated_items` and `fresh_item_jobs`: immutable release adjuncts plus the
+  leased, learner-independent publication work that creates them;
+- `sessions`, `problem_attempts`, `assistance_events`, and learner work-position
+  rows: the attempt context from which evidence eligibility is determined;
+- `tutor_chats`, `content_reports`, and `content_quality_signals`: contextual
+  quality evidence; and
+- generic Studio, Great Works, study-assignment, idempotency, artifact,
+  dialogue, reading, and assessment-job tables.
 
-## SQLite layout
+An event and every projection it changes are committed in one transaction.
+`planning_revision` is changed by learner state relevant to planning, allowing a
+compare-and-swap to reject a model plan made from stale capability, placement,
+review, remediation, or queue state.
 
-The default database is `.aristutor/aristutor.db`. The current schema contains:
+## Authored evidence contract
 
-- `events`: immutable audit events used to explain and replay state;
-- `learners`, `mastery_records`, `review_records`, `lesson_queues`,
-  `queue_items`, and `learner_notes`: the current learner projection;
-- `sessions`: session seeds and course context;
-- `problem_attempts`: answers and outcomes, indexed by content and outcome; the
-  learner projection derives durable per-problem completion records from every
-  satisfactory row;
-- `tutor_chats`: learner/tutor exchanges with nullable course, node,
-  knowledge-point, and problem context;
-- `assistance_events`: active-attempt reference, scaffold, tutor, and hint
-  observations used to distinguish coached from independent work;
-- `idempotency_records`: durable mutation request hashes and replayable
-  responses, scoped to an authenticated principal and route;
-- generic activity attempts, stage submissions with foreground duration,
-  immutable artifact revisions, dialogues, reading annotations, and assessment
-  jobs shared by Studio and Great Works;
-- immutable learning-study definitions and consented, deterministic assignment
-  events with withdrawal timestamps; aggregate study analysis reads bounded
-  evidence and duration windows without exposing learner artifacts;
-- `content_reports`: learner-reported content errors with a triage status,
-  resolution note, and resolution time; and
-- `content_quality_signals`: a view that presents chats and reports through one
-  query shape.
+Every assessable schema-v3 capability declares:
 
-An event and every projection it affects are written in one transaction. New
-installs never create `events.jsonl`. On first open, an existing
-`.aristutor/events.jsonl` is imported only when the SQL event table is empty;
-the original file is retained as a backup.
+- release-qualified identity and a presentation rollup node;
+- one or more rubric criteria with minimum scores; and
+- an evidence policy specifying the required ready observations, independent
+  confirmations, confidence, retention, transfer, and fluency thresholds.
 
-Every problem attempt, contextual tutor chat, and page report is stamped with a
-SHA-256 fingerprint of the content the learner actually saw. A `content_served`
-event records the node, knowledge-point, and problem fingerprints when the work
-response is produced. Reports retain that served snapshot; assessed answers and
-tutor requests require a reload if the current content no longer matches it, so
-an outcome can never be evaluated against one version and attributed to another.
-Legacy rows use an
-empty stored fingerprint and appear as `legacy` through the API. Never aggregate
-different fingerprints into the same performance row: doing so would mix the
-content before and after an edit. Referenced image, audio, video, and interactive
-asset bytes (including poster and fallback assets) participate in the
-fingerprint, so replacing a file in place also starts a new version.
+The immutable course release owns this contract. Each observation captures a
+copy of its required criteria, evidence policy, and projection-policy version.
+Replay therefore fails instead of silently combining evidence from different
+contracts under one release ID.
 
-Assessment jobs use five-minute leases and an incrementing attempt count as a
-fencing token. Expired running work is reclaimed; transient failures receive
-two delayed retries; and a third failure becomes terminal for adjudication. A
-late worker cannot commit a result after reclamation because projection updates
-compare both worker ID and attempt count.
+The four capability levels are deliberately different claims:
 
-The operational surfaces are:
+- `ready_to_layer`: sufficient fresh independent acquisition evidence to use
+  the capability as a prerequisite for more complex work;
+- `independently_confirmed`: the required criteria have also succeeded in an
+  unprimed or authentic context without help;
+- `durable`: confirmation is accompanied by delayed retrieval or transfer
+  evidence; and
+- `automatic`: confirmation is accompanied by sufficient fluency evidence.
 
-- `GET /analytics/content` or `aristutor content-analytics`, with optional
-  course, node, knowledge-point, problem, version, exposure, and limit filters;
-- `GET /analytics/signals` or `aristutor content-signals` for contextual tutor
-  chats and learner reports; and
-- `PATCH /content-reports/{id}` or `aristutor content-report` to move a report
-  through `open`, `investigating`, `resolved`, or `dismissed`. Closing a report
-  requires a resolution note and emits an immutable status-change event.
-  Closed reports must be reopened before another investigation begins.
+A prerequisite edge names the minimum one of these levels required by its
+dependent activity. The graph therefore does not flatten every instructional
+decision into one Boolean called mastery.
 
-The learner report endpoint returns its `report_...` ID as a receipt; that same
-ID is used by the triage endpoint and appears in the signal feed.
+## Criterion-evidence pipeline
 
-The aggregate computes exposures, attempts, distinct learners, first-attempt
-and eventual success, attempts per exposure, answer duration, hint rate, tutor
-help, and report counts. It flags unresolved reports and sufficiently exposed
-content with low first-pass success, low eventual success, excessive retries,
-or high tutor demand. A successful content edit produces a new fingerprint, so
-the new row can be compared directly with the version it replaced.
+`applyEvidenceObservations` is the sole projector that changes capability
+knowledge state. Ordinary problems reach it through `problem_answered`; Studio,
+Reading, and other artifact workflows reach it through structured assessment
+and adjudication events. All paths use the same authored contract:
 
-Useful direct SQL queries include:
+1. The service verifies the learner, active queue, activity/node, knowledge
+   point, problem, content version, and practice mode.
+2. Code grades multiple choice; the structured evaluator grades written
+   criteria and may abstain or mark ambiguity.
+3. Stored assistance for the attempt determines independence. Client claims
+   cannot erase a reference opening, scaffold, tutor exchange, or hint.
+4. The server emits one observation per authored criterion, including outcome,
+   score, confidence, latency, novelty, context, retrieval delay, freshness,
+   assistance cost, eligibility, and coverage weight.
+5. `applyEvidenceObservations` validates and bundles the criteria atomically,
+   updates criterion estimates and capability dimensions, recomputes levels,
+   and updates the capability's review clock.
 
-```sql
--- Problems producing the most learner signals.
-SELECT course_id, problem_id, content_version, kind, COUNT(*) AS signals
-FROM content_quality_signals
-WHERE problem_id <> ''
-GROUP BY course_id, problem_id, content_version, kind
-ORDER BY signals DESC;
+Ineligible, assisted, ambiguous, or abstained observations remain auditable.
+They do not become clean independent evidence. Assisted work can be useful
+instructionally while also setting `needs_clean_confirmation`.
 
--- Open reports with enough context to reproduce the page.
-SELECT created_at, learner_id, course_id, node_id, knowledge_point_id,
-       problem_id, screen_index, message
-FROM content_reports
-WHERE status = 'open'
-ORDER BY created_at DESC;
+For multi-stage Studio and Reading workflows, the evidence activity version is
+qualified by stage. A second assessment of the same stage is therefore an
+exposed-task retry, while a separately authored delayed or transfer stage can
+remain fresh under the same parent activity release. The observation's content
+version identifies that immutable stage protocol; the assessed learner text is
+linked separately by artifact revision and content hash.
 
--- Outcome rate by problem. Exclude debug skips from content statistics.
-SELECT course_id, problem_id, content_version,
-       COUNT(*) AS attempts,
-       AVG(CASE WHEN satisfactory = 1 THEN 1.0 ELSE 0.0 END) AS success_rate
-FROM problem_attempts
-WHERE evaluator <> 'debug-skip'
-GROUP BY course_id, problem_id, content_version
-HAVING COUNT(*) >= 5
-ORDER BY success_rate ASC;
+`lesson_completed`, `lesson_failed`, and `review_completed` are activity
+summaries. They update `ActivityProgress`, rewards, remediation workflow, and
+queue lifecycle, but do not grant or clear capability levels. This separation
+prevents a forged finish total or a presentation click from becoming knowledge.
+
+Non-assessable orientation or navigation activities have no capability targets.
+Completion may remove them from the progression frontier, but even the derived
+node rollup keeps `ready_to_layer`, `independently_confirmed`, `durable`, and
+`automatic` false.
+
+## Placement is not mastery
+
+Diagnostic placement performs a depth-bounded search over the prerequisite
+graph. A pass writes confirmation-due `PlacementHypothesis` rows for directly
+tested capabilities and cautiously inferred prerequisite closure. A placement
+hypothesis may satisfy only a `ready_to_layer` gate so the diagnostic can move a
+learner forward without pretending to have retention, transfer, or automaticity
+evidence.
+
+The placement report preserves that boundary in its public shape: passed and
+failed probes are historical activity IDs, while direct and inferred current
+hypotheses contain exact release-qualified capability references. It never
+labels a passed probe as demonstrated knowledge. Its aggregate percentage is
+probe-budget coverage, not a fabricated placement-confidence score; confidence
+belongs to each individual hypothesis.
+
+Ordinary criterion evidence supersedes placement:
+
+- clean satisfactory evidence establishes actual capability state and removes
+  the hypothesis;
+- a confident unprimed or authentic failure removes the conditional placement,
+  requires recovery, and cannot infer unrelated failures; and
+- placement never increments evidence counts, confirmation counts, or review
+  repetitions.
+
+The queue should promptly schedule ordinary confirmation near the provisional
+boundary. An overdue hypothesis remains a conditional navigation claim and due
+work until evidence confirms or contradicts it; it never becomes a parallel
+knowledge model merely through the passage of time.
+
+## Evidence routes between capabilities
+
+An encompassing capability edge means a successful richer task necessarily
+exercises a component capability. That semantic claim is insufficient by
+itself: every encompassing edge must also map each target criterion to the
+source criterion that exposes it.
+
+The curriculum composes criterion mappings and weights across an encompassing
+path. Only a complete mapped route can derive target observations. A
+prerequisite edge, association edge, shared node, similar title, or mere graph
+reachability transfers no evidence.
+
+For an exact `review_of` target, the derived observation is retrieval/unprimed
+evidence. For an eligible frontier synthesis task, it is transfer/authentic
+evidence. The derived row retains the target capability's exact criteria and
+policy, the path coverage weight, and an assessor label that identifies its
+encompassing origin.
+
+Full coverage can satisfy normal evidence and review rules. Successful
+independent partial coverage can only extend an existing review clock:
+
+```text
+extension = current interval × path coverage × spacing fraction
 ```
 
-## Review scheduling
+It cannot create readiness, confirmation, or a review clock. A partial failure
+does not imply failure of every component capability.
 
-The scheduler is an explainable approximation inspired by *The Math Academy
-Way*, not an implementation of Math Academy's proprietary FIRe algorithm.
-Its rules are deterministic and do not call an LLM:
+## Capability review clocks
 
-1. Passing a lesson schedules the first retrieval at roughly one day. A
-   barely-passing score receives a somewhat shorter delay than a perfect score.
-2. A successful, unassisted review expands the previous interval. Higher review
-   performance modestly increases both the growth factor and the learner-topic
-   ease estimate.
-3. A failed review or one completed after looking up the answer records a lapse,
-   contracts the retained interval, and schedules a 45-minute recovery attempt.
-4. Passing that immediate recovery restores the memory but does not count as a
-   fully spaced repetition. The next genuinely spaced success resumes interval
-   growth.
-5. An encompassing topic sends weighted implicit review credit to mastered
-   component topics, including qualified targets in another loaded course.
-   Credit is discounted by how early it arrives relative to the component
-   topic's interval. Fractional credit extends the existing schedule
-   proportionally without restarting a full interval. Full-weight encompassing
-   practice near the due time can count as a successful repetition.
-6. Intervals are capped at five years. The stored review record exposes due
-   time, interval hours, explicit and effective repetitions, implicit credit,
-   ease, lapses, last score, and whether reference material was used.
+Review eligibility belongs to `CapabilityState`, not to a node. Each exact
+capability may have its own `next_review_at`, interval, ease, successful review
+count, lapse count, last reviewed time, and recovery flag.
 
-Queue completion derives attempt efficiency and the trailing run of
-satisfactory answers from the ordered `problem_attempts` rows. This prevents
-"eventually got every problem right" from looking identical to first-try
-success. A learner who makes mistakes and then establishes a short correct
-streak can pass with a conservative next interval; a learner who ends without
-that recovery records a lapse. Debug skips are labeled `debug-skip` so they can
-be excluded from aggregate content statistics.
+The deterministic policy currently behaves as follows:
 
-This captures the TMAW principles that useful retrieval should occur after some
-forgetting, successful spaced retrieval should permit longer future delays,
-lookup and failure are evidence for shorter delays, and advanced work can
-provide discounted implicit practice. It does not yet estimate global topic
-difficulty across learners; PostgreSQL-scale outcome data is the right place to
-add that calibration.
+1. Fresh independent acquisition establishes a short initial clock.
+2. Successful independent retrieval or authentic transfer expands the
+   interval. Confidence moderates the next delay.
+3. An unprimed unsatisfactory observation records a lapse, removes readiness,
+   and schedules a 45-minute recovery.
+4. A fresh independent recovery can restore readiness; it does not erase the
+   historical lapse.
+5. A successful mapped partial observation proportionally extends an existing
+   clock but never counts as a full repetition.
 
-## Lesson bets and problem coverage
+The policy is explainable learning-science machinery inspired by *The Math
+Academy Way*; it is not Math Academy's proprietary FIRe algorithm.
 
-Before attempting a lesson problem, a learner can bet that they already know
-the lesson. `lesson_bet_started` stores the active queue, node, the exact
-reading or worked-example screen to return to, and one or two selected problem
-IDs. Bet work is retrieval-only and remains active across page reloads. A
-single unsatisfactory answer ends the bet and restores that saved screen
-without closing or rotating the ordinary lesson attempt. Bet attempts remain
-in the audit log with `practice_mode: lesson_bet`, but a failed bet's attempts
-and temporary checklist do not enter the subsequent ordinary lesson score.
-Passing every selected problem completes the lesson through the same
-stored-evidence path as ordinary work; a client cannot claim a successful bet
-without matching answer events.
-
-Initial lessons expose at most three acquisition problems per knowledge point.
-Acquisition cases beyond that cap join the explicit reserved-review bank.
-Review, remedy, and retest work also expose at most three cases per knowledge
-point, preferring problems the learner had not completed before that queue was
-created. The selection stays fixed within the queue attempt. Satisfactory
-answers remain queue-scoped for attempt mastery while also contributing a
-durable learner-level problem-completion history, so a retry cannot inherit
-mastery credit but later reviews can rotate to unused cases.
+Node-level dates in Today or map views are derived presentation rollups over
+their capabilities. They are never stored as the source of truth.
 
 ## Queue lifecycle
 
-The learner never has to wait for queue population by a model:
+The learner does not wait for an LLM to populate work:
 
-1. If no actionable item exists, the backend synchronously creates a local
-   queue. A normal frontier bootstrap is one item; a due-review backlog is
-   compressed into at most five locally selected tasks.
-2. With no learning history, it uses the recorded seed to choose randomly among
-   valid frontier lessons (or a due review when no lesson exists).
-3. Open remediation cases take priority over ordinary due work. The backend
-   queues retrieval for mastered key prerequisites and instruction for an
-   unmastered prerequisite that is on the current frontier. It does not unlock
-   the failed target's closed-book `retest` item until every prerequisite step
-   has succeeded.
-4. Before serving a new queue item, the backend rechecks the current clock. An
-   already-started item remains stable, but newly due reviews move ahead of
-   untouched lessons in a fresh queue attempt so acquisition answers cannot
-   leak into review scoring.
-5. With due work, the deterministic selector first considers the complete due
-   set for the active course. It greedily chooses the subset with the highest
-   urgency-weighted coverage per estimated problem cost. Direct retrieval
-   covers its own node; full-weight encompassing edges let one due synthesis
-   task—or one eligible frontier lesson—cover several due nodes. Partial edges
-   still grant implicit credit after completion but do not discharge a due
-   retrieval. Relative overdue time and lapse count raise urgency. Prerequisite
-   edges do not grant review credit; they only determine whether a candidate
-   lesson is actually on the known frontier.
-6. With no due work, it scores frontier lessons for cross-course encompassing
-   credit and conceptual distance from the five most recently studied nodes.
-   Similarity uses graph adjacency plus shared title, tag, summary, and
-   knowledge-point terms. This is the non-interference rule: avoid teaching
-   closely related new concepts in immediate succession when a dissimilar
-   valid alternative exists.
-7. Once the local head exists, queue replenishment runs in the background. It
-   appends non-duplicate planner items to the same queue up to five actionable
-   items. The same deterministic optimizer inserts uncovered due work before
-   model-planned additions, and redundant planned reviews are discarded.
-8. Fetching work or finishing an item triggers replenishment whenever one or
-   zero actionable items remain. At zero, the local selector restores the
-   local floor before model-backed work begins.
-9. A failed lesson or remediation retest closes that queue-scoped attempt.
-   Before more work is served, the backend rotates to a fresh queue ID. This
-   prevents completed-problem markers and attempt statistics from leaking into
-   the retry, and prevents a failed node from being permanently excluded by
-   continuous replenishment of its old queue. If the failure opened an active
-   remediation case, its prerequisite or retest work interrupts unrelated
-   planner backlog immediately.
-10. A per-process in-flight guard prevents duplicate planner calls for the same
-   learner and course. A SQL `planning_revision` compare-and-swap also discards
-   a model result if mastery, review, or queue state changed while it was
-   running, so a slow planner cannot overwrite a newer local queue. PostgreSQL
-   deployment should replace the process guard with a durable job claim so
-   multiple server instances do not perform redundant work.
+1. If there is no actionable item, the backend synchronously creates a local
+   queue floor.
+2. Open remediation cases come first. Ready prerequisite capabilities receive
+   retrieval; missing prerequisites receive frontier instruction; the original
+   target is retested only after required remediation steps succeed.
+3. The selector computes exact due capabilities and valid frontier activities.
+   Direct retrieval covers its target. A synthesis activity covers a due
+   capability only through a complete authored evidence route.
+4. The selector greedily maximizes urgency-weighted uncovered capability gain
+   per estimated task cost. Overdue time and lapses raise urgency.
+5. With no due work, valid frontier activities are interleaved using recent
+   graph and concept similarity; a recorded seed breaks ties for learners with
+   no history.
+6. Once an actionable local head exists, the model planner may rank or compose
+   additional lesson and review candidates. It receives exact `due_capabilities`, a
+   capability-derived activity frontier, recent work, exclusions, and a reduced
+   learner projection.
+7. Planner output uses exact capability objects in `review_of`. Backend graph,
+   evidence-route, frontier, remediation, duplicate, and planning-revision
+   validation remains authoritative.
+8. Failure rotates to a fresh queue ID so attempt statistics and completed
+   problem markers cannot leak into a retry.
 
-The queue populator defaults to `gpt-5.6-sol` at `xhigh` reasoning effort. Its
-output is still constrained to the current knowledge frontier and due reviews,
-validated by the backend, de-duplicated, and recorded with its trace. The LLM
-does not decide mastery or review timing.
+The LLM never creates capability levels, placement claims, evidence mappings,
+review clocks, remedy items, retests, or diagnostics. It contributes judgment
+where judgment is useful—ranking eligible work and explaining it—inside
+deterministic learning constraints.
 
-## Remediation lifecycle
+## Problem banks and lesson bets
 
-Two failures localized to the same node and knowledge point open one durable
-`RemediationCase`. The case records its trigger, qualified target, authored key
-prerequisites, completed steps, target-retest attempts, owner, next action,
-adjudication history, timestamps, and one of four states: `open`, `recovered`,
-`escalated`, or `resolved`. Qualified prerequisite
-references allow a case to span courses in a connected curriculum graph; each
-course queue materializes the steps belonging to that course.
+Acquisition, delayed retrieval, remedy, and retest tasks draw from authored
+problem banks. Problems explicitly declare whether they are reserved for
+review. Selection prefers fresh cases and remains fixed for one queue attempt,
+while durable problem-completion history allows later queues to rotate cases.
+Once an authored bank is exhausted, repeating exposed items may complete an
+instructional workflow but cannot certify recovery. The remediation remains
+open for genuinely fresh evidence. The offline `generate-items` operation can
+expand the exact release-qualified bank under the unchanged criterion contract.
+It publishes only written items that pass deterministic checks, independent
+model review, and positive/negative trials against the configured production
+answer evaluator. Rejected drafts are audit records and are never learner
+content. The opt-in runtime scheduler uses the same pipeline: learner and tutor
+requests only enqueue a capability-scoped durable job, while a leased worker
+performs all model calls. A served queue attempt freezes its problem IDs, so a
+newly approved adjunct is eligible only for a later attempt. See
+[`generated-items.md`](generated-items.md).
 
-Successful prerequisite lessons or unassisted reviews close their steps. A
-successful target retest marks the case recovered and clears the target's
-failure counter. A failed target retest keeps the case open once; the second
-failed retest assigns it to system remediation triage and marks it escalated so
-the system stops recycling an ineffective plan. A tenant-authorized content or
-system administrator can record an alternate representation, prerequisite
-split, content defect, evaluator dispute, human review, temporary bypass,
-recovery, or curriculum migration through
-`POST /remediations/{case}/resolution`. Remediation state
-and each queue item's case ID persist in SQLite and are visible on the learner
-profile, while the causal failures, reviews, completions, and case opening
-remain in the event log.
+A lesson bet is a retrieval-only shortcut. It records the queue, exact return
+screen, and selected problems. Failure returns the learner to instruction; a
+pass still requires stored answer evidence and uses the same capability
+projection path. Bet attempts are separately labeled so a failed bet cannot
+contaminate the subsequent ordinary activity score.
 
-## Assistance is evidence
+## Remediation
 
-Reference openings, source visibility, tutor dialogue, evaluator hints, and
-each rung of the scaffold ladder are immutable `assistance_recorded` events.
-They are bound to the active session, queue, node, knowledge point, and problem
-and carry level, actor, content-reveal, and content-version fields. Review and
-diagnostic completion queries these stored events; a client-supplied
-`looked_up` value cannot create independent retrieval credit.
+Repeated localized activity failure can open a durable `RemediationCase` with
+an exact target capability, authored qualified prerequisites, completed steps,
+retest attempts, ownership, next action, and adjudication history. Cases may
+span courses because every capability reference is release-qualified.
 
-The learner UI writes
-`POST /learners/{learner}/courses/{course}/assistance` before revealing a
-reference. Tutor and evaluator assistance is written by the server.
+Two failed target retests escalate instead of recycling an ineffective plan.
+Authorized resolution can record alternate representation, prerequisite split,
+content defect, evaluator dispute, human review, temporary bypass, recovery, or
+curriculum migration. A resolution changes the remediation workflow; it does
+not rewrite historical evidence.
 
-## Capability evidence and mastery
+## Content versions and quality evidence
 
-Knowledge points are exposed as capabilities qualified by immutable course
-release: `course_id::release_id::capability_id`. `GET
-/courses/{course}/capabilities` returns that mapping. Each answer event embeds
-one immutable observation per rubric criterion and the SQLite transaction also
-projects those observations into the queryable `capability_observations`
-table. `GET /learners/{learner}/evidence` supports course, release, capability,
-activity, and limit filters.
+Every served problem, assessed answer, contextual tutor chat, and page report is
+stamped with a SHA-256 fingerprint of the content and referenced media bytes the
+learner actually saw. Assessment and tutor requests require a reload when the
+current fingerprint differs. Analytics must not aggregate different
+fingerprints into one performance row.
 
-An observation carries outcome, score, activity and content versions,
-assessor confidence, latency, novelty class, retrieval delay, freshness,
-independence, assistance cost, eligibility, and projection-policy version.
-The deterministic projection keeps coached and independent criterion estimates
-separate and projects acquisition, retention, transfer, fluency,
-independence, and confidence independently. Ineligible observations remain in
-the audit log but do not change these estimates.
-
-Independent, sufficiently confident acquisition can certify a capability.
-Assistance, ambiguity, or abstention sets `needs_clean_confirmation`; only a
-fresh satisfactory no-help task clears it. A certified capability becomes
-durable only after delayed retrieval or transfer evidence. Capability
-`next_review_at` values exclusively own review eligibility; node review dates
-are lesson-level summaries and never substitute for capability evidence. The
-node roll-up links the evidence and qualified capability IDs and names the
-projection-policy version so event replay is auditable.
-
-Explicit attempt queues remain course-scoped so content versions, assistance,
-and completion evidence retain one clear course boundary. The learner-wide
-Today policy sits above them: it compares eligible candidates across every
-course under one minute budget, then materializes the selected candidate as a
-normal validated one-course queue. Capability references in that policy are
-release-qualified; lesson roll-ups still require catalog-wide unique node IDs.
+Useful surfaces include `GET /analytics/content`, `GET /analytics/signals`, the
+matching CLI commands, and the report-triage endpoint. Exclude
+`evaluator = 'debug-skip'` from outcome statistics. Tutor-harness reports contain
+raw prompts, rubrics, answers, and model output and should be treated as
+restricted debugging artifacts.

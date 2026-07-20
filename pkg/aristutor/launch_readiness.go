@@ -30,7 +30,7 @@ type VerificationAttestation struct {
 	CommitSHA           string `json:"commit_sha"`
 	UnitTestsPassed     bool   `json:"unit_tests_passed"`
 	VetPassed           bool   `json:"vet_passed"`
-	GraphSchemaVerified bool   `json:"graph_schema_v2_verified"`
+	GraphSchemaVerified bool   `json:"graph_schema_v3_verified"`
 	CatalogVerified     bool   `json:"catalog_verified"`
 	TrajectoryScenarios int    `json:"trajectory_scenarios"`
 	TrajectoryPassed    int    `json:"trajectory_passed"`
@@ -148,8 +148,8 @@ func evaluateLaunchReadiness(request LaunchReadinessRequest, evaluation Assessme
 func verificationChecks(verification VerificationAttestation) []LaunchGateCheck {
 	code := LaunchGateCheck{
 		ID: "code_verification", Status: GateInsufficient,
-		Observed: fmt.Sprintf("commit=%s unit=%t vet=%t graph_v2=%t catalog=%t", verification.CommitSHA, verification.UnitTestsPassed, verification.VetPassed, verification.GraphSchemaVerified, verification.CatalogVerified),
-		Required: "commit-bound unit tests, go vet, graph-schema-v2 check, and catalog verification all pass",
+		Observed: fmt.Sprintf("commit=%s unit=%t vet=%t graph_v3=%t catalog=%t", verification.CommitSHA, verification.UnitTestsPassed, verification.VetPassed, verification.GraphSchemaVerified, verification.CatalogVerified),
+		Required: "commit-bound unit tests, go vet, graph-schema-v3 check, and catalog verification all pass",
 		Detail:   "The CI workflow is the source of truth for this attestation.",
 	}
 	if len(strings.TrimSpace(verification.CommitSHA)) >= 7 {

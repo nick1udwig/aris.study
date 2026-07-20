@@ -41,7 +41,7 @@ def node(node_id, *, tags=None, exposition="One relation connects the supplied i
 
 def course(nodes, edges=None):
     data = {
-        "schema_version": 2,
+        "schema_version": 3,
         "id": "test-course",
         "release_id": "test-course@0",
         "title": "Test course",
@@ -49,8 +49,7 @@ def course(nodes, edges=None):
         "source": "test source",
         "media_assets": [],
         "nodes": nodes,
-        "edges": edges or [],
-        "inter_course_edges": [],
+        "capability_edges": [],
     }
     data["capabilities"] = []
     data["activities"] = []
@@ -66,7 +65,23 @@ def course(nodes, edges=None):
                 "ref": ref,
                 "type": "knowledge_point",
                 "title": point["title"],
+                "description": point["title"],
                 "rollup_node": {"course_id": data["id"], "node_id": lesson["id"]},
+                "criteria": [{
+                    "id": "correctness",
+                    "title": "Correctness",
+                    "description": "The response satisfies the authored task rubric.",
+                    "minimum_score": 0.7,
+                }],
+                "evidence_policy": {
+                    "minimum_ready_observations": 1,
+                    "minimum_independent_confirmations": 1,
+                    "minimum_acquisition": 0.7,
+                    "minimum_confidence": 0.5,
+                    "minimum_retention": 0.65,
+                    "minimum_transfer": 0.75,
+                    "minimum_fluency": 0.7,
+                },
             })
             targets.append(ref)
         minutes = 2 + sum(
@@ -93,6 +108,38 @@ def course(nodes, edges=None):
             "support": {"max_assistance_level": 3},
             "estimated_minutes": minutes,
         })
+    node_capabilities = {
+        lesson["id"]: [
+            point["id"] for point in lesson["knowledge_points"]
+            if point.get("problems")
+        ]
+        for lesson in nodes
+    }
+    for edge in edges or []:
+        for source in node_capabilities.get(edge["from"], []):
+            for target in node_capabilities.get(edge["to"], []):
+                converted = {
+                    "from": {
+                        "course_id": data["id"], "release_id": data["release_id"],
+                        "capability_id": source,
+                    },
+                    "to": {
+                        "course_id": data["id"], "release_id": data["release_id"],
+                        "capability_id": target,
+                    },
+                    "kind": edge["kind"],
+                }
+                if edge["kind"] == "prerequisite":
+                    converted["minimum_level"] = "ready_to_layer"
+                if edge["kind"] == "encompassing":
+                    converted["weight"] = edge.get("weight", 1)
+                    converted["criterion_mappings"] = edge.get(
+                        "criterion_mappings",
+                        [{"from_criterion": "correctness", "to_criterion": "correctness"}],
+                    )
+                if "metadata" in edge:
+                    converted["metadata"] = edge["metadata"]
+                data["capability_edges"].append(converted)
     return data
 
 
@@ -106,14 +153,14 @@ class CourseOpeningAuditTests(unittest.TestCase):
         diagnostics = self.audit(course([node("ordinary-lesson")]))
         self.assertTrue(any("missing a gentle lesson" in item.message for item in diagnostics))
 
-    def test_pre_v2_graph_is_rejected(self):
+    def test_pre_v3_graph_is_rejected(self):
         data = course([node("ordinary-lesson")])
         del data["schema_version"]
         del data["release_id"]
         del data["capabilities"]
         del data["activities"]
         messages = [item.message for item in self.audit(data)]
-        self.assertTrue(any("convert pre-v2" in message for message in messages))
+        self.assertTrue(any("convert pre-v3" in message for message in messages))
         self.assertTrue(any("explicitly declare" in message for message in messages))
 
     def test_orientation_must_be_first_and_unblocked(self):
@@ -153,16 +200,17 @@ class CourseOpeningAuditTests(unittest.TestCase):
             )
         )
         self.assertTrue(
-            any("multiple candidate mastery targets" in item.message for item in diagnostics)
+            any("multiple candidate capability targets" in item.message for item in diagnostics)
         )
 
     def test_orientation_rejects_incoming_inter_course_prerequisite(self):
         data = course([node("welcome-lesson", tags=["course-orientation"])])
-        data["inter_course_edges"] = [
+        data["capability_edges"] = [
             {
-                "from": {"course_id": "other-course", "node_id": "other-foundation"},
-                "to": {"course_id": "test-course", "node_id": "welcome-lesson"},
+                "from": {"course_id": "other-course", "release_id": "other-course@0", "capability_id": "other-foundation-point"},
+                "to": {"course_id": "test-course", "release_id": "test-course@0", "capability_id": "welcome-lesson-point"},
                 "kind": "prerequisite",
+                "minimum_level": "ready_to_layer",
                 "metadata": {"label": "A deliberately invalid external opening gate."},
             }
         ]
@@ -177,9 +225,28 @@ class CourseOpeningAuditTests(unittest.TestCase):
             item.message
             for item in diagnostics
             if "course-orientation" in item.message
-            or "multiple candidate mastery targets" in item.message
+            or "multiple candidate capability targets" in item.message
         ]
         self.assertEqual(opening_messages, [])
+
+    def test_encompassing_edge_requires_complete_criterion_mapping(self):
+        data = course(
+            [node("component"), node("synthesis")],
+            [
+                {
+                    "from": "synthesis",
+                    "to": "component",
+                    "kind": "encompassing",
+                    "weight": 0.7,
+                    "metadata": {"label": "Every synthesis task exposes the component criterion."},
+                }
+            ],
+        )
+        del data["capability_edges"][0]["criterion_mappings"]
+        diagnostics = self.audit(data)
+        self.assertTrue(
+            any("requires criterion mappings" in item.message for item in diagnostics)
+        )
 
 
 if __name__ == "__main__":

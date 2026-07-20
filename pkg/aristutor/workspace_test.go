@@ -62,14 +62,15 @@ func TestGenericActivitySourceArtifactDialogueAndAssessmentLifecycle(t *testing.
 		SourcePacketID: packet.ID, EstimatedMinutes: 12,
 		Stages: []ActivityStage{{
 			ID: "initial", Kind: StageAttempt, Title: "Initial response", EstimatedMinutes: 12,
-			RequiresArtifact: true, Independent: true, Novelty: NoveltyAcquisition, Required: true,
+			RequiresArtifact: true, Independent: true, Novelty: NoveltyAcquisition,
+			EvidenceContext: EvidenceContextAuthentic, Required: true,
 		}},
 		Support: SupportPolicy{MaxAssistanceLevel: 2},
 		Rubric: &StructuredRubric{
 			ID: "analysis-rubric", Version: "v1", Title: "Passage analysis",
 			Criteria: []RubricCriterion{{
 				ID: "analysis", Title: "Analysis", Description: "Makes a warranted textual claim",
-				Weight: 1, Capability: reference,
+				Weight: 1, Capability: reference, CapabilityCriterionID: "correctness",
 				Levels: []RubricLevel{{Score: 0, Label: "unsupported", Description: "No textual warrant"},
 					{Score: 1, Label: "warranted", Description: "Claim is supported by the passage"}},
 			}},
@@ -145,21 +146,17 @@ func TestGenericActivitySourceArtifactDialogueAndAssessmentLifecycle(t *testing.
 	if _, ok, err := store.ClaimNextAssessmentJob("worker-2", now.Add(time.Minute)); err != nil || ok {
 		t.Fatalf("second claim = %t, %v, want no job", ok, err)
 	}
-	evidence := validTestEvidence(reference)
-	evidence.RollupNode = NodeRef{CourseID: "tmaw", NodeID: "active-learning"}
-	evidence.Criterion = "analysis"
-	evidence.ContentVersion = publication.Edition.ContentHash
 	completed, err := service.CompleteAssessment(job.ID, AssessmentResult{
 		OverallScore: 1, Confidence: .94, Summary: "The claim is warranted.",
 		Criteria: []CriterionAssessment{{CriterionID: "analysis", Outcome: EvidenceSatisfactory,
 			Score: 1, Confidence: .94, Feedback: "Specific and supported.", Evidence: []Citation{citation}}},
 		Assessor: "test-blind-assessor", PolicyVersion: "assessment-v1",
-	}, []EvidenceObservationPayload{evidence})
+	})
 	if err != nil || completed.Status != AssessmentCompleted {
 		t.Fatalf("CompleteAssessment() = %+v, %v", completed, err)
 	}
 	observations, err := service.Evidence("learner", EvidenceFilter{ActivityID: definition.ID})
-	if err != nil || len(observations) != 1 || observations[0].ActivityVersion != definition.Version {
+	if err != nil || len(observations) != 1 || observations[0].ActivityVersion != stageEvidenceActivityVersion(definition.Version, "initial") {
 		t.Fatalf("activity evidence = %+v, %v", observations, err)
 	}
 }
@@ -207,7 +204,7 @@ func TestActivitySourcePacketIsEnforcedClosedBookAtTheServiceBoundary(t *testing
 		SourcePacketID: packet.ID, EstimatedMinutes: 10, Support: SupportPolicy{MaxAssistanceLevel: 1},
 		Stages: []ActivityStage{
 			{ID: "read", Kind: StageOrient, Title: "Read", Required: true},
-			{ID: "recall", Kind: StageTransfer, Title: "Recall", Independent: true, Required: true},
+			{ID: "recall", Kind: StageTransfer, Title: "Recall", Independent: true, ClosedBook: true, Required: true},
 		},
 	})
 	if err != nil {
@@ -233,7 +230,7 @@ func TestActivitySourcePacketIsEnforcedClosedBookAtTheServiceBoundary(t *testing
 		AttemptID: attempt.ID, Kind: "response", Title: "Improper citation", Body: "Recall.",
 		Citations: []Citation{{EditionID: "edition-1", SegmentID: "segment-1", Locator: "§1"}},
 	})
-	if err == nil || !strings.Contains(err.Error(), "sources are closed") {
+	if err == nil || !strings.Contains(err.Error(), "closed-book") {
 		t.Fatalf("closed-book citation error = %v", err)
 	}
 }

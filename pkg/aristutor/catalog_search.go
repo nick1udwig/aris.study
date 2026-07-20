@@ -63,8 +63,13 @@ func (s Service) SearchLearningCatalog(learnerID ID, query string) (CatalogSearc
 			}
 			if score := catalogMatchScore(query, node.Title, keywords); score > 0 {
 				readiness := "Today verifies prerequisites before this lesson can start."
-				if learner.Mastery[node.ID].IsMastered {
+				state := nodeLearningState(course, node.ID, learner)
+				if len(state.Capabilities) == 0 && state.ActivityCompleted {
+					readiness = "Orientation activity completed; it carries no capability claim."
+				} else if state.ReadyToLayer {
 					readiness = "Previously studied; retrieval may be scheduled when due."
+				} else if state.ActivityCompleted {
+					readiness = "Activity completed, but one or more capability targets still need evidence."
 				}
 				results = append(results, CatalogSearchResult{
 					ID: "lesson:" + string(course.ID) + ":" + string(node.ID), Kind: "lesson",

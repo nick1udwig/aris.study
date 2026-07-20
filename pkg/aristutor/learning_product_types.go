@@ -126,33 +126,38 @@ type KnowledgeMapNode struct {
 }
 
 type KnowledgeMapCapability struct {
-	Ref                    CapabilityRef `json:"ref"`
-	Title                  string        `json:"title"`
-	Status                 string        `json:"status"`
-	Acquisition            float64       `json:"acquisition"`
-	Retention              float64       `json:"retention"`
-	Transfer               float64       `json:"transfer"`
-	Fluency                float64       `json:"fluency"`
-	Independence           float64       `json:"independence"`
-	Confidence             float64       `json:"confidence"`
-	NeedsCleanConfirmation bool          `json:"needs_clean_confirmation"`
-	NextReviewAt           time.Time     `json:"next_review_at,omitempty"`
-	EvidenceCount          int           `json:"evidence_count"`
+	Ref                    CapabilityRef  `json:"ref"`
+	Title                  string         `json:"title"`
+	Status                 string         `json:"status"`
+	Acquisition            float64        `json:"acquisition"`
+	Retention              float64        `json:"retention"`
+	Transfer               float64        `json:"transfer"`
+	Fluency                float64        `json:"fluency"`
+	Independence           float64        `json:"independence"`
+	Confidence             float64        `json:"confidence"`
+	NeedsCleanConfirmation bool           `json:"needs_clean_confirmation"`
+	ConditionalPlacement   bool           `json:"conditional_placement"`
+	PlacementBasis         PlacementBasis `json:"placement_basis,omitempty"`
+	NextReviewAt           time.Time      `json:"next_review_at,omitempty"`
+	EvidenceCount          int            `json:"evidence_count"`
 }
 
 type PlacementReport struct {
-	LearnerID          ID        `json:"learner_id"`
-	CourseID           ID        `json:"course_id"`
-	CourseTitle        string    `json:"course_title"`
-	Status             string    `json:"status"`
-	GeneratedAt        time.Time `json:"generated_at"`
-	QuestionsAnswered  int       `json:"questions_answered"`
-	TestedNodes        []ID      `json:"tested_nodes"`
-	DemonstratedNodes  []ID      `json:"demonstrated_nodes"`
-	UncertainNodes     []ID      `json:"uncertain_nodes"`
-	RecommendedStart   []ID      `json:"recommended_start"`
-	EstimatedPlacement float64   `json:"estimated_placement_confidence"`
-	Explanation        string    `json:"explanation"`
+	LearnerID             ID                    `json:"learner_id"`
+	CourseID              ID                    `json:"course_id"`
+	CourseTitle           string                `json:"course_title"`
+	Status                string                `json:"status"`
+	GeneratedAt           time.Time             `json:"generated_at"`
+	QuestionsAnswered     int                   `json:"questions_answered"`
+	MaxQuestions          int                   `json:"max_questions"`
+	TestedActivities      []ID                  `json:"tested_activities"`
+	PassedProbes          []ID                  `json:"passed_probes"`
+	FailedProbes          []ID                  `json:"failed_probes"`
+	DirectHypotheses      []PlacementHypothesis `json:"direct_hypotheses"`
+	InferredHypotheses    []PlacementHypothesis `json:"inferred_hypotheses"`
+	RecommendedActivities []ID                  `json:"recommended_activities"`
+	SamplingCoverage      float64               `json:"sampling_coverage"`
+	Explanation           string                `json:"explanation"`
 }
 
 type SessionDebrief struct {

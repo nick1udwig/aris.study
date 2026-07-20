@@ -16,10 +16,13 @@ The current implementation focuses on:
   anchored annotation, delayed closed-book retrieval, and reading recommendations
 - preregistered presentation studies, aggregate learning-outcome analysis,
   assessor evaluation, and versioned pilot/broad launch gates
-- knowledge-frontier computation
-- spaced-review bookkeeping with implicit encompassing credit
-- deterministic urgency/cost review-set compression across due graph nodes
-- qualified inter-course prerequisite, association, and encompassing edges
+- capability-frontier computation with explicit prerequisite levels
+- capability review clocks with weighted encompassing practice
+- deterministic urgency/cost review-set compression across due capabilities
+- contract-constrained fresh written-item generation with independent review,
+  adversarial evaluator checks, immutable model/skill provenance, and optional
+  asynchronous runtime replenishment
+- one release-qualified edge model for local and cross-course relationships
 - a Codex app-server planner boundary for lesson-queue decisions
 - a CLI and graph viewer for exercising and debugging backend data
 
@@ -106,6 +109,26 @@ by default. Tutor chat and written-answer evaluation use
 sandbox cannot write Codex state under `~/.codex`, run the server with the
 necessary local permissions.
 
+Runtime problem-bank replenishment is opt-in because it can spend model tokens.
+Enable it on `serve` (or `dev-serve`) and choose the exact authoring model and
+skill:
+
+```sh
+go run ./cmd/aristutor serve \
+  --auth-config /secure/path/auth.json \
+  --fresh-item-runtime \
+  --fresh-item-model gpt-5.6-sol \
+  --fresh-item-effort xhigh \
+  --fresh-item-skill course-graph-builder
+```
+
+`--fresh-item-review-model`, `--fresh-item-review-effort`,
+`--fresh-item-evaluator-model`, and `--fresh-item-evaluator-effort` can isolate
+the independent gates. Learner and tutor requests only enqueue durable,
+capability-scoped work; the server's leased background worker performs every
+author, reviewer, and evaluator model call. See
+[`docs/generated-items.md`](docs/generated-items.md).
+
 Pass `--debug-ui` only for local course debugging. It enables the raw-page
 popover (including hidden answers and rubrics), adds scheduled-review timing,
 queue state, and **Review now** controls to the learner-state page, and adds a
@@ -120,6 +143,14 @@ routes return 404 when debug mode is off.
 go run ./cmd/aristutor courses
 go run ./cmd/aristutor export-course the-math-academy-way --out /tmp/the-math-academy-way.json
 go run ./cmd/aristutor validate-course --file course-graphs/tmaw/skill-generated-sol-u-v0.json
+go run ./cmd/aristutor generate-items \
+  --course the-math-academy-way \
+  --release the-math-academy-way@0 \
+  --capability tutoring-challenge-core \
+  --model gpt-5.6-sol \
+  --skill course-graph-builder \
+  --count 2 --partition review \
+  --json-out /tmp/generated-items.json
 go run ./cmd/aristutor create-learner ada
 go run ./cmd/aristutor frontier ada the-math-academy-way
 go run ./cmd/aristutor generate-queue ada the-math-academy-way --seed 42 --max 3
@@ -136,6 +167,12 @@ interactive `work` command, it exposes `runtime-config`, `catalog`,
 `ref` opens the source material and records `looked_up`, `report` files a
 contextual content report, and `debug-skip` uses the same debug-only endpoint
 as the browser. Run the backend with `--debug-ui` for the `debug-*` operations.
+
+`generate-items` is the explicit offline content operation, not learner chat. It requires
+an exact course release and capability, accepts explicit author, reviewer, and
+evaluator models, and resolves `--skill` from a skill name, directory, or
+`SKILL.md`. Only independently approved, evaluator-tested items enter the
+runtime problem bank. See [`docs/generated-items.md`](docs/generated-items.md).
 
 Compare tutor behavior across models with a fixed, non-mutating trajectory:
 
@@ -176,9 +213,10 @@ There are no built-in or pre-installed courses. The checked-in runtime catalog
 is frozen by `course-graphs/catalog-manifest.json`; each release names exact
 graph and source-map hashes. Managed catalogs reject in-place graph writes.
 Catalogs without a manifest retain recursive discovery for local development
-and tests. Every loaded graph must still use schema v2 with an explicit
-release ID, capabilities, and lesson activities; there is no runtime old-format
-path. Convert pre-v2 authored catalogs once with
+and tests. Every loaded graph must still use schema v3 with an explicit
+release ID, authored capability criteria/evidence policies, capability edges,
+and lesson activities; there is no runtime old-format path. Convert pre-v3
+authored catalogs once with
 `skills/convert-course-graphs`.
 
 Generated `*-sol-u-v0.json` files are the canonical graphs in a directory. If
@@ -201,21 +239,25 @@ Older ingestion comparison artifacts can live under
 Every submitted answer appends immutable criterion-level observations naming
 the exact course release, capability, activity/content version, evaluator,
 latency, novelty, retrieval delay, and assistance cost. Coached work remains
-visible but cannot certify independent mastery; ambiguous, abstained, direct
+visible but cannot certify independent knowledge; ambiguous, abstained, direct
 unscoped, and debug-skip observations are ineligible. A fresh no-help task is
 required after assistance, and durable status requires delayed retrieval or
 transfer. `GET /learners/{learner}/evidence` exposes the audit trail within the
 same tenant authorization boundary as the learner profile.
 
-Lesson-node mastery is a scheduling and presentation roll-up. Only
-release-qualified capability evidence controls certification and review
-eligibility. Evidence links and projection-policy versions on the node keep
-that roll-up inspectable and replayable.
+There is no persisted lesson-node mastery. Evidence projects each capability
+through distinct `ready_to_layer`, `independently_confirmed`, `durable`, and
+`automatic` levels plus acquisition, retention, transfer, fluency,
+independence, and confidence dimensions. Nodes are presentation-only roll-ups.
+Diagnostic placement is stored separately as an expiring hypothesis: it can
+open an acquisition frontier, but cannot certify a higher capability level or
+masquerade as assessment evidence. Direct evidence supersedes the hypothesis.
 
 Learner data lives in `.aristutor/aristutor.db`. SQLite stores the immutable
-event log together with transactional, normalized projections for mastery,
-review schedules, queues, notes, sessions, problem attempts, tutor chats, and
-content reports. Repeated localized failures create tracked remediation cases
+event log, criterion observations, queues, notes, sessions, problem attempts,
+tutor chats, content reports, and a transactional learner projection whose
+knowledge and review clocks are keyed by release-qualified capability.
+Repeated localized failures create tracked remediation cases
 whose prerequisite work and target retest are prioritized by the deterministic
 queue selector. A failed lesson or retest closes its queue-scoped attempt so a
 retry cannot inherit completed problems or cumulative scoring evidence; open

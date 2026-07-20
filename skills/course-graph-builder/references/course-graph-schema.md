@@ -6,7 +6,7 @@ Use this reference when outputting an Aristutor course graph.
 
 ```json
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "id": "course-id",
   "release_id": "course-id@0",
   "title": "Course Title",
@@ -14,23 +14,25 @@ Use this reference when outputting an Aristutor course graph.
   "source": "source file, URL, citation, or note",
   "media_assets": [],
   "capabilities": [],
+  "capability_edges": [],
   "activities": [],
-  "nodes": [],
-  "edges": [],
-  "inter_course_edges": []
+  "nodes": []
 }
 ```
 
-Schema v2 is the only runtime format. `release_id` is immutable and must match
-the catalog manifest. Every knowledge point must have one explicit entry in
-`capabilities`, and every lesson node must have one explicit lesson entry in
-`activities`. The runtime rejects missing or mismatched declarations; it never
-synthesizes them. To convert a pre-v2 graph once, use
+Schema v3 is the only runtime format. `release_id` is immutable and must match
+the catalog manifest. Every assessable knowledge point must have one explicit
+entry in `capabilities`, every dependency must use `capability_edges` or an
+activity prerequisite, and every lesson node must have one explicit lesson
+entry in `activities`. The runtime rejects missing or mismatched declarations;
+it never synthesizes them. To convert a pre-v3 graph once, use
 `skills/convert-course-graphs`.
 
 IDs must be stable, lowercase, hyphen-separated strings. Do not encode ordering numbers into IDs unless the source itself uses meaningful numbered units.
 
-Node IDs must also be unique across the loaded course catalog. Prefix a generic node ID with a stable subject or course qualifier when a catalog collision would otherwise occur; do not rename a published node without the revision workflow's change-impact treatment.
+Node IDs need only be unique within their course. Persisted state and graph
+relationships use release-qualified capability references or qualified node
+references, so unrelated courses may reuse a readable local node ID.
 
 Make `source` a resolvable file path or citation and include the declared section/page range when the graph covers only part of it. Do not let a title or description imply coverage beyond that range.
 
@@ -48,9 +50,27 @@ roll-up:
   },
   "type": "knowledge_point",
   "title": "Both sides of an equation have the same value",
+  "description": "Determine whether two expressions assert the same value and justify the decision.",
   "rollup_node": {
     "course_id": "course-id",
     "node_id": "equality-relation"
+  },
+  "criteria": [
+    {
+      "id": "correctness",
+      "title": "Correctness",
+      "description": "The response reaches the correct equality judgment and satisfies the task rubric.",
+      "minimum_score": 0.7
+    }
+  ],
+  "evidence_policy": {
+    "minimum_ready_observations": 2,
+    "minimum_independent_confirmations": 1,
+    "minimum_acquisition": 0.7,
+    "minimum_confidence": 0.5,
+    "minimum_retention": 0.65,
+    "minimum_transfer": 0.75,
+    "minimum_fluency": 0.7
   }
 }
 ```
@@ -59,6 +79,13 @@ The capability title must exactly match its knowledge-point title. The
 capability ID must exactly match the knowledge-point ID. Do not create aliases,
 unqualified references, or capability entries without authored knowledge
 points.
+
+Criteria are the stable claims every assessor must judge; evaluators may not
+invent or omit criterion IDs. Author multiple criteria only when every attempt
+can judge the complete set. If two claims need different tasks, prerequisites,
+or review schedules, make them separate capabilities instead. The evidence
+policy distinguishes the acquisition bar needed to layer new learning from
+independent confirmation, delayed retention, transfer, and fluency.
 
 For each node, declare exactly one lesson activity with ID
 `lesson:<course-id>:<node-id>`:
@@ -87,6 +114,7 @@ For each node, declare exactly one lesson activity with ID
       "title": "Equality as a Same-Value Relation",
       "estimated_minutes": 16,
       "novelty": "acquisition",
+      "evidence_context": "scaffolded_practice",
       "required": true
     }
   ],
@@ -192,11 +220,25 @@ The source map may also carry audit-only repository revision details, immutable 
 }
 ```
 
-A node is the lesson-level unit of unlocking, scheduling, mastery, and review. Give it one coherent capability and one or more ordered knowledge points that scaffold from basic to advanced. Group knowledge points only when they share essentially the same entry prerequisites and modality and are worth teaching as one short progression. Split the node when grouping would over-gate a knowledge point, hide an independently schedulable lesson, or make the node-level mastery signal ambiguous.
+A node is a presentation and activity roll-up, not a persisted knowledge claim.
+Capabilities are the units of evidence, prerequisite gating, confirmation, and
+review. Give a node one coherent learning activity and one or more ordered
+knowledge points that scaffold from basic to advanced. Split whenever the
+capabilities need different prerequisites, evidence contracts, or review clocks.
 
-Use the reserved tag `course-orientation` on exactly one gentle opening lesson. Put that node first in `nodes` and leave it without incoming prerequisite edges. The local queue selector prioritizes an unmastered `course-orientation` node when it is on the learner's frontier; this guarantees the welcome without inventing a learning dependency. The orientation remains a normal mastered lesson with one real capability, examples, and both problem partitions. Keep course marketing or a non-assessable welcome in `description` rather than padding the orientation with recall questions.
+Use the reserved tag `course-orientation` on exactly one gentle opening lesson.
+Put that node first and leave it without incoming prerequisites. A pure
+orientation may contain one zero-problem knowledge point for its learner-facing
+text; it then has no capability target, and completing its explicit activity
+records workflow completion without manufacturing knowledge evidence. If the
+opening teaches a genuine domain capability, split that capability into an
+ordinary assessable lesson with examples and both problem partitions.
 
-Default to one minimum knowledge point per lesson. Multiple knowledge points are valid only when they are inseparable steps or facets of one scheduled capability and share a mastery/remediation decision. A prerequisite lesson follows the same schema and quality bar as every other lesson; never use one knowledge point as a glossary for several independently usable terms.
+Default to one minimum knowledge point per lesson. Multiple knowledge points
+are valid when they form one coherent activity and share entry conditions, but
+each keeps an independent evidence contract and review clock. A prerequisite
+lesson follows the same schema and quality bar as every other lesson; never use
+one knowledge point as a glossary for several independently usable terms.
 
 ## Knowledge Point
 
@@ -214,7 +256,13 @@ Default to one minimum knowledge point per lesson. Multiple knowledge points are
   "problems": [],
   "media": [],
   "example_media": [],
-  "key_prerequisites": ["addition-expressions"]
+  "key_prerequisites": [
+    {
+      "course_id": "course-id",
+      "release_id": "course-id@0",
+      "capability_id": "addition-expressions-core"
+    }
+  ]
 }
 ```
 
@@ -222,7 +270,10 @@ Use `example` for the first/canonical worked example and `examples` for addition
 
 A knowledge point is the minimum independently assessable concept: one proposition, procedure, contrast, representation, or interpretive move with its own exposition, examples, problems, and failure signature. If a learner could master one advertised part while failing another, split the knowledge point even when both remain in the same lesson node.
 
-Use `key_prerequisites` for targeted remediation. Every ID must name an existing earlier node and lie on a prerequisite path to the containing node. Do not retain IDs from nodes removed during a split or rename.
+Use `key_prerequisites` for targeted remediation. Every entry is an exact,
+release-qualified capability reference and must lie on a prerequisite path to
+the containing capability. Do not collapse it back to a node ID: remediation
+must name the particular missing capability, including across course releases.
 
 ## Problem
 
@@ -281,92 +332,96 @@ The migration reserves up to two tail problems while leaving at least half the b
 
 The prompt must be self-contained about both its setup and requested output. Assume placement or review can display it without the course, lesson, or knowledge-point title; exposition; examples; neighboring pages; prior conversation; rubric; or sample answer. It must explicitly name the learner action and requested quantity, variable, claim, representation, trace, diagnosis, or repair, and it must supply any non-assessed code, grammar, API, state, or artifact context required to interpret the task. A rubric may make grading criteria precise, but it must not reveal an intended action, quantity, referent, unit, or repair that is missing from the prompt. Cold-solve the isolated prompt without the rubric, enumerate alternate defensible interpretations, then rewrite ambiguity or make the rubric accept every variant that still demonstrates the target capability. Treat `sample_answer` as one calibration example, never the only acceptable wording, variable name, equivalent expression, or method.
 
-## Edge
+## Capability Edge
+
+Every knowledge relationship uses release-qualified capability endpoints,
+whether the capabilities live in one course or different courses:
 
 ```json
 {
-  "from": "addition-expressions",
-  "to": "equality-relation",
+  "from": {
+    "course_id": "whole-number-foundations",
+    "release_id": "whole-number-foundations@0",
+    "capability_id": "addition-expressions-core"
+  },
+  "to": {
+    "course_id": "introductory-algebra",
+    "release_id": "introductory-algebra@0",
+    "capability_id": "equality-relation-core"
+  },
   "kind": "prerequisite",
-  "weight": 1,
-  "metadata": {"label": "Equality tasks compare the value of an addition expression with another side, so the learner must evaluate addition expressions first."}
+  "minimum_level": "ready_to_layer",
+  "metadata": {
+    "label": "The equality task requires evaluating the addition expression on each side."
+  }
 }
 ```
 
-Edge kinds:
+Kinds:
 
-- `prerequisite`: `from` must be learned before `to` is teachable.
-- `association`: nodes are related but neither is required for the other.
-- `encompassing`: successful practice on the later or richer `from` node gives review credit for the earlier skill in `to`.
-
-When a formerly bundled lesson is split into sibling nodes, use `prerequisite` instead of `association` only if a representative problem on the later sibling has a step that cannot be performed without the earlier one. Keep the edge label specific enough to name that step. Source order or an inverse/confusable relationship alone is insufficient.
-
-Require these graph invariants:
-
-- every endpoint names an existing node;
-- prerequisite edges form a directed acyclic graph;
-- no duplicate or self edges exist;
-- an encompassing edge does not point in the same direction as a prerequisite path;
-- direct prerequisite edges do not merely duplicate an existing transitive path unless they intentionally affect remediation;
-- edge metadata labels explain prerequisite and encompassing evidence when authoring new graphs.
-
-Use conservative `encompassing` weights:
-
-- `1.0`: the later task necessarily uses the earlier concept.
-- `0.7-0.9`: the earlier concept is substantially exercised.
-- `0.4-0.6`: the earlier concept is meaningfully touched but not central.
-- Avoid lower weights unless there is a clear scheduling reason.
-
-## Inter-Course Edge
-
-Use `inter_course_edges` when the endpoints live in different course files. Keep ordinary `edges` for relationships whose endpoints are both in the containing course.
+- `prerequisite`: the `from` capability must reach `minimum_level` before an
+  activity targeting `to` can unlock. Use `ready_to_layer` for ordinary
+  layering, `independently_confirmed` when unprimed performance is necessary,
+  `durable` for consequential delayed use, and `automatic` only when fluent
+  execution is genuinely required.
+- `association`: the capabilities are useful to compare but neither gates the
+  other. It never transfers evidence.
+- `encompassing`: a task directly targeting the richer `from` capability also
+  exercises `to`; `weight` in `(0, 1]` controls conservative review coverage.
+  It must map every target criterion to the exact source criterion whose
+  judgment supplies that evidence:
 
 ```json
 {
-  "inter_course_edges": [
+  "from": {
+    "course_id": "introductory-algebra",
+    "release_id": "introductory-algebra@0",
+    "capability_id": "linear-equation-solution"
+  },
+  "to": {
+    "course_id": "whole-number-foundations",
+    "release_id": "whole-number-foundations@0",
+    "capability_id": "integer-arithmetic"
+  },
+  "kind": "encompassing",
+  "weight": 0.8,
+  "criterion_mappings": [
     {
-      "from": {
-        "course_id": "whole-number-foundations",
-        "node_id": "whole-number-addition"
-      },
-      "to": {
-        "course_id": "introductory-algebra",
-        "node_id": "linear-equation-balancing"
-      },
-      "kind": "prerequisite",
-      "weight": 1,
-      "metadata": {
-        "label": "Balancing a linear equation requires evaluating the whole-number additions that occur on each side."
-      }
-    },
-    {
-      "from": {
-        "course_id": "introductory-algebra",
-        "node_id": "linear-equation-balancing"
-      },
-      "to": {
-        "course_id": "whole-number-foundations",
-        "node_id": "whole-number-addition"
-      },
-      "kind": "encompassing",
-      "weight": 0.8,
-      "metadata": {
-        "label": "Every authored balancing problem includes and checks whole-number addition, although addition is not the main decision."
-      }
+      "from_criterion": "arithmetic-correctness",
+      "to_criterion": "correctness"
     }
-  ]
+  ],
+  "metadata": {
+    "label": "Every equation solution requires and exposes the integer-arithmetic step."
+  }
 }
 ```
 
-Each endpoint is a structured `NodeRef` with non-empty `course_id` and `node_id`. An inter-course edge must connect different courses, and the file declaring it must contain one endpoint. Declare each relationship exactly once:
+Mappings are evidence contracts, not labels. They must cover every criterion
+of the `to` capability exactly once. Unmapped topical overlap transfers no
+evidence. A full-weight mapped route may replace a direct due retrieval;
+partial mapped practice only extends an existing review clock in proportion to
+coverage and spacing and can never certify a capability by itself.
 
-- `prerequisite`: store it in the dependent `to.course_id` course;
-- `encompassing`: store it in the richer `from.course_id` course;
-- `association`: store it in the lexicographically first endpoint course ID.
+Use a prerequisite only when a representative target task contains a step
+that cannot be performed without the source capability. Source order, shared
+vocabulary, or conceptual resemblance is not enough. Require a catalog-wide
+acyclic prerequisite graph, no duplicate/self edges, no reversed encompassing
+edge, and a concrete dependency witness in metadata.
 
-The same edge semantics and evidence requirements apply across course boundaries. Cross-course prerequisite edges participate in one catalog-wide DAG, and encompassing paths may grant weighted implicit review credit across courses. It is valid—and expected for unrelated subjects—for the catalog to contain several disconnected components. Never add a weak association solely to make the catalog connected.
+For a cross-course relationship, the declaring file must contain one endpoint.
+Declare it exactly once: prerequisites in the dependent course, encompassing
+edges in the richer source course, and associations in the lexicographically
+first course. Unrelated domains may remain disconnected.
 
-`validate-course` checks the declaration's shape and its local endpoint. Only catalog validation can prove the external endpoint exists, detect duplicate declarations, enforce catalog-wide node-ID uniqueness, and find prerequisite cycles that span files:
+When an activity depends on completion of a non-assessable orientation rather
+than knowledge, use its version-qualified `completion_prerequisites`. When a
+specific activity has an additional knowledge gate not shared by every target
+of a capability, use `prerequisite_capabilities` with an explicit
+`minimum_level`. Do not create a fake capability for workflow completion.
+
+`validate-course` checks local shape and endpoints. Catalog validation proves
+external endpoints, duplicate ownership, and cycles spanning releases:
 
 ```sh
 go run ./cmd/aristutor validate-catalog --courses course-graphs
@@ -385,7 +440,7 @@ go run ./cmd/aristutor validate-course --file path/to/course.json
 go run ./cmd/aristutor validate-catalog --courses course-graphs
 ```
 
-`LoadCourseFile` enforces schema v2, the explicit capability/activity contract,
-and node and edge semantics. The linter additionally catches dangling
-`key_prerequisites` IDs, prerequisite cycles, generic placeholders, and
-reversed encompassing edges.
+`LoadCourseFile` enforces schema v3, exact capability evidence contracts,
+explicit activities, and capability-edge semantics. The linter additionally
+catches dangling remediation references, prerequisite cycles, generic
+placeholders, and reversed encompassing edges.

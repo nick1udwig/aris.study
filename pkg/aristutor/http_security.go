@@ -86,8 +86,18 @@ func (api httpAPI) authorized(principal Principal, request *http.Request) bool {
 	if principal.Role == RoleSystemAdmin {
 		return true
 	}
-	if strings.HasPrefix(path, "/debug/") || strings.Contains(path, "/debug-") {
-		return principal.Role == RoleContentAdmin
+	if strings.HasPrefix(path, "/debug/") {
+		return principal.Role == RoleContentAdmin || (api.service.DebugUI && principal.Role == RoleLearner)
+	}
+	if strings.Contains(path, "/debug-") {
+		if principal.Role == RoleContentAdmin {
+			return true
+		}
+		if !api.service.DebugUI || principal.Role != RoleLearner || !isLearnerDebugRoute(path) {
+			return false
+		}
+		// Continue through the ordinary learner-route checks below. Debug mode
+		// enables the tool; it does not relax learner identity or tenant scope.
 	}
 	if strings.HasPrefix(path, "/admin/") || path == "/admin" ||
 		strings.HasPrefix(path, "/analytics/") || path == "/events" ||
@@ -128,6 +138,17 @@ func (api httpAPI) authorized(principal Principal, request *http.Request) bool {
 		return request.Method == http.MethodGet && api.principalTenantOwnsLearner(principal, learnerID)
 	}
 	return false
+}
+
+func isLearnerDebugRoute(path string) bool {
+	if !strings.HasPrefix(path, "/learners/") {
+		return false
+	}
+	parts := splitPath(strings.TrimPrefix(path, "/learners/"))
+	if len(parts) != 4 || parts[1] != "courses" {
+		return false
+	}
+	return parts[3] == "debug-skip-problem" || parts[3] == "debug-review"
 }
 
 func (api httpAPI) principalTenantOwnsLearner(principal Principal, learnerID ID) bool {

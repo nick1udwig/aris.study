@@ -173,7 +173,9 @@ func (s Service) buildTodayCandidates(learner LearnerProfile, contract LearningC
 			if seenNodes[nodeID] {
 				continue
 			}
-			candidate, candidateErr := s.todayCandidate(course, curriculum, learner, contract, QueueItem{Type: QueueReview, NodeID: nodeID}, now)
+			candidate, candidateErr := s.todayCandidate(course, curriculum, learner, contract, QueueItem{
+				Type: QueueReview, NodeID: nodeID, ReviewOf: dueCapabilitiesForNode(curriculum, learner, courseID, nodeID, now),
+			}, now)
 			if candidateErr != nil {
 				return nil, candidateErr
 			}
@@ -186,7 +188,7 @@ func (s Service) buildTodayCandidates(learner LearnerProfile, contract LearningC
 			seenNodes[nodeID] = true
 		}
 
-		frontier := frontierWithoutUnresolvedRemediationTargets(curriculum.KnowledgeFrontier(learner, courseID), learner, courseID)
+		frontier := actionableLearningFrontier(course, curriculum.KnowledgeFrontier(learner, courseID), learner)
 		for _, nodeID := range frontier {
 			if seenNodes[nodeID] {
 				continue
@@ -231,14 +233,11 @@ func (s Service) todayCandidate(course Course, curriculum *CurriculumGraph, lear
 	if node.ID == "" {
 		return TodayCandidate{}, fmt.Errorf("course %q has no node %q", course.ID, item.NodeID)
 	}
-	releaseID, err := s.Store.CourseReleaseID(course.ID)
+	definition, err := lessonActivityForNode(course, node.ID)
 	if err != nil {
 		return TodayCandidate{}, err
 	}
-	targets := make([]CapabilityRef, 0, len(node.KnowledgePoints))
-	for _, knowledgePoint := range node.KnowledgePoints {
-		targets = append(targets, CapabilityRef{CourseID: course.ID, ReleaseID: releaseID, CapabilityID: knowledgePoint.ID})
-	}
+	targets := append([]CapabilityRef(nil), definition.CapabilityTargets...)
 	goalIDs, goalTitle, goalWeight := matchingGoalsForNode(contract, course, curriculum, node.ID, targets, now)
 	minutes := estimateTodayMinutes(node, item)
 	cleanConfirmation := nodeNeedsCleanConfirmation(learner, course.ID, node.ID)
@@ -261,14 +260,14 @@ func (s Service) todayCandidate(course Course, curriculum *CurriculumGraph, lear
 		reviewAvoided = maxInt(2, minutes/2)
 		if cleanConfirmation {
 			gain += 0.7
-			why = "Earlier success used assistance. A fresh no-help task is due before this capability can support an independent mastery claim."
+			why = "Earlier success used assistance. A fresh no-help task is due before this capability can be independently confirmed."
 		} else {
 			why = fmt.Sprintf("Recall is estimated near %.0f%%. Retrieving now protects retention before the expected review cost grows.", recall*100)
 		}
 	case QueueDiagnostic:
 		gain = 1.35 + goalWeight
 		hard = true
-		prerequisiteStatus = "Placement may sample beyond the current frontier without awarding durable mastery."
+		prerequisiteStatus = "Placement may sample beyond the current frontier without awarding capability evidence or durable status."
 		why = "Finish the active placement check so the tutor can avoid reteaching demonstrated knowledge and expose uncertainty."
 	case QueueLesson:
 		if item.RemediationID != "" {
@@ -276,8 +275,8 @@ func (s Service) todayCandidate(course Course, curriculum *CurriculumGraph, lear
 			hard = true
 			why = "This frontier lesson is the next prerequisite intervention in an active recovery case."
 		}
-		for reviewID := range curriculum.EncompassedClosure(node.ID) {
-			if idInSlice(curriculum.DueReviewIDs(learner, course.ID, now), reviewID) {
+		for _, due := range curriculum.ComponentDueCapabilityRefs(learner, course.ID, now) {
+			if reviewCoverageComplete(curriculum.nodeCapabilityCoverageWeight(course.ID, node.ID, due)) {
 				reviewAvoided += 2
 			}
 		}
@@ -543,7 +542,7 @@ func estimateTodayMinutes(node LessonNode, item QueueItem) int {
 }
 
 func nodeNeedsCleanConfirmation(learner LearnerProfile, courseID, nodeID ID) bool {
-	for _, record := range learner.CapabilityMastery {
+	for _, record := range learner.CapabilityState {
 		if record.RollupNode.CourseID == courseID && record.RollupNode.NodeID == nodeID && record.NeedsCleanConfirmation {
 			return true
 		}
@@ -553,12 +552,20 @@ func nodeNeedsCleanConfirmation(learner LearnerProfile, courseID, nodeID ID) boo
 
 func todayNodeDueAt(learner LearnerProfile, courseID, nodeID ID) time.Time {
 	var earliest time.Time
-	for _, record := range learner.CapabilityMastery {
+	for _, record := range learner.CapabilityState {
 		if record.RollupNode.CourseID != courseID || record.RollupNode.NodeID != nodeID || record.EligibleEvidenceCount == 0 {
 			continue
 		}
 		if earliest.IsZero() || (!record.NextReviewAt.IsZero() && record.NextReviewAt.Before(earliest)) {
 			earliest = record.NextReviewAt
+		}
+	}
+	for _, hypothesis := range learner.PlacementHypotheses {
+		if hypothesis.RollupNode.CourseID != courseID || hypothesis.RollupNode.NodeID != nodeID || hypothesis.ConfirmBy.IsZero() {
+			continue
+		}
+		if earliest.IsZero() || hypothesis.ConfirmBy.Before(earliest) {
+			earliest = hypothesis.ConfirmBy
 		}
 	}
 	return earliest
@@ -567,7 +574,7 @@ func todayNodeDueAt(learner LearnerProfile, courseID, nodeID ID) time.Time {
 func estimatedNodeRecall(learner LearnerProfile, courseID, nodeID ID, now time.Time) float64 {
 	probability := 1.0
 	found := false
-	for _, record := range learner.CapabilityMastery {
+	for _, record := range learner.CapabilityState {
 		if record.RollupNode.CourseID != courseID || record.RollupNode.NodeID != nodeID || record.EligibleEvidenceCount == 0 {
 			continue
 		}
@@ -588,16 +595,36 @@ func estimatedNodeRecall(learner LearnerProfile, courseID, nodeID ID, now time.T
 			probability = candidate
 		}
 	}
+	for _, hypothesis := range learner.PlacementHypotheses {
+		if hypothesis.RollupNode.CourseID != courseID || hypothesis.RollupNode.NodeID != nodeID {
+			continue
+		}
+		found = true
+		interval := hypothesis.ConfirmBy.Sub(hypothesis.GrantedAt)
+		if interval <= 0 {
+			interval = 24 * time.Hour
+		}
+		strengthHours := interval.Hours() / -math.Log(0.85)
+		elapsedHours := math.Max(0, now.Sub(hypothesis.GrantedAt).Hours())
+		candidate := math.Exp(-elapsedHours/strengthHours) * hypothesis.Confidence
+		if candidate < probability {
+			probability = candidate
+		}
+	}
 	if found {
 		return clamp01(probability)
 	}
-	review := learner.Reviews[nodeID]
-	if review.DueAt.IsZero() {
-		return 0.5
+	return 0.5
+}
+
+func dueCapabilitiesForNode(curriculum *CurriculumGraph, learner LearnerProfile, courseID, nodeID ID, now time.Time) []CapabilityRef {
+	var references []CapabilityRef
+	for _, reference := range curriculum.DueCapabilityRefs(learner, courseID, now) {
+		if capability := curriculum.Capabilities[reference]; capability.RollupNode.NodeID == nodeID {
+			references = append(references, reference)
+		}
 	}
-	interval := math.Max(24, review.IntervalHours)
-	overdue := math.Max(0, now.Sub(review.DueAt).Hours())
-	return clamp01(0.85 * math.Exp(-overdue/(interval*2)))
+	return references
 }
 
 func roundPolicyScore(value float64) float64 {
