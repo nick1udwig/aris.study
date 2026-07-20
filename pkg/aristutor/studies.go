@@ -21,8 +21,8 @@ const (
 )
 
 // PresentationTreatment is intentionally narrow. An experiment can change
-// presentation, but has no field with which to weaken prerequisites, alter a
-// mastery threshold, manufacture evidence, or shorten a retrieval delay.
+// presentation, but has no field with which to weaken prerequisites, alter an
+// authored capability-evidence threshold, manufacture evidence, or shorten a retrieval delay.
 type PresentationTreatment struct {
 	ExplanationStyle      string `json:"explanation_style,omitempty"`
 	RecommendationFraming string `json:"recommendation_framing,omitempty"`

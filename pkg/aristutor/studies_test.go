@@ -48,8 +48,8 @@ func TestLearningStudyIsPreregisteredDeterministicAndWithdrawable(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(after.Mastery) != len(before.Mastery) || len(after.CapabilityMastery) != len(before.CapabilityMastery) {
-		t.Fatal("presentation study changed mastery or evidence projections")
+	if len(after.CapabilityState) != len(before.CapabilityState) || len(after.ActivityProgress) != len(before.ActivityProgress) {
+		t.Fatal("presentation study changed knowledge or activity projections")
 	}
 
 	withdrawn, err := service.WithdrawLearningStudy("learner", study.ID, study.Version)

@@ -1,4 +1,5 @@
 import { APIError, api, courseMediaURL } from "./api.js";
+import { renderAppHeader } from "./app-chrome.js";
 import {
   clearStoredAnswers,
   readStoredAnswers,
@@ -12,13 +13,18 @@ import {
 import {
   buildWorkScreens,
   clamp,
-  coverImageSize,
+  containImageSize,
   courseProgress,
   dueReviewCount,
+  imageZoomLayout,
   mediaReferencesForScreen,
-  masteredCount,
+  nextPendingRecoveryReview,
+  nodeReadyToLayer,
+  pinchImageZoom,
   previousScreenIndex,
   problemIsCompleted,
+  queueItemIsFinished,
+  readyCapabilityCount,
 } from "./model.js";
 import { renderInlineRichText, renderRichText } from "./rich-text.js";
 import { renderActivityLibrary, renderActivityWorkspace, readingSelectionOffsets } from "./activity-workspace.js";
@@ -26,6 +32,8 @@ import {
   activityArtifactForStage,
   activityStageState,
   currentArtifactRevision,
+  horizontalSwipeDirection,
+  readingPageState,
   selectedPacketCitations,
 } from "./workspace-model.js";
 
@@ -35,6 +43,12 @@ if (!(root instanceof HTMLDivElement)) {
 }
 
 const learnerID = resolveLearnerID();
+const lessonBetTipStorageKey = `aristutor.${learnerID}.lesson-bet-tip-dismissed`;
+const menuNavigationViews = new Set(["dashboard", "courses", "profile", "tutor", "map", "plan", "placement", "debrief", "activities"]);
+const imageZoomSteps = [1, 1.35, 1.8, 2.5, 3.25, 4];
+const minimumImageZoom = imageZoomSteps[0];
+const maximumImageZoom = imageZoomSteps.at(-1);
+let renderRevision = 0;
 const state = {
   view: "dashboard",
   loading: true,
@@ -47,6 +61,9 @@ const state = {
   screenIndex: 0,
   answers: new Map(),
   evaluations: new Map(),
+  deferredProblems: new Set(),
+  problemSupportOpen: new Set(),
+  problemSupportError: "",
   pendingAction: "",
   courseMessage: "",
   courseError: "",
@@ -81,6 +98,7 @@ const state = {
   catalogSearch: null,
   catalogSearchQuery: "",
   catalogSearchPending: false,
+  catalogSearchOpen: false,
   activeAttempt: null,
   activePacket: null,
   activeArtifact: null,
@@ -96,12 +114,33 @@ const state = {
   alternativesOpen: false,
   lookedUp: false,
   referenceOpen: false,
+  attemptSupported: false,
   betNotice: "",
   betNoticeTitle: "",
+  betTipVisible: !readBooleanPreference(lessonBetTipStorageKey),
   imageViewer: null,
   imageDrag: null,
-  suppressImageClose: false,
   screenStartedAt: Date.now(),
+  lessonScrollTop: 0,
+  resetLessonScroll: false,
+  enrollmentCourseID: "",
+  progressCourseID: "",
+  mobileNavOpen: false,
+  mobileNavClosing: false,
+  mobileNavCloseTimer: 0,
+  mobileNavGesture: null,
+  readingPageIndex: null,
+  readingPageStageID: "",
+  readingPageSwipe: null,
+  readingPromptPosition: null,
+  readingPromptCollapsed: false,
+  readingPromptDrag: null,
+  readingSelectionDraft: null,
+  readingSelectionCaptureTimer: 0,
+  readingAnnotationComposer: null,
+  readingResponseOpen: false,
+  readingStageResponseOpen: false,
+  readingStageResponseDraft: null,
 };
 
 root.addEventListener("click", handleClick);
@@ -112,8 +151,19 @@ root.addEventListener("pointerdown", handleImagePointerDown);
 root.addEventListener("pointermove", handleImagePointerMove);
 root.addEventListener("pointerup", handleImagePointerEnd);
 root.addEventListener("pointercancel", handleImagePointerCancel);
+root.addEventListener("pointerdown", handleMobileNavPointerDown);
+root.addEventListener("pointermove", handleMobileNavPointerMove);
+root.addEventListener("pointerup", handleMobileNavPointerEnd);
+root.addEventListener("pointercancel", handleMobileNavPointerCancel);
+root.addEventListener("pointerdown", handleReadingPointerDown);
+root.addEventListener("pointermove", handleReadingPointerMove);
+root.addEventListener("pointerup", handleReadingPointerEnd);
+root.addEventListener("pointercancel", handleReadingPointerCancel);
+root.addEventListener("keyup", handleReadingSelectionKeyUp);
+root.addEventListener("focusin", handleMobileTutorFocus);
+document.addEventListener("selectionchange", handleReadingSelectionChange);
 document.addEventListener("keydown", (event) => {
-  if (state.imageViewer && (event.key === "Escape" || event.key === "Enter" || event.key === " ")) {
+  if (state.imageViewer && event.key === "Escape") {
     event.preventDefault();
     closeImageViewer();
     return;
@@ -121,7 +171,16 @@ document.addEventListener("keydown", (event) => {
   if (event.key !== "Escape") {
     return;
   }
-  if (state.debugOpen) {
+  if (state.mobileNavOpen) {
+    void closeMobileNav();
+  } else if (state.readingAnnotationComposer) {
+    closeReadingAnnotationComposer();
+  } else if (state.readingStageResponseOpen) {
+    closeReadingStageResponse();
+  } else if (state.readingResponseOpen) {
+    state.readingResponseOpen = false;
+    render();
+  } else if (state.debugOpen) {
     closeDebug();
   } else if (state.reportOpen && !state.reportPending) {
     closeReport();
@@ -130,6 +189,11 @@ document.addEventListener("keydown", (event) => {
     render();
   }
 });
+
+synchronizeVisualViewport();
+window.addEventListener("resize", synchronizeVisualViewport);
+window.visualViewport?.addEventListener("resize", synchronizeVisualViewport);
+window.visualViewport?.addEventListener("scroll", synchronizeVisualViewport);
 
 bootstrap();
 
@@ -178,46 +242,63 @@ async function bootstrap() {
 }
 
 function render() {
+  const revision = ++renderRevision;
+  const priorLessonScroller = root.querySelector(".course-stage");
+  if (!state.resetLessonScroll && priorLessonScroller instanceof HTMLElement) {
+    state.lessonScrollTop = priorLessonScroller.scrollTop;
+  } else if (state.resetLessonScroll) {
+    state.lessonScrollTop = 0;
+  }
+
   if (state.loading) {
     root.innerHTML = renderBootPage();
+    state.resetLessonScroll = false;
     return;
   }
   if (state.loadError) {
     root.innerHTML = renderLoadError();
+    state.resetLessonScroll = false;
     return;
   }
 
+  synchronizeReadingUIStage();
+
+  let pageHTML = "";
   switch (state.view) {
     case "courses":
-      root.innerHTML = renderCoursesPage();
+      pageHTML = renderCoursesPage();
       break;
     case "profile":
-      root.innerHTML = renderProfilePage();
+      pageHTML = renderProfilePage();
+      break;
+    case "tutor":
+      pageHTML = renderTutorPage();
       break;
     case "map":
-      root.innerHTML = renderKnowledgeMapPage();
+      pageHTML = renderKnowledgeMapPage();
       break;
     case "plan":
-      root.innerHTML = renderLearningPlanPage();
+      pageHTML = renderLearningPlanPage();
       break;
     case "placement":
-      root.innerHTML = renderPlacementReportPage();
+      pageHTML = renderPlacementReportPage();
       break;
     case "debrief":
-      root.innerHTML = renderDebriefPage();
+      pageHTML = renderDebriefPage();
       break;
     case "activities":
-      root.innerHTML = renderActivityLibrary({
+      pageHTML = renderActivityLibrary({
         activities: state.activities,
         attempts: state.activityAttempts,
         works: state.works,
         readingRecommendations: state.readingRecommendations,
         pending: state.workspacePending,
         error: state.workspaceError,
+        showAppNavigation: false,
       });
       break;
     case "activity":
-      root.innerHTML = renderActivityWorkspace({
+      pageHTML = renderActivityWorkspace({
         attempt: state.activeAttempt,
         packet: state.activePacket,
         artifact: state.activeArtifact,
@@ -227,16 +308,41 @@ function render() {
         annotations: state.activeAnnotations,
         pending: state.workspacePending,
         error: state.workspaceError,
+        readingPageIndex: state.readingPageIndex,
+        readingPromptPosition: state.readingPromptPosition,
+        readingPromptCollapsed: state.readingPromptCollapsed,
+        readingAnnotationComposer: state.readingAnnotationComposer,
+        readingResponseOpen: state.readingResponseOpen,
+        readingStageResponseOpen: state.readingStageResponseOpen,
+        readingStageResponseDraft: state.readingStageResponseDraft,
+        showAppNavigation: false,
       });
       break;
+    case "enroll":
+      pageHTML = renderEnrollmentPage();
+      break;
     case "course":
-      root.innerHTML = renderCoursePage();
+      pageHTML = renderCoursePage();
       break;
     default:
-      root.innerHTML = renderDashboard();
+      pageHTML = renderDashboard();
   }
 
+  root.innerHTML = `${renderAppChrome()}<div class="app-content" ${state.mobileNavOpen ? "inert" : ""}>${pageHTML}</div>`;
+
+  const lessonScrollTop = state.lessonScrollTop;
+  const restoreLessonScroll = () => {
+    if (revision !== renderRevision) return;
+    const scroller = root.querySelector(".course-stage");
+    if (scroller instanceof HTMLElement) {
+      scroller.scrollTop = lessonScrollTop;
+    }
+  };
+  restoreLessonScroll();
+  state.resetLessonScroll = false;
+
   requestAnimationFrame(() => {
+    restoreLessonScroll();
     const messages = root.querySelectorAll(".tutor-messages");
     messages.forEach((element) => {
       element.scrollTop = element.scrollHeight;
@@ -244,7 +350,28 @@ function render() {
     if (state.imageViewer) {
       initializeImageViewer();
     }
+    if (state.readingSelectionDraft) {
+      updateReadingSelectionAction();
+    }
   });
+}
+
+function synchronizeVisualViewport() {
+  const viewport = window.visualViewport;
+  const height = Math.max(1, Math.round(Number(viewport?.height || window.innerHeight)));
+  const offsetTop = Math.max(0, Math.round(Number(viewport?.offsetTop || 0)));
+  document.documentElement.style.setProperty("--app-visual-height", `${height}px`);
+  document.documentElement.style.setProperty("--app-visual-offset-top", `${offsetTop}px`);
+}
+
+function handleMobileTutorFocus(event) {
+  const target = event.target;
+  if (!(target instanceof HTMLTextAreaElement) || !target.closest(".tutor-chat-page")) return;
+  window.setTimeout(() => {
+    synchronizeVisualViewport();
+    const messages = root.querySelector(".tutor-chat-page .tutor-messages");
+    if (messages instanceof HTMLElement) messages.scrollTop = messages.scrollHeight;
+  }, 60);
 }
 
 function renderBootPage() {
@@ -274,36 +401,14 @@ function renderLoadError() {
 function renderDashboard() {
   const recent = recentCourses();
   const profile = state.profile || emptyProfile();
-  const totalMastered = masteredCount(profile);
+  const totalReady = readyCapabilityCount(profile);
   const due = dueReviewCount(profile);
   const active = recent.length;
   const xp = experiencePoints(profile);
 
   return `
     <div class="site-shell dashboard-shell">
-      <header class="dashboard-masthead">
-        <a class="wordmark" href="/" aria-label="Aristutor dashboard" data-action="dashboard">
-          <span class="wordmark-initial" aria-hidden="true">A</span>
-          <span><strong>Aristutor</strong><small>A quiet place to learn</small></span>
-        </a>
-        <div class="learner-summary">
-          <button class="masthead-link" data-action="knowledge-map" type="button">Map</button>
-          <button class="masthead-link" data-action="learning-plan" type="button">Plan</button>
-          <button class="masthead-link" data-action="activities" type="button">Studio &amp; Reading</button>
-          <span class="xp-chip" aria-label="${xp} experience points"><span aria-hidden="true">✦</span>${xp} XP</span>
-          <p class="folio">Learner&nbsp;·&nbsp;${escapeHTML(learnerID)}</p>
-        </div>
-      </header>
-
       <main class="dashboard-main">
-        <section class="dashboard-intro" aria-labelledby="dashboard-title">
-          <p class="kicker">Your learning day</p>
-          <h1 id="dashboard-title">Today’s useful struggle</h1>
-          <p>Aristutor has balanced due retrieval, recovery, your goals, and the time you chose. The policy is visible, and the choice remains yours.</p>
-        </section>
-
-        ${renderCatalogSearch()}
-
         ${renderTodayPlan()}
 
         <div class="dashboard-grid">
@@ -352,7 +457,7 @@ function renderDashboard() {
             <div class="pane-body">
               <div class="stat-strip" aria-label="Learner summary">
                 ${renderStat(String(xp), "experience points")}
-                ${renderStat(String(totalMastered), "lessons mastered")}
+                ${renderStat(String(totalReady), "capabilities ready")}
                 ${renderStat(String(active), "courses opened")}
                 ${renderStat(String(due), "reviews due")}
               </div>
@@ -378,12 +483,116 @@ function renderDashboard() {
   `;
 }
 
-function renderCatalogSearch() {
+function mobileNavigationEnabled() {
+  return appHeaderNavigation().kind === "menu";
+}
+
+function renderAppChrome() {
+  const profile = state.profile || emptyProfile();
+  const xp = experiencePoints(profile);
+  const navigation = appHeaderNavigation();
+  const obscured = state.tutorOpen || state.reportOpen || state.debugOpen || state.imageViewer || state.readingAnnotationComposer || state.readingStageResponseOpen;
+  return `<div class="mobile-app-navigation ${state.mobileNavOpen ? "mobile-nav-is-open" : ""} ${state.mobileNavClosing ? "mobile-nav-is-closing" : ""} ${obscured ? "app-chrome-is-obscured" : ""}">
+    ${renderMobileDashboardNav(recentCourses())}
+    ${navigation.kind === "menu" ? `<span class="mobile-edge-swipe-zone" data-mobile-edge-swipe aria-hidden="true"></span>` : ""}
+    <div>${renderAppHeader({
+      navigation,
+      navigationOpen: state.mobileNavOpen,
+      xp,
+      xpAction: state.view === "course" && state.activeCourse ? "course-progress" : "profile",
+      tutorAction: headerTutorAction(),
+      tutorLabel: courseTutorAvailable() || state.view === "enroll" ? "Chat with Tutor about this page" : "Chat with Tutor",
+      courseActions: state.view === "course" ? renderCourseHeaderActions() : "",
+    })}</div>
+    ${state.catalogSearchOpen ? `<div class="mobile-floating-search">${renderCatalogSearch("mobile-catalog")}</div>` : ""}
+  </div>`;
+}
+
+function appHeaderNavigation() {
+  if (state.view === "course") {
+    const placementActive = state.work?.item?.type === "diagnostic"
+      || state.profile?.diagnostics?.[state.activeCourse?.id]?.status === "active"
+      || state.pendingAction === "start-diagnostic";
+    return {
+      kind: "back",
+      action: placementActive ? "exit-diagnostic" : "dashboard",
+      label: placementActive ? "Exit placement and return to Today" : "Back to Today",
+    };
+  }
+  if (state.view === "activity") return { kind: "back", action: "activities", label: "Back to workspaces" };
+  if (state.view === "enroll") return { kind: "back", action: "courses", label: "Back to courses" };
+  if (state.view === "map" && state.progressCourseID) return { kind: "back", action: "return-to-course", label: "Back to course" };
+  if (menuNavigationViews.has(state.view)) return { kind: "menu", action: "toggle-mobile-nav", label: state.mobileNavOpen ? "Close navigation" : "Open navigation" };
+  return { kind: "back", action: "dashboard", label: "Back to Today" };
+}
+
+function courseTutorAvailable() {
+  const screen = currentScreen();
+  return state.view === "course" && Boolean(screen) && screen.kind !== "problem" && !state.pendingAction;
+}
+
+function headerTutorAction() {
+  if (courseTutorAvailable()) return "open-tutor";
+  if (state.view === "enroll" || state.view === "tutor") return "focus-page-tutor";
+  return "open-general-tutor";
+}
+
+function renderCourseHeaderActions() {
+  const course = state.activeCourse;
+  const screen = currentScreen();
+  if (!course) return "";
+  return `${state.graphViewerURL ? `
+    <a class="app-circle-control app-course-tool" href="${escapeAttribute(graphViewerCourseURL(state.graphViewerURL, window.location.href, learnerID, course.id))}" aria-label="View course graph" title="View course graph">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 7.5 17 5m-9 3.5 3 7m2-1 5-6"/><circle cx="5" cy="8" r="2.5"/><circle cx="18.5" cy="5" r="2.5"/><circle cx="12" cy="18" r="2.5"/></svg>
+    </a>` : ""}
+    <button class="app-circle-control app-course-tool" data-action="open-report" type="button" aria-label="Report this course page" title="Report this course page" ${!screen || state.reportPending ? "disabled" : ""}>!</button>
+    ${state.debugEnabled ? `<button class="app-circle-control app-course-tool app-debug-tool" data-action="open-debug" type="button" aria-label="Open raw course page data" title="Open raw course page data" ${!screen || state.debugPending ? "disabled" : ""}>{ }</button>` : ""}`;
+}
+
+function renderMobileDashboardNav(recent) {
+  const open = state.mobileNavOpen;
+  return `<div class="mobile-nav-backdrop ${open ? "is-open" : ""}" data-action="close-mobile-nav" aria-hidden="${!open}">
+    <aside class="mobile-dashboard-nav" id="mobile-dashboard-nav" data-mobile-nav-panel role="dialog" aria-modal="true" aria-labelledby="mobile-nav-title" ${open ? "" : "inert"}>
+      <div class="mobile-nav-heading"><div><span class="kicker">Aristutor</span><strong id="mobile-nav-title">Your learning</strong></div><button data-action="close-mobile-nav" type="button" aria-label="Close navigation">×</button></div>
+      <nav class="mobile-primary-nav" aria-label="Main navigation">
+        <button data-action="dashboard" type="button" ${state.view === "dashboard" ? 'aria-current="page"' : ""}><span><b aria-hidden="true">⌂</b><strong>Today</strong></span><span aria-hidden="true">→</span></button>
+        <button data-action="courses" type="button" ${state.view === "courses" ? 'aria-current="page"' : ""}><span><b aria-hidden="true">▤</b><strong>All Courses</strong></span><span aria-hidden="true">→</span></button>
+        <button data-action="activities" type="button" ${state.view === "activities" ? 'aria-current="page"' : ""}><span><b aria-hidden="true">◇</b><strong>Studio &amp; Reading</strong></span><span aria-hidden="true">→</span></button>
+      </nav>
+      <section class="mobile-recent-courses" aria-labelledby="mobile-recent-title">
+        <div><h2 id="mobile-recent-title">Recent Courses</h2>${recent.length ? `<span>${recent.length}</span>` : ""}</div>
+        <div class="mobile-recent-list">${recent.length ? recent.slice(0, 4).map(renderRecentCourse).join("") : `<p>No recent courses yet.</p>`}</div>
+      </section>
+      <nav class="mobile-nav-actions" aria-label="Learner tools">
+        <button data-action="toggle-catalog-search" type="button"><span><b aria-hidden="true">⌕</b><strong>Search</strong></span><span aria-hidden="true">→</span></button>
+        <button data-action="knowledge-map" type="button" ${state.view === "map" ? 'aria-current="page"' : ""}><span><b aria-hidden="true">⌘</b><strong>Knowledge Map</strong></span><span aria-hidden="true">→</span></button>
+        <button data-action="learning-plan" type="button" ${state.view === "plan" ? 'aria-current="page"' : ""}><span><b aria-hidden="true">☷</b><strong>Learning Plan</strong></span><span aria-hidden="true">→</span></button>
+        <button data-action="profile" type="button" ${state.view === "profile" ? 'aria-current="page"' : ""}><span><b aria-hidden="true">◎</b><strong>Learner State</strong></span><span aria-hidden="true">→</span></button>
+        <button data-action="open-general-tutor" type="button" ${state.view === "tutor" ? 'aria-current="page"' : ""}><span><b aria-hidden="true">◌</b><strong>Chat with the tutor</strong></span><span aria-hidden="true">→</span></button>
+      </nav>
+    </aside>
+  </div>`;
+}
+
+function renderTutorPage() {
+  return `<div class="site-shell inner-shell tutor-page-shell">
+    ${renderInnerHeader("Chat with the tutor", "Talk through your courses, plans, and learning goals.")}
+    <main class="tutor-page-main" id="main-content">
+      <section class="tutor-page-heading"><p class="kicker">Tutor</p><h1>What are you working toward?</h1><p>Ask about your plan or courses. You can also ask the tutor to set or revise a learning goal.</p></section>
+      ${renderTutorChat("general", "page")}
+    </main>
+  </div>`;
+}
+
+function renderCatalogSearch(prefix = "catalog") {
   const results = state.catalogSearch?.results || [];
-  return `<section class="catalog-search" aria-labelledby="catalog-search-title">
-    <div><p class="kicker">Courses · Studio · Great Works</p><h2 id="catalog-search-title">What do you want to understand?</h2><p>Search the whole learning catalog. Results show whether to start, resume, review prerequisites, or simply browse.</p></div>
-    <form data-catalog-search-form role="search"><label class="sr-only" for="catalog-search-query">Search the learning catalog</label><input id="catalog-search-query" name="query" type="search" minlength="2" maxlength="200" value="${escapeAttribute(state.catalogSearchQuery)}" placeholder="Try “memory”, “Latin”, or a work’s title" required><button class="button primary-button" type="submit" ${state.catalogSearchPending ? "disabled" : ""}>${state.catalogSearchPending ? "Searching…" : "Search"}</button></form>
-    ${state.catalogSearch ? `<div class="catalog-search-results" aria-live="polite"><div class="catalog-search-summary"><strong>${results.length} result${results.length === 1 ? "" : "s"} for “${escapeHTML(state.catalogSearch.query)}”</strong><span>${escapeHTML(state.catalogSearch.policy_version || "deterministic search")}</span></div>${results.length ? results.map(renderCatalogSearchResult).join("") : `<p>No published course, workspace, or rights-cleared work matched. Try a broader concept.</p>`}</div>` : ""}
+  const panelID = `${prefix}-search-panel`;
+  const inputID = `${prefix}-search-query`;
+  return `<section class="catalog-search" id="${escapeAttribute(panelID)}" aria-label="Search courses and reading">
+    <div class="catalog-search-heading"><strong>Search</strong><button class="catalog-search-close" data-action="close-catalog-search" type="button" aria-label="Close search">×</button></div>
+    <form data-catalog-search-form role="search"><label class="sr-only" for="${escapeAttribute(inputID)}">Search courses and reading</label><input id="${escapeAttribute(inputID)}" data-catalog-search-input name="query" type="search" minlength="2" maxlength="200" value="${escapeAttribute(state.catalogSearchQuery)}" placeholder="Courses, topics, or books" required><button class="button primary-button" type="submit" ${state.catalogSearchPending ? "disabled" : ""}>${state.catalogSearchPending ? "…" : "Search"}</button></form>
+    ${state.productError ? `<p class="report-error" role="alert">${escapeHTML(state.productError)}</p>` : ""}
+    ${state.catalogSearch ? `<div class="catalog-search-results" aria-live="polite"><div class="catalog-search-summary"><strong>${results.length} result${results.length === 1 ? "" : "s"} for “${escapeHTML(state.catalogSearch.query)}”</strong></div>${results.length ? results.map(renderCatalogSearchResult).join("") : `<p>No matching course, workspace, or book. Try a broader search.</p>`}</div>` : ""}
   </section>`;
 }
 
@@ -487,9 +696,9 @@ function renderTodayCandidate(candidate, primary, alternative) {
 function renderRecentCourse(entry) {
   const { course, queue } = entry;
   const progress = courseProgress(course, state.profile);
-  const currentItem = queue.items?.find((item) => !state.profile?.mastery?.[item.node_id]?.is_mastered) || queue.items?.[0];
+  const currentItem = queue.items?.find((item) => !nodeReadyToLayer(course, state.profile, item.node_id)) || queue.items?.[0];
   const currentNode = course.nodes?.find((node) => node.id === currentItem?.node_id);
-  const status = progress.mastered === progress.total && progress.total > 0
+  const status = progress.ready === progress.total && progress.total > 0
     ? "Complete"
     : currentNode?.title || "Ready to continue";
   return `
@@ -499,7 +708,7 @@ function renderRecentCourse(entry) {
         <small>${escapeHTML(status)}</small>
       </span>
       <span class="recent-course-progress">
-        ${renderProgress(progress, `${course.title}: ${progress.mastered} of ${progress.total} lessons mastered`)}
+        ${renderProgress(progress, `${course.title}: ${progress.ready} of ${progress.total} learning nodes ready`)}
         <small>${progress.percent}%</small>
       </span>
       <span class="row-arrow" aria-hidden="true">→</span>
@@ -547,8 +756,9 @@ function renderCoursesPage() {
 function renderCourseCard(course, index) {
   const progress = courseProgress(course, state.profile);
   const hasQueue = Boolean(state.profile?.queues?.[course.id]);
-  const action = hasQueue ? "Continue course" : "Begin course";
   const diagnostic = state.profile?.diagnostics?.[course.id];
+  const needsEnrollment = courseNeedsEnrollment(course.id);
+  const action = hasQueue || diagnostic?.status === "active" ? "Continue course" : "Begin course";
   return `
     <article class="course-card">
       <div class="course-card-index" aria-hidden="true">${roman(index + 1)}</div>
@@ -565,7 +775,7 @@ function renderCourseCard(course, index) {
             ? `<button class="button" data-action="start-diagnostic" data-course-id="${escapeAttribute(course.id)}" type="button">${diagnostic?.status === "cancelled" ? "Restart placement" : "Placement check"}</button>`
             : ""}
         ${diagnostic ? `<button class="underlined-button" data-action="placement-report" data-course-id="${escapeAttribute(course.id)}" type="button">View placement report</button>` : ""}
-        <button class="button course-card-action" data-action="open-course" data-course-id="${escapeAttribute(course.id)}" type="button">
+        <button class="button course-card-action" data-action="${needsEnrollment ? "enroll-course" : "open-course"}" data-course-id="${escapeAttribute(course.id)}" type="button">
           ${action}<span aria-hidden="true">→</span>
         </button>
       </div>
@@ -573,17 +783,59 @@ function renderCourseCard(course, index) {
   `;
 }
 
+function renderEnrollmentPage() {
+  const course = state.courses.find((candidate) => candidate.id === state.enrollmentCourseID);
+  if (!course) return renderCoursesPage();
+  const contract = state.learningContract || { default_session_minutes: 20, goals: [] };
+  const goal = courseLearningGoal(course.id);
+  const tutorContext = `enroll:${course.id}`;
+  return `
+    <div class="site-shell inner-shell">
+      ${renderInnerHeader("Begin course", course.title || "Course setup")}
+      <main class="product-main enrollment-main">
+        <section class="product-title-block">
+          <p class="kicker">${escapeHTML(course.source || "Course")}</p>
+          <h1>${renderInlineRichText(course.title)}</h1>
+          <p>Choose a manageable session length and tell Aristutor what you want this course to help you do.</p>
+        </section>
+        ${state.productError ? `<p class="report-error" role="alert">${escapeHTML(state.productError)}</p>` : ""}
+        <div class="enrollment-grid">
+          <form class="enrollment-form" data-enrollment-form data-course-id="${escapeAttribute(course.id)}">
+            <label>Minutes per study session<input name="session_minutes" type="number" min="5" max="240" value="${Number(contract.default_session_minutes || 20)}" required></label>
+            <label>What do you want this course to help you do?<textarea name="goal_title" rows="4" maxlength="160" placeholder="For example: understand the ideas well enough to explain them clearly" required>${escapeHTML(goal?.title || "")}</textarea></label>
+            <p class="fine-print">You can write the goal yourself or ask the tutor to shape and set it. You can change it later.</p>
+            <button class="button primary-button" type="submit" ${state.productPending === "enrollment" ? "disabled" : ""}>${state.productPending === "enrollment" ? "Saving…" : "Save and begin"}</button>
+          </form>
+          <section class="enrollment-tutor" aria-labelledby="enrollment-tutor-title">
+            <div class="pane-heading"><div><p class="kicker">Optional</p><h2 id="enrollment-tutor-title">Talk it through with the tutor</h2></div></div>
+            <p>Explain how ${renderInlineRichText(course.title)} fits into your plans. The tutor can turn that conversation into your learning goal.</p>
+            ${renderTutorChat(tutorContext, "inline")}
+          </section>
+        </div>
+      </main>
+      ${renderFooter()}
+    </div>
+  `;
+}
+
 function renderProfilePage() {
   const profile = state.profile || emptyProfile();
-  const mastered = masteredCount(profile);
-  const reviews = Object.keys(profile.reviews || {}).length;
+  const capabilityRecords = Object.values(profile.capability_state || {});
+  const readyCapabilities = readyCapabilityCount(profile);
+  const scheduledReviewKeys = new Set(Object.entries(profile.capability_state || {})
+    .filter(([, record]) => Number.isFinite(Date.parse(record?.next_review_at || "")))
+    .map(([key]) => key));
+  Object.entries(profile.placement_hypotheses || {}).forEach(([key, hypothesis]) => {
+    if (Number.isFinite(Date.parse(hypothesis?.confirm_by || ""))) scheduledReviewKeys.add(key);
+  });
+  const reviews = scheduledReviewKeys.size;
+  const conditionalPlacements = Object.keys(profile.placement_hypotheses || {}).length;
   const openCourses = Object.keys(profile.queues || {}).length;
-  const fluent = Object.values(profile.mastery || {}).filter((record) => record?.fluent).length;
+  const automaticCapabilities = capabilityRecords.filter((record) => record?.automatic).length;
   const remediationCases = Object.values(profile.remediations || {});
   const openRemediations = remediationCases.filter((remediation) => remediation?.status === "open").length;
   const escalatedRemediations = remediationCases.filter((remediation) => remediation?.status === "escalated").length;
-  const capabilityRecords = Object.values(profile.capability_mastery || {});
-  const certifiedCapabilities = capabilityRecords.filter((record) => record?.certified).length;
+  const confirmedCapabilities = capabilityRecords.filter((record) => record?.independently_confirmed).length;
   const durableCapabilities = capabilityRecords.filter((record) => record?.durable).length;
   return `
     <div class="site-shell inner-shell">
@@ -595,11 +847,12 @@ function renderProfilePage() {
           <p>These facts come from Aristutor’s event-sourced learner state, including review timing and tracked recovery work.</p>
         </section>
         <section class="profile-ledger" aria-label="Current learner statistics">
-          ${renderLedgerRow("Lessons mastered", String(mastered), "Demonstrated mastery across all courses")}
-          ${renderLedgerRow("Capabilities certified", String(certifiedCapabilities), `${durableCapabilities} supported by delayed retrieval or transfer`)}
+          ${renderLedgerRow("Capabilities ready to layer", String(readyCapabilities), "Acquisition demonstrated against authored criteria")}
+          ${renderLedgerRow("Conditional placements", String(conditionalPlacements), "Diagnostic navigation hypotheses awaiting direct confirmation")}
+          ${renderLedgerRow("Independently confirmed", String(confirmedCapabilities), `${durableCapabilities} supported by delayed retrieval or transfer`)}
           ${renderLedgerRow("Courses in progress", String(openCourses), "Courses with a learning queue")}
           ${renderLedgerRow("Reviews scheduled", String(reviews), "Concepts waiting for spaced retrieval")}
-          ${renderLedgerRow("Fluent skills", String(fluent), "Mastered skills confirmed under a time-aware retrieval check")}
+          ${renderLedgerRow("Automatic capabilities", String(automaticCapabilities), "Fast, independent performance that preserves working memory")}
           ${renderLedgerRow("Recovery plans", String(openRemediations), escalatedRemediations ? `${escalatedRemediations} need a different intervention` : "Prerequisite practice followed by a target retest")}
           ${renderLedgerRow("Experience points", String(profile.rewards?.experience_points || 0), "Awarded only for verified lesson and review outcomes")}
           ${renderLedgerRow("Practice streak", String(profile.rewards?.current_streak || 0), `Longest streak: ${profile.rewards?.longest_streak || 0} days`)}
@@ -611,7 +864,7 @@ function renderProfilePage() {
         ${state.debugEnabled ? renderDebugReviews() : ""}
         <aside class="margin-note">
           <span aria-hidden="true">✦</span>
-          <p>Placement mastery is provisional until a later closed-book review confirms it.</p>
+          <p>Placement readiness is conditional until unprimed evidence independently confirms it.</p>
         </aside>
       </main>
       ${renderFooter()}
@@ -621,19 +874,23 @@ function renderProfilePage() {
 
 function renderKnowledgeMapPage() {
   const knowledgeMap = state.knowledgeMap;
+  const courseProgressView = state.progressCourseID
+    ? (knowledgeMap?.courses || []).filter((course) => course.course_id === state.progressCourseID)
+    : (knowledgeMap?.courses || []);
+  const progressCourse = state.courses.find((course) => course.id === state.progressCourseID);
   return `
     <div class="site-shell inner-shell">
-      ${renderInnerHeader("Knowledge map", "Evidence, uncertainty, readiness, and review in one place.")}
+      ${renderInnerHeader(progressCourse ? `${progressCourse.title} progress` : "Knowledge map", "Evidence, uncertainty, readiness, and review in one place.")}
       <main class="product-main map-main">
         <section class="product-title-block">
-          <p class="kicker">Your model · ${escapeHTML(knowledgeMap?.policy_version || "capability evidence")}</p>
-          <h1>What you can do—and what comes next</h1>
-          <p>Lesson nodes are shown as learning bundles. Open each one to inspect the capability evidence beneath it.</p>
+          <p class="kicker">${progressCourse ? "Course progress" : "Your model"} · ${escapeHTML(knowledgeMap?.policy_version || "capability evidence")}</p>
+          <h1>${progressCourse ? renderInlineRichText(progressCourse.title) : "What you can do—and what comes next"}</h1>
+          <p>${progressCourse ? "This course view connects your XP to demonstrated capability evidence, upcoming review, and the next useful work." : "Lesson nodes are shown as learning bundles. Open each one to inspect the capability evidence beneath it."}</p>
         </section>
         ${state.productPending === "map" ? `<p class="product-loading" aria-busy="true">Projecting your evidence…</p>` : ""}
         ${state.productError ? `<p class="report-error" role="alert">${escapeHTML(state.productError)}</p>` : ""}
         <div class="knowledge-map-courses">
-          ${(knowledgeMap?.courses || []).map((course) => `
+          ${courseProgressView.map((course) => `
             <section class="map-course" aria-labelledby="map-${escapeAttribute(safeID(course.course_id))}">
               <div class="map-course-heading">
                 <h2 id="map-${escapeAttribute(safeID(course.course_id))}">${renderInlineRichText(course.title)}</h2>
@@ -690,41 +947,50 @@ function renderLearningPlanPage() {
   const contract = state.learningContract || { weekly_minutes: 120, default_session_minutes: 20, goals: [] };
   return `
     <div class="site-shell inner-shell">
-      ${renderInnerHeader("Learning plan", "Goals and workload guide the deterministic Today policy.")}
+      ${renderInnerHeader("Study settings", "Session length and learning goals")}
       <main class="product-main contract-main">
         <section class="product-title-block">
-          <p class="kicker">Learning contract · version ${Number(contract.version || 1)}</p>
-          <h1>Choose what progress should serve</h1>
-          <p>Goals influence eligible-work ranking. They never bypass prerequisites, due retrieval, recovery, or the fresh no-help boundary.</p>
+          <p class="kicker">Your plan</p>
+          <h1>Keep the commitment simple</h1>
+          <p>Choose how long you usually want to work. Your course goals tell Today what that time should serve.</p>
         </section>
         ${state.productError ? `<p class="report-error" role="alert">${escapeHTML(state.productError)}</p>` : ""}
         <form class="learning-contract-form" data-learning-contract-form>
-          <fieldset>
-            <legend>Time budget</legend>
-            <label>Minutes per rolling week<input name="weekly_minutes" type="number" min="30" max="10080" value="${Number(contract.weekly_minutes || 120)}" required></label>
-            <label>Default session minutes<input name="session_minutes" type="number" min="5" max="240" value="${Number(contract.default_session_minutes || 20)}" required></label>
-          </fieldset>
-          <fieldset>
-            <legend>Add a goal</legend>
-            <label>Goal title<input name="goal_title" type="text" maxlength="160" placeholder="e.g. Read primary sources with care"></label>
-            <label>Course<select name="goal_course"><option value="">Choose a course</option>${state.courses.map((course) => `<option value="${escapeAttribute(course.id)}">${escapeHTML(course.title)}</option>`).join("")}</select></label>
-            <label>Priority<select name="goal_priority"><option value="5">Highest</option><option value="4">High</option><option value="3" selected>Normal</option><option value="2">Low</option><option value="1">Exploratory</option></select></label>
-          </fieldset>
-          <fieldset>
-            <legend>Working preferences</legend>
-            <label>Preferred modalities<input name="modalities" type="text" value="${escapeAttribute((contract.preferred_modalities || []).join(", "))}" placeholder="writing, diagrams, dialogue"></label>
-            <label>Constraints<input name="constraints" type="text" value="${escapeAttribute((contract.constraints || []).join(", "))}" placeholder="weekdays only, no audio"></label>
-          </fieldset>
-          <button class="button primary-button" type="submit" ${state.productPending === "contract" ? "disabled" : ""}>${state.productPending === "contract" ? "Saving…" : "Save learning contract"}</button>
+          <label class="primary-session-setting">Minutes per study session<input name="session_minutes" type="number" min="5" max="240" value="${Number(contract.default_session_minutes || 20)}" required></label>
+          <details class="advanced-contract-settings">
+            <summary>Advanced settings</summary>
+            <div>
+              <fieldset>
+                <legend>Workload limit</legend>
+                <label>Minutes per rolling week<input name="weekly_minutes" type="number" min="30" max="10080" value="${Number(contract.weekly_minutes || 120)}" required></label>
+              </fieldset>
+              <fieldset>
+                <legend>Add a goal manually</legend>
+                <label>Goal title<input name="goal_title" type="text" maxlength="160" placeholder="e.g. Read primary sources with care"></label>
+                <label>Course<select name="goal_course"><option value="">Choose a course</option>${state.courses.map((course) => `<option value="${escapeAttribute(course.id)}">${escapeHTML(course.title)}</option>`).join("")}</select></label>
+                <label>Priority<select name="goal_priority"><option value="5">Highest</option><option value="4">High</option><option value="3" selected>Normal</option><option value="2">Low</option><option value="1">Exploratory</option></select></label>
+              </fieldset>
+              <fieldset>
+                <legend>Working preferences</legend>
+                <label>Preferred modalities<input name="modalities" type="text" value="${escapeAttribute((contract.preferred_modalities || []).join(", "))}" placeholder="writing, diagrams, dialogue"></label>
+                <label>Constraints<input name="constraints" type="text" value="${escapeAttribute((contract.constraints || []).join(", "))}" placeholder="weekdays only, no audio"></label>
+              </fieldset>
+            </div>
+          </details>
+          <button class="button primary-button" type="submit" ${state.productPending === "contract" ? "disabled" : ""}>${state.productPending === "contract" ? "Saving…" : "Save settings"}</button>
         </form>
         <section class="contract-goals" aria-labelledby="contract-goals-title">
-          <h2 id="contract-goals-title">Current goals</h2>
+          <div><h2 id="contract-goals-title">Course goals</h2><p>Ask the tutor below to set or revise a goal in plain language.</p></div>
           ${(contract.goals || []).map((goal) => `
             <article class="contract-goal">
-              <div><strong>${escapeHTML(goal.title)}</strong><small>Priority ${Number(goal.priority || 3)} · ${(goal.course_ids || []).map(courseTitle).join(", ") || "capability target"}</small></div>
+              <div><strong>${escapeHTML(goal.title)}</strong><small>${(goal.course_ids || []).map(courseTitle).join(", ") || "Capability goal"}</small></div>
               <button class="underlined-button" data-action="remove-goal" data-goal-id="${escapeAttribute(goal.id)}" type="button" ${state.productPending ? "disabled" : ""}>Remove</button>
             </article>
-          `).join("") || `<p class="empty-note">No goal is set. Today will still protect reviews and choose eligible frontier work.</p>`}
+          `).join("") || `<p class="empty-note">No goal is set yet. Add one when you begin a course or ask the tutor below.</p>`}
+        </section>
+        <section class="plan-tutor" aria-labelledby="plan-tutor-title">
+          <div class="pane-heading"><div><p class="kicker">Goals</p><h2 id="plan-tutor-title">Edit with the tutor</h2></div></div>
+          ${renderTutorChat("general:learning-plan", "inline")}
         </section>
       </main>
       ${renderFooter()}
@@ -747,11 +1013,13 @@ function renderPlacementReportPage() {
             <p>${escapeHTML(report.explanation)}</p>
           </section>
           <div class="placement-grid">
-            ${renderPlacementList("Demonstrated", report.demonstrated_nodes, "Provisional until later closed-book confirmation")}
-            ${renderPlacementList("Uncertain", report.uncertain_nodes, "Taught normally; never guessed mastered")}
-            ${renderPlacementList("Start here", report.recommended_start, "Current prerequisite-ready frontier")}
+            ${renderPlacementList("Passed probes", report.passed_probes, "Historical activity-level outcomes; not mastery evidence")}
+            ${renderPlacementList("Missed probes", report.failed_probes, "Historical activity-level outcomes; capabilities are taught normally")}
+            ${renderPlacementHypotheses("Direct hypotheses", report.direct_hypotheses, "Exact capabilities provisionally placed from a passed probe")}
+            ${renderPlacementHypotheses("Inferred hypotheses", report.inferred_hypotheses, "Prerequisites provisionally placed by graph inference")}
+            ${renderPlacementList("Start here", report.recommended_activities, "Current capability-derived activity frontier")}
           </div>
-          <p class="placement-confidence">Placement confidence <strong>${Math.round(Number(report.estimated_placement_confidence || 0) * 100)}%</strong> from ${Number(report.questions_answered || 0)} sampled question(s).</p>
+          <p class="placement-confidence">Probe-budget coverage <strong>${Math.round(Number(report.sampling_coverage || 0) * 100)}%</strong> from ${Number(report.questions_answered || 0)} of ${Number(report.max_questions || 0)} possible sampled question(s). Confidence belongs to each provisional capability hypothesis, not to this coverage count.</p>
           <button class="button primary-button" data-action="open-course" data-course-id="${escapeAttribute(report.course_id)}" type="button">Continue from this placement</button>
         ` : ""}
       </main>
@@ -762,6 +1030,14 @@ function renderPlacementReportPage() {
 
 function renderPlacementList(title, values, note) {
   return `<section class="placement-column"><h2>${escapeHTML(title)}</h2><p>${escapeHTML(note)}</p><ul>${(values || []).map((value) => `<li>${escapeHTML(value)}</li>`).join("") || `<li>None yet</li>`}</ul></section>`;
+}
+
+function renderPlacementHypotheses(title, hypotheses, note) {
+  const labels = (hypotheses || []).map((hypothesis) => {
+    const capability = hypothesis.capability || {};
+    return `${capability.course_id || "unknown course"} / ${capability.capability_id || "unknown capability"}`;
+  });
+  return renderPlacementList(title, labels, note);
 }
 
 function renderDebriefPage() {
@@ -806,15 +1082,37 @@ function courseTitle(courseID) {
 }
 
 function renderDebugReviews() {
-  const reviews = Object.values(state.profile?.reviews || {})
-    .map((review) => {
-      const course = state.courses.find((candidate) => candidate.nodes?.some((node) => node.id === review.node_id));
-      const node = course?.nodes?.find((candidate) => candidate.id === review.node_id);
+  const scheduled = new Map(Object.entries(state.profile?.capability_state || {})
+    .filter(([, record]) => Number.isFinite(Date.parse(record?.next_review_at || ""))));
+  Object.entries(state.profile?.placement_hypotheses || {}).forEach(([key, hypothesis]) => {
+    const current = scheduled.get(key);
+    if (!current || Date.parse(hypothesis?.confirm_by || "") < Date.parse(current?.next_review_at || "")) {
+      scheduled.set(key, {
+        capability: hypothesis.capability,
+        rollup_node: hypothesis.rollup_node,
+        next_review_at: hypothesis.confirm_by,
+        placement_basis: hypothesis.basis,
+      });
+    }
+  });
+  const reviews = [...scheduled.values()]
+    .map((record) => {
+      const reference = record?.capability || {};
+      const nodeID = record?.rollup_node?.node_id || "";
+      const course = state.courses.find((candidate) => candidate.id === reference.course_id);
+      const node = course?.nodes?.find((candidate) => candidate.id === nodeID);
+      const capability = course?.capabilities?.find((candidate) =>
+        candidate?.ref?.course_id === reference.course_id
+        && candidate?.ref?.release_id === reference.release_id
+        && candidate?.ref?.capability_id === reference.capability_id,
+      );
       const queue = course ? state.profile?.queues?.[course.id] : null;
-      const queuedItem = queue?.items?.find((item) => item.node_id === review.node_id && (item.type === "review" || item.type === "remedy"));
-      return { review, course, node, queuedItem };
+      const queuedItem = queue?.items?.find((item) => item.node_id === nodeID
+        && (item.type === "review" || item.type === "remedy")
+        && !queueItemIsFinished(state.profile, course.id, queue.id, item.node_id));
+      return { record, course, node, nodeID, capability, queuedItem };
     })
-    .sort((left, right) => Date.parse(left.review.due_at || "") - Date.parse(right.review.due_at || ""));
+    .sort((left, right) => Date.parse(left.record.next_review_at || "") - Date.parse(right.record.next_review_at || ""));
 
   return `
     <section class="debug-reviews" aria-labelledby="debug-reviews-title">
@@ -828,14 +1126,14 @@ function renderDebugReviews() {
       ${state.debugReviewError ? `<p class="report-error" role="alert">${escapeHTML(state.debugReviewError)}</p>` : ""}
       ${reviews.length ? `
         <div class="debug-review-list">
-          ${reviews.map(({ review, course, node, queuedItem }) => {
-            const due = Date.parse(review.due_at || "");
+          ${reviews.map(({ record, course, node, nodeID, capability, queuedItem }) => {
+            const due = Date.parse(record.next_review_at || "");
             const isDue = Number.isFinite(due) && due <= Date.now();
-            const key = `${course?.id || "unknown"}:${review.node_id}`;
+            const key = `${course?.id || "unknown"}:${nodeID}`;
             return `
               <article class="debug-review-row">
                 <div>
-                  <strong>${renderInlineRichText(node?.title || review.node_id || "Unknown review")}</strong>
+                  <strong>${renderInlineRichText(capability?.title || node?.title || nodeID || "Unknown capability")}</strong>
                   <small>${escapeHTML(course?.title || "Course not found")} · ${Number.isFinite(due) ? escapeHTML(new Date(due).toLocaleString()) : "No due date"}</small>
                 </div>
                 <div class="debug-review-state">
@@ -846,7 +1144,7 @@ function renderDebugReviews() {
                   class="button small-button"
                   data-action="debug-review-now"
                   data-course-id="${escapeAttribute(course?.id || "")}"
-                  data-node-id="${escapeAttribute(review.node_id || "")}"
+                  data-node-id="${escapeAttribute(nodeID)}"
                   type="button"
                   ${!course || state.debugReviewPending ? "disabled" : ""}
                 >${state.debugReviewPending === key ? "Opening…" : "Review now"}</button>
@@ -867,67 +1165,9 @@ function renderCoursePage() {
 
   const screen = currentScreen();
   const onProblem = screen?.kind === "problem";
-  const placementActive = state.work?.item?.type === "diagnostic"
-    || state.profile?.diagnostics?.[course.id]?.status === "active"
-    || state.pendingAction === "start-diagnostic";
-  const tutorDisabled = !screen || onProblem || Boolean(state.pendingAction);
-  const reportDisabled = !screen || state.reportPending;
 
   return `
     <div class="course-workspace ${state.tutorOpen ? "tutor-is-open" : ""} ${state.reportOpen ? "report-is-open" : ""} ${state.debugOpen ? "debug-is-open" : ""} ${state.imageViewer ? "image-is-open" : ""}">
-      <header class="course-toolbar" ${state.imageViewer ? "inert" : ""}>
-        <button
-          class="toolbar-button back-button"
-          data-action="${placementActive ? "exit-diagnostic" : "dashboard"}"
-          type="button"
-          aria-label="${placementActive ? "Exit placement and return to the dashboard" : "Back to dashboard"}"
-          ${placementActive && state.pendingAction ? "disabled" : ""}
-        >
-          <span aria-hidden="true">←</span><span>${placementActive ? "Exit placement" : "Dashboard"}</span>
-        </button>
-        <div class="course-toolbar-title">
-          <strong>${renderInlineRichText(course.title)}</strong>
-          <small>${screen && state.work ? `${state.work.lesson_bet ? "Lesson bet" : capitalize(state.work.item?.type || "lesson")} · ${state.screenIndex + 1} of ${state.screens.length}` : "Course"}</small>
-        </div>
-        <div class="toolbar-actions">
-          <span class="xp-chip toolbar-xp" aria-label="${experiencePoints(state.profile)} experience points"><span aria-hidden="true">✦</span>${experiencePoints(state.profile)} XP</span>
-          ${state.graphViewerURL ? `
-            <a
-              class="toolbar-button graph-button"
-              href="${escapeAttribute(graphViewerCourseURL(state.graphViewerURL, window.location.href, learnerID, course.id))}"
-              aria-label="View ${escapeAttribute(course.title || course.id)} as a course graph"
-              title="View course graph"
-            ><span aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M7 7.5 17 5m-9 3.5 3 7m2-1 5-6"/><circle cx="5" cy="8" r="2.5"/><circle cx="18.5" cy="5" r="2.5"/><circle cx="12" cy="18" r="2.5"/></svg></span><span class="toolbar-action-label">Graph</span></a>
-          ` : ""}
-          <button
-            class="toolbar-button report-button"
-            data-action="open-report"
-            type="button"
-            aria-label="Report this page"
-            title="Report a problem with this page"
-            ${reportDisabled ? "disabled" : ""}
-          ><span aria-hidden="true">!</span><span class="toolbar-action-label">Report</span></button>
-          ${state.debugEnabled ? `
-            <button
-              class="toolbar-button debug-button"
-              data-action="open-debug"
-              type="button"
-              aria-label="Open raw page data"
-              title="Open raw page data"
-              ${!screen || state.debugPending ? "disabled" : ""}
-            ><span aria-hidden="true">{ }</span><span class="toolbar-action-label">Debug</span></button>
-          ` : ""}
-          <button
-            class="toolbar-button tutor-button"
-            data-action="open-tutor"
-            type="button"
-            aria-label="Ask the tutor"
-            title="${onProblem ? "Tutor chat is unavailable during problems" : "Ask the tutor"}"
-            ${tutorDisabled ? "disabled" : ""}
-          ><span aria-hidden="true">?</span><span class="toolbar-action-label">Tutor</span></button>
-        </div>
-      </header>
-
       <main class="course-stage" ${state.imageViewer ? "inert" : ""}>
         ${renderCourseStage(course, screen)}
       </main>
@@ -956,7 +1196,7 @@ function renderCourseStage(course, screen) {
 
   if (state.courseFinished) {
     const progress = courseProgress(course, state.profile);
-    const courseComplete = progress.total > 0 && progress.mastered === progress.total;
+    const courseComplete = progress.total > 0 && progress.ready === progress.total;
     const xp = experiencePoints(state.profile);
     const escalated = Object.values(state.profile?.remediations || {}).find((remediation) =>
       remediation?.status === "escalated" && remediation?.target?.course_id === course.id,
@@ -974,15 +1214,31 @@ function renderCourseStage(course, screen) {
         </section>
       `;
     }
+    const pendingRecovery = nextPendingRecoveryReview(course, state.profile);
+    if (pendingRecovery) {
+      const dueAt = new Date(pendingRecovery.next_review_at);
+      return `
+        <section class="course-message-card completion-card">
+          <div class="completion-mark" aria-hidden="true">◷</div>
+          <p class="kicker">Recovery review scheduled</p>
+          <h1>Let’s try this again tomorrow.</h1>
+          <p>This capability needs spaced, independent confirmation. Other eligible problems are served first; there is nothing else ready in this course right now. The fresh check will be available ${escapeHTML(dueAt.toLocaleString())}.</p>
+          <div class="message-actions">
+            <button class="button primary-button" data-action="dashboard" type="button">Return to dashboard</button>
+            <button class="button" data-action="profile" type="button">View learner state</button>
+          </div>
+        </section>
+      `;
+    }
     return `
       <section class="course-message-card completion-card">
         <div class="completion-mark" aria-hidden="true">✓</div>
         <p class="kicker">${courseComplete ? "Course complete" : "Place marked"}</p>
         <h1>${courseComplete ? "Congratulations on completing the course!" : "That lesson is complete."}</h1>
         <p>${courseComplete
-          ? `You have mastered all ${progress.total} lessons. Your learner state and future review schedule are up to date.`
-          : `Your learner state has been updated. You have mastered ${progress.mastered} of ${progress.total} lessons in this course.`}</p>
-        ${renderProgress(progress, `${progress.mastered} of ${progress.total} lessons mastered`)}
+          ? `All ${progress.total} learning nodes are ready to layer. Stronger confirmation and durability can continue through later review.`
+          : `Your learner state has been updated. ${progress.ready} of ${progress.total} learning nodes are ready to layer in this course.`}</p>
+        ${renderProgress(progress, `${progress.ready} of ${progress.total} learning nodes ready`)}
         <p class="completion-xp"><span aria-hidden="true">✦</span><strong>${xp} XP</strong> total</p>
         <div class="message-actions">
           ${courseComplete
@@ -1009,10 +1265,6 @@ function renderCourseStage(course, screen) {
   const work = state.work;
   return `
     <article class="lesson-paper ${work.lesson_bet ? "lesson-bet-paper" : ""}">
-      <div class="lesson-running-head">
-        <span>${renderInlineRichText(course.title)}</span>
-        <span>${renderInlineRichText(work.node?.title || "Lesson")}</span>
-      </div>
       <div class="page-progress" aria-hidden="true">
         <span style="--page-progress: ${Math.round(((state.screenIndex + 1) / state.screens.length) * 100)}%"></span>
       </div>
@@ -1039,7 +1291,6 @@ function renderScreen(work, screen) {
         <div class="ornament" aria-hidden="true">⁂</div>
         <div class="prose">${renderProse(knowledgePoint.exposition)}</div>
         ${renderScreenMedia(work, screen)}
-        ${renderLessonBetOffer(work)}
       </section>
     `;
   }
@@ -1054,7 +1305,6 @@ function renderScreen(work, screen) {
           <div class="prose">${renderProse(screen.content)}</div>
           ${renderScreenMedia(work, screen)}
         </div>
-        ${renderLessonBetOffer(work)}
       </section>
     `;
   }
@@ -1063,44 +1313,15 @@ function renderScreen(work, screen) {
 }
 
 function renderLessonBetStatus(work) {
-  if (work?.lesson_bet) {
-    const count = Array.isArray(work.lesson_bet.selected_problems)
-      ? work.lesson_bet.selected_problems.length
-      : state.screens.length;
-    return `
-      <aside class="lesson-bet-status" role="status">
-        <span aria-hidden="true">⚡</span>
-        <div><strong>Your bet is on.</strong><p>Pass ${count === 1 ? "this problem" : "both problems"} to skip the lesson. One miss returns you to your saved page.</p></div>
-      </aside>
-    `;
-  }
   if (state.betNotice) {
     return `
       <aside class="lesson-bet-status lesson-bet-return" role="status">
         <span aria-hidden="true">↩</span>
-        <div><strong>${escapeHTML(state.betNoticeTitle || "Back to your place.")}</strong><p>${escapeHTML(state.betNotice)}</p></div>
+        <div><strong>${escapeHTML(state.betNoticeTitle || "Back to the lesson.")}</strong><p>${escapeHTML(state.betNotice)}</p></div>
       </aside>
     `;
   }
   return "";
-}
-
-function renderLessonBetOffer(work) {
-  if (!work?.can_bet || work?.lesson_bet) {
-    return "";
-  }
-  return `
-    <aside class="lesson-bet-offer">
-      <div>
-        <p class="kicker">Already know this?</p>
-        <strong>Bet on your understanding.</strong>
-        <p>Pass a one- or two-problem check and move straight to the next lesson.</p>
-      </div>
-      <button class="button lesson-bet-button" data-action="start-lesson-bet" type="button" ${state.pendingAction ? "disabled" : ""}>
-        ${state.pendingAction === "start-lesson-bet" ? "Placing bet…" : "Bet I know this"}
-      </button>
-    </aside>
-  `;
 }
 
 function renderProblemScreen(work, screen) {
@@ -1112,15 +1333,26 @@ function renderProblemScreen(work, screen) {
   const answer = state.answers.get(key) || "";
   const isMultipleChoice = problem.type === "multiple_choice" && Array.isArray(problem.choices);
   const reviewPractice = work.item?.type === "review" || work.item?.type === "remedy";
+  const supportOpen = state.problemSupportOpen.has(key) || Boolean(evaluation && !evaluation.satisfactory);
+  const canReviewIdea = !work.lesson_bet && work.item?.type !== "diagnostic";
+  const attemptSupported = state.attemptSupported || Number(work.assistance_cost || 0) > 0;
+  const boundaryLabel = work.lesson_bet
+    ? "Skip check · tutor paused"
+    : work.item?.type === "diagnostic"
+      ? "Placement check · tutor paused"
+      : attemptSupported
+        ? "Supported attempt · recall credit disabled"
+        : "Closed book · tutor paused";
 
   return `
     <section class="reading-page problem-page" aria-labelledby="page-title">
       <div class="problem-heading">
         <p class="page-kind"><span aria-hidden="true">${work.lesson_bet ? "⚡" : "✎"}</span> ${work.lesson_bet ? "Lesson bet" : "Problem"} ${screen.problemNumber}</p>
-        <span class="closed-book-note">${work.lesson_bet ? "Skip check" : work.item?.type === "diagnostic" ? "Placement check" : "Closed book"} · tutor paused</span>
+        <span class="closed-book-note">${boundaryLabel}</span>
       </div>
       <h1 id="page-title">${renderInlineRichText(knowledgePoint.title || work.node?.title || "Problem")}</h1>
       <div class="problem-prompt rich-text">${renderRichText(problem.prompt)}</div>
+      ${attemptSupported ? `<p class="supported-attempt-note" role="status"><strong>Support remains active for this activity.</strong> Answers from here are saved as supported practice, not clean independent recall.</p>` : ""}
       ${renderScreenMedia(work, screen)}
       <div class="answer-area ${completed ? "is-complete" : ""}">
         ${isMultipleChoice
@@ -1129,14 +1361,17 @@ function renderProblemScreen(work, screen) {
       </div>
       ${renderDebugProblemSkip(completed)}
       ${renderEvaluation(evaluation, completed)}
-      ${reviewPractice ? renderReferencePanel(knowledgePoint) : ""}
+      ${renderProblemSupport(work, screen, evaluation, completed)}
+      ${(reviewPractice || supportOpen) && canReviewIdea ? renderReferencePanel(knowledgePoint, { showTrigger: !supportOpen }) : ""}
     </section>
   `;
 }
 
-function renderReferencePanel(knowledgePoint) {
+function renderReferencePanel(knowledgePoint, { showTrigger = true } = {}) {
   if (!state.referenceOpen) {
-    return `<button class="underlined-button reference-button" data-action="open-reference" type="button" ${state.pendingAction ? "disabled" : ""}>Use reference (this review will not count as recalled)</button>`;
+    return showTrigger
+      ? `<button class="underlined-button reference-button" data-action="open-reference" type="button" ${state.pendingAction ? "disabled" : ""}>Use reference (this attempt will be recorded as supported)</button>`
+      : "";
   }
   const examples = [knowledgePoint?.example, ...(Array.isArray(knowledgePoint?.examples) ? knowledgePoint.examples : [])].filter(Boolean);
   return `
@@ -1144,6 +1379,70 @@ function renderReferencePanel(knowledgePoint) {
       <p class="kicker">Reference opened · recall credit disabled</p>
       <div class="prose">${renderProse(knowledgePoint?.exposition || "")}</div>
       ${examples.map((example) => `<div class="worked-example"><div class="prose">${renderProse(example)}</div></div>`).join("")}
+    </aside>
+  `;
+}
+
+function renderProblemSupport(work, screen, evaluation, completed) {
+  if (completed) return "";
+  if (work.lesson_bet) {
+    return `
+      <div class="problem-support-entry">
+        <button class="underlined-button" data-action="defer-problem" type="button" ${state.pendingAction ? "disabled" : ""}>Return to the lesson</button>
+        <span>End the optional bet without guessing.</span>
+      </div>
+    `;
+  }
+  const key = problemKey(screen);
+  const diagnostic = work.item?.type === "diagnostic";
+  const open = state.problemSupportOpen.has(key) || Boolean(evaluation && !evaluation.satisfactory);
+  const pending = Boolean(state.pendingAction);
+  if (diagnostic && !open) {
+    return `
+      <div class="problem-support-entry">
+        <button class="underlined-button" data-action="defer-problem" type="button" ${pending ? "disabled" : ""}>I don’t know</button>
+        <span>Placement questions can be left unanswered.</span>
+      </div>
+    `;
+  }
+  if (!open) {
+    return `
+      <div class="problem-support-entry">
+        <button class="underlined-button" data-action="open-problem-support" type="button" ${pending ? "disabled" : ""}>I’m stuck</button>
+        <span ${state.problemSupportError ? 'role="alert"' : ""}>${state.problemSupportError ? escapeHTML(state.problemSupportError) : "Get a smaller step or try a different question."}</span>
+      </div>
+    `;
+  }
+
+  const alternativeIndex = nextAlternativeProblemIndex(screen);
+  const canReviewIdea = !diagnostic;
+  const moveLabel = diagnostic
+    ? "I don’t know — continue placement"
+    : alternativeIndex >= 0
+      ? "Try another question"
+      : "Move on for now";
+  const thirdStep = screen.problem?.type === "multiple_choice"
+    ? "Test one option against that idea and eliminate it if it conflicts."
+    : "Write one sentence or expression that would be a useful first step.";
+  return `
+    <aside class="problem-support" aria-labelledby="problem-support-title">
+      <p class="kicker">${diagnostic ? "Placement boundary" : "Take a smaller step"}</p>
+      <h2 id="problem-support-title">${diagnostic ? "It is okay not to know this yet." : "You’re not trapped on this question."}</h2>
+      ${diagnostic ? `
+        <p>This check is locating the edge of what you know. Continuing records “not yet” and gives you different work next.</p>
+      ` : `
+        <ol>
+          <li>Say what a complete answer must establish, without solving it yet.</li>
+          <li>List the facts, terms, or quantities the prompt gives you.</li>
+          <li>${escapeHTML(thirdStep)}</li>
+        </ol>
+      `}
+      ${state.problemSupportError ? `<p class="problem-support-error" role="alert">${escapeHTML(state.problemSupportError)}</p>` : ""}
+      <div class="problem-support-actions">
+        ${canReviewIdea && !state.referenceOpen ? `<button class="button" data-action="open-reference" type="button" ${pending ? "disabled" : ""}>Review the lesson idea</button>` : ""}
+        <button class="button ${diagnostic || alternativeIndex < 0 ? "" : "primary-button"}" data-action="defer-problem" type="button" ${pending ? "disabled" : ""}>${state.pendingAction === "defer-problem" ? "Saving…" : moveLabel}</button>
+      </div>
+      <p class="problem-support-note">Support and “not yet” choices are saved with the attempt, so they help choose what you should see next without counting as clean recall.</p>
     </aside>
   `;
 }
@@ -1262,7 +1561,12 @@ function renderImageViewer() {
         />
       </div>
       <button class="image-viewer-close" data-action="close-image" type="button" aria-label="Close full-screen image">×</button>
-      <p class="image-viewer-instructions">Drag to pan · tap or click anywhere to close</p>
+      <div class="image-viewer-controls" aria-label="Image zoom controls">
+        <button data-action="image-zoom-out" type="button" aria-label="Zoom out">−</button>
+        <button data-action="image-zoom-reset" type="button" aria-label="Fit image to screen">Fit</button>
+        <button data-action="image-zoom-in" type="button" aria-label="Zoom in">+</button>
+      </div>
+      <p class="image-viewer-instructions">Fit to screen · pinch or use controls to zoom · drag to pan</p>
     </div>
   `;
 }
@@ -1314,6 +1618,14 @@ function renderEvaluation(evaluation, completed) {
   if (!evaluation) {
     return `<p class="answer-guidance">The Next button checks your answer. It will stay unavailable until you write or select one.</p>`;
   }
+  if (evaluation.deferred) {
+    return `
+      <aside class="evaluation retry-evaluation" role="status">
+        <strong><span aria-hidden="true">→</span> Marked “not yet”</strong>
+        <p>${escapeHTML(evaluation.feedback || "This question was left for later practice.")}</p>
+      </aside>
+    `;
+  }
   const success = evaluation.satisfactory;
   return `
     <aside class="evaluation ${success ? "success-evaluation" : "retry-evaluation"}" role="status">
@@ -1332,14 +1644,15 @@ function renderLessonNavigation(screen) {
     screen.knowledgePoint.id,
     screen.problem.id,
   );
+  const deferred = screen.kind === "problem" && state.deferredProblems.has(problemKey(screen));
   const answer = screen.kind === "problem" ? (state.answers.get(problemKey(screen)) || "").trim() : "";
-  const nextDisabled = Boolean(state.pendingAction) || (screen.kind === "problem" && !completed && !answer);
+  const nextDisabled = Boolean(state.pendingAction) || (screen.kind === "problem" && !completed && !deferred && !answer);
   const itemType = state.work?.item?.type || "lesson";
   let nextLabel = atEnd
     ? state.work?.lesson_bet ? "Finish bet" : itemType === "diagnostic" ? "Submit check" : itemType === "lesson" ? "Finish lesson" : itemType === "retest" ? "Finish recovery check" : "Finish review"
     : "Next";
   let nextNote = "";
-  if (screen.kind === "problem" && !completed) {
+  if (screen.kind === "problem" && !completed && !deferred) {
     nextLabel = "Next";
     nextNote = "checks answer";
   }
@@ -1349,14 +1662,31 @@ function renderLessonNavigation(screen) {
       <button class="page-button previous-button" data-action="previous-screen" type="button" ${atStart || state.pendingAction ? "disabled" : ""}>
         <span aria-hidden="true">←</span><span>Previous</span>
       </button>
-      <div class="page-number" aria-live="polite">
-        <span>${state.screenIndex + 1}</span><i aria-hidden="true"></i><span>${state.screens.length}</span>
+      <div class="lesson-navigation-center">
+        <div class="page-number" aria-live="polite">
+          <span>${state.screenIndex + 1}</span><i aria-hidden="true"></i><span>${state.screens.length}</span>
+        </div>
+        ${renderLessonBetControl(screen)}
       </div>
       <button class="page-button next-button" data-action="next-screen" type="button" ${nextDisabled ? "disabled" : ""}>
         <span class="next-label">${state.pendingAction ? "Working…" : nextLabel}${nextNote ? `<small>${nextNote}</small>` : ""}</span><span aria-hidden="true">→</span>
       </button>
     </nav>
   `;
+}
+
+function renderLessonBetControl(screen) {
+  const work = state.work;
+  if (work?.lesson_bet) {
+    const count = Array.isArray(work.lesson_bet.selected_problems) ? work.lesson_bet.selected_problems.length : 1;
+    return `<span class="lesson-bet-nav-button is-active" role="status" title="Pass ${count === 1 ? "this check" : "both checks"} to skip the lesson"><span aria-hidden="true">⚡</span> Bet on</span>`;
+  }
+  if (!work?.can_bet || screen?.kind === "problem") return "";
+  const tipID = "lesson-bet-tip";
+  return `<div class="lesson-bet-control">
+    <button class="lesson-bet-nav-button" data-action="start-lesson-bet" type="button" ${state.pendingAction ? "disabled" : ""} ${state.betTipVisible ? `aria-describedby="${tipID}"` : ""}><span aria-hidden="true">⚡</span> ${state.pendingAction === "start-lesson-bet" ? "…" : "Bet"}</button>
+    ${state.betTipVisible ? `<aside class="lesson-bet-tip" id="${tipID}" role="tooltip"><strong>Already know this?</strong><p>Bet on your understanding: pass a short check to skip this lesson.</p><label><input data-action="dismiss-bet-tip" type="checkbox"> Don’t show this again</label></aside>` : ""}
+  </div>`;
 }
 
 function renderTutorOverlay() {
@@ -1449,7 +1779,8 @@ function renderDebugOverlay() {
 function renderTutorChat(context, variant) {
   const messages = tutorMessages(context);
   const pending = state.tutorPending.has(context);
-  const isGeneral = context === "general";
+  const isGeneral = isGeneralTutorContext(context);
+  const isEnrollment = context.startsWith("enroll:");
   return `
     <div class="tutor-chat tutor-chat-${variant}">
       <div class="tutor-messages" aria-live="polite" aria-relevant="additions">
@@ -1457,6 +1788,7 @@ function renderTutorChat(context, variant) {
           <div class="chat-message ${message.role === "learner" ? "learner-message" : "tutor-message"} ${message.error ? "chat-error" : ""}">
             <span class="message-speaker">${message.role === "learner" ? "You" : message.error ? "Note" : "Tutor"}</span>
             <div>${renderProse(message.text)}</div>
+            ${message.goalUpdated ? `<span class="chat-goal-update">Goal updated</span>` : ""}
           </div>
         `).join("")}
         ${pending ? `
@@ -1472,30 +1804,21 @@ function renderTutorChat(context, variant) {
           id="tutor-input-${escapeAttribute(safeID(context))}"
           name="question"
           rows="2"
-          placeholder="${isGeneral ? "What would you like to understand?" : "Ask about this page…"}"
+          placeholder="${isEnrollment ? "How does this course fit your goals?" : isGeneral ? "Ask about your plan or courses…" : "Ask about this page…"}"
           ${pending ? "disabled" : ""}
           required
         ></textarea>
         <button type="submit" ${pending ? "disabled" : ""} aria-label="Send question"><span aria-hidden="true">↑</span></button>
       </form>
-      <p class="tutor-fine-print">${isGeneral ? "Grounded in the available courses and your learner state." : "For concepts and examples. Tutor help pauses during problems."}</p>
+      <p class="tutor-fine-print">${isGeneral ? "The tutor can set or revise a goal when you ask it to." : "For concepts and examples. Tutor help pauses during problems."}</p>
     </div>
   `;
 }
 
 function renderInnerHeader(title, subtitle) {
-  return `
-    <header class="inner-header">
-      <button class="toolbar-button back-button" data-action="dashboard" type="button" aria-label="Back to dashboard">
-        <span aria-hidden="true">←</span><span>Dashboard</span>
-      </button>
-      <div class="inner-header-title">
-        <strong>${escapeHTML(title)}</strong>
-        <small>${escapeHTML(subtitle)}</small>
-      </div>
-      <span class="wordmark-initial small-initial" aria-hidden="true">A</span>
-    </header>
-  `;
+  void title;
+  void subtitle;
+  return "";
 }
 
 function renderFooter() {
@@ -1529,7 +1852,7 @@ function renderProgress(progress, label) {
 
 function renderProgressSummary(progress) {
   const label = progress.total
-    ? `${progress.mastered} of ${progress.total} lessons mastered`
+    ? `${progress.ready} of ${progress.total} learning nodes ready`
     : "Course has no lessons";
   return `
     <div class="course-progress-summary">
@@ -1559,6 +1882,15 @@ async function handleClick(event) {
   if (action === "close-debug" && actionElement.classList.contains("debug-backdrop") && target.closest("[data-debug-dialog]")) {
     return;
   }
+  if (action === "close-mobile-nav" && actionElement.classList.contains("mobile-nav-backdrop") && target.closest("[data-mobile-nav-panel]")) {
+    return;
+  }
+  if (action === "cancel-reading-annotation" && actionElement.classList.contains("reading-note-layer") && target.closest("[data-reading-annotation-dialog]")) {
+    return;
+  }
+  if (action === "cancel-reading-stage-response" && actionElement.classList.contains("reading-stage-response-layer") && target.closest("[data-reading-stage-response-dialog]")) {
+    return;
+  }
 
   switch (action) {
     case "reload":
@@ -1566,14 +1898,57 @@ async function handleClick(event) {
       break;
     case "dashboard":
       event.preventDefault();
+      if (state.mobileNavOpen) await closeMobileNav({ restoreFocus: false });
       showDashboard();
       break;
+    case "toggle-mobile-nav":
+      if (state.mobileNavOpen) {
+        await closeMobileNav();
+        break;
+      }
+      state.mobileNavClosing = false;
+      state.mobileNavOpen = true;
+      state.catalogSearchOpen = false;
+      render();
+      requestAnimationFrame(() => root.querySelector(".mobile-dashboard-nav [data-action='close-mobile-nav']")?.focus());
+      break;
+    case "close-mobile-nav":
+      await closeMobileNav();
+      break;
+    case "open-general-tutor":
+      if (state.mobileNavOpen) await closeMobileNav({ restoreFocus: false });
+      state.catalogSearchOpen = false;
+      state.tutorOpen = false;
+      state.view = "tutor";
+      renderAndTop();
+      break;
+    case "focus-page-tutor": {
+      const context = state.view === "enroll" ? `enroll:${state.enrollmentCourseID}` : "general";
+      const input = root.querySelector(`[data-context="${CSS.escape(context)}"] textarea`);
+      input?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+      input?.focus({ preventScroll: true });
+      break;
+    }
+    case "toggle-catalog-search":
+      if (state.mobileNavOpen) await closeMobileNav({ restoreFocus: false });
+      state.catalogSearchOpen = !state.catalogSearchOpen;
+      if (state.catalogSearchOpen) state.productError = "";
+      render();
+      if (state.catalogSearchOpen) requestAnimationFrame(focusCatalogSearchInput);
+      break;
+    case "close-catalog-search":
+      closeCatalogSearch();
+      break;
     case "courses":
+      if (state.mobileNavOpen) await closeMobileNav({ restoreFocus: false });
+      state.catalogSearchOpen = false;
       state.view = "courses";
       state.tutorOpen = false;
       renderAndTop();
       break;
     case "activities":
+      if (state.mobileNavOpen) await closeMobileNav({ restoreFocus: false });
+      state.catalogSearchOpen = false;
       state.view = "activities";
       state.workspaceError = "";
       renderAndTop();
@@ -1599,16 +1974,60 @@ async function handleClick(event) {
     case "advance-assessment":
       await advanceAssessedStage();
       break;
-    case "capture-annotation":
-      captureReadingSelection(actionElement);
+    case "reading-previous-page":
+      changeReadingPage(-1);
+      break;
+    case "reading-next-page":
+      changeReadingPage(1);
+      break;
+    case "advance-reading-stage": {
+      event.preventDefault();
+      const form = actionElement.closest("[data-reading-advance-form]");
+      if (form instanceof HTMLFormElement && !actionElement.hasAttribute("disabled")) form.requestSubmit();
+      break;
+    }
+    case "open-reading-stage-response": {
+      if (!actionElement.hasAttribute("disabled")) openReadingStageResponse();
+      break;
+    }
+    case "cancel-reading-stage-response":
+      closeReadingStageResponse();
+      break;
+    case "toggle-reading-response":
+      state.readingResponseOpen = !state.readingResponseOpen;
+      render();
+      if (state.readingResponseOpen) requestAnimationFrame(() => root.querySelector("#workspace-response")?.focus());
+      break;
+    case "toggle-reading-prompt":
+      state.readingPromptCollapsed = !state.readingPromptCollapsed;
+      render();
+      requestAnimationFrame(clampReadingPromptToViewport);
+      break;
+    case "use-reading-selection":
+      openReadingAnnotationFromDraft();
+      break;
+    case "cancel-reading-annotation":
+      closeReadingAnnotationComposer();
       break;
     case "refresh-attempt":
       await openActivityAttempt(state.activeAttempt?.id || "");
       break;
     case "knowledge-map":
+      if (state.mobileNavOpen) await closeMobileNav({ restoreFocus: false });
+      state.progressCourseID = "";
       await openKnowledgeMap();
       break;
+    case "course-progress":
+      state.progressCourseID = state.activeCourse?.id || "";
+      await openKnowledgeMap();
+      break;
+    case "return-to-course":
+      state.progressCourseID = "";
+      state.view = state.activeCourse ? "course" : "dashboard";
+      renderAndTop();
+      break;
     case "learning-plan":
+      if (state.mobileNavOpen) await closeMobileNav({ restoreFocus: false });
       state.view = "plan";
       state.productError = "";
       renderAndTop();
@@ -1631,12 +2050,19 @@ async function handleClick(event) {
       renderAndTop();
       break;
     case "profile":
+      if (state.mobileNavOpen) await closeMobileNav({ restoreFocus: false });
+      state.progressCourseID = "";
+      state.catalogSearchOpen = false;
       state.view = "profile";
       state.tutorOpen = false;
       renderAndTop();
       break;
     case "open-course":
+      if (state.mobileNavOpen) await closeMobileNav({ restoreFocus: false });
       await openCourse(actionElement.dataset.courseId || "");
+      break;
+    case "enroll-course":
+      openEnrollment(actionElement.dataset.courseId || "");
       break;
     case "start-diagnostic":
       await startDiagnostic(actionElement.dataset.courseId || "");
@@ -1656,6 +2082,9 @@ async function handleClick(event) {
       break;
     case "start-lesson-bet":
       await startLessonBet();
+      break;
+    case "dismiss-bet-tip":
+      dismissLessonBetTip();
       break;
     case "open-tutor":
       state.tutorOpen = true;
@@ -1698,18 +2127,32 @@ async function handleClick(event) {
     case "debug-skip-problem":
       await debugSkipCurrentProblem();
       break;
+    case "open-problem-support":
+      await openProblemSupport();
+      break;
+    case "defer-problem":
+      await deferCurrentProblem();
+      break;
     case "open-reference":
-		await openReference();
+      await openReference();
       break;
     case "open-image":
       openImageViewer(actionElement);
       break;
+    case "image-zoom-in":
+      changeImageZoom(1);
+      break;
+    case "image-zoom-out":
+      changeImageZoom(-1);
+      break;
+    case "image-zoom-reset":
+      resetImageZoom();
+      break;
     case "close-image":
-      if (state.suppressImageClose) {
-        state.suppressImageClose = false;
-      } else {
-        closeImageViewer();
+      if (target.closest("[data-image-pan-viewport]")) {
+        break;
       }
+      closeImageViewer();
       break;
   }
 }
@@ -1726,9 +2169,11 @@ function openImageViewer(element) {
     src,
     alt: element.dataset.imageAlt || "Instructional image",
     assetID: element.dataset.assetId || "",
+    zoom: 1,
+    baseWidth: 0,
+    baseHeight: 0,
   };
   state.imageDrag = null;
-  state.suppressImageClose = false;
   render();
 }
 
@@ -1736,7 +2181,6 @@ function closeImageViewer() {
   const assetID = state.imageViewer?.assetID || "";
   state.imageViewer = null;
   state.imageDrag = null;
-  state.suppressImageClose = false;
   render();
   requestAnimationFrame(() => {
     const triggers = [...root.querySelectorAll("[data-action='open-image']")];
@@ -1753,20 +2197,79 @@ function initializeImageViewer() {
   }
   viewer.focus({ preventScroll: true });
   const sizeAndCenter = () => {
-    const size = coverImageSize(image.naturalWidth, image.naturalHeight, viewport.clientWidth, viewport.clientHeight);
+    const horizontalMargin = Math.min(32, viewport.clientWidth * 0.08);
+    const verticalMargin = Math.min(112, viewport.clientHeight * 0.16);
+    const size = containImageSize(
+      image.naturalWidth,
+      image.naturalHeight,
+      Math.max(1, viewport.clientWidth - horizontalMargin),
+      Math.max(1, viewport.clientHeight - verticalMargin),
+    );
     if (!size.width || !size.height) {
       return;
     }
-    image.style.width = `${size.width}px`;
-    image.style.height = `${size.height}px`;
-    viewport.scrollLeft = Math.max(0, (size.width - viewport.clientWidth) / 2);
-    viewport.scrollTop = Math.max(0, (size.height - viewport.clientHeight) / 2);
+    state.imageViewer.baseWidth = size.width;
+    state.imageViewer.baseHeight = size.height;
+    applyImageZoom({ center: true });
   };
   if (image.complete && image.naturalWidth > 0) {
     sizeAndCenter();
   } else {
     image.addEventListener("load", sizeAndCenter, { once: true });
   }
+}
+
+function applyImageZoom({ center = false, anchor = null } = {}) {
+  const viewer = state.imageViewer;
+  const viewport = root.querySelector("[data-image-pan-viewport]");
+  const image = root.querySelector("[data-image-pan-source]");
+  if (!viewer?.baseWidth || !viewer?.baseHeight || !(viewport instanceof HTMLElement) || !(image instanceof HTMLImageElement)) return;
+  const priorWidth = Math.max(1, image.getBoundingClientRect().width || viewer.baseWidth);
+  const priorHeight = Math.max(1, image.getBoundingClientRect().height || viewer.baseHeight);
+  const priorMarginLeft = Math.max(0, (viewport.clientWidth - priorWidth) / 2);
+  const priorMarginTop = Math.max(0, (viewport.clientHeight - priorHeight) / 2);
+  const zoomAnchor = anchor || {
+    imageX: (viewport.scrollLeft + viewport.clientWidth / 2 - priorMarginLeft) / priorWidth,
+    imageY: (viewport.scrollTop + viewport.clientHeight / 2 - priorMarginTop) / priorHeight,
+    viewportX: viewport.clientWidth / 2,
+    viewportY: viewport.clientHeight / 2,
+  };
+  const layout = imageZoomLayout(
+    viewer.baseWidth,
+    viewer.baseHeight,
+    viewer.zoom,
+    viewport.clientWidth,
+    viewport.clientHeight,
+    center ? null : zoomAnchor,
+  );
+  image.style.width = `${layout.width}px`;
+  image.style.height = `${layout.height}px`;
+  image.style.marginLeft = `${layout.marginLeft}px`;
+  image.style.marginTop = `${layout.marginTop}px`;
+  viewport.scrollLeft = layout.scrollLeft;
+  viewport.scrollTop = layout.scrollTop;
+  const out = root.querySelector("[data-action='image-zoom-out']");
+  const reset = root.querySelector("[data-action='image-zoom-reset']");
+  const input = root.querySelector("[data-action='image-zoom-in']");
+  if (out instanceof HTMLButtonElement) out.disabled = viewer.zoom <= minimumImageZoom;
+  if (reset instanceof HTMLButtonElement) reset.disabled = viewer.zoom === minimumImageZoom;
+  if (input instanceof HTMLButtonElement) input.disabled = viewer.zoom >= maximumImageZoom;
+}
+
+function changeImageZoom(direction) {
+  if (!state.imageViewer) return;
+  const current = state.imageViewer.zoom;
+  const next = direction > 0
+    ? imageZoomSteps.find((value) => value > current + 0.01) || maximumImageZoom
+    : [...imageZoomSteps].reverse().find((value) => value < current - 0.01) || minimumImageZoom;
+  state.imageViewer.zoom = next;
+  applyImageZoom();
+}
+
+function resetImageZoom() {
+  if (!state.imageViewer) return;
+  state.imageViewer.zoom = minimumImageZoom;
+  applyImageZoom({ center: true });
 }
 
 function handleImagePointerDown(event) {
@@ -1778,59 +2281,537 @@ function handleImagePointerDown(event) {
   if (!(viewport instanceof HTMLElement)) {
     return;
   }
+  const existingGesture = state.imageDrag;
+  if (existingGesture && existingGesture.viewport !== viewport) {
+    return;
+  }
   event.preventDefault();
-  viewport.setPointerCapture(event.pointerId);
-  viewport.classList.add("is-dragging");
-  state.imageDrag = {
-    pointerID: event.pointerId,
+  const gesture = existingGesture || {
     viewport,
-    startX: event.clientX,
-    startY: event.clientY,
-    scrollLeft: viewport.scrollLeft,
-    scrollTop: viewport.scrollTop,
-    moved: false,
+    pointers: new Map(),
+    mode: "pan",
+    pan: null,
+    pinch: null,
   };
+  if (gesture.pointers.has(event.pointerId) || gesture.pointers.size >= 2) {
+    return;
+  }
+  gesture.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  state.imageDrag = gesture;
+  try {
+    viewport.setPointerCapture(event.pointerId);
+  } catch {
+    // Pointer capture can disappear if the viewer closes during pointerdown.
+  }
+  if (gesture.pointers.size === 1) {
+    startImagePan(gesture, event.pointerId);
+    return;
+  }
+  if (!startImagePinch(gesture)) {
+    gesture.pointers.delete(event.pointerId);
+    releaseImagePointer(viewport, event.pointerId);
+  }
 }
 
 function handleImagePointerMove(event) {
-  const drag = state.imageDrag;
-  if (!drag || drag.pointerID !== event.pointerId) {
+  const gesture = state.imageDrag;
+  const pointer = gesture?.pointers.get(event.pointerId);
+  if (!gesture || !pointer) {
     return;
   }
-  const deltaX = event.clientX - drag.startX;
-  const deltaY = event.clientY - drag.startY;
-  if (Math.hypot(deltaX, deltaY) > 5) {
-    drag.moved = true;
+  event.preventDefault();
+  pointer.x = event.clientX;
+  pointer.y = event.clientY;
+  if (gesture.mode === "pinch" && gesture.pinch) {
+    const [firstID, secondID] = gesture.pinch.pointerIDs;
+    const first = gesture.pointers.get(firstID);
+    const second = gesture.pointers.get(secondID);
+    const viewer = state.imageViewer;
+    if (!first || !second || !viewer) return;
+    const distance = imagePointerDistance(first, second);
+    const midpoint = imagePointerMidpoint(first, second);
+    const bounds = gesture.viewport.getBoundingClientRect();
+    viewer.zoom = pinchImageZoom(
+      gesture.pinch.startZoom,
+      gesture.pinch.startDistance,
+      distance,
+      minimumImageZoom,
+      maximumImageZoom,
+    );
+    applyImageZoom({
+      anchor: {
+        imageX: gesture.pinch.imageX,
+        imageY: gesture.pinch.imageY,
+        viewportX: midpoint.x - bounds.left,
+        viewportY: midpoint.y - bounds.top,
+      },
+    });
+    return;
   }
-  drag.viewport.scrollLeft = drag.scrollLeft - deltaX;
-  drag.viewport.scrollTop = drag.scrollTop - deltaY;
+  const pan = gesture.pan;
+  if (!pan || pan.pointerID !== event.pointerId) return;
+  const deltaX = event.clientX - pan.startX;
+  const deltaY = event.clientY - pan.startY;
+  gesture.viewport.scrollLeft = pan.scrollLeft - deltaX;
+  gesture.viewport.scrollTop = pan.scrollTop - deltaY;
 }
 
 function handleImagePointerEnd(event) {
-  const drag = state.imageDrag;
-  if (!drag || drag.pointerID !== event.pointerId) {
-    return;
-  }
-  drag.viewport.classList.remove("is-dragging");
-  if (drag.viewport.hasPointerCapture(event.pointerId)) {
-    drag.viewport.releasePointerCapture(event.pointerId);
-  }
-  state.imageDrag = null;
-  if (!drag.moved) {
-    closeImageViewer();
-    return;
-  }
-  state.suppressImageClose = true;
+  finishImagePointer(event);
 }
 
 function handleImagePointerCancel(event) {
-  const drag = state.imageDrag;
-  if (!drag || drag.pointerID !== event.pointerId) {
+  finishImagePointer(event);
+}
+
+function startImagePan(gesture, pointerID) {
+  const pointer = gesture.pointers.get(pointerID);
+  if (!pointer) return;
+  gesture.mode = "pan";
+  gesture.pan = {
+    pointerID,
+    startX: pointer.x,
+    startY: pointer.y,
+    scrollLeft: gesture.viewport.scrollLeft,
+    scrollTop: gesture.viewport.scrollTop,
+  };
+  gesture.pinch = null;
+  gesture.viewport.classList.add("is-dragging");
+  gesture.viewport.classList.remove("is-pinching");
+}
+
+function startImagePinch(gesture) {
+  const entries = [...gesture.pointers.entries()].slice(0, 2);
+  const viewer = state.imageViewer;
+  if (entries.length < 2 || !viewer?.baseWidth || !viewer?.baseHeight) {
+    return false;
+  }
+  const [[firstID, first], [secondID, second]] = entries;
+  const startDistance = imagePointerDistance(first, second);
+  if (startDistance <= 0) {
+    return false;
+  }
+  const midpoint = imagePointerMidpoint(first, second);
+  const bounds = gesture.viewport.getBoundingClientRect();
+  const viewportX = midpoint.x - bounds.left;
+  const viewportY = midpoint.y - bounds.top;
+  const width = viewer.baseWidth * viewer.zoom;
+  const height = viewer.baseHeight * viewer.zoom;
+  const marginLeft = Math.max(0, (gesture.viewport.clientWidth - width) / 2);
+  const marginTop = Math.max(0, (gesture.viewport.clientHeight - height) / 2);
+  gesture.mode = "pinch";
+  gesture.pan = null;
+  gesture.pinch = {
+    pointerIDs: [firstID, secondID],
+    startDistance,
+    startZoom: viewer.zoom,
+    imageX: clamp((gesture.viewport.scrollLeft + viewportX - marginLeft) / width, 0, 1),
+    imageY: clamp((gesture.viewport.scrollTop + viewportY - marginTop) / height, 0, 1),
+  };
+  gesture.viewport.classList.remove("is-dragging");
+  gesture.viewport.classList.add("is-pinching");
+  return true;
+}
+
+function finishImagePointer(event) {
+  const gesture = state.imageDrag;
+  if (!gesture?.pointers.has(event.pointerId)) {
     return;
   }
-  drag.viewport.classList.remove("is-dragging");
-  state.imageDrag = null;
-  state.suppressImageClose = false;
+  gesture.pointers.delete(event.pointerId);
+  releaseImagePointer(gesture.viewport, event.pointerId);
+  if (gesture.pointers.size === 0) {
+    gesture.viewport.classList.remove("is-dragging", "is-pinching");
+    state.imageDrag = null;
+    return;
+  }
+  const [remainingPointerID] = gesture.pointers.keys();
+  startImagePan(gesture, remainingPointerID);
+}
+
+function releaseImagePointer(viewport, pointerID) {
+  if (viewport.hasPointerCapture(pointerID)) {
+    viewport.releasePointerCapture(pointerID);
+  }
+}
+
+function imagePointerDistance(first, second) {
+  return Math.hypot(second.x - first.x, second.y - first.y);
+}
+
+function imagePointerMidpoint(first, second) {
+  return {
+    x: (first.x + second.x) / 2,
+    y: (first.y + second.y) / 2,
+  };
+}
+
+function handleMobileNavPointerDown(event) {
+  const target = event.target;
+  if (!(target instanceof Element) || !mobileNavigationEnabled() || state.mobileNavOpen || !window.matchMedia("(max-width: 720px)").matches) {
+    return;
+  }
+  const edge = target.closest("[data-mobile-edge-swipe]");
+  if (!(edge instanceof HTMLElement)) return;
+  state.mobileNavGesture = {
+    pointerID: event.pointerId,
+    edge,
+    startX: event.clientX,
+    startY: event.clientY,
+    active: false,
+    cancelled: false,
+  };
+}
+
+function handleMobileNavPointerMove(event) {
+  const gesture = state.mobileNavGesture;
+  if (!gesture || gesture.pointerID !== event.pointerId || gesture.cancelled) return;
+  const deltaX = Math.max(0, event.clientX - gesture.startX);
+  const deltaY = event.clientY - gesture.startY;
+  if (!gesture.active && Math.abs(deltaY) > 12 && Math.abs(deltaY) > deltaX) {
+    gesture.cancelled = true;
+    return;
+  }
+  if (!gesture.active && deltaX > 10 && deltaX > Math.abs(deltaY) * 1.15) {
+    gesture.active = true;
+    gesture.edge.setPointerCapture(event.pointerId);
+  }
+  if (!gesture.active) return;
+  event.preventDefault();
+  const panel = root.querySelector(".mobile-dashboard-nav");
+  const backdrop = root.querySelector(".mobile-nav-backdrop");
+  if (!(panel instanceof HTMLElement) || !(backdrop instanceof HTMLElement)) return;
+  const width = Math.max(1, panel.getBoundingClientRect().width);
+  const progress = Math.min(1, deltaX / width);
+  panel.style.transform = `translateX(${Math.round(-width + Math.min(deltaX, width))}px)`;
+  backdrop.style.background = `rgb(20 17 13 / ${Math.round(progress * 36)}%)`;
+}
+
+function handleMobileNavPointerEnd(event) {
+  const gesture = state.mobileNavGesture;
+  if (!gesture || gesture.pointerID !== event.pointerId) return;
+  const direction = gesture.cancelled ? "" : horizontalSwipeDirection(
+    gesture.startX,
+    gesture.startY,
+    event.clientX,
+    event.clientY,
+    54,
+  );
+  if (gesture.edge.hasPointerCapture(event.pointerId)) gesture.edge.releasePointerCapture(event.pointerId);
+  state.mobileNavGesture = null;
+  if (direction === "right") {
+    if (state.mobileNavCloseTimer) window.clearTimeout(state.mobileNavCloseTimer);
+    state.mobileNavCloseTimer = 0;
+    state.mobileNavClosing = false;
+    state.mobileNavOpen = true;
+    state.catalogSearchOpen = false;
+    render();
+    requestAnimationFrame(() => root.querySelector(".mobile-dashboard-nav [data-action='close-mobile-nav']")?.focus());
+    return;
+  }
+  resetMobileNavGestureStyles();
+}
+
+function handleMobileNavPointerCancel(event) {
+  if (state.mobileNavGesture?.pointerID !== event.pointerId) return;
+  state.mobileNavGesture = null;
+  resetMobileNavGestureStyles();
+}
+
+function resetMobileNavGestureStyles() {
+  const panel = root.querySelector(".mobile-dashboard-nav");
+  const backdrop = root.querySelector(".mobile-nav-backdrop");
+  if (panel instanceof HTMLElement) panel.style.removeProperty("transform");
+  if (backdrop instanceof HTMLElement) backdrop.style.removeProperty("background");
+}
+
+function closeMobileNav({ restoreFocus = true } = {}) {
+  if (!state.mobileNavOpen) return Promise.resolve();
+  if (state.mobileNavClosing) {
+    const wait = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 160;
+    return new Promise((resolve) => window.setTimeout(resolve, wait));
+  }
+  state.mobileNavClosing = true;
+  state.mobileNavGesture = null;
+  render();
+  const wait = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 160;
+  return new Promise((resolve) => {
+    state.mobileNavCloseTimer = window.setTimeout(() => {
+      state.mobileNavOpen = false;
+      state.mobileNavClosing = false;
+      state.mobileNavCloseTimer = 0;
+      render();
+      if (restoreFocus) requestAnimationFrame(() => root.querySelector("[data-action='toggle-mobile-nav']")?.focus());
+      resolve();
+    }, wait);
+  });
+}
+
+function handleReadingPointerDown(event) {
+  const target = event.target;
+  if (!(target instanceof Element) || state.view !== "activity" || state.activeAttempt?.definition?.kind !== "reading") return;
+  const promptHandle = target.closest("[data-reading-prompt-handle]");
+  if (promptHandle instanceof HTMLElement) {
+    const bubble = promptHandle.closest(".reading-prompt-bubble");
+    if (!(bubble instanceof HTMLElement)) return;
+    event.preventDefault();
+    promptHandle.setPointerCapture(event.pointerId);
+    const bounds = bubble.getBoundingClientRect();
+    state.readingPromptDrag = {
+      pointerID: event.pointerId,
+      handle: promptHandle,
+      bubble,
+      offsetX: event.clientX - bounds.left,
+      offsetY: event.clientY - bounds.top,
+    };
+    return;
+  }
+  if (event.pointerType !== "touch" || target.closest("button, input, textarea, select, form, a")) return;
+  if (target.closest("[data-reading-segment-body]")) return;
+  const deck = target.closest("[data-reading-page-deck]");
+  if (!(deck instanceof HTMLElement)) return;
+  state.readingPageSwipe = {
+    pointerID: event.pointerId,
+    deck,
+    startX: event.clientX,
+    startY: event.clientY,
+    active: false,
+    cancelled: false,
+  };
+}
+
+function handleReadingPointerMove(event) {
+  const drag = state.readingPromptDrag;
+  if (drag?.pointerID === event.pointerId) {
+    event.preventDefault();
+    const margin = 8;
+    const viewport = visualViewportBounds();
+    const x = clamp(event.clientX - drag.offsetX, viewport.left + margin, Math.max(viewport.left + margin, viewport.right - drag.bubble.offsetWidth - margin));
+    const y = clamp(event.clientY - drag.offsetY, viewport.top + margin, Math.max(viewport.top + margin, viewport.bottom - drag.bubble.offsetHeight - margin));
+    drag.bubble.style.left = `${Math.round(x)}px`;
+    drag.bubble.style.top = `${Math.round(y)}px`;
+    drag.bubble.style.right = "auto";
+    state.readingPromptPosition = { x, y };
+    return;
+  }
+  const swipe = state.readingPageSwipe;
+  if (!swipe || swipe.pointerID !== event.pointerId || swipe.cancelled) return;
+  const deltaX = event.clientX - swipe.startX;
+  const deltaY = event.clientY - swipe.startY;
+  if (!swipe.active && Math.abs(deltaY) > 14 && Math.abs(deltaY) > Math.abs(deltaX)) {
+    swipe.cancelled = true;
+    return;
+  }
+  if (!swipe.active && Math.abs(deltaX) > 16 && Math.abs(deltaX) > Math.abs(deltaY) * 1.15) {
+    swipe.active = true;
+    swipe.deck.setPointerCapture(event.pointerId);
+  }
+  if (!swipe.active) return;
+  event.preventDefault();
+  const page = swipe.deck.querySelector("[data-reading-page]");
+  if (page instanceof HTMLElement) {
+    const resistance = Math.max(-110, Math.min(110, deltaX * 0.42));
+    page.style.transform = `translateX(${resistance}px) rotate(${resistance / 90}deg)`;
+  }
+}
+
+function handleReadingPointerEnd(event) {
+  const drag = state.readingPromptDrag;
+  if (drag?.pointerID === event.pointerId) {
+    if (drag.handle.hasPointerCapture(event.pointerId)) drag.handle.releasePointerCapture(event.pointerId);
+    state.readingPromptDrag = null;
+    return;
+  }
+  const swipe = state.readingPageSwipe;
+  if (swipe?.pointerID === event.pointerId) {
+    const direction = swipe.cancelled ? "" : horizontalSwipeDirection(
+      swipe.startX,
+      swipe.startY,
+      event.clientX,
+      event.clientY,
+    );
+    if (swipe.deck.hasPointerCapture(event.pointerId)) swipe.deck.releasePointerCapture(event.pointerId);
+    const page = swipe.deck.querySelector("[data-reading-page]");
+    if (page instanceof HTMLElement) page.style.removeProperty("transform");
+    state.readingPageSwipe = null;
+    if (direction) {
+      changeReadingPage(direction === "left" ? 1 : -1);
+      return;
+    }
+  }
+  scheduleReadingSelectionCapture({
+    openComposer: event.pointerType !== "touch",
+    delays: event.pointerType === "touch" ? [60, 220, 480] : [0, 100],
+  });
+}
+
+function handleReadingPointerCancel(event) {
+  if (state.readingPromptDrag?.pointerID === event.pointerId) {
+    state.readingPromptDrag = null;
+  }
+  if (state.readingPageSwipe?.pointerID === event.pointerId) {
+    const page = state.readingPageSwipe.deck.querySelector("[data-reading-page]");
+    if (page instanceof HTMLElement) page.style.removeProperty("transform");
+    state.readingPageSwipe = null;
+  }
+}
+
+function clampReadingPromptToViewport() {
+  const bubble = root.querySelector(".reading-prompt-bubble");
+  if (!(bubble instanceof HTMLElement)) return;
+  const viewport = visualViewportBounds();
+  const bounds = bubble.getBoundingClientRect();
+  const margin = 8;
+  const x = clamp(bounds.left, viewport.left + margin, Math.max(viewport.left + margin, viewport.right - bounds.width - margin));
+  const y = clamp(bounds.top, viewport.top + margin, Math.max(viewport.top + margin, viewport.bottom - bounds.height - margin));
+  bubble.style.left = `${Math.round(x)}px`;
+  bubble.style.top = `${Math.round(y)}px`;
+  bubble.style.right = "auto";
+  state.readingPromptPosition = { x, y };
+}
+
+function visualViewportBounds() {
+  const viewport = window.visualViewport;
+  const left = Number(viewport?.offsetLeft || 0);
+  const top = Number(viewport?.offsetTop || 0);
+  return {
+    left,
+    top,
+    right: left + Number(viewport?.width || window.innerWidth),
+    bottom: top + Number(viewport?.height || window.innerHeight),
+  };
+}
+
+function handleReadingSelectionKeyUp(event) {
+  if (event.shiftKey && state.view === "activity" && state.activeAttempt?.definition?.kind === "reading") {
+    scheduleReadingSelectionCapture({ openComposer: true, delays: [0, 80] });
+  }
+}
+
+function handleReadingSelectionChange() {
+  if (state.view !== "activity" || state.activeAttempt?.definition?.kind !== "reading" || state.readingAnnotationComposer) return;
+  scheduleReadingSelectionCapture({ openComposer: false, delays: [120, 320] });
+}
+
+function scheduleReadingSelectionCapture({ openComposer = false, delays = [0] } = {}) {
+  window.clearTimeout(state.readingSelectionCaptureTimer);
+  const remaining = [...delays];
+  const attemptCapture = () => {
+    if (captureReadingSelectionFromDOM({ openComposer }) || !remaining.length) return;
+    state.readingSelectionCaptureTimer = window.setTimeout(attemptCapture, remaining.shift());
+  };
+  state.readingSelectionCaptureTimer = window.setTimeout(attemptCapture, remaining.shift() || 0);
+}
+
+function captureReadingSelectionFromDOM({ openComposer = false } = {}) {
+  if (state.view !== "activity" || state.readingAnnotationComposer || state.workspacePending || state.activeAttempt?.definition?.kind !== "reading") return false;
+  const selection = window.getSelection();
+  if (!selection || selection.rangeCount !== 1 || selection.isCollapsed) return false;
+  const anchorElement = selection.anchorNode?.nodeType === Node.ELEMENT_NODE ? selection.anchorNode : selection.anchorNode?.parentElement;
+  const source = anchorElement instanceof Element ? anchorElement.closest("[data-reading-segment-body]") : null;
+  if (!(source instanceof HTMLElement)) return false;
+  const offsets = readingSelectionOffsets(source, selection);
+  if (!offsets) return false;
+  state.readingSelectionDraft = {
+    segmentID: source.dataset.segmentId || "",
+    startOffset: offsets.startOffset,
+    endOffset: offsets.endOffset,
+    quote: truncateText(offsets.quote.trim(), 180),
+  };
+  state.workspaceError = "";
+  if (openComposer) openReadingAnnotationFromDraft();
+  else updateReadingSelectionAction();
+  return true;
+}
+
+function updateReadingSelectionAction() {
+  const draft = state.readingSelectionDraft;
+  const button = root.querySelector("[data-reading-selection-action]");
+  if (!draft || !(button instanceof HTMLButtonElement)) return;
+  button.hidden = false;
+  button.title = `Add a note to “${truncateText(draft.quote, 60)}”`;
+  button.setAttribute("aria-label", "Add a note to the highlighted text");
+}
+
+function openReadingAnnotationFromDraft() {
+  const draft = state.readingSelectionDraft;
+  if (!draft || state.readingAnnotationComposer || state.workspacePending) return;
+  state.readingAnnotationComposer = { ...draft };
+  state.readingSelectionDraft = null;
+  window.getSelection()?.removeAllRanges();
+  render();
+  requestAnimationFrame(() => root.querySelector("#reading-note-body")?.focus());
+}
+
+function closeReadingAnnotationComposer() {
+  const segmentID = state.readingAnnotationComposer?.segmentID || "";
+  state.readingAnnotationComposer = null;
+  state.readingSelectionDraft = null;
+  render();
+  if (segmentID) requestAnimationFrame(() => root.querySelector(`[data-reading-segment-body][data-segment-id="${CSS.escape(segmentID)}"]`)?.focus());
+}
+
+function openReadingStageResponse() {
+  if (state.workspacePending || state.readingStageResponseOpen) return;
+  const stage = activityStageState(state.activeAttempt).stage;
+  if (!stage) return;
+  if (state.readingStageResponseDraft?.stageID !== stage.id) {
+    state.readingStageResponseDraft = { stageID: stage.id, response: "", citationIDs: [] };
+  }
+  state.readingStageResponseOpen = true;
+  state.readingResponseOpen = false;
+  state.workspaceError = "";
+  render();
+  requestAnimationFrame(() => root.querySelector("#reading-stage-explanation")?.focus());
+}
+
+function closeReadingStageResponse() {
+  state.readingStageResponseOpen = false;
+  render();
+  requestAnimationFrame(() => root.querySelector("[data-action='open-reading-stage-response']")?.focus());
+}
+
+function changeReadingPage(delta) {
+  if (state.activeAttempt?.definition?.kind !== "reading" || state.workspacePending) return;
+  const stage = activityStageState(state.activeAttempt).stage;
+  const guide = state.readingGuides.find((candidate) => candidate.activity_id === state.activeAttempt.activity_id && candidate.activity_version === state.activeAttempt.activity_version);
+  const guideStep = (guide?.steps || []).find((item) => item.id === stage?.id) || null;
+  const pages = readingPageState(state.activePacket, guideStep, state.readingPageIndex);
+  const nextIndex = pages.index + delta;
+  if (nextIndex >= 0 && nextIndex < pages.pages.length) {
+    state.readingPageIndex = nextIndex;
+    state.readingAnnotationComposer = null;
+    state.readingSelectionDraft = null;
+    state.readingResponseOpen = false;
+    render();
+    window.scrollTo({ top: 0, behavior: "auto" });
+    requestAnimationFrame(() => root.querySelector("[data-reading-page]")?.focus({ preventScroll: true }));
+    return;
+  }
+  if (delta > 0 && stage?.kind === "attempt") {
+    const button = root.querySelector("[data-action='open-reading-stage-response']");
+    if (button instanceof HTMLButtonElement && !button.disabled) openReadingStageResponse();
+  }
+}
+
+function synchronizeReadingUIStage() {
+  if (state.activeAttempt?.definition?.kind !== "reading") return;
+  const stage = activityStageState(state.activeAttempt).stage;
+  const key = `${state.activeAttempt.id}:${stage?.id || "complete"}`;
+  if (state.readingPageStageID === key) return;
+  state.readingPageStageID = key;
+  state.readingPageIndex = null;
+  state.readingPageSwipe = null;
+  state.readingPromptPosition = null;
+  state.readingPromptCollapsed = false;
+  state.readingPromptDrag = null;
+  state.readingSelectionDraft = null;
+  window.clearTimeout(state.readingSelectionCaptureTimer);
+  state.readingSelectionCaptureTimer = 0;
+  state.readingAnnotationComposer = null;
+  state.readingResponseOpen = false;
+  state.readingStageResponseOpen = false;
+  state.readingStageResponseDraft = null;
 }
 
 async function openDebug() {
@@ -1870,35 +2851,131 @@ async function openDebug() {
 }
 
 async function openReference() {
-	const work = state.work;
-	const course = state.activeCourse;
-	const screen = currentScreen();
-	if (!work || !course || !screen || state.pendingAction) {
-		return;
-	}
-	state.pendingAction = "reference";
-	state.courseError = "";
-	render();
-	try {
-		await api.recordAssistance(learnerID, course.id, {
-			session_id: work.queue.session_id,
-			queue_id: work.queue.id,
-			node_id: work.item.node_id,
-			knowledge_point_id: screen.knowledgePoint?.id || "",
-			problem_id: screen.problem?.id || "",
-			kind: "reference_opened",
-			level: 3,
-			target: "review source material",
-			content_revealed: true,
-		});
-		state.lookedUp = true;
-		state.referenceOpen = true;
-	} catch (error) {
-		state.courseError = errorMessage(error);
-	} finally {
-		state.pendingAction = "";
-		render();
-	}
+  const work = state.work;
+  const course = state.activeCourse;
+  const screen = currentScreen();
+  if (!work || !course || !screen || state.pendingAction) {
+    return;
+  }
+  state.pendingAction = "reference";
+  state.problemSupportError = "";
+  render();
+  try {
+    await api.recordAssistance(learnerID, course.id, {
+      session_id: work.queue.session_id,
+      queue_id: work.queue.id,
+      node_id: work.item.node_id,
+      knowledge_point_id: screen.knowledgePoint?.id || "",
+      problem_id: screen.problem?.id || "",
+      kind: "reference_opened",
+      level: 3,
+      target: "review source material",
+      content_revealed: true,
+    });
+    state.lookedUp = true;
+    state.referenceOpen = true;
+    state.attemptSupported = true;
+  } catch (error) {
+    state.problemSupportError = errorMessage(error);
+  } finally {
+    state.pendingAction = "";
+    render();
+  }
+}
+
+async function openProblemSupport() {
+  const work = state.work;
+  const course = state.activeCourse;
+  const screen = currentScreen();
+  if (!work || !course || screen?.kind !== "problem" || work.lesson_bet || state.pendingAction) return;
+  const key = problemKey(screen);
+  state.problemSupportError = "";
+  state.pendingAction = "problem-support";
+  render();
+  try {
+    await api.recordAssistance(learnerID, course.id, {
+      session_id: work.queue.session_id,
+      queue_id: work.queue.id,
+      node_id: work.item.node_id,
+      knowledge_point_id: screen.knowledgePoint.id,
+      problem_id: screen.problem.id,
+      kind: "self_explanation_prompt",
+      level: 1,
+      target: "identify the task, givens, and a first step",
+      content_revealed: false,
+    });
+    state.problemSupportOpen.add(key);
+    state.attemptSupported = true;
+  } catch (error) {
+    state.problemSupportError = `The scaffold could not be saved. Try again: ${errorMessage(error)}`;
+  } finally {
+    state.pendingAction = "";
+    render();
+  }
+}
+
+async function deferCurrentProblem() {
+  const work = state.work;
+  const course = state.activeCourse;
+  const screen = currentScreen();
+  if (!work || !course || screen?.kind !== "problem" || state.pendingAction) return;
+  const key = problemKey(screen);
+  const alternativeIndex = work.lesson_bet ? -1 : nextAlternativeProblemIndex(screen);
+  state.problemSupportOpen.add(key);
+  state.problemSupportError = "";
+  state.pendingAction = "defer-problem";
+  render();
+  try {
+    const evaluation = await api.answer(learnerID, course.id, {
+      session_id: work.queue.session_id,
+      queue_id: work.queue.id,
+      node_id: work.item.node_id,
+      knowledge_point_id: screen.knowledgePoint.id,
+      problem_id: screen.problem.id,
+      answer: "",
+      deferred: true,
+      duration_ms: Math.max(1, Date.now() - state.screenStartedAt),
+    });
+    work.can_bet = false;
+    if (evaluation?.lesson_bet_failed) {
+      const restoredWork = await api.next(learnerID, course.id);
+      setWork(restoredWork);
+      state.betNotice = "The optional bet ended without a guess. Continue from the page you saved.";
+      state.betNoticeTitle = "Back to the lesson.";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    state.evaluations.set(key, evaluation);
+    state.deferredProblems.add(key);
+    if (evaluation?.hint) state.attemptSupported = true;
+    state.pendingAction = "";
+    if (alternativeIndex >= 0) {
+      await moveToScreen(alternativeIndex);
+    } else if (state.screenIndex === state.screens.length - 1) {
+      await finishCurrentWork();
+    } else {
+      await moveToScreen(state.screenIndex + 1);
+    }
+  } catch (error) {
+    state.problemSupportError = errorMessage(error);
+  } finally {
+    if (state.pendingAction === "defer-problem") state.pendingAction = "";
+    render();
+  }
+}
+
+function nextAlternativeProblemIndex(screen) {
+  if (screen?.kind !== "problem") return -1;
+  for (let index = state.screenIndex + 1; index < state.screens.length; index += 1) {
+    const candidate = state.screens[index];
+    if (candidate?.knowledgePoint?.id !== screen.knowledgePoint.id) break;
+    if (candidate.kind !== "problem") continue;
+    const key = problemKey(candidate);
+    if (!problemIsCompleted(state.work?.position, candidate.knowledgePoint.id, candidate.problem.id) && !state.deferredProblems.has(key)) {
+      return index;
+    }
+  }
+  return -1;
 }
 
 function closeDebug() {
@@ -1960,6 +3037,11 @@ async function handleSubmit(event) {
     await saveLearningContract(form);
     return;
   }
+  if (form.matches("[data-enrollment-form]")) {
+    event.preventDefault();
+    await saveEnrollment(form);
+    return;
+  }
   if (form.matches("[data-catalog-search-form]")) {
     event.preventDefault();
     await searchCatalog(form);
@@ -1993,8 +3075,8 @@ async function handleSubmit(event) {
 
   try {
     let result;
-    if (context === "general") {
-      result = await api.askGeneralTutor(learnerID, question);
+    if (isGeneralTutorContext(context)) {
+      result = await api.askGeneralTutor(learnerID, generalTutorQuestion(context, question, messages));
     } else {
       const work = state.work;
       if (!work) {
@@ -2010,8 +3092,14 @@ async function handleSubmit(event) {
         screen_index: state.screenIndex,
         question,
       });
+      state.attemptSupported = true;
     }
-    messages.push({ role: "tutor", text: result?.answer || "I could not form an answer." });
+    if (result?.learning_contract) {
+      state.learningContract = result.learning_contract;
+      if (state.profile) state.profile.learning_contract = result.learning_contract;
+    }
+    messages.push({ role: "tutor", text: result?.answer || "I could not form an answer.", goalUpdated: Boolean(result?.learning_contract) });
+    if (result?.learning_contract) await refreshProductSurfaces();
   } catch (error) {
     messages.push({ role: "tutor", text: errorMessage(error), error: true });
   } finally {
@@ -2049,6 +3137,7 @@ async function searchCatalog(form) {
   const query = String(new FormData(form).get("query") || "").trim();
   if (query.length < 2) return;
   state.catalogSearchQuery = query;
+  state.catalogSearchOpen = true;
   state.catalogSearchPending = true;
   state.productError = "";
   render();
@@ -2059,8 +3148,26 @@ async function searchCatalog(form) {
   } finally {
     state.catalogSearchPending = false;
     render();
-    requestAnimationFrame(() => root.querySelector(".catalog-search-results")?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
+    requestAnimationFrame(focusCatalogSearchInput);
   }
+}
+
+function closeCatalogSearch() {
+  state.catalogSearchOpen = false;
+  state.catalogSearch = null;
+  state.catalogSearchQuery = "";
+  state.catalogSearchPending = false;
+  state.productError = "";
+  render();
+  requestAnimationFrame(() => visibleElement("[data-action='toggle-catalog-search']")?.focus());
+}
+
+function focusCatalogSearchInput() {
+  visibleElement("[data-catalog-search-input]")?.focus();
+}
+
+function visibleElement(selector) {
+  return [...root.querySelectorAll(selector)].find((element) => element instanceof HTMLElement && element.getClientRects().length) || null;
 }
 
 async function openActivityAttempt(attemptID) {
@@ -2114,6 +3221,10 @@ async function submitWorkspaceResponse(form) {
   const assistanceCost = Number(data.get("assistance_cost") || 0);
   const selectedSegments = data.getAll("citation_segment").map(String);
   const citations = selectedPacketCitations(state.activePacket, selectedSegments);
+  const readingStageCheckpoint = form.matches("[data-reading-stage-response-form]");
+  if (readingStageCheckpoint) {
+    state.readingStageResponseDraft = { stageID: stage.id, response, citationIDs: selectedSegments };
+  }
   const durationMS = Math.max(0, Math.min(14_400_000, Date.now() - state.workspaceStageStartedAt));
   state.workspacePending = "submit-stage";
   state.workspaceError = "";
@@ -2181,7 +3292,12 @@ async function submitWorkspaceResponse(form) {
       dialogue_id: dialogueID,
       assistance_cost: assistanceCost,
       duration_ms: durationMS,
+      citations,
     });
+    if (readingStageCheckpoint) {
+      state.readingStageResponseOpen = false;
+      state.readingStageResponseDraft = null;
+    }
     if (attempt.definition?.kind === "studio" && stage.kind === "revise") {
       state.activeAssessment = await api.queueAssessment(learnerID, {
         attempt_id: attempt.id,
@@ -2225,7 +3341,10 @@ async function submitWorkspaceResponse(form) {
   } finally {
     state.workspacePending = "";
     render();
-    requestAnimationFrame(() => root.querySelector("#workspace-response")?.focus());
+    requestAnimationFrame(() => {
+      const selector = state.readingStageResponseOpen ? "#reading-stage-explanation" : "#workspace-response";
+      root.querySelector(selector)?.focus();
+    });
   }
 }
 
@@ -2241,23 +3360,6 @@ async function loadActivityPacket(attempt) {
   };
 }
 
-function captureReadingSelection(actionElement) {
-  const segmentID = actionElement.dataset.segmentId || "";
-  const form = actionElement.closest("[data-reading-annotation-form]");
-  const source = root.querySelector(`[data-reading-segment-body][data-segment-id="${CSS.escape(segmentID)}"]`);
-  if (!(form instanceof HTMLFormElement) || !(source instanceof HTMLElement)) return;
-  const offsets = readingSelectionOffsets(source);
-  const status = form.querySelector("[data-annotation-anchor]");
-  if (!offsets) {
-    if (status) status.textContent = "Select a phrase within this passage before anchoring the note.";
-    return;
-  }
-  form.elements.namedItem("start_offset").value = String(offsets.startOffset);
-  form.elements.namedItem("end_offset").value = String(offsets.endOffset);
-  if (status) status.textContent = `Anchored selection: “${offsets.quote}”`;
-  form.querySelector("textarea")?.focus();
-}
-
 async function submitReadingAnnotation(form) {
   const attempt = state.activeAttempt;
   if (!attempt || attempt.definition?.kind !== "reading" || state.workspacePending) return;
@@ -2270,6 +3372,7 @@ async function submitReadingAnnotation(form) {
     render();
     return;
   }
+  if (state.readingAnnotationComposer) state.readingAnnotationComposer.body = body;
   state.workspacePending = "add-annotation";
   state.workspaceError = "";
   render();
@@ -2278,10 +3381,11 @@ async function submitReadingAnnotation(form) {
       segment_id: String(data.get("segment_id") || form.dataset.segmentId || ""),
       start_offset: startOffset,
       end_offset: endOffset,
-      kind: String(data.get("kind") || "marginalia"),
+      kind: "marginalia",
       body,
     });
     state.activeAnnotations = [...state.activeAnnotations, annotation];
+    state.readingAnnotationComposer = null;
   } catch (error) {
     state.workspaceError = errorMessage(error);
   } finally {
@@ -2473,7 +3577,21 @@ function closeReport() {
 
 function handleAnswerInput(event) {
   const target = event.target;
-  if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) || !target.matches("[data-answer-input]")) {
+  if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) {
+    return;
+  }
+  const readingResponseForm = target.closest("[data-reading-stage-response-form]");
+  if (readingResponseForm instanceof HTMLFormElement) {
+    const data = new FormData(readingResponseForm);
+    const stage = activityStageState(state.activeAttempt).stage;
+    state.readingStageResponseDraft = {
+      stageID: stage?.id || "",
+      response: String(data.get("response") || ""),
+      citationIDs: data.getAll("citation_segment").map(String),
+    };
+    return;
+  }
+  if (!target.matches("[data-answer-input]")) {
     return;
   }
   const screen = currentScreen();
@@ -2481,6 +3599,7 @@ function handleAnswerInput(event) {
     return;
   }
   const key = problemKey(screen);
+  const wasDeferred = state.deferredProblems.delete(key);
   state.answers.set(key, target.value);
   writeStoredAnswer(browserStorage(), answerStorageScope(state.work), key, target.value);
   if (target instanceof HTMLInputElement) {
@@ -2490,16 +3609,27 @@ function handleAnswerInput(event) {
   const next = root.querySelector("[data-action='next-screen']");
   if (next instanceof HTMLButtonElement && !state.pendingAction) {
     next.disabled = !target.value.trim();
+    if (wasDeferred) {
+      const label = next.querySelector(".next-label");
+      if (label instanceof HTMLElement) label.innerHTML = "Next<small>checks answer</small>";
+    }
   }
 }
 
 function showDashboard() {
   setCourseLocation("");
   state.view = "dashboard";
+  state.progressCourseID = "";
+  if (state.mobileNavCloseTimer) window.clearTimeout(state.mobileNavCloseTimer);
+  state.mobileNavOpen = false;
+  state.mobileNavClosing = false;
+  state.mobileNavCloseTimer = 0;
+  state.mobileNavGesture = null;
   state.tutorOpen = false;
   state.reportOpen = false;
   state.debugOpen = false;
   state.pendingAction = "";
+  state.catalogSearchOpen = false;
   renderAndTop();
   refreshProfile();
   refreshProductSurfaces();
@@ -2588,13 +3718,72 @@ async function removeLearningGoal(goalID) {
   }
 }
 
-async function openCourse(courseID) {
+function openEnrollment(courseID) {
+  if (!state.courses.some((course) => course.id === courseID)) return;
+  state.enrollmentCourseID = courseID;
+  state.view = "enroll";
+  state.productError = "";
+  state.catalogSearchOpen = false;
+  renderAndTop();
+}
+
+async function saveEnrollment(form) {
+  if (state.productPending) return;
+  const courseID = form.dataset.courseId || "";
+  const data = new FormData(form);
+  const title = String(data.get("goal_title") || "").trim();
+  const sessionMinutes = Number(data.get("session_minutes"));
+  const contract = state.learningContract || { weekly_minutes: 120, default_session_minutes: 20, goals: [] };
+  if (!courseID || !title) return;
+  const goals = [...(contract.goals || [])];
+  const existingIndex = goals.findIndex((goal) => (goal.course_ids || []).includes(courseID));
+  const goal = existingIndex >= 0
+    ? { ...goals[existingIndex], title }
+    : { id: `goal-${Date.now()}`, title, course_ids: [courseID], target_capabilities: [], priority: 3 };
+  if (existingIndex >= 0) goals[existingIndex] = goal;
+  else goals.push(goal);
+  state.productPending = "enrollment";
+  state.productError = "";
+  render();
+  try {
+    state.learningContract = await api.updateLearningContract(learnerID, {
+      weekly_minutes: Number(contract.weekly_minutes || 120),
+      default_session_minutes: sessionMinutes,
+      goals,
+      preferred_modalities: contract.preferred_modalities || [],
+      constraints: contract.constraints || [],
+    });
+    state.profile = await api.learner(learnerID);
+    state.productPending = "";
+    await openCourse(courseID, { skipEnrollment: true });
+  } catch (error) {
+    state.productError = errorMessage(error);
+  } finally {
+    state.productPending = "";
+    render();
+  }
+}
+
+function courseLearningGoal(courseID) {
+  return (state.learningContract?.goals || []).find((goal) => (goal.course_ids || []).includes(courseID)) || null;
+}
+
+function courseNeedsEnrollment(courseID) {
+  return !state.profile?.queues?.[courseID] && state.profile?.diagnostics?.[courseID]?.status !== "active" && !courseLearningGoal(courseID);
+}
+
+async function openCourse(courseID, { skipEnrollment = false } = {}) {
   const course = state.courses.find((candidate) => candidate.id === courseID);
   if (!course) {
     return;
   }
+  if (!skipEnrollment && courseNeedsEnrollment(courseID)) {
+    openEnrollment(courseID);
+    return;
+  }
   setCourseLocation(course.id);
   state.activeCourse = course;
+  state.progressCourseID = "";
   state.view = "course";
   state.work = null;
   state.screens = [];
@@ -2603,6 +3792,7 @@ async function openCourse(courseID) {
   state.tutorOpen = false;
   state.reportOpen = false;
   state.debugOpen = false;
+  state.resetLessonScroll = true;
   renderAndTop();
   await loadCourseWork(true);
 }
@@ -2684,7 +3874,12 @@ async function loadCourseWork(allowGeneration) {
         throw error;
       }
       const progress = courseProgress(course, state.profile);
-      if (progress.total > 0 && progress.mastered === progress.total) {
+      if (progress.total > 0 && progress.ready === progress.total) {
+        state.courseFinished = true;
+        state.courseMessage = "";
+        return;
+      }
+      if (nextPendingRecoveryReview(course, state.profile)) {
         state.courseFinished = true;
         state.courseMessage = "";
         return;
@@ -2719,14 +3914,19 @@ function setWork(work) {
       .filter(([key]) => problemKeys.has(key)),
   );
   state.evaluations = new Map();
+  state.deferredProblems = new Set();
+  state.problemSupportOpen = new Set();
+  state.problemSupportError = "";
   state.courseFinished = false;
   state.courseError = "";
   state.reportOpen = false;
   state.debugOpen = false;
-  state.lookedUp = false;
+  state.lookedUp = Boolean(work?.looked_up);
   state.referenceOpen = false;
+  state.attemptSupported = Number(work?.assistance_cost || 0) > 0;
   state.betNotice = "";
   state.betNoticeTitle = "";
+  state.resetLessonScroll = true;
   state.screenStartedAt = Date.now();
 }
 
@@ -2736,6 +3936,7 @@ async function startLessonBet() {
   if (!work?.can_bet || work.lesson_bet || !screen || screen.kind === "problem" || state.pendingAction) {
     return;
   }
+  dismissLessonBetTip(false);
   state.pendingAction = "start-lesson-bet";
   state.betNotice = "";
   state.betNoticeTitle = "";
@@ -2765,10 +3966,10 @@ async function moveToScreen(nextIndex) {
   if (state.work.lesson_bet) {
     state.screenIndex = nextIndex;
     state.screenStartedAt = Date.now();
+    state.problemSupportError = "";
     state.reportOpen = false;
     state.debugOpen = false;
     state.tutorOpen = false;
-    window.scrollTo({ top: 0, behavior: "smooth" });
     render();
     return;
   }
@@ -2783,12 +3984,12 @@ async function moveToScreen(nextIndex) {
     });
     state.screenIndex = nextIndex;
     state.screenStartedAt = Date.now();
+    state.problemSupportError = "";
     state.reportOpen = false;
     state.debugOpen = false;
     if (currentScreen()?.kind === "problem") {
       state.tutorOpen = false;
     }
-    window.scrollTo({ top: 0, behavior: "smooth" });
   } catch (error) {
     state.courseError = errorMessage(error);
   } finally {
@@ -2802,6 +4003,8 @@ async function handleNextScreen() {
   if (!screen || !state.work || state.pendingAction) {
     return;
   }
+  state.betNotice = "";
+  state.betNoticeTitle = "";
 
   if (screen.kind === "problem") {
     const completed = problemIsCompleted(
@@ -2809,7 +4012,8 @@ async function handleNextScreen() {
       screen.knowledgePoint.id,
       screen.problem.id,
     );
-    if (!completed) {
+    const deferred = state.deferredProblems.has(problemKey(screen));
+    if (!completed && !deferred) {
       await submitCurrentAnswer(screen);
       return;
     }
@@ -2841,16 +4045,22 @@ async function submitCurrentAnswer(screen) {
       duration_ms: Math.max(1, Date.now() - state.screenStartedAt),
     });
     work.can_bet = false;
-    state.evaluations.set(problemKey(screen), evaluation);
+    const key = problemKey(screen);
+    state.evaluations.set(key, evaluation);
+    state.problemSupportError = "";
+    if (evaluation?.hint) state.attemptSupported = true;
     if (evaluation?.satisfactory) {
+      state.deferredProblems.delete(key);
       markProblemCompleted(work, screen);
     } else if (evaluation?.lesson_bet_failed) {
       const feedback = evaluation.feedback || "The check found something worth reviewing before you move on.";
       const restoredWork = await api.next(learnerID, state.activeCourse.id);
       setWork(restoredWork);
       state.betNotice = `${feedback} Continue from the page you saved.`;
-      state.betNoticeTitle = "Back to your place.";
+      state.betNoticeTitle = "Back to the lesson.";
       window.scrollTo({ top: 0, behavior: "smooth" });
+    } else {
+      state.problemSupportOpen.add(key);
     }
   } catch (error) {
     state.evaluations.set(problemKey(screen), {
@@ -2936,16 +4146,11 @@ async function finishCurrentWork() {
     });
     clearStoredAnswers(browserStorage(), answerStorageScope(work));
 
-    try {
-      state.debrief = await api.debrief(learnerID, work.queue.session_id);
-    } catch {
-      state.debrief = null;
-    }
-
+    let hasNextWork = false;
     try {
       const nextWork = await api.next(learnerID, state.activeCourse.id);
       setWork(nextWork);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      hasNextWork = true;
     } catch (error) {
       if (!isUnavailableQueue(error)) {
         throw error;
@@ -2954,9 +4159,16 @@ async function finishCurrentWork() {
       state.screens = [];
       state.courseFinished = true;
     }
-    if (state.debrief) {
-      state.view = "debrief";
-      window.scrollTo({ top: 0, behavior: "smooth" });
+    if (!hasNextWork) {
+      try {
+        state.debrief = await api.debrief(learnerID, work.queue.session_id);
+      } catch {
+        state.debrief = null;
+      }
+      if (state.debrief) {
+        state.view = "debrief";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
     }
     refreshProductSurfaces();
   } catch (error) {
@@ -3011,12 +4223,30 @@ function recentCourses() {
 
 function tutorMessages(context) {
   if (!state.tutorMessages.has(context)) {
-    const text = context === "general"
-      ? "Ask me about the available courses, your learning path, or a concept you want to understand."
+    const text = context.startsWith("enroll:")
+      ? "Tell me what you hope this course will help you do. When you’re ready, ask me to set that as your learning goal."
+      : isGeneralTutorContext(context)
+        ? "Ask me to set or revise a course goal, or talk through what you want your learning to serve."
       : "What would you like clarified on this lesson page? I can explain the idea or give another small example.";
     state.tutorMessages.set(context, [{ role: "tutor", text }]);
   }
   return state.tutorMessages.get(context);
+}
+
+function isGeneralTutorContext(context) {
+  return context === "general" || context.startsWith("general:") || context.startsWith("enroll:");
+}
+
+function generalTutorQuestion(context, question, messages = []) {
+  const courseID = context.startsWith("enroll:") ? context.slice("enroll:".length) : "";
+  return {
+    question,
+    conversation: messages
+      .slice(0, -1)
+      .filter((message) => !message.error && ["learner", "tutor"].includes(message.role))
+      .map((message) => ({ role: message.role, content: message.text })),
+    ...(courseID ? { goal_course_id: courseID } : {}),
+  };
 }
 
 function courseTutorContext() {
@@ -3049,6 +4279,24 @@ function browserStorage() {
   } catch {
     return null;
   }
+}
+
+function readBooleanPreference(key) {
+  try {
+    return window.localStorage.getItem(key) === "true";
+  } catch {
+    return false;
+  }
+}
+
+function dismissLessonBetTip(renderPage = true) {
+  state.betTipVisible = false;
+  try {
+    window.localStorage.setItem(lessonBetTipStorageKey, "true");
+  } catch {
+    // The tip still stays dismissed for this page when storage is unavailable.
+  }
+  if (renderPage) render();
 }
 
 function isUnavailableQueue(error) {
@@ -3087,12 +4335,13 @@ function setCourseLocation(courseID) {
 }
 
 function renderAndTop() {
+  state.resetLessonScroll = true;
   render();
   window.scrollTo({ top: 0, behavior: "auto" });
 }
 
 function emptyProfile() {
-  return { learner_id: learnerID, mastery: {}, capability_mastery: {}, reviews: {}, queues: {}, remediations: {}, rewards: {}, metadata: {} };
+  return { learner_id: learnerID, capability_state: {}, placement_hypotheses: {}, activity_progress: {}, queues: {}, remediations: {}, rewards: {}, metadata: {} };
 }
 
 function experiencePoints(profile) {
@@ -3124,6 +4373,11 @@ function escapeAttribute(value) {
 function capitalize(value) {
   const text = String(value || "");
   return text ? text.charAt(0).toUpperCase() + text.slice(1) : "";
+}
+
+function truncateText(value, maximum) {
+  const characters = Array.from(String(value || ""));
+  return characters.length > maximum ? `${characters.slice(0, maximum).join("")}…` : characters.join("");
 }
 
 function safeID(value) {

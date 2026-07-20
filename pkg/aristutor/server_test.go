@@ -20,6 +20,12 @@ func TestHTTPHandlerServesLearnerFrontendAndAPI(t *testing.T) {
 	if err := os.WriteFile(dir+"/index.html", []byte("<h1>Aristutor learner app</h1>"), 0o644); err != nil {
 		t.Fatalf("WriteFile() error = %v", err)
 	}
+	if err := os.Mkdir(filepath.Join(dir, "src"), 0o755); err != nil {
+		t.Fatalf("Mkdir(src) error = %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "src", "styles.css"), []byte("body { color: black; }"), 0o644); err != nil {
+		t.Fatalf("WriteFile(styles) error = %v", err)
+	}
 	service := NewService(newTestStore(t), stubPlanner{})
 	handler := NewHTTPHandlerWithFrontend(service, dir)
 
@@ -27,6 +33,18 @@ func TestHTTPHandlerServesLearnerFrontendAndAPI(t *testing.T) {
 	handler.ServeHTTP(frontend, httptest.NewRequest(http.MethodGet, "/", nil))
 	if frontend.Code != http.StatusOK || !bytes.Contains(frontend.Body.Bytes(), []byte("Aristutor learner app")) {
 		t.Fatalf("frontend response = %d %q", frontend.Code, frontend.Body.String())
+	}
+	if got := frontend.Header().Get("Cache-Control"); got != "no-cache" {
+		t.Fatalf("frontend Cache-Control = %q, want no-cache", got)
+	}
+
+	stylesheet := httptest.NewRecorder()
+	handler.ServeHTTP(stylesheet, httptest.NewRequest(http.MethodGet, "/src/styles.css?v=current", nil))
+	if stylesheet.Code != http.StatusOK || !strings.Contains(stylesheet.Body.String(), "color: black") {
+		t.Fatalf("stylesheet response = %d %q", stylesheet.Code, stylesheet.Body.String())
+	}
+	if got := stylesheet.Header().Get("Cache-Control"); got != "no-cache" {
+		t.Fatalf("stylesheet Cache-Control = %q, want no-cache", got)
 	}
 
 	health := httptest.NewRecorder()
@@ -144,17 +162,25 @@ func TestDiagnosticDeleteCancelsPlacement(t *testing.T) {
 }
 
 func TestDebugReviewCanRunBeforeDueDate(t *testing.T) {
-	service := NewService(newTestStore(t), stubPlanner{})
+	store := newTestStore(t)
+	service := NewService(store, stubPlanner{})
 	service.DebugUI = true
 	if _, err := service.CreateLearner("reader"); err != nil {
 		t.Fatalf("CreateLearner() error = %v", err)
 	}
-	profile, err := service.RecordLessonCompleted("reader", "tmaw", "session", "active-learning", 2, 2)
+	_, err := service.RecordLessonCompleted("reader", "tmaw", "session", "active-learning", 2, 2)
 	if err != nil {
 		t.Fatalf("RecordLessonCompleted() error = %v", err)
 	}
-	if review := profile.Reviews["active-learning"]; review.DueAt.IsZero() || !review.DueAt.After(time.Now()) {
-		t.Fatalf("scheduled review = %+v, want future due date", review)
+	observedAt := time.Now().UTC()
+	appendTestCapabilityEvidence(t, store, "reader", "tmaw", "tmaw@test", "session", "active-learning", "active-learning-core", observedAt)
+	profile, err := service.Learner("reader")
+	if err != nil {
+		t.Fatal(err)
+	}
+	reference := CapabilityRef{CourseID: "tmaw", ReleaseID: "tmaw@test", CapabilityID: "active-learning-core"}
+	if state := profile.CapabilityState[reference.QualifiedID()]; state.NextReviewAt.IsZero() || !state.NextReviewAt.After(observedAt) {
+		t.Fatalf("scheduled capability review = %+v, want future due date", state)
 	}
 
 	body := bytes.NewBufferString(`{"node_id":"active-learning"}`)
@@ -169,6 +195,52 @@ func TestDebugReviewCanRunBeforeDueDate(t *testing.T) {
 	}
 	if work.Item.Type != QueueReview || work.Item.NodeID != "active-learning" || !work.Item.DebugForce {
 		t.Fatalf("forced review item = %+v", work.Item)
+	}
+}
+
+func TestDebugReviewSerializesWithLocalQueueCreation(t *testing.T) {
+	store := newTestStore(t)
+	service := NewService(store, stubPlanner{})
+	service.DebugUI = true
+	if _, err := service.CreateLearner("reader"); err != nil {
+		t.Fatal(err)
+	}
+	appendTestCapabilityEvidence(
+		t, store, "reader", "tmaw", "tmaw@test", "session",
+		"active-learning", "active-learning-core", time.Now().UTC(),
+	)
+
+	type debugReviewResult struct {
+		queue LessonQueue
+		err   error
+	}
+	started := make(chan struct{})
+	result := make(chan debugReviewResult, 1)
+	service.queues.mu.Lock()
+	go func() {
+		close(started)
+		queue, err := service.StartDebugReviewNow("reader", "tmaw", "active-learning")
+		result <- debugReviewResult{queue: queue, err: err}
+	}()
+	<-started
+	select {
+	case outcome := <-result:
+		service.queues.mu.Unlock()
+		t.Fatalf("debug review bypassed queue coordinator: queue=%+v error=%v", outcome.queue, outcome.err)
+	case <-time.After(50 * time.Millisecond):
+		service.queues.mu.Unlock()
+	}
+
+	outcome := <-result
+	if outcome.err != nil {
+		t.Fatalf("StartDebugReviewNow() error = %v", outcome.err)
+	}
+	floor, err := service.EnsureQueueFloor("reader", "tmaw")
+	if err != nil {
+		t.Fatalf("EnsureQueueFloor() error = %v", err)
+	}
+	if floor.ID != outcome.queue.ID || len(floor.Items) != 1 || !floor.Items[0].DebugForce {
+		t.Fatalf("queue floor replaced forced review: debug=%+v floor=%+v", outcome.queue, floor)
 	}
 }
 
@@ -232,8 +304,7 @@ func TestCourseMediaEndpointServesDeclaredAssociatedFile(t *testing.T) {
 	if err := os.WriteFile(interactivePath, []byte(`<button>move point</button><script>document.body.dataset.ready="yes"</script>`), 0o644); err != nil {
 		t.Fatalf("WriteFile() error = %v", err)
 	}
-	course := MathAcademyWayCourse()
-	course.ID = "media-course"
+	course := reidentifyTestCourse(MathAcademyWayCourse(), "media-course")
 	course.MediaAssets = []MediaAsset{
 		{ID: "diagram", Kind: MediaImage, Src: "assets/diagram.svg", MIMEType: "image/svg+xml"},
 		{ID: "interactive-plot", Kind: MediaInteractive, Src: "assets/plot.html", MIMEType: "text/html", FallbackAssetID: "diagram"},
@@ -336,7 +407,7 @@ func TestFinishEndpointGeneratesNextQueueInBackground(t *testing.T) {
 		{{Type: QueueLesson, NodeID: "direct-instruction", Reason: "next root"}},
 	}}
 	service := NewService(store, planner)
-	service.Evaluator = &recordingAnswerEvaluator{evaluation: AnswerEvaluation{Satisfactory: true, Evaluator: "test"}}
+	service.Evaluator = &recordingAnswerEvaluator{evaluation: satisfactoryTestAnswerEvaluation()}
 	if _, err := service.CreateLearner("learner"); err != nil {
 		t.Fatalf("CreateLearner() error = %v", err)
 	}
@@ -474,6 +545,45 @@ func TestNextEndpointReturnsLocalItemThenAppendsPlannerItemsAsync(t *testing.T) 
 		t.Fatalf("RecentQueue() after release error = %v", err)
 	}
 	t.Fatalf("async replenished queue = %+v, want same id and two items", after)
+}
+
+func TestBackgroundReplenishmentRetriesInvalidPlannerQueue(t *testing.T) {
+	store := newTestStore(t)
+	planner := &sequencePlanner{items: [][]QueueItem{
+		{{Type: QueueLesson, Reason: "missing node id"}},
+		{{Type: QueueLesson, NodeID: "direct-instruction", Reason: "valid retry"}},
+	}}
+	service := NewService(store, planner)
+	if _, err := service.CreateLearner("learner"); err != nil {
+		t.Fatal(err)
+	}
+	initial, err := service.EnsureQueueFloor("learner", "tmaw")
+	if err != nil {
+		t.Fatalf("EnsureQueueFloor() error = %v", err)
+	}
+	validNode := ID("active-learning")
+	if initial.Items[0].NodeID == validNode {
+		validNode = "direct-instruction"
+	}
+	planner.items[1][0].NodeID = validNode
+
+	api := httpAPI{service: service}
+	api.replenishQueueIfLowAsync("learner", "tmaw")
+	service.WaitForQueueReplenishments()
+
+	planner.mu.Lock()
+	calls := planner.calls
+	planner.mu.Unlock()
+	if calls != 2 {
+		t.Fatalf("planner calls = %d, want one validation retry", calls)
+	}
+	recent, err := service.RecentQueue("learner", "tmaw")
+	if err != nil {
+		t.Fatalf("RecentQueue() error = %v", err)
+	}
+	if recent.ID != initial.ID || len(recent.Items) != 2 || recent.Items[1].NodeID != validNode {
+		t.Fatalf("retried queue = %+v, want valid planner complement on original local queue", recent)
+	}
 }
 
 type sequencePlanner struct {

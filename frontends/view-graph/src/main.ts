@@ -7,7 +7,7 @@ import { courseAPIURL, viewerNavigation } from "./navigation";
 import { searchGraph } from "./search";
 import type { GraphSearchHit } from "./search";
 import { samples } from "./sampleData";
-import type { GraphEdge, GraphModel, GraphNode, LayoutNode, Selection, ViewTransform } from "./types";
+import type { CourseCapability, CourseNode, GraphEdge, GraphModel, GraphNode, LayoutNode, Selection, ViewTransform } from "./types";
 
 const app = qs<HTMLDivElement>("#app");
 
@@ -510,7 +510,7 @@ function serverFileURL(filePath: string): string {
 function render(): void {
   world.setAttribute("transform", `translate(${transform.x} ${transform.y}) scale(${transform.scale})`);
   titleElement.textContent = graph.title;
-  statsElement.textContent = `${graph.nodes.length} nodes / ${graph.edges.length} edges`;
+  statsElement.textContent = `${graph.nodes.length} ${graph.nodeKind === "capability" ? "capabilities" : "nodes"} / ${graph.edges.length} edges`;
   renderLegend();
   renderEdges();
   renderNodes();
@@ -591,7 +591,7 @@ function renderNodes(): void {
     const idText = svgEl("text", "node-id");
     idText.setAttribute("x", "14");
     idText.setAttribute("y", String(y + 4));
-    idText.textContent = node.id;
+    idText.textContent = node.displayID;
     group.appendChild(idText);
     y += 22;
 
@@ -609,13 +609,15 @@ function renderNodes(): void {
       const meta = svgEl("text", "node-meta");
       meta.setAttribute("x", "14");
       meta.setAttribute("y", String(size.height - 18));
-      meta.textContent = `${node.knowledgePointCount} knowledge points / ${node.problemCount} problems`;
+      meta.textContent = node.entityKind === "lesson"
+        ? `${node.knowledgePointCount} knowledge points / ${node.problemCount} problems`
+        : `${node.criterionCount} criteria${node.rollupNodeID ? ` / ${node.rollupNodeID}` : ""}`;
       group.appendChild(meta);
     } else {
       const meta = svgEl("text", "node-meta");
       meta.setAttribute("x", "14");
       meta.setAttribute("y", String(size.height - 14));
-      meta.textContent = `${node.knowledgePointCount} KP`;
+      meta.textContent = node.entityKind === "lesson" ? `${node.knowledgePointCount} KP` : `${node.criterionCount} criteria`;
       group.appendChild(meta);
     }
 
@@ -649,7 +651,11 @@ function renderInspector(): void {
   if (selected?.type === "node") {
     const node = graph.nodes.find((item) => item.id === selected?.id);
     if (node) {
-      renderNodeInspector(inner, node);
+      if (node.entityKind === "lesson") {
+        renderNodeInspector(inner, node);
+      } else {
+        renderCapabilityInspector(inner, node);
+      }
       return;
     }
   }
@@ -673,15 +679,16 @@ function renderCourseInspector(root: HTMLElement): void {
   const fields = fieldList([
     ["Description", graph.description || "None"],
     ["Source", graph.source || "None"],
-    ["Nodes", String(graph.nodes.length)],
+    [graph.nodeKind === "capability" ? "Capabilities" : "Nodes", String(graph.nodes.length)],
     ["Edges", String(graph.edges.length)],
   ]);
   root.appendChild(fields);
 }
 
 function renderNodeInspector(root: HTMLElement, node: GraphNode): void {
+  const raw = node.raw as CourseNode;
   const header = el("section");
-  header.append(sectionTitle("Node"), heading(node.label, node.id));
+  header.append(sectionTitle("Node"), heading(node.label, node.displayID));
   root.appendChild(header);
 
   root.append(
@@ -692,7 +699,7 @@ function renderNodeInspector(root: HTMLElement, node: GraphNode): void {
     ]),
   );
 
-  const points = Array.isArray(node.raw.knowledge_points) ? node.raw.knowledge_points : [];
+  const points = Array.isArray(raw.knowledge_points) ? raw.knowledge_points : [];
   if (points.length > 0) {
     const section = el("section");
     section.appendChild(sectionTitle("Knowledge"));
@@ -744,15 +751,7 @@ function renderNodeInspector(root: HTMLElement, node: GraphNode): void {
     root.appendChild(section);
   }
 
-  const edges = el("section");
-  edges.append(
-    sectionTitle("Edges"),
-    fieldList([
-      ["Incoming", edgeList(graph.edges.filter((edge) => edge.to === node.id))],
-      ["Outgoing", edgeList(graph.edges.filter((edge) => edge.from === node.id))],
-    ]),
-  );
-  root.appendChild(edges);
+  renderNodeEdges(root, node);
 
   if (node.tags.length > 0) {
     const section = el("section");
@@ -764,9 +763,75 @@ function renderNodeInspector(root: HTMLElement, node: GraphNode): void {
   }
 }
 
+function renderCapabilityInspector(root: HTMLElement, node: GraphNode): void {
+  const capability = node.raw as CourseCapability;
+  const reference = isRecord(capability.ref) ? capability.ref : {};
+  const header = el("section");
+  header.append(
+    sectionTitle(node.entityKind === "external-capability" ? "External capability" : "Capability"),
+    heading(node.label, node.displayID),
+  );
+  root.appendChild(header);
+
+  root.append(
+    fieldList([
+      ["Description", node.summary || "None"],
+      ["Type", firstText(capability.type, node.entityKind === "external-capability" ? "external" : "None")],
+      ["Course", firstText(reference.course_id, "None")],
+      ["Release", firstText(reference.release_id, "None")],
+      ["Rollup node", node.rollupNodeID || "None"],
+      ["Criteria", String(node.criterionCount)],
+    ]),
+  );
+
+  const criteria = Array.isArray(capability.criteria) ? capability.criteria : [];
+  if (criteria.length > 0) {
+    const section = el("section");
+    section.appendChild(sectionTitle("Criteria"));
+    const list = el("div", "knowledge-list");
+    criteria.forEach((criterion, index) => {
+      const details = el("details");
+      if (index === 0) {
+        details.open = true;
+      }
+      const summary = el("summary", "", firstText(criterion.title, criterion.id, `Criterion ${index + 1}`));
+      const body = el("div", "knowledge-body");
+      appendParagraph(body, criterion.description);
+      if (typeof criterion.minimum_score === "number") {
+        appendParagraph(body, `Minimum score: ${criterion.minimum_score}`);
+      }
+      details.append(summary, body);
+      list.appendChild(details);
+    });
+    section.appendChild(list);
+    root.appendChild(section);
+  }
+
+  if (isRecord(capability.evidence_policy)) {
+    const section = el("section");
+    section.append(sectionTitle("Evidence policy"), fieldList([["Policy", JSON.stringify(capability.evidence_policy, null, 2)]]));
+    root.appendChild(section);
+  }
+
+  renderNodeEdges(root, node);
+}
+
+function renderNodeEdges(root: HTMLElement, node: GraphNode): void {
+  const edges = el("section");
+  edges.append(
+    sectionTitle("Edges"),
+    fieldList([
+      ["Incoming", edgeList(graph.edges.filter((edge) => edge.to === node.id))],
+      ["Outgoing", edgeList(graph.edges.filter((edge) => edge.from === node.id))],
+    ]),
+  );
+  root.appendChild(edges);
+}
+
 function renderEdgeInspector(root: HTMLElement, edge: GraphEdge): void {
   const from = graph.nodes.find((node) => node.id === edge.from);
   const to = graph.nodes.find((node) => node.id === edge.to);
+  const minimumLevel = isRecord(edge.raw) ? firstText(edge.raw.minimum_level) : "";
   const header = el("section");
   header.append(sectionTitle("Edge"), heading(edge.label, edge.id));
   root.appendChild(header);
@@ -775,6 +840,7 @@ function renderEdgeInspector(root: HTMLElement, edge: GraphEdge): void {
       ["From", from ? `${from.label} (${from.id})` : edge.from],
       ["To", to ? `${to.label} (${to.id})` : edge.to],
       ["Kind", edge.kind],
+      ["Minimum level", minimumLevel || "None"],
       ["Weight", edge.weight === undefined ? "None" : String(edge.weight)],
       ["Metadata", edge.raw.metadata ? JSON.stringify(edge.raw.metadata, null, 2) : "None"],
     ]),
@@ -1298,6 +1364,10 @@ function firstText(...values: unknown[]): string {
     }
   }
   return "";
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function truncate(text: string, maxLength: number): string {

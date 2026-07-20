@@ -12,8 +12,7 @@ import (
 
 func TestCatalogManifestLoadsExactRelease(t *testing.T) {
 	root := t.TempDir()
-	course := MathAcademyWayCourse()
-	course.ID = "released-course"
+	course := reidentifyTestCourse(MathAcademyWayCourse(), "released-course")
 	graphPath := filepath.Join(root, "topic", "released-sol-u-v0.json")
 	sourceMapPath := filepath.Join(root, "topic", "released-sol-u-v0.source-map.json")
 	writeTestCourse(t, graphPath, course, "released-course@0")
@@ -39,8 +38,7 @@ func TestCatalogManifestLoadsExactRelease(t *testing.T) {
 
 func TestCatalogManifestRejectsChangedReleaseBytes(t *testing.T) {
 	root := t.TempDir()
-	course := MathAcademyWayCourse()
-	course.ID = "released-course"
+	course := reidentifyTestCourse(MathAcademyWayCourse(), "released-course")
 	graphPath := filepath.Join(root, "released-sol-u-v0.json")
 	sourceMapPath := filepath.Join(root, "released-sol-u-v0.source-map.json")
 	writeTestCourse(t, graphPath, course, "released-course@0")
@@ -81,8 +79,7 @@ func TestCatalogManifestRejectsEscapingPath(t *testing.T) {
 
 func TestCatalogManifestRejectsMismatchedSourceMapCourse(t *testing.T) {
 	root := t.TempDir()
-	course := MathAcademyWayCourse()
-	course.ID = "released-course"
+	course := reidentifyTestCourse(MathAcademyWayCourse(), "released-course")
 	graphPath := filepath.Join(root, "released-sol-u-v0.json")
 	sourceMapPath := filepath.Join(root, "released-sol-u-v0.source-map.json")
 	writeTestCourse(t, graphPath, course, "released-course@0")
@@ -104,8 +101,7 @@ func TestCatalogManifestRejectsMismatchedSourceMapCourse(t *testing.T) {
 
 func TestStoreRejectsSaveIntoReleaseManagedCatalog(t *testing.T) {
 	root := t.TempDir()
-	course := MathAcademyWayCourse()
-	course.ID = "released-course"
+	course := reidentifyTestCourse(MathAcademyWayCourse(), "released-course")
 	graphPath := filepath.Join(root, "released-sol-u-v0.json")
 	sourceMapPath := filepath.Join(root, "released-sol-u-v0.source-map.json")
 	writeTestCourse(t, graphPath, course, "released-course@0")

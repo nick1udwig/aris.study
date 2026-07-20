@@ -22,7 +22,7 @@ type localQueueCandidate struct {
 
 type efficientReviewCandidate struct {
 	item     QueueItem
-	coverage map[ID]float64
+	coverage map[CapabilityRef]float64
 	cost     float64
 	tie      int64
 }
@@ -58,8 +58,8 @@ func selectLocalQueueItems(course Course, graph *Graph, curriculum *CurriculumGr
 	if len(remediation) > 0 {
 		return remediation, nil
 	}
-	frontier := frontierWithoutUnresolvedRemediationTargets(curriculum.KnowledgeFrontier(profile, course.ID), profile, course.ID)
-	due := curriculum.DueReviewIDs(profile, course.ID, now)
+	frontier := actionableLearningFrontier(course, curriculum.KnowledgeFrontier(profile, course.ID), profile)
+	due := curriculum.DueCapabilityRefs(profile, course.ID, now)
 	if len(due) > 0 {
 		items := selectEfficientReviewSubset(course, graph, curriculum, profile, frontier, due, now, seed, maxItems)
 		if len(items) > 0 {
@@ -72,12 +72,22 @@ func selectLocalQueueItems(course Course, graph *Graph, curriculum *CurriculumGr
 	return []QueueItem{selectFrontierLesson(course, graph, curriculum, profile, frontier, now, seed)}, nil
 }
 
-func frontierWithoutUnresolvedRemediationTargets(frontier []ID, profile LearnerProfile, courseID ID) []ID {
+// actionableLearningFrontier keeps ordinary acquisition work separate from
+// scheduled clean confirmation. A capability that failed or needed help
+// already has a fresh-evidence clock; replaying its acquisition lesson before
+// that clock is due cannot produce fresh retrieval evidence and can postpone
+// recovery. When the clock matures, the due-review path above serves it from
+// the review partition instead.
+func actionableLearningFrontier(course Course, frontier []ID, profile LearnerProfile) []ID {
 	filtered := make([]ID, 0, len(frontier))
 	for _, nodeID := range frontier {
+		state := nodeLearningState(course, nodeID, profile)
+		if state.RecoveryRequired || state.NeedsCleanConfirmation {
+			continue
+		}
 		blocked := false
 		for _, remediation := range profile.Remediations {
-			if remediationIsUnresolved(remediation.Status) && remediation.Target.CourseID == courseID && remediation.Target.NodeID == nodeID {
+			if remediationIsUnresolved(remediation.Status) && remediation.Target.CourseID == course.ID && remediation.Target.NodeID == nodeID {
 				blocked = true
 				break
 			}
@@ -90,8 +100,8 @@ func frontierWithoutUnresolvedRemediationTargets(frontier []ID, profile LearnerP
 }
 
 // appendRemediationItems materializes the next steps of every open case before
-// ordinary review or frontier work. Mastered suspects get retrieval practice;
-// unmastered suspects get instruction when they are on the current frontier;
+// ordinary review or frontier work. Ready suspects get retrieval practice;
+// not-ready suspects get instruction when they are on the current frontier;
 // the failed target is only retested after every suspect has succeeded.
 func appendRemediationItems(course Course, curriculum *CurriculumGraph, profile LearnerProfile, items []QueueItem, target int) []QueueItem {
 	if len(items) >= target || len(profile.Remediations) == 0 {
@@ -124,31 +134,38 @@ func appendRemediationItems(course Course, curriculum *CurriculumGraph, profile 
 			if len(items) >= target {
 				return items
 			}
-			if prerequisite.CourseID != course.ID || remediation.CompletedPrerequisites[nodeRefKey(prerequisite)] || seen[prerequisite.NodeID] {
+			capability, exists := curriculum.Capabilities[prerequisite]
+			if !exists || prerequisite.CourseID != course.ID || remediation.CompletedPrerequisites[prerequisite.QualifiedID()] || seen[capability.RollupNode.NodeID] {
 				continue
 			}
-			if isUnresolvedRemediationTarget(profile, course.ID, prerequisite.NodeID) {
+			nodeID := capability.RollupNode.NodeID
+			if isUnresolvedRemediationTarget(profile, course.ID, nodeID) {
 				continue
 			}
 			itemType := QueueRemedy
-			reason := fmt.Sprintf("Remediation %s: retrieve key prerequisite %s before retesting %s.", remediation.ID, prerequisite.NodeID, remediation.Target.NodeID)
-			if !profile.Mastery[prerequisite.NodeID].IsMastered {
-				if !frontier[prerequisite.NodeID] {
+			reason := fmt.Sprintf("Remediation %s: retrieve key prerequisite %s before retesting %s.", remediation.ID, prerequisite.CapabilityID, remediation.Target.NodeID)
+			reviewOf := []CapabilityRef{prerequisite}
+			if !capabilitySatisfied(profile, prerequisite, CapabilityReadyToLayer) {
+				if !frontier[nodeID] {
 					continue
 				}
 				itemType = QueueLesson
-				reason = fmt.Sprintf("Remediation %s: relearn missing prerequisite %s before retesting %s.", remediation.ID, prerequisite.NodeID, remediation.Target.NodeID)
+				reason = fmt.Sprintf("Remediation %s: relearn missing prerequisite %s before retesting %s.", remediation.ID, prerequisite.CapabilityID, remediation.Target.NodeID)
+				// Relearning is acquisition, not retrieval. The remediation ID
+				// identifies the prerequisite being repaired; review_of must not
+				// claim that an instructional activity covers a due review.
+				reviewOf = nil
 			}
 			items = append(items, QueueItem{
-				Type: itemType, NodeID: prerequisite.NodeID, Reason: reason,
+				Type: itemType, NodeID: nodeID, Reason: reason, ReviewOf: reviewOf,
 				RemediationID: remediation.ID, AgentRank: len(items) + 1,
 			})
-			seen[prerequisite.NodeID] = true
+			seen[nodeID] = true
 		}
 		if len(items) >= target || remediation.Target.CourseID != course.ID || !remediationPrerequisitesComplete(remediation) || seen[remediation.Target.NodeID] {
 			continue
 		}
-		if profile.Mastery[remediation.Target.NodeID].IsMastered {
+		if capabilitySatisfied(profile, remediation.TargetCapability, CapabilityReadyToLayer) {
 			continue
 		}
 		items = append(items, QueueItem{
@@ -161,21 +178,31 @@ func appendRemediationItems(course Course, curriculum *CurriculumGraph, profile 
 	return items
 }
 
-func selectEfficientReviewSubset(course Course, graph *Graph, curriculum *CurriculumGraph, profile LearnerProfile, frontier, due []ID, now time.Time, seed int64, maxItems int) []QueueItem {
+func selectEfficientReviewSubset(course Course, graph *Graph, curriculum *CurriculumGraph, profile LearnerProfile, frontier []ID, due []CapabilityRef, now time.Time, seed int64, maxItems int) []QueueItem {
 	rng := rand.New(rand.NewSource(seed))
-	dueSet := setFromIDs(due)
+	dueSet := make(map[CapabilityRef]bool, len(due))
+	for _, reference := range due {
+		dueSet[reference] = true
+	}
 	candidates := make([]efficientReviewCandidate, 0, len(due)+len(frontier))
-	for _, nodeID := range due {
+	seenReviewNode := map[ID]bool{}
+	for _, reference := range due {
+		capability, ok := curriculum.Capabilities[reference]
+		if !ok || capability.RollupNode.CourseID != course.ID || seenReviewNode[capability.RollupNode.NodeID] {
+			continue
+		}
+		nodeID := capability.RollupNode.NodeID
+		seenReviewNode[nodeID] = true
 		node := graph.Nodes[nodeID]
 		candidates = append(candidates, efficientReviewCandidate{
 			item:     QueueItem{Type: QueueReview, NodeID: nodeID},
-			coverage: dueCoverage(curriculum, nodeID, dueSet),
+			coverage: dueCoverage(course.ID, curriculum, nodeID, dueSet),
 			cost:     queueCandidateCost(node, QueueReview),
 			tie:      rng.Int63(),
 		})
 	}
 	for _, nodeID := range frontier {
-		coverage := dueCoverage(curriculum, nodeID, dueSet)
+		coverage := dueCoverage(course.ID, curriculum, nodeID, dueSet)
 		if len(coverage) == 0 {
 			continue
 		}
@@ -187,9 +214,9 @@ func selectEfficientReviewSubset(course Course, graph *Graph, curriculum *Curric
 		})
 	}
 
-	uncovered := make(map[ID]bool, len(due))
-	for _, nodeID := range due {
-		uncovered[nodeID] = true
+	uncovered := make(map[CapabilityRef]bool, len(due))
+	for _, reference := range due {
+		uncovered[reference] = true
 	}
 	selected := make([]QueueItem, 0, minInt(maxItems, len(candidates)))
 	used := map[ID]bool{}
@@ -203,9 +230,9 @@ func selectEfficientReviewSubset(course Course, graph *Graph, curriculum *Curric
 				continue
 			}
 			gain := 0.0
-			for reviewID, weight := range candidate.coverage {
-				if uncovered[reviewID] {
-					gain += reviewUrgency(profile.Reviews[reviewID], now) * weight
+			for reference, weight := range candidate.coverage {
+				if uncovered[reference] {
+					gain += capabilityReviewUrgencyForProfile(profile, reference, now) * weight
 				}
 			}
 			if gain <= 0 {
@@ -226,14 +253,14 @@ func selectEfficientReviewSubset(course Course, graph *Graph, curriculum *Curric
 		}
 		candidate := candidates[bestIndex]
 		used[candidate.item.NodeID] = true
-		covered := make([]ID, 0, len(candidate.coverage))
-		for reviewID := range candidate.coverage {
-			if uncovered[reviewID] {
-				covered = append(covered, reviewID)
-				delete(uncovered, reviewID)
+		covered := make([]CapabilityRef, 0, len(candidate.coverage))
+		for reference := range candidate.coverage {
+			if uncovered[reference] {
+				covered = append(covered, reference)
+				delete(uncovered, reference)
 			}
 		}
-		sortIDs(covered)
+		sortCapabilityRefs(covered)
 		candidate.item.ReviewOf = covered
 		candidate.item.AgentRank = len(selected) + 1
 		candidate.item.Reason = efficientReviewReason(candidate.item, covered, bestGain, candidate.cost)
@@ -242,14 +269,11 @@ func selectEfficientReviewSubset(course Course, graph *Graph, curriculum *Curric
 	return selected
 }
 
-func dueCoverage(curriculum *CurriculumGraph, candidate ID, due map[ID]bool) map[ID]float64 {
-	coverage := map[ID]float64{}
-	if due[candidate] {
-		coverage[candidate] = 1
-	}
-	for nodeID, weight := range curriculum.EncompassedClosure(candidate) {
-		if due[nodeID] && reviewCoverageComplete(weight) {
-			coverage[nodeID] = weight
+func dueCoverage(courseID ID, curriculum *CurriculumGraph, candidate ID, due map[CapabilityRef]bool) map[CapabilityRef]float64 {
+	coverage := map[CapabilityRef]float64{}
+	for reference := range due {
+		if weight := curriculum.nodeCapabilityCoverageWeight(courseID, candidate, reference); reviewCoverageComplete(weight) {
+			coverage[reference] = weight
 		}
 	}
 	return coverage
@@ -257,13 +281,6 @@ func dueCoverage(curriculum *CurriculumGraph, candidate ID, due map[ID]bool) map
 
 func reviewCoverageComplete(weight float64) bool {
 	return weight >= completeReviewCoverageWeight
-}
-
-func reviewUrgency(review ReviewRecord, now time.Time) float64 {
-	overdueHours := math.Max(0, now.Sub(review.DueAt).Hours())
-	intervalHours := math.Max(24, review.IntervalHours)
-	relativeOverdue := overdueHours / intervalHours
-	return 1 + math.Log1p(relativeOverdue) + 0.15*math.Min(float64(review.Lapses), 4)
 }
 
 func queueCandidateCost(node LessonNode, itemType QueueItemType) float64 {
@@ -287,7 +304,7 @@ func queueCandidateCost(node LessonNode, itemType QueueItemType) float64 {
 	return cost
 }
 
-func efficientReviewReason(item QueueItem, covered []ID, gain, cost float64) string {
+func efficientReviewReason(item QueueItem, covered []CapabilityRef, gain, cost float64) string {
 	kind := "Due retrieval"
 	if item.Type == QueueLesson {
 		kind = "Frontier lesson"
@@ -319,13 +336,13 @@ func selectFrontierLesson(course Course, graph *Graph, curriculum *CurriculumGra
 	}
 
 	recent := recentlyStudiedNodes(profile, course, 5)
-	componentDue := setFromIDs(curriculum.ComponentDueReviewIDs(profile, course.ID, now))
+	componentDue := curriculum.ComponentDueCapabilityRefs(profile, course.ID, now)
 	candidates := make([]localQueueCandidate, 0, len(frontier))
 	for _, nodeID := range frontier {
 		coverage := 0.0
-		closure := curriculum.EncompassedClosure(nodeID)
-		for reviewID := range componentDue {
-			coverage += closure[reviewID] * reviewUrgency(profile.Reviews[reviewID], now)
+		for _, reference := range componentDue {
+			coverage += curriculum.nodeCapabilityCoverageWeight(course.ID, nodeID, reference) *
+				capabilityReviewUrgencyForProfile(profile, reference, now)
 		}
 		candidates = append(candidates, localQueueCandidate{
 			item: QueueItem{
@@ -376,22 +393,22 @@ func appendEfficientReviewItems(course Course, graph *Graph, curriculum *Curricu
 	if len(items) >= target {
 		return items
 	}
-	due := curriculum.DueReviewIDs(profile, course.ID, now)
+	due := curriculum.DueCapabilityRefs(profile, course.ID, now)
 	if len(due) == 0 {
 		return items
 	}
-	covered := map[ID]bool{}
+	covered := map[CapabilityRef]bool{}
 	for _, item := range items {
-		for _, reviewID := range due {
-			if reviewCoverageComplete(curriculum.coverageWeight(item.NodeID, reviewID)) {
-				covered[reviewID] = true
+		for _, reference := range due {
+			if reviewCoverageComplete(curriculum.nodeCapabilityCoverageWeight(course.ID, item.NodeID, reference)) {
+				covered[reference] = true
 			}
 		}
 	}
-	uncovered := make([]ID, 0, len(due))
-	for _, reviewID := range due {
-		if !covered[reviewID] {
-			uncovered = append(uncovered, reviewID)
+	uncovered := make([]CapabilityRef, 0, len(due))
+	for _, reference := range due {
+		if !covered[reference] {
+			uncovered = append(uncovered, reference)
 		}
 	}
 	if len(uncovered) == 0 {
@@ -402,7 +419,7 @@ func appendEfficientReviewItems(course Course, graph *Graph, curriculum *Curricu
 		graph,
 		curriculum,
 		profile,
-		frontierWithoutUnresolvedRemediationTargets(curriculum.KnowledgeFrontier(profile, course.ID), profile, course.ID),
+		actionableLearningFrontier(course, curriculum.KnowledgeFrontier(profile, course.ID), profile),
 		uncovered,
 		now,
 		seed,
@@ -422,31 +439,31 @@ func appendEfficientReviewItems(course Course, graph *Graph, curriculum *Curricu
 	return items
 }
 
-func uncoveredReviewIDs(curriculum *CurriculumGraph, due []ID, items []QueueItem) []ID {
-	var uncovered []ID
-	for _, reviewID := range due {
+func uncoveredReviewIDs(courseID ID, curriculum *CurriculumGraph, due []CapabilityRef, items []QueueItem) []CapabilityRef {
+	var uncovered []CapabilityRef
+	for _, reference := range due {
 		covered := false
 		for _, item := range items {
-			if reviewCoverageComplete(curriculum.coverageWeight(item.NodeID, reviewID)) {
+			if reviewCoverageComplete(curriculum.nodeCapabilityCoverageWeight(courseID, item.NodeID, reference)) {
 				covered = true
 				break
 			}
 		}
 		if !covered {
-			uncovered = append(uncovered, reviewID)
+			uncovered = append(uncovered, reference)
 		}
 	}
 	return uncovered
 }
 
-func mergeQueueItems(fixed, planned []QueueItem, limit int, curriculum *CurriculumGraph, due []ID) []QueueItem {
+func mergeQueueItems(courseID ID, fixed, planned []QueueItem, limit int, curriculum *CurriculumGraph, due []CapabilityRef) []QueueItem {
 	merged := append([]QueueItem(nil), fixed...)
 	seen := map[ID]bool{}
-	covered := map[ID]bool{}
+	covered := map[CapabilityRef]bool{}
 	markCoverage := func(item QueueItem) {
-		for _, reviewID := range due {
-			if reviewCoverageComplete(curriculum.coverageWeight(item.NodeID, reviewID)) {
-				covered[reviewID] = true
+		for _, reference := range due {
+			if reviewCoverageComplete(curriculum.nodeCapabilityCoverageWeight(courseID, item.NodeID, reference)) {
+				covered[reference] = true
 			}
 		}
 	}
@@ -460,8 +477,8 @@ func mergeQueueItems(fixed, planned []QueueItem, limit int, curriculum *Curricul
 		}
 		if item.Type == QueueReview {
 			marginal := false
-			for _, reviewID := range due {
-				if !covered[reviewID] && reviewCoverageComplete(curriculum.coverageWeight(item.NodeID, reviewID)) {
+			for _, reference := range due {
+				if !covered[reference] && reviewCoverageComplete(curriculum.nodeCapabilityCoverageWeight(courseID, item.NodeID, reference)) {
 					marginal = true
 					break
 				}
@@ -483,10 +500,7 @@ func errorsNoAvailableWork(courseID ID) error {
 
 func hasLearningHistory(profile LearnerProfile, course Course) bool {
 	for _, node := range course.Nodes {
-		if record, ok := profile.Mastery[node.ID]; ok && (record.Attempts > 0 || !record.UpdatedAt.IsZero()) {
-			return true
-		}
-		if review, ok := profile.Reviews[node.ID]; ok && (!review.LastReviewedAt.IsZero() || review.SuccessfulReps > 0 || review.Lapses > 0) {
+		if !nodeLastStudiedAt(course, node.ID, profile).IsZero() {
 			return true
 		}
 	}
@@ -501,10 +515,7 @@ type studiedNode struct {
 func recentlyStudiedNodes(profile LearnerProfile, course Course, limit int) []ID {
 	var studied []studiedNode
 	for _, node := range course.Nodes {
-		at := profile.Mastery[node.ID].UpdatedAt
-		if reviewedAt := profile.Reviews[node.ID].LastReviewedAt; reviewedAt.After(at) {
-			at = reviewedAt
-		}
+		at := nodeLastStudiedAt(course, node.ID, profile)
 		if !at.IsZero() {
 			studied = append(studied, studiedNode{id: node.ID, at: at})
 		}

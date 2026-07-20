@@ -41,7 +41,7 @@ printf '%s\n' \
   "  \"commit_sha\": \"${commit_sha}\"," \
   '  "unit_tests_passed": true,' \
   '  "vet_passed": true,' \
-  '  "graph_schema_v2_verified": true,' \
+  '  "graph_schema_v3_verified": true,' \
   '  "catalog_verified": true,' \
   "  \"trajectory_scenarios\": ${trajectory_count}," \
   "  \"trajectory_passed\": ${trajectory_count}," \

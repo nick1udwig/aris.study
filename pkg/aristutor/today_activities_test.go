@@ -25,9 +25,9 @@ func TestTodayStartsAndResumesActivitiesOnlyWhenDelayedStageIsAvailable(t *testi
 		NodeID: "active-learning", EstimatedMinutes: 10,
 		Stages: []ActivityStage{
 			{ID: "orient", Kind: StageOrient, Title: "Orient", EstimatedMinutes: 5, Required: true},
-			{ID: "retrieve", Kind: StageTransfer, Title: "Retrieve", EstimatedMinutes: 5, Independent: true, DelayedHours: 24, Novelty: NoveltyTransfer, Required: true},
+			{ID: "retrieve", Kind: StageTransfer, Title: "Retrieve", EstimatedMinutes: 5, Independent: true, ClosedBook: true, DelayedHours: 24, Novelty: NoveltyTransfer, Required: true},
 		},
-		Support: SupportPolicy{MaxAssistanceLevel: 0, RequireClosedBook: true},
+		Support: SupportPolicy{MaxAssistanceLevel: 0},
 	})
 	if err != nil {
 		t.Fatal(err)

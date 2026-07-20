@@ -32,40 +32,41 @@ type learnerTrajectory struct {
 }
 
 type learnerTrajectoryStep struct {
-	ID                   string   `json:"id,omitempty"`
-	Action               string   `json:"action"`
-	Repeat               int      `json:"repeat,omitempty"`
-	MaxQuestions         int      `json:"max_questions,omitempty"`
-	MaxItems             int      `json:"max_items,omitempty"`
-	MaxWorkItems         int      `json:"max_work_items,omitempty"`
-	NodeID               string   `json:"node_id,omitempty"`
-	WrongAttempts        int      `json:"wrong_attempts,omitempty"`
-	PreludeWrongAttempts int      `json:"prelude_wrong_attempts,omitempty"`
-	AnswerMode           string   `json:"answer_mode,omitempty"`
-	LookedUp             bool     `json:"looked_up,omitempty"`
-	DurationMS           int64    `json:"duration_ms,omitempty"`
-	Question             string   `json:"question,omitempty"`
-	Message              string   `json:"message,omitempty"`
-	PageKind             string   `json:"page_kind,omitempty"`
-	AssetID              string   `json:"asset_id,omitempty"`
-	DiagnosticStatus     string   `json:"diagnostic_status,omitempty"`
-	RemediationStatus    string   `json:"remediation_status,omitempty"`
-	RemediationTarget    string   `json:"remediation_target,omitempty"`
-	RemediationPrereqs   *int     `json:"remediation_prerequisite_count,omitempty"`
-	RetestAttempts       *int     `json:"retest_attempts,omitempty"`
-	ReviewNodeID         string   `json:"review_node_id,omitempty"`
-	MinMastered          int      `json:"min_mastered,omitempty"`
-	MaxMastered          *int     `json:"max_mastered,omitempty"`
-	MinExperiencePoints  int      `json:"min_experience_points,omitempty"`
-	MinRows              int      `json:"min_rows,omitempty"`
-	MinExposures         int      `json:"min_exposures,omitempty"`
-	EventTypes           []string `json:"event_types,omitempty"`
-	SignalKinds          []string `json:"signal_kinds,omitempty"`
-	FrontierIncludes     []string `json:"frontier_includes,omitempty"`
-	ExpectedWorkType     string   `json:"expected_work_type,omitempty"`
-	ExpectedNodeID       string   `json:"expected_node_id,omitempty"`
-	ExpectedMediaAsset   string   `json:"expected_media_asset,omitempty"`
-	ExpectedRemediation  *bool    `json:"expected_remediation,omitempty"`
+	ID                     string   `json:"id,omitempty"`
+	Action                 string   `json:"action"`
+	Repeat                 int      `json:"repeat,omitempty"`
+	MaxQuestions           int      `json:"max_questions,omitempty"`
+	MaxItems               int      `json:"max_items,omitempty"`
+	MaxWorkItems           int      `json:"max_work_items,omitempty"`
+	NodeID                 string   `json:"node_id,omitempty"`
+	WrongAttempts          int      `json:"wrong_attempts,omitempty"`
+	PreludeWrongAttempts   int      `json:"prelude_wrong_attempts,omitempty"`
+	AnswerMode             string   `json:"answer_mode,omitempty"`
+	LookedUp               bool     `json:"looked_up,omitempty"`
+	DurationMS             int64    `json:"duration_ms,omitempty"`
+	Question               string   `json:"question,omitempty"`
+	Message                string   `json:"message,omitempty"`
+	PageKind               string   `json:"page_kind,omitempty"`
+	AssetID                string   `json:"asset_id,omitempty"`
+	DiagnosticStatus       string   `json:"diagnostic_status,omitempty"`
+	RemediationStatus      string   `json:"remediation_status,omitempty"`
+	RemediationTarget      string   `json:"remediation_target,omitempty"`
+	RemediationPrereqs     *int     `json:"remediation_prerequisite_count,omitempty"`
+	RetestAttempts         *int     `json:"retest_attempts,omitempty"`
+	ReviewNodeID           string   `json:"review_node_id,omitempty"`
+	MinReadyCapabilities   int      `json:"min_ready_capabilities,omitempty"`
+	MinPlacementHypotheses int      `json:"min_placement_hypotheses,omitempty"`
+	MaxReadyCapabilities   *int     `json:"max_ready_capabilities,omitempty"`
+	MinExperiencePoints    int      `json:"min_experience_points,omitempty"`
+	MinRows                int      `json:"min_rows,omitempty"`
+	MinExposures           int      `json:"min_exposures,omitempty"`
+	EventTypes             []string `json:"event_types,omitempty"`
+	SignalKinds            []string `json:"signal_kinds,omitempty"`
+	FrontierIncludes       []string `json:"frontier_includes,omitempty"`
+	ExpectedWorkType       string   `json:"expected_work_type,omitempty"`
+	ExpectedNodeID         string   `json:"expected_node_id,omitempty"`
+	ExpectedMediaAsset     string   `json:"expected_media_asset,omitempty"`
+	ExpectedRemediation    *bool    `json:"expected_remediation,omitempty"`
 }
 
 type learnerTrajectoryReport struct {
@@ -526,7 +527,7 @@ func (runner *learnerTrajectoryRunner) runStep(step learnerTrajectoryStep) (stri
 		if err := runner.assertProfile(step, profile); err != nil {
 			return "", err
 		}
-		return fmt.Sprintf("mastered=%d xp=%d remediations=%d", masteredCount(profile), profile.Rewards.ExperiencePoints, len(profile.Remediations)), nil
+		return fmt.Sprintf("ready_capabilities=%d placement_hypotheses=%d xp=%d remediations=%d", readyCapabilityCount(profile), placementHypothesisCount(profile), profile.Rewards.ExperiencePoints, len(profile.Remediations)), nil
 	case "assert_events":
 		var events []aristutor.Event
 		if err := runner.doJSON(http.MethodGet, runner.learnerPath("events"), nil, &events); err != nil {
@@ -593,6 +594,21 @@ func (runner *learnerTrajectoryRunner) completeWork(work aristutor.WorkItem, wro
 	}
 	if answerMode == "" {
 		answerMode = "answer"
+	}
+	if lookedUp {
+		var recorded aristutor.AssistanceEvent
+		if err := runner.doJSON(
+			http.MethodPost,
+			runner.coursePath("assistance"),
+			aristutor.AssistanceRequest{
+				SessionID: work.Queue.SessionID, QueueID: work.Queue.ID, NodeID: work.Item.NodeID,
+				Kind: aristutor.AssistanceReferenceOpened, Level: 3,
+				Target: "trajectory reference panel", ContentRevealed: true,
+			},
+			&recorded,
+		); err != nil {
+			return work, aristutor.LearnerProfile{}, 0, err
+		}
 	}
 	attempts := 0
 	firstProblem := true
@@ -709,11 +725,14 @@ func (runner *learnerTrajectoryRunner) profile() (aristutor.LearnerProfile, erro
 }
 
 func (runner *learnerTrajectoryRunner) assertProfile(step learnerTrajectoryStep, profile aristutor.LearnerProfile) error {
-	if masteredCount(profile) < step.MinMastered {
-		return fmt.Errorf("mastered nodes = %d, want at least %d", masteredCount(profile), step.MinMastered)
+	if readyCapabilityCount(profile) < step.MinReadyCapabilities {
+		return fmt.Errorf("ready capabilities = %d, want at least %d", readyCapabilityCount(profile), step.MinReadyCapabilities)
 	}
-	if step.MaxMastered != nil && masteredCount(profile) > *step.MaxMastered {
-		return fmt.Errorf("mastered nodes = %d, want at most %d", masteredCount(profile), *step.MaxMastered)
+	if step.MaxReadyCapabilities != nil && readyCapabilityCount(profile) > *step.MaxReadyCapabilities {
+		return fmt.Errorf("ready capabilities = %d, want at most %d", readyCapabilityCount(profile), *step.MaxReadyCapabilities)
+	}
+	if placementHypothesisCount(profile) < step.MinPlacementHypotheses {
+		return fmt.Errorf("placement hypotheses = %d, want at least %d", placementHypothesisCount(profile), step.MinPlacementHypotheses)
 	}
 	if profile.Rewards.ExperiencePoints < step.MinExperiencePoints {
 		return fmt.Errorf("experience points = %d, want at least %d", profile.Rewards.ExperiencePoints, step.MinExperiencePoints)
@@ -726,7 +745,20 @@ func (runner *learnerTrajectoryRunner) assertProfile(step learnerTrajectoryStep,
 	}
 	if step.ReviewNodeID != "" {
 		nodeID := aristutor.ID(runner.resolveNodeID(step.ReviewNodeID))
-		if _, ok := profile.Reviews[nodeID]; !ok {
+		scheduled := false
+		for _, state := range profile.CapabilityState {
+			if state.RollupNode.NodeID == nodeID && !state.NextReviewAt.IsZero() {
+				scheduled = true
+				break
+			}
+		}
+		for _, hypothesis := range profile.PlacementHypotheses {
+			if hypothesis.RollupNode.NodeID == nodeID && !hypothesis.ConfirmBy.IsZero() {
+				scheduled = true
+				break
+			}
+		}
+		if !scheduled {
 			return fmt.Errorf("review for node %q is not scheduled", nodeID)
 		}
 	}
@@ -948,14 +980,18 @@ func trajectoryWrongAnswer(problem aristutor.Problem) string {
 	return "trajectory deliberately incorrect answer"
 }
 
-func masteredCount(profile aristutor.LearnerProfile) int {
+func readyCapabilityCount(profile aristutor.LearnerProfile) int {
 	count := 0
-	for _, record := range profile.Mastery {
-		if record.IsMastered {
+	for _, record := range profile.CapabilityState {
+		if record.ReadyToLayer {
 			count++
 		}
 	}
 	return count
+}
+
+func placementHypothesisCount(profile aristutor.LearnerProfile) int {
+	return len(profile.PlacementHypotheses)
 }
 
 func startTrajectoryHandler(dataDir, coursesDir string) (http.Handler, error) {
@@ -1001,8 +1037,16 @@ func (deterministicTrajectoryPlanner) PlanQueue(_ context.Context, request arist
 		item.AgentRank = len(items) + 1
 		items = append(items, item)
 	}
-	for _, nodeID := range request.DueReviews {
-		appendItem(aristutor.QueueItem{Type: aristutor.QueueReview, NodeID: nodeID, ReviewOf: []aristutor.ID{nodeID}, Reason: "deterministic trajectory due review"})
+	for _, reference := range request.DueCapabilities {
+		for _, capability := range request.Course.Capabilities {
+			if capability.Ref == reference {
+				appendItem(aristutor.QueueItem{
+					Type: aristutor.QueueReview, NodeID: capability.RollupNode.NodeID,
+					ReviewOf: []aristutor.CapabilityRef{reference}, Reason: "deterministic trajectory due capability retrieval",
+				})
+				break
+			}
+		}
 	}
 	frontier := map[aristutor.ID]bool{}
 	for _, nodeID := range request.Frontier {
@@ -1027,7 +1071,19 @@ func (deterministicTrajectoryEvaluator) EvaluateAnswer(_ context.Context, reques
 	answer := strings.TrimSpace(request.Answer)
 	want := strings.TrimSpace(trajectoryCorrectAnswer(request.Problem))
 	satisfactory := want != "" && answer == want
-	result := aristutor.AnswerEvaluation{Satisfactory: satisfactory, Evaluator: "deterministic-trajectory"}
+	result := aristutor.AnswerEvaluation{
+		Satisfactory: satisfactory, Evaluator: "deterministic-trajectory", Confidence: 1,
+	}
+	for _, criterion := range request.Capability.Criteria {
+		outcome, score := aristutor.EvidenceUnsatisfactory, 0.0
+		if satisfactory {
+			outcome, score = aristutor.EvidenceSatisfactory, 1
+		}
+		result.Criteria = append(result.Criteria, aristutor.CriterionJudgment{
+			Criterion: string(criterion.ID), Outcome: outcome, Score: score,
+			Feedback: "Deterministic trajectory criterion judgment.", Confidence: 1,
+		})
+	}
 	if satisfactory {
 		result.Feedback = "Accepted by the deterministic trajectory evaluator."
 	} else {

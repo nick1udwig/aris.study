@@ -49,7 +49,10 @@ func appendTestCapabilityEvidence(
 		Criterion:  "correctness", Outcome: EvidenceSatisfactory, Score: 1,
 		ActivityID: ID("test:" + string(capabilityID)), ActivityVersion: string(releaseID),
 		ContentVersion: string(releaseID), Independent: true, Novelty: NoveltyAcquisition, Fresh: true,
-		Assessor: "test", AssessorConfidence: 1, PolicyVersion: evidencePolicyVersion, Eligible: true,
+		Context:  EvidenceContextScaffolded,
+		Assessor: "test", AssessorConfidence: 1, PolicyVersion: evidencePolicyVersion,
+		RequiredCriteria: []CapabilityCriterion{{ID: "correctness", Title: "Correctness", Description: "Demonstrates the authored capability.", MinimumScore: 0.7}},
+		EvidencePolicy:   testEvidencePolicy(), Eligible: true,
 	}
 	event, err := NewEvent(EventProblemAnswered, learnerID, courseID, sessionID, nodeID, ProblemAnsweredPayload{
 		KnowledgePointID: capabilityID, ProblemID: observation.ActivityID,
@@ -97,18 +100,31 @@ func writeTestCourse(t *testing.T, path string, course Course, releaseIDs ...ID)
 func finalizeTestCourse(course Course, releaseID ID) Course {
 	course.SchemaVersion = CourseSchemaVersion
 	course.ReleaseID = releaseID
+	draftEdges := append([]CapabilityEdge(nil), course.CapabilityEdges...)
 	course.Capabilities = nil
+	course.CapabilityEdges = nil
 	course.Activities = nil
-	for _, node := range course.Nodes {
+	nodeCapability := map[ID]CapabilityRef{}
+	for nodeIndex := range course.Nodes {
+		node := &course.Nodes[nodeIndex]
 		targets := make([]CapabilityRef, 0, len(node.KnowledgePoints))
 		minutes := 2
-		for _, knowledgePoint := range node.KnowledgePoints {
+		for knowledgePointIndex := range node.KnowledgePoints {
+			knowledgePoint := &node.KnowledgePoints[knowledgePointIndex]
+			if len(knowledgePoint.Problems) == 0 {
+				continue
+			}
 			ref := CapabilityRef{CourseID: course.ID, ReleaseID: releaseID, CapabilityID: knowledgePoint.ID}
 			course.Capabilities = append(course.Capabilities, Capability{
 				Ref: ref, Type: CapabilityKnowledgePoint, Title: knowledgePoint.Title,
-				RollupNode: NodeRef{CourseID: course.ID, NodeID: node.ID},
+				RollupNode:     NodeRef{CourseID: course.ID, NodeID: node.ID},
+				Criteria:       []CapabilityCriterion{{ID: "correctness", Title: "Correctness", Description: "Demonstrates the authored capability.", MinimumScore: 0.7}},
+				EvidencePolicy: testEvidencePolicy(),
 			})
 			targets = append(targets, ref)
+			if _, exists := nodeCapability[node.ID]; !exists {
+				nodeCapability[node.ID] = ref
+			}
 			minutes += 2 + len(knowledgePoint.Problems)*2
 		}
 		course.Activities = append(course.Activities, ActivityDefinition{
@@ -126,5 +142,99 @@ func finalizeTestCourse(course Course, releaseID ID) Course {
 			EstimatedMinutes: minutes,
 		})
 	}
+	for nodeIndex := range course.Nodes {
+		for knowledgePointIndex := range course.Nodes[nodeIndex].KnowledgePoints {
+			knowledgePoint := &course.Nodes[nodeIndex].KnowledgePoints[knowledgePointIndex]
+			for prerequisiteIndex, prerequisite := range knowledgePoint.KeyPrerequisites {
+				if resolved, ok := nodeCapability[prerequisite.CapabilityID]; ok && prerequisite.ReleaseID == "" {
+					knowledgePoint.KeyPrerequisites[prerequisiteIndex] = resolved
+				}
+			}
+		}
+	}
+	for _, edge := range draftEdges {
+		from, fromOK := nodeCapability[edge.From.CapabilityID]
+		to, toOK := nodeCapability[edge.To.CapabilityID]
+		if !fromOK {
+			from = CapabilityRef{CourseID: edge.From.CourseID, ReleaseID: releaseID, CapabilityID: edge.From.CapabilityID}
+		}
+		if !toOK {
+			to = CapabilityRef{CourseID: edge.To.CourseID, ReleaseID: releaseID, CapabilityID: edge.To.CapabilityID}
+		}
+		if edge.From.CourseID != course.ID {
+			from = edge.From
+		}
+		if edge.To.CourseID != course.ID {
+			to = edge.To
+		}
+		mappings := append([]CriterionMapping(nil), edge.CriterionMappings...)
+		if edge.Kind == EdgeEncompassing && len(mappings) == 0 {
+			mappings = []CriterionMapping{{FromCriterion: "correctness", ToCriterion: "correctness"}}
+		}
+		course.CapabilityEdges = append(course.CapabilityEdges, CapabilityEdge{
+			From: from, To: to, Kind: edge.Kind, MinimumLevel: edge.MinimumLevel,
+			Weight: edge.Weight, CriterionMappings: mappings, Metadata: edge.Metadata,
+		})
+	}
 	return course
+}
+
+func testEvidencePolicy() CapabilityEvidencePolicy {
+	return CapabilityEvidencePolicy{
+		MinimumReadyObservations: 1, MinimumIndependentConfirmations: 1,
+		MinimumAcquisition: 0.7, MinimumConfidence: 0.5, MinimumRetention: 0.65,
+		MinimumTransfer: 0.75, MinimumFluency: 0.7,
+	}
+}
+
+func testCapabilityReference(course Course, capabilityID ID) CapabilityRef {
+	return CapabilityRef{CourseID: course.ID, ReleaseID: course.ReleaseID, CapabilityID: capabilityID}
+}
+
+func setTestCapabilityState(profile *LearnerProfile, course Course, capabilityID ID, at time.Time, configure func(*CapabilityState)) CapabilityRef {
+	reference := testCapabilityReference(course, capabilityID)
+	capability, ok := courseCapability(course, reference)
+	if !ok {
+		panic(fmt.Sprintf("test capability %q not found", reference.QualifiedID()))
+	}
+	state := newCapabilityStateFromDefinition(capability)
+	state.EvidenceCount = 1
+	state.EligibleEvidenceCount = 1
+	state.AcquisitionEvidenceCount = 1
+	state.IndependenceEvidenceCount = 1
+	state.Acquisition = 1
+	state.Independence = 1
+	state.Confidence = 1
+	state.LastObservedAt = at
+	state.LastIndependentAt = at
+	for _, criterion := range capability.Criteria {
+		state.Criteria[string(criterion.ID)] = CriterionState{
+			Criterion: string(criterion.ID), EvidenceCount: 1, EligibleEvidenceCount: 1,
+			ReadyEvidenceCount: 1, IndependentEvidenceCount: 1,
+			IndependentEstimate: 1, Confidence: 1, LastOutcome: EvidenceSatisfactory, LastObservedAt: at,
+		}
+	}
+	state.ReadyToLayer = true
+	if configure != nil {
+		configure(&state)
+	}
+	if profile.CapabilityState == nil {
+		profile.CapabilityState = map[string]CapabilityState{}
+	}
+	profile.CapabilityState[reference.QualifiedID()] = state
+	return reference
+}
+
+func setTestNodeReady(profile *LearnerProfile, course Course, nodeID ID, at time.Time) {
+	definition, err := lessonActivityForNode(course, nodeID)
+	if err != nil {
+		panic(err)
+	}
+	if len(definition.CapabilityTargets) == 0 {
+		recordActivityAttempt(profile, definition, at, true, 0)
+		return
+	}
+	for _, reference := range definition.CapabilityTargets {
+		setTestCapabilityState(profile, course, reference.CapabilityID, at, nil)
+	}
 }

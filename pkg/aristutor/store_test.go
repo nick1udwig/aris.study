@@ -13,25 +13,9 @@ func TestStoreLoadsCanonicalCourseGraphsFromCourseRoot(t *testing.T) {
 	topicDir := filepath.Join(courseRoot, "topic")
 
 	baseline := MathAcademyWayCourse()
-	baseline.ID = "tmaw"
-	legacy := MathAcademyWayCourse()
-	legacy.ID = "legacy-version"
-	canonical := MathAcademyWayCourse()
-	canonical.ID = "canonical-course"
-	other := MathAcademyWayCourse()
-	other.ID = "other-course"
-	for index := range other.Nodes {
-		other.Nodes[index].ID = ID("other-" + string(other.Nodes[index].ID))
-		for kpIndex := range other.Nodes[index].KnowledgePoints {
-			for prereqIndex := range other.Nodes[index].KnowledgePoints[kpIndex].KeyPrerequisites {
-				other.Nodes[index].KnowledgePoints[kpIndex].KeyPrerequisites[prereqIndex] = ID("other-" + string(other.Nodes[index].KnowledgePoints[kpIndex].KeyPrerequisites[prereqIndex]))
-			}
-		}
-	}
-	for index := range other.Edges {
-		other.Edges[index].From = ID("other-" + string(other.Edges[index].From))
-		other.Edges[index].To = ID("other-" + string(other.Edges[index].To))
-	}
+	legacy := reidentifyTestCourse(MathAcademyWayCourse(), "legacy-version")
+	canonical := reidentifyTestCourse(MathAcademyWayCourse(), "canonical-course")
+	other := reidentifyTestCourse(MathAcademyWayCourse(), "other-course")
 
 	writeTestCourse(t, filepath.Join(topicDir, "builtin-baseline.json"), baseline)
 	writeTestCourse(t, filepath.Join(topicDir, "skill-generated-v5.json"), legacy)
@@ -58,6 +42,33 @@ func TestStoreLoadsCanonicalCourseGraphsFromCourseRoot(t *testing.T) {
 	}
 }
 
+func reidentifyTestCourse(course Course, id ID) Course {
+	oldID := course.ID
+	course.ID = id
+	for nodeIndex := range course.Nodes {
+		for pointIndex := range course.Nodes[nodeIndex].KnowledgePoints {
+			for prerequisiteIndex := range course.Nodes[nodeIndex].KnowledgePoints[pointIndex].KeyPrerequisites {
+				reference := &course.Nodes[nodeIndex].KnowledgePoints[pointIndex].KeyPrerequisites[prerequisiteIndex]
+				if reference.CourseID == oldID {
+					reference.CourseID = id
+					reference.ReleaseID = ""
+				}
+			}
+		}
+	}
+	for edgeIndex := range course.CapabilityEdges {
+		if course.CapabilityEdges[edgeIndex].From.CourseID == oldID {
+			course.CapabilityEdges[edgeIndex].From.CourseID = id
+			course.CapabilityEdges[edgeIndex].From.ReleaseID = ""
+		}
+		if course.CapabilityEdges[edgeIndex].To.CourseID == oldID {
+			course.CapabilityEdges[edgeIndex].To.CourseID = id
+			course.CapabilityEdges[edgeIndex].To.ReleaseID = ""
+		}
+	}
+	return course
+}
+
 func TestStoreDoesNotInstallBuiltinCourse(t *testing.T) {
 	store := NewStoreWithCourseRoot(t.TempDir(), t.TempDir())
 	courses, err := store.LoadCourses()
@@ -71,8 +82,7 @@ func TestStoreDoesNotInstallBuiltinCourse(t *testing.T) {
 
 func TestStoreRejectsDuplicateCourseIDs(t *testing.T) {
 	courseRoot := t.TempDir()
-	first := MathAcademyWayCourse()
-	first.ID = "duplicate"
+	first := reidentifyTestCourse(MathAcademyWayCourse(), "duplicate")
 	second := first
 	second.Title = "A second course with the same id"
 	writeTestCourse(t, filepath.Join(courseRoot, "one", "course.json"), first)
@@ -94,8 +104,7 @@ func TestStoreResolvesMediaBesideCanonicalGraph(t *testing.T) {
 	if err := os.WriteFile(assetPath, []byte("<svg>diagram</svg>"), 0o644); err != nil {
 		t.Fatalf("WriteFile() error = %v", err)
 	}
-	course := MathAcademyWayCourse()
-	course.ID = "media-course"
+	course := reidentifyTestCourse(MathAcademyWayCourse(), "media-course")
 	course.MediaAssets = []MediaAsset{{ID: "diagram", Kind: MediaImage, Src: "assets/diagram.svg"}}
 	writeTestCourse(t, filepath.Join(topicDir, "media-sol-u-v0.json"), course)
 
@@ -122,8 +131,7 @@ func TestStoreRejectsMediaSymlinkEscapingCourseDirectory(t *testing.T) {
 	if err := os.Symlink(outside, filepath.Join(topicDir, "assets", "linked.svg")); err != nil {
 		t.Skipf("Symlink() unavailable: %v", err)
 	}
-	course := MathAcademyWayCourse()
-	course.ID = "media-course"
+	course := reidentifyTestCourse(MathAcademyWayCourse(), "media-course")
 	course.MediaAssets = []MediaAsset{{ID: "diagram", Kind: MediaImage, Src: "assets/linked.svg"}}
 	writeTestCourse(t, filepath.Join(topicDir, "media-sol-u-v0.json"), course)
 
@@ -169,7 +177,9 @@ func TestLoadCourseFileRejectsUnknownCourseFields(t *testing.T) {
 
 func TestLoadCourseFileRejectsOldCourseSchema(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "course.json")
-	data, err := json.MarshalIndent(MathAcademyWayCourse(), "", "  ")
+	old := MathAcademyWayCourse()
+	old.SchemaVersion = 0
+	data, err := json.MarshalIndent(old, "", "  ")
 	if err != nil {
 		t.Fatal(err)
 	}

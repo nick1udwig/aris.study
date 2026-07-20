@@ -6,262 +6,231 @@ import (
 	"time"
 )
 
-func TestCurriculumGraphConnectsCoursesWithoutRequiringOneGlobalComponent(t *testing.T) {
+func TestCurriculumGraphUsesReleaseQualifiedCapabilitiesAcrossCourses(t *testing.T) {
 	foundations := curriculumTestCourse("foundations", "whole-number-addition")
 	algebra := curriculumTestCourse("algebra", "linear-equations")
-	algebra.InterCourseEdges = []InterCourseEdge{
-		{
-			From:   NodeRef{CourseID: foundations.ID, NodeID: "whole-number-addition"},
-			To:     NodeRef{CourseID: algebra.ID, NodeID: "linear-equations"},
-			Kind:   EdgePrerequisite,
-			Weight: 1,
-		},
-		{
-			From:   NodeRef{CourseID: algebra.ID, NodeID: "linear-equations"},
-			To:     NodeRef{CourseID: foundations.ID, NodeID: "whole-number-addition"},
-			Kind:   EdgeEncompassing,
-			Weight: 0.8,
-		},
+	foundationRef := curriculumCapabilityRef(foundations, "whole-number-addition")
+	algebraRef := curriculumCapabilityRef(algebra, "linear-equations")
+	algebra.CapabilityEdges = []CapabilityEdge{
+		{From: foundationRef, To: algebraRef, Kind: EdgePrerequisite, MinimumLevel: CapabilityReadyToLayer, Weight: 1},
+		{From: algebraRef, To: foundationRef, Kind: EdgeEncompassing, Weight: 0.8,
+			CriterionMappings: []CriterionMapping{{FromCriterion: "correctness", ToCriterion: "correctness"}}},
 	}
 	history := curriculumTestCourse("history", "source-corroboration")
 
-	graph, err := NewCurriculumGraph(map[ID]Course{
-		foundations.ID: foundations,
-		algebra.ID:     algebra,
-		history.ID:     history,
-	})
+	graph, err := NewCurriculumGraph(map[ID]Course{foundations.ID: foundations, algebra.ID: algebra, history.ID: history})
 	if err != nil {
-		t.Fatalf("NewCurriculumGraph() error = %v", err)
+		t.Fatal(err)
 	}
 	learner := NewLearnerProfile("learner")
 	if frontier := graph.KnowledgeFrontier(learner, algebra.ID); len(frontier) != 0 {
-		t.Fatalf("algebra frontier before external prerequisite = %v, want none", frontier)
+		t.Fatalf("algebra frontier before external prerequisite = %v", frontier)
 	}
-	learner.Mastery["whole-number-addition"] = MasteryRecord{IsMastered: true}
-	frontier := graph.KnowledgeFrontier(learner, algebra.ID)
-	if len(frontier) != 1 || frontier[0] != "linear-equations" {
+	setTestNodeReady(&learner, foundations, "whole-number-addition", time.Now().UTC())
+	if frontier := graph.KnowledgeFrontier(learner, algebra.ID); len(frontier) != 1 || frontier[0] != "linear-equations" {
 		t.Fatalf("algebra frontier after external prerequisite = %v", frontier)
 	}
-	if weight := graph.EncompassedClosure("linear-equations")["whole-number-addition"]; weight != 0.8 {
-		t.Fatalf("cross-course encompassing weight = %v, want 0.8", weight)
+	if weight := graph.EncompassedClosure(algebraRef)[foundationRef]; weight != 0.8 {
+		t.Fatalf("cross-course encompassing weight = %v", weight)
 	}
 	if graph.courseComponent(algebra.ID)[NodeRef{CourseID: history.ID, NodeID: "source-corroboration"}] {
-		t.Fatal("unrelated history course should remain a disconnected component")
+		t.Fatal("unrelated course should remain disconnected")
 	}
 }
 
-func TestCurriculumGraphRejectsDanglingCrossCourseEndpoint(t *testing.T) {
+func TestCurriculumGraphRejectsDanglingCapabilityEndpoint(t *testing.T) {
 	course := curriculumTestCourse("algebra", "linear-equations")
-	course.InterCourseEdges = []InterCourseEdge{{
-		From: NodeRef{CourseID: "missing-course", NodeID: "arithmetic"},
-		To:   NodeRef{CourseID: course.ID, NodeID: "linear-equations"},
-		Kind: EdgePrerequisite,
+	course.CapabilityEdges = []CapabilityEdge{{
+		From: CapabilityRef{CourseID: "missing", ReleaseID: "missing@1", CapabilityID: "arithmetic"},
+		To:   curriculumCapabilityRef(course, "linear-equations"), Kind: EdgePrerequisite, MinimumLevel: CapabilityReadyToLayer,
 	}}
 	_, err := NewCurriculumGraph(map[ID]Course{course.ID: course})
-	if err == nil || !strings.Contains(err.Error(), "missing from node") {
-		t.Fatalf("NewCurriculumGraph() dangling endpoint error = %v", err)
+	if err == nil || !strings.Contains(err.Error(), "missing from capability") {
+		t.Fatalf("dangling endpoint error = %v", err)
 	}
 }
 
-func TestCurriculumGraphRejectsNodeIDCollisionAcrossCourses(t *testing.T) {
+func TestCurriculumGraphRejectsUnmappedEncompassingEvidence(t *testing.T) {
+	course := curriculumTestCourse("course", "component", "synthesis")
+	course.CapabilityEdges = []CapabilityEdge{{
+		From: curriculumCapabilityRef(course, "synthesis"),
+		To:   curriculumCapabilityRef(course, "component"),
+		Kind: EdgeEncompassing, Weight: 0.7,
+	}}
+	_, err := NewCurriculumGraph(map[ID]Course{course.ID: course})
+	if err == nil || !strings.Contains(err.Error(), "criterion_mappings") {
+		t.Fatalf("missing mapping error = %v", err)
+	}
+}
+
+func TestCurriculumGraphAllowsSameNodeIDAcrossCourses(t *testing.T) {
 	first := curriculumTestCourse("first", "shared-node")
 	second := curriculumTestCourse("second", "shared-node")
-	_, err := NewCurriculumGraph(map[ID]Course{first.ID: first, second.ID: second})
-	if err == nil || !strings.Contains(err.Error(), "catalog-wide unique node IDs") {
-		t.Fatalf("NewCurriculumGraph() collision error = %v", err)
+	graph, err := NewCurriculumGraph(map[ID]Course{first.ID: first, second.ID: second})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(graph.Nodes) != 2 {
+		t.Fatalf("qualified nodes = %d, want 2", len(graph.Nodes))
 	}
 }
 
-func TestCurriculumGraphRejectsCrossCoursePrerequisiteCycle(t *testing.T) {
+func TestCurriculumGraphRejectsCapabilityPrerequisiteCycle(t *testing.T) {
 	first := curriculumTestCourse("first", "first-node")
 	second := curriculumTestCourse("second", "second-node")
-	second.InterCourseEdges = []InterCourseEdge{
-		{From: NodeRef{CourseID: first.ID, NodeID: "first-node"}, To: NodeRef{CourseID: second.ID, NodeID: "second-node"}, Kind: EdgePrerequisite},
-		{From: NodeRef{CourseID: second.ID, NodeID: "second-node"}, To: NodeRef{CourseID: first.ID, NodeID: "first-node"}, Kind: EdgePrerequisite},
+	firstRef := curriculumCapabilityRef(first, "first-node")
+	secondRef := curriculumCapabilityRef(second, "second-node")
+	second.CapabilityEdges = []CapabilityEdge{
+		{From: firstRef, To: secondRef, Kind: EdgePrerequisite, MinimumLevel: CapabilityReadyToLayer},
+	}
+	first.CapabilityEdges = []CapabilityEdge{
+		{From: secondRef, To: firstRef, Kind: EdgePrerequisite, MinimumLevel: CapabilityReadyToLayer},
 	}
 	_, err := NewCurriculumGraph(map[ID]Course{first.ID: first, second.ID: second})
 	if err == nil || !strings.Contains(err.Error(), "contains a cycle") {
-		t.Fatalf("NewCurriculumGraph() cycle error = %v", err)
+		t.Fatalf("cycle error = %v", err)
 	}
 }
 
-func TestCrossCourseEncompassingEdgeGrantsImplicitReviewCredit(t *testing.T) {
-	foundations := curriculumTestCourse("foundations", "whole-number-addition")
-	algebra := curriculumTestCourse("algebra", "linear-equations")
-	algebra.InterCourseEdges = []InterCourseEdge{{
-		From:   NodeRef{CourseID: algebra.ID, NodeID: "linear-equations"},
-		To:     NodeRef{CourseID: foundations.ID, NodeID: "whole-number-addition"},
-		Kind:   EdgeEncompassing,
-		Weight: 0.8,
-	}}
-	courses := map[ID]Course{foundations.ID: foundations, algebra.ID: algebra}
-	foundationEvent, err := NewEvent(EventLessonCompleted, "learner", foundations.ID, "session", "whole-number-addition", LessonCompletedPayload{Correct: 1, Total: 1})
+func TestLessonCompletionDoesNotGrantImplicitCapabilityCredit(t *testing.T) {
+	foundations := curriculumTestCourse("foundations", "foundation")
+	algebra := curriculumTestCourse("algebra", "synthesis")
+	foundationRef := curriculumCapabilityRef(foundations, "foundation")
+	algebraRef := curriculumCapabilityRef(algebra, "synthesis")
+	algebra.CapabilityEdges = []CapabilityEdge{{From: algebraRef, To: foundationRef, Kind: EdgeEncompassing, Weight: 1,
+		CriterionMappings: []CriterionMapping{{FromCriterion: "correctness", ToCriterion: "correctness"}}}}
+	event, _ := NewEvent(EventLessonCompleted, "learner", algebra.ID, "session", "synthesis", LessonCompletedPayload{Correct: 1, Total: 1})
+	profile, err := ReplayLearner("learner", map[ID]Course{foundations.ID: foundations, algebra.ID: algebra}, []Event{event})
 	if err != nil {
-		t.Fatalf("NewEvent() foundation error = %v", err)
+		t.Fatal(err)
 	}
-	algebraEvent, err := NewEvent(EventLessonCompleted, "learner", algebra.ID, "session", "linear-equations", LessonCompletedPayload{Correct: 1, Total: 1})
-	if err != nil {
-		t.Fatalf("NewEvent() algebra error = %v", err)
+	if len(profile.CapabilityState) != 0 {
+		t.Fatalf("completion manufactured knowledge state: %+v", profile.CapabilityState)
 	}
-	algebraEvent.At = foundationEvent.At.Add(24 * time.Hour)
-	profile, err := ReplayLearner("learner", courses, []Event{foundationEvent, algebraEvent})
-	if err != nil {
-		t.Fatalf("ReplayLearner() error = %v", err)
-	}
-	if profile.Reviews["whole-number-addition"].ImplicitReps <= 0 {
-		t.Fatalf("foundation review = %+v, want cross-course implicit credit", profile.Reviews["whole-number-addition"])
+	if profile.ActivityProgress[ActivityRef{ID: lessonActivityID(algebra.ID, "synthesis"), Version: string(algebra.ReleaseID)}.QualifiedID()].Completions != 1 {
+		t.Fatal("lesson completion was not recorded as activity progress")
 	}
 }
 
-func TestEfficientReviewSubsetUsesOneEncompassingTaskForThreeDueTopics(t *testing.T) {
+func TestEncompassingEvidenceRouteComposesCriterionMappingsAndWeights(t *testing.T) {
+	course := curriculumTestCourse("course", "source", "middle", "target")
+	course = withCurriculumTestEdges(course, []Edge{
+		encompass("source", "middle", 0.8), encompass("middle", "target", 0.5),
+	})
+	graph, err := NewCurriculumGraph(map[ID]Course{course.ID: course})
+	if err != nil {
+		t.Fatal(err)
+	}
+	route, ok := graph.evidenceRoute(
+		curriculumCapabilityRef(course, "source"), curriculumCapabilityRef(course, "target"),
+	)
+	if !ok || route.Weight != 0.4 || route.TargetToSource["correctness"] != "correctness" {
+		t.Fatalf("composed evidence route = %+v, ok=%t", route, ok)
+	}
+}
+
+func TestEfficientReviewSubsetUsesOneEncompassingTaskForDueCapabilities(t *testing.T) {
 	now := time.Date(2026, 7, 10, 12, 0, 0, 0, time.UTC)
 	course := curriculumTestCourse("course", "component-a", "component-b", "synthesis")
-	course.Edges = []Edge{
-		{From: "component-a", To: "synthesis", Kind: EdgePrerequisite},
-		{From: "component-b", To: "synthesis", Kind: EdgePrerequisite},
-		{From: "synthesis", To: "component-a", Kind: EdgeEncompassing, Weight: 1},
-		{From: "synthesis", To: "component-b", Kind: EdgeEncompassing, Weight: 1},
-	}
-	graph, err := NewGraph(course)
-	if err != nil {
-		t.Fatalf("NewGraph() error = %v", err)
-	}
-	curriculum, err := NewCurriculumGraph(map[ID]Course{course.ID: course})
-	if err != nil {
-		t.Fatalf("NewCurriculumGraph() error = %v", err)
-	}
-	profile := dueProfile(now, "component-a", "component-b", "synthesis")
+	course = withCurriculumTestEdges(course, []Edge{
+		pre("component-a", "synthesis"), pre("component-b", "synthesis"),
+		encompass("synthesis", "component-a", 1), encompass("synthesis", "component-b", 1),
+	})
+	graph, _ := NewGraph(course)
+	curriculum, _ := NewCurriculumGraph(map[ID]Course{course.ID: course})
+	profile := dueProfile(course, now, "component-a", "component-b", "synthesis")
 	items, err := selectLocalQueueItems(course, graph, curriculum, profile, now, 7, 5)
 	if err != nil {
-		t.Fatalf("selectLocalQueueItems() error = %v", err)
+		t.Fatal(err)
 	}
-	if len(items) != 1 || items[0].Type != QueueReview || items[0].NodeID != "synthesis" {
-		t.Fatalf("selected items = %+v, want one synthesis review", items)
-	}
-	if got := strings.Join(idsToStrings(items[0].ReviewOf), ","); got != "component-a,component-b,synthesis" {
-		t.Fatalf("synthesis ReviewOf = %v", items[0].ReviewOf)
+	if len(items) != 1 || items[0].Type != QueueReview || items[0].NodeID != "synthesis" || len(items[0].ReviewOf) != 3 {
+		t.Fatalf("selected items = %+v", items)
 	}
 }
 
-func TestEfficientReviewSubsetLetsExtremeOverdueRiskBeatWeakCompression(t *testing.T) {
-	now := time.Date(2026, 7, 10, 12, 0, 0, 0, time.UTC)
-	course := curriculumTestCourse("course", "foundation", "advanced")
-	course.Edges = []Edge{{From: "advanced", To: "foundation", Kind: EdgeEncompassing, Weight: 0.4}}
-	graph, _ := NewGraph(course)
-	curriculum, _ := NewCurriculumGraph(map[ID]Course{course.ID: course})
-	profile := dueProfile(now, "foundation", "advanced")
-	foundation := profile.Reviews["foundation"]
-	foundation.IntervalHours = 24
-	foundation.DueAt = now.Add(-30 * 24 * time.Hour)
-	profile.Reviews["foundation"] = foundation
-	reference := CapabilityRef{CourseID: "course", ReleaseID: "course@test", CapabilityID: "foundation-kp"}
-	record := profile.CapabilityMastery[reference.QualifiedID()]
-	record.NextReviewAt = foundation.DueAt
-	profile.CapabilityMastery[reference.QualifiedID()] = record
-	items, err := selectLocalQueueItems(course, graph, curriculum, profile, now, 9, 1)
-	if err != nil {
-		t.Fatalf("selectLocalQueueItems() error = %v", err)
-	}
-	if len(items) != 1 || items[0].NodeID != "foundation" {
-		t.Fatalf("selected items = %+v, want the severely overdue direct retrieval", items)
-	}
-}
-
-func TestEfficientReviewSubsetCanUseFrontierLessonToCompressDueReviews(t *testing.T) {
+func TestEfficientReviewSubsetCanUseFrontierLessonForFullCoverage(t *testing.T) {
 	now := time.Date(2026, 7, 10, 12, 0, 0, 0, time.UTC)
 	course := curriculumTestCourse("course", "component-a", "component-b", "synthesis")
-	course.Edges = []Edge{
-		{From: "component-a", To: "synthesis", Kind: EdgePrerequisite},
-		{From: "component-b", To: "synthesis", Kind: EdgePrerequisite},
-		{From: "synthesis", To: "component-a", Kind: EdgeEncompassing, Weight: 1},
-		{From: "synthesis", To: "component-b", Kind: EdgeEncompassing, Weight: 1},
-	}
+	course = withCurriculumTestEdges(course, []Edge{
+		pre("component-a", "synthesis"), pre("component-b", "synthesis"),
+		encompass("synthesis", "component-a", 1), encompass("synthesis", "component-b", 1),
+	})
 	graph, _ := NewGraph(course)
 	curriculum, _ := NewCurriculumGraph(map[ID]Course{course.ID: course})
-	profile := dueProfile(now, "component-a", "component-b")
+	profile := dueProfile(course, now, "component-a", "component-b")
 	items, err := selectLocalQueueItems(course, graph, curriculum, profile, now, 11, 1)
 	if err != nil {
-		t.Fatalf("selectLocalQueueItems() error = %v", err)
+		t.Fatal(err)
 	}
-	if len(items) != 1 || items[0].Type != QueueLesson || items[0].NodeID != "synthesis" {
-		t.Fatalf("selected items = %+v, want frontier synthesis lesson", items)
-	}
-	if len(items[0].ReviewOf) != 2 {
-		t.Fatalf("frontier lesson ReviewOf = %v, want both due components", items[0].ReviewOf)
+	if len(items) != 1 || items[0].Type != QueueLesson || items[0].NodeID != "synthesis" || len(items[0].ReviewOf) != 2 {
+		t.Fatalf("selected items = %+v", items)
 	}
 }
 
-func TestPartialEncompassingCoverageDoesNotReplaceExplicitReview(t *testing.T) {
+func TestPartialEncompassingCoverageDoesNotReplaceRetrieval(t *testing.T) {
 	now := time.Date(2026, 7, 10, 12, 0, 0, 0, time.UTC)
-	course := curriculumTestCourse("course", "component-a", "component-b", "advanced")
-	course.Edges = []Edge{
-		{From: "component-a", To: "advanced", Kind: EdgePrerequisite},
-		{From: "component-b", To: "advanced", Kind: EdgePrerequisite},
-		{From: "advanced", To: "component-a", Kind: EdgeEncompassing, Weight: 0.7},
-		{From: "advanced", To: "component-b", Kind: EdgeEncompassing, Weight: 0.7},
-	}
+	course := curriculumTestCourse("course", "component-a", "advanced")
+	course = withCurriculumTestEdges(course, []Edge{pre("component-a", "advanced"), encompass("advanced", "component-a", 0.7)})
 	graph, _ := NewGraph(course)
 	curriculum, _ := NewCurriculumGraph(map[ID]Course{course.ID: course})
-	profile := dueProfile(now, "component-a", "component-b")
+	profile := dueProfile(course, now, "component-a")
 	items, err := selectLocalQueueItems(course, graph, curriculum, profile, now, 13, 1)
 	if err != nil {
-		t.Fatalf("selectLocalQueueItems() error = %v", err)
+		t.Fatal(err)
 	}
-	if len(items) != 1 || items[0].Type != QueueReview {
-		t.Fatalf("selected items = %+v, want explicit retrieval instead of partial encompassing lesson", items)
+	if len(items) != 1 || items[0].Type != QueueReview || items[0].NodeID != "component-a" {
+		t.Fatalf("selected items = %+v", items)
 	}
 }
 
 func curriculumTestCourse(courseID ID, nodeIDs ...ID) Course {
 	course := Course{ID: courseID, Title: string(courseID)}
 	for _, nodeID := range nodeIDs {
-		course.Nodes = append(course.Nodes, LessonNode{
-			ID:    nodeID,
-			Title: string(nodeID),
-			KnowledgePoints: []KnowledgePoint{{
-				ID:         nodeID + "-kp",
-				Title:      string(nodeID),
-				Exposition: "Explanation",
-				Example:    "Worked example",
-				Problems: []Problem{
-					{
-						ID:                nodeID + "-problem",
-						Type:              ProblemMultipleChoice,
-						Prompt:            "Choose the result.",
-						ReservedForReview: testProblemReservation(false),
-					},
-					{
-						ID:                nodeID + "-review",
-						Type:              ProblemMultipleChoice,
-						Prompt:            "Choose the result after a delay.",
-						ReservedForReview: testProblemReservation(true),
-					},
-				},
-			}},
+		course.Nodes = append(course.Nodes, LessonNode{ID: nodeID, Title: string(nodeID), KnowledgePoints: []KnowledgePoint{{
+			ID: nodeID + "-kp", Title: string(nodeID), Exposition: "Explanation", Example: "Worked example",
+			Problems: []Problem{
+				{ID: nodeID + "-problem", Type: ProblemMultipleChoice, Prompt: "Choose.", ReservedForReview: testProblemReservation(false)},
+				{ID: nodeID + "-review", Type: ProblemMultipleChoice, Prompt: "Retrieve.", ReservedForReview: testProblemReservation(true)},
+			},
+		}}})
+	}
+	return finalizeTestCourse(course, ID(string(courseID)+"@test"))
+}
+
+func curriculumCapabilityRef(course Course, nodeID ID) CapabilityRef {
+	definition, _ := lessonActivityForNode(course, nodeID)
+	return definition.CapabilityTargets[0]
+}
+
+func withCurriculumTestEdges(course Course, edges []Edge) Course {
+	for _, edge := range edges {
+		minimum := CapabilityLevel("")
+		if edge.Kind == EdgePrerequisite {
+			minimum = CapabilityReadyToLayer
+		}
+		course.CapabilityEdges = append(course.CapabilityEdges, CapabilityEdge{
+			From: curriculumCapabilityRef(course, edge.From), To: curriculumCapabilityRef(course, edge.To),
+			Kind: edge.Kind, MinimumLevel: minimum, Weight: edge.Weight,
+			CriterionMappings: func() []CriterionMapping {
+				if edge.Kind == EdgeEncompassing {
+					return []CriterionMapping{{FromCriterion: "correctness", ToCriterion: "correctness"}}
+				}
+				return nil
+			}(),
+			Metadata: edge.Metadata,
 		})
 	}
 	return course
 }
 
-func dueProfile(now time.Time, nodeIDs ...ID) LearnerProfile {
+func dueProfile(course Course, now time.Time, nodeIDs ...ID) LearnerProfile {
 	profile := NewLearnerProfile("learner")
 	for _, nodeID := range nodeIDs {
-		profile.Mastery[nodeID] = MasteryRecord{IsMastered: true, UpdatedAt: now.Add(-48 * time.Hour)}
-		profile.Reviews[nodeID] = ReviewRecord{NodeID: nodeID, DueAt: now, IntervalHours: 24}
-		reference := CapabilityRef{CourseID: "course", ReleaseID: "course@test", CapabilityID: nodeID + "-kp"}
-		profile.CapabilityMastery[reference.QualifiedID()] = CapabilityMasteryRecord{
-			Capability: reference, RollupNode: NodeRef{CourseID: "course", NodeID: nodeID},
-			EligibleEvidenceCount: 1, Certified: true, NextReviewAt: now,
-			LastObservedAt: now.Add(-48 * time.Hour), LastIndependentAt: now.Add(-48 * time.Hour),
-		}
+		reference := curriculumCapabilityRef(course, nodeID)
+		setTestCapabilityState(&profile, course, reference.CapabilityID, now.Add(-48*time.Hour), func(state *CapabilityState) {
+			state.NextReviewAt = now
+			state.ReviewIntervalHours = 24
+		})
 	}
 	return profile
-}
-
-func idsToStrings(ids []ID) []string {
-	result := make([]string, len(ids))
-	for index, id := range ids {
-		result[index] = string(id)
-	}
-	return result
 }

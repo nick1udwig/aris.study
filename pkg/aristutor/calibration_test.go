@@ -20,8 +20,8 @@ func TestAssessorCalibrationDisagreementAndAdjudicationAreDurable(t *testing.T) 
 		ID: "calibration-rubric", Version: "v1", Title: "Calibration rubric",
 		Criteria: []RubricCriterion{{
 			ID: "analysis", Title: "Analysis", Description: "Makes a warranted claim", Weight: 1,
-			Capability: reference,
-			Levels:     []RubricLevel{{Score: 0, Description: "No warrant"}, {Score: 1, Description: "Warranted"}},
+			Capability: reference, CapabilityCriterionID: "correctness",
+			Levels: []RubricLevel{{Score: 0, Description: "No warrant"}, {Score: 1, Description: "Warranted"}},
 		}},
 	}
 	calibration, err := service.PublishCalibrationCase(AssessmentCalibrationCase{
@@ -46,7 +46,10 @@ func TestAssessorCalibrationDisagreementAndAdjudicationAreDurable(t *testing.T) 
 		ID: "adjudication-activity", Version: "v1", Kind: ActivitySourceResponse,
 		Title: "Adjudication activity", CourseID: "tmaw", ReleaseID: "tmaw@test",
 		NodeID: "active-learning", CapabilityTargets: []CapabilityRef{reference}, EstimatedMinutes: 5,
-		Stages:  []ActivityStage{{ID: "response", Kind: StageAttempt, Title: "Response", RequiresArtifact: true, Required: true}},
+		Stages: []ActivityStage{{
+			ID: "response", Kind: StageAttempt, Title: "Response", RequiresArtifact: true,
+			Independent: true, Novelty: NoveltyAcquisition, EvidenceContext: EvidenceContextAuthentic, Required: true,
+		}},
 		Support: SupportPolicy{MaxAssistanceLevel: 1}, Rubric: &rubric,
 	})
 	if err != nil {

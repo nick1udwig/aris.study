@@ -17,12 +17,13 @@ type AnswerEvaluationRequest struct {
 	Course         Course         `json:"course"`
 	Node           LessonNode     `json:"node"`
 	KnowledgePoint KnowledgePoint `json:"knowledge_point"`
+	Capability     Capability     `json:"capability"`
 	Problem        Problem        `json:"problem"`
 	Answer         string         `json:"answer"`
 	Learner        LearnerProfile `json:"learner"`
 }
 
-func EvaluateMultipleChoice(problem Problem, answer string) AnswerEvaluation {
+func EvaluateMultipleChoice(problem Problem, capability Capability, answer string) AnswerEvaluation {
 	normalized := normalizeAnswer(answer)
 	correct := normalizeAnswer(problem.CorrectAnswer)
 	ok := correct != "" && normalized == correct
@@ -30,13 +31,17 @@ func EvaluateMultipleChoice(problem Problem, answer string) AnswerEvaluation {
 		Satisfactory: ok,
 		Evaluator:    "code",
 		Confidence:   1,
-		Criteria: []CriterionJudgment{{
-			Criterion: "correctness", Outcome: EvidenceUnsatisfactory, Score: 0, Confidence: 1,
-		}},
+	}
+	for _, required := range capability.Criteria {
+		result.Criteria = append(result.Criteria, CriterionJudgment{
+			Criterion: string(required.ID), Outcome: EvidenceUnsatisfactory, Score: 0, Confidence: 1,
+		})
 	}
 	if ok {
-		result.Criteria[0].Outcome = EvidenceSatisfactory
-		result.Criteria[0].Score = 1
+		for index := range result.Criteria {
+			result.Criteria[index].Outcome = EvidenceSatisfactory
+			result.Criteria[index].Score = 1
+		}
 		result.Feedback = "Correct."
 		return result
 	}
@@ -86,7 +91,7 @@ func (e CodexAppServerEvaluator) EvaluateAnswer(ctx context.Context, req AnswerE
 	}
 	raw, err := client.StartTurnAndCollect(ctx, threadID, prompt, CodexTurnOptions{
 		Effort:       effort,
-		OutputSchema: answerEvaluationOutputSchema(),
+		OutputSchema: answerEvaluationOutputSchema(req.Capability.Criteria),
 	})
 	if err != nil {
 		return AnswerEvaluation{}, err
@@ -95,7 +100,7 @@ func (e CodexAppServerEvaluator) EvaluateAnswer(ctx context.Context, req AnswerE
 	if err != nil {
 		return AnswerEvaluation{}, err
 	}
-	eval = finalizeAnswerEvaluation(eval, req.Problem)
+	eval = finalizeAnswerEvaluation(eval, req.Problem, req.Capability)
 	eval.Evaluator = "codex-app-server"
 	eval.AgentTrace = AgentTrace{
 		Provider: "codex-app-server",
@@ -108,7 +113,11 @@ func (e CodexAppServerEvaluator) EvaluateAnswer(ctx context.Context, req AnswerE
 	return eval, nil
 }
 
-func answerEvaluationOutputSchema() map[string]any {
+func answerEvaluationOutputSchema(criteria []CapabilityCriterion) map[string]any {
+	criterionIDs := make([]string, 0, len(criteria))
+	for _, criterion := range criteria {
+		criterionIDs = append(criterionIDs, string(criterion.ID))
+	}
 	return map[string]any{
 		"type":                 "object",
 		"additionalProperties": false,
@@ -125,7 +134,7 @@ func answerEvaluationOutputSchema() map[string]any {
 					"type":                 "object",
 					"additionalProperties": false,
 					"properties": map[string]any{
-						"criterion":  map[string]any{"type": "string"},
+						"criterion":  map[string]any{"type": "string", "enum": criterionIDs},
 						"outcome":    map[string]any{"type": "string", "enum": []string{"satisfactory", "unsatisfactory", "ambiguous", "abstained"}},
 						"score":      map[string]any{"type": "number", "minimum": 0, "maximum": 1},
 						"feedback":   map[string]any{"type": "string"},
@@ -134,6 +143,8 @@ func answerEvaluationOutputSchema() map[string]any {
 					},
 					"required": []string{"criterion", "outcome", "score", "feedback", "confidence", "ambiguous"},
 				},
+				"minItems": len(criteria),
+				"maxItems": len(criteria),
 			},
 		},
 		"required": []string{"satisfactory", "feedback", "hint", "confidence", "ambiguous", "abstained", "criteria"},
@@ -156,6 +167,10 @@ func BuildAnswerEvaluationPrompt(req AnswerEvaluationRequest) (string, error) {
 			"title":      req.KnowledgePoint.Title,
 			"exposition": req.KnowledgePoint.Exposition,
 			"example":    req.KnowledgePoint.Example,
+		},
+		"capability_contract": map[string]any{
+			"criteria":        req.Capability.Criteria,
+			"evidence_policy": req.Capability.EvidencePolicy,
 		},
 		"problem": map[string]any{
 			"id":             req.Problem.ID,
@@ -200,10 +215,11 @@ Return only JSON:
 
 Grade for conceptual sufficiency, not polish. Accept concise answers when they show the core idea. Treat the rubric and sample answer as calibration, not as the only permitted wording or method.
 
-Return separate criterion judgments for each independently meaningful rubric
-dimension. Use the same short criterion names consistently. Set abstained=true
+Return exactly one criterion judgment for every authored capability criterion in
+capability_contract.criteria, using its exact ID. Never add, rename, merge, or
+omit a criterion. Set abstained=true
 when the response cannot be judged reliably from the task and allowed context;
-an abstention is not satisfactory and must not be guessed into a mastery claim.
+an abstention is not satisfactory and must not be guessed into a capability claim.
 Use ambiguous=true when multiple defensible readings materially affect the
 judgment, and lower confidence accordingly.
 
@@ -237,18 +253,28 @@ func parseAnswerEvaluation(raw string) (AnswerEvaluation, error) {
 	return decoded, nil
 }
 
-func finalizeAnswerEvaluation(evaluation AnswerEvaluation, problem Problem) AnswerEvaluation {
+func finalizeAnswerEvaluation(evaluation AnswerEvaluation, problem Problem, capability Capability) AnswerEvaluation {
 	evaluation.Feedback = strings.TrimSpace(evaluation.Feedback)
 	evaluation.Hint = strings.TrimSpace(evaluation.Hint)
 	if evaluation.Confidence <= 0 {
 		evaluation.Confidence = 0.75
 	}
 	evaluation.Confidence = clamp01(evaluation.Confidence)
+	if evaluation.Deferred {
+		evaluation.Satisfactory = false
+		evaluation.Hint = ""
+		if evaluation.Feedback == "" {
+			evaluation.Feedback = "Marked as not yet understood. You can continue with another question or return to this one later."
+		}
+		evaluation.Criteria = normalizedCriterionJudgments(evaluation, capability.Criteria)
+		return evaluation
+	}
 	if evaluation.Abstained {
 		evaluation.Satisfactory = false
 		evaluation.Feedback = "This response needs a second assessment before it can support a learning claim."
 	}
-	evaluation.Criteria = normalizedCriterionJudgments(evaluation)
+	evaluation.Criteria = normalizedCriterionJudgments(evaluation, capability.Criteria)
+	evaluation.Satisfactory = evaluation.Satisfactory && criteriaMeetCapabilityContract(evaluation.Criteria, capability.Criteria)
 	if evaluation.Satisfactory {
 		evaluation.Hint = ""
 		return evaluation
@@ -260,31 +286,43 @@ func finalizeAnswerEvaluation(evaluation AnswerEvaluation, problem Problem) Answ
 	return evaluation
 }
 
-func normalizedCriterionJudgments(evaluation AnswerEvaluation) []CriterionJudgment {
-	criteria := append([]CriterionJudgment(nil), evaluation.Criteria...)
-	if len(criteria) == 0 {
-		outcome := EvidenceUnsatisfactory
-		score := 0.0
-		if evaluation.Satisfactory {
-			outcome = EvidenceSatisfactory
-			score = 1
-		} else if evaluation.Abstained {
-			outcome = EvidenceAbstained
-		} else if evaluation.Ambiguous {
-			outcome = EvidenceAmbiguous
-		}
-		criteria = []CriterionJudgment{{
-			Criterion: "correctness", Outcome: outcome, Score: score,
-			Feedback: evaluation.Feedback, Confidence: evaluation.Confidence,
-			Ambiguous: evaluation.Ambiguous,
-		}}
+func deferredAnswerEvaluation(capability Capability) AnswerEvaluation {
+	evaluation := AnswerEvaluation{
+		Deferred:   true,
+		Evaluator:  "learner-deferred",
+		Confidence: 1,
 	}
-	for index := range criteria {
-		criterion := &criteria[index]
-		criterion.Criterion = strings.TrimSpace(criterion.Criterion)
-		if criterion.Criterion == "" {
-			criterion.Criterion = "correctness"
+	for _, criterion := range capability.Criteria {
+		evaluation.Criteria = append(evaluation.Criteria, CriterionJudgment{
+			Criterion:  string(criterion.ID),
+			Outcome:    EvidenceUnsatisfactory,
+			Score:      0,
+			Feedback:   "The learner marked this question as not yet understood.",
+			Confidence: 1,
+		})
+	}
+	return evaluation
+}
+
+func normalizedCriterionJudgments(evaluation AnswerEvaluation, required []CapabilityCriterion) []CriterionJudgment {
+	provided := map[string]CriterionJudgment{}
+	for _, criterion := range evaluation.Criteria {
+		id := strings.TrimSpace(criterion.Criterion)
+		if id != "" {
+			provided[id] = criterion
 		}
+	}
+	criteria := make([]CriterionJudgment, 0, len(required))
+	for _, authored := range required {
+		criterion, ok := provided[string(authored.ID)]
+		if !ok {
+			criterion = CriterionJudgment{
+				Criterion: string(authored.ID), Outcome: EvidenceAbstained, Score: 0,
+				Feedback: "The assessor did not return this required criterion.", Confidence: 0,
+			}
+			evaluation.Abstained = true
+		}
+		criterion.Criterion = string(authored.ID)
 		criterion.Score = clamp01(criterion.Score)
 		if criterion.Confidence <= 0 {
 			criterion.Confidence = evaluation.Confidence
@@ -305,8 +343,26 @@ func normalizedCriterionJudgments(evaluation AnswerEvaluation) []CriterionJudgme
 		if criterion.Outcome == EvidenceAmbiguous {
 			criterion.Ambiguous = true
 		}
+		criteria = append(criteria, criterion)
 	}
 	return criteria
+}
+
+func criteriaMeetCapabilityContract(judgments []CriterionJudgment, required []CapabilityCriterion) bool {
+	if len(judgments) != len(required) || len(required) == 0 {
+		return false
+	}
+	byID := make(map[string]CriterionJudgment, len(judgments))
+	for _, judgment := range judgments {
+		byID[judgment.Criterion] = judgment
+	}
+	for _, criterion := range required {
+		judgment, ok := byID[string(criterion.ID)]
+		if !ok || judgment.Outcome != EvidenceSatisfactory || judgment.Score < criterion.MinimumScore {
+			return false
+		}
+	}
+	return true
 }
 
 func validSocraticHint(hint string, problem Problem) bool {

@@ -2,6 +2,7 @@ package aristutor
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -77,6 +78,79 @@ func TestLearnerCourseRepresentationsNeverExposeAnswers(t *testing.T) {
 	handler.ServeHTTP(learnerAdminAttempt, authenticatedRequest(http.MethodGet, "/admin/courses/tmaw", nil, "ada-token", ""))
 	if learnerAdminAttempt.Code != http.StatusForbidden {
 		t.Fatalf("learner admin status = %d, want %d", learnerAdminAttempt.Code, http.StatusForbidden)
+	}
+}
+
+func TestDebugUIAllowsLearnerOwnedDebugRoutes(t *testing.T) {
+	store := newTestStore(t)
+	service := NewService(store, stubPlanner{items: []QueueItem{{Type: QueueLesson, NodeID: "active-learning", Reason: "root"}}})
+	if _, err := service.CreateLearnerInTenant("ada", "school-one"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.CreateLearnerInTenant("grace", "school-one"); err != nil {
+		t.Fatal(err)
+	}
+	queue, err := service.PlanQueue(context.Background(), PlanQueueOptions{
+		LearnerID: "ada", CourseID: "tmaw", Seed: 4, MaxItems: 1,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	payload, err := json.Marshal(AnswerSubmission{
+		SessionID: queue.SessionID, QueueID: queue.ID, NodeID: "active-learning",
+		KnowledgePointID: "active-learning-core", ProblemID: "active-learning-core-mc1",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	service.Authenticator = testAuthenticator(t)
+
+	disabled := httptest.NewRecorder()
+	NewHTTPHandler(service).ServeHTTP(disabled, authenticatedRequest(
+		http.MethodPost,
+		"/learners/ada/courses/tmaw/debug-skip-problem",
+		bytes.NewBuffer(payload), "ada-token", "debug-skip-disabled",
+	))
+	if disabled.Code != http.StatusForbidden {
+		t.Fatalf("disabled learner debug skip status = %d, want %d", disabled.Code, http.StatusForbidden)
+	}
+
+	service.DebugUI = true
+	handler := NewHTTPHandler(service)
+	accepted := httptest.NewRecorder()
+	handler.ServeHTTP(accepted, authenticatedRequest(
+		http.MethodPost,
+		"/learners/ada/courses/tmaw/debug-skip-problem",
+		bytes.NewBuffer(payload), "ada-token", "debug-skip-enabled",
+	))
+	if accepted.Code != http.StatusOK || !bytes.Contains(accepted.Body.Bytes(), []byte(`"evaluator":"debug-skip"`)) {
+		t.Fatalf("enabled learner debug skip = %d %q", accepted.Code, accepted.Body.String())
+	}
+
+	crossLearner := httptest.NewRecorder()
+	handler.ServeHTTP(crossLearner, authenticatedRequest(
+		http.MethodPost,
+		"/learners/grace/courses/tmaw/debug-skip-problem",
+		bytes.NewBuffer(payload), "ada-token", "debug-skip-cross-learner",
+	))
+	if crossLearner.Code != http.StatusForbidden {
+		t.Fatalf("cross-learner debug skip status = %d, want %d", crossLearner.Code, http.StatusForbidden)
+	}
+
+	rawNode := httptest.NewRecorder()
+	handler.ServeHTTP(rawNode, authenticatedRequest(
+		http.MethodGet, "/debug/node?course=tmaw&node=active-learning", nil, "ada-token", "",
+	))
+	if rawNode.Code != http.StatusOK || !bytes.Contains(rawNode.Body.Bytes(), []byte("correct_answer")) {
+		t.Fatalf("learner raw debug node = %d %q", rawNode.Code, rawNode.Body.String())
+	}
+
+	educatorDebug := httptest.NewRecorder()
+	handler.ServeHTTP(educatorDebug, authenticatedRequest(
+		http.MethodGet, "/debug/node?course=tmaw&node=active-learning", nil, "educator-one-token", "",
+	))
+	if educatorDebug.Code != http.StatusForbidden {
+		t.Fatalf("educator debug node status = %d, want %d", educatorDebug.Code, http.StatusForbidden)
 	}
 }
 

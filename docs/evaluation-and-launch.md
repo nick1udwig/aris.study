@@ -3,7 +3,7 @@
 Aristutor optimizes for learning efficiency and durable knowledge, not chat
 engagement. Model changes and product treatments therefore pass three separate
 boundaries: offline assessor evaluation, controlled learning-outcome studies,
-and a versioned launch-readiness policy. None of these paths can write mastery
+and a versioned launch-readiness policy. None of these paths can write capability evidence or levels
 or relax prerequisite eligibility.
 
 ## Assessor evaluation
@@ -49,7 +49,7 @@ Treatments use the typed `PresentationTreatment` shape. They may vary:
 - workspace layout; or
 - feedback presentation within an already-authored learning boundary.
 
-There are deliberately no treatment fields for mastery thresholds,
+There are deliberately no treatment fields for capability thresholds,
 prerequisites, evidence eligibility, retrieval intervals, source access, or
 assessment scores. Strict JSON decoding rejects undeclared knobs.
 
@@ -89,7 +89,7 @@ the deployment system remain the authority.
 A pilot launch requires all of the following:
 
 - the assessor evaluation gate passes;
-- unit tests, `go vet`, the graph-schema-v2 idempotence check, and immutable
+- unit tests, `go vet`, the graph-schema-v3 idempotence check, and immutable
   catalog verification pass for a named commit;
 - all nine or more checked-in learner trajectories pass; and
 - all five or more browser learning-workspace scenarios pass.
@@ -118,7 +118,7 @@ Example request body:
     "commit_sha": "0123456789abcdef",
     "unit_tests_passed": true,
     "vet_passed": true,
-    "graph_schema_v2_verified": true,
+    "graph_schema_v3_verified": true,
     "catalog_verified": true,
     "trajectory_scenarios": 9,
     "trajectory_passed": 9,

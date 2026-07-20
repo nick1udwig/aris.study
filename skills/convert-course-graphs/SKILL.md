@@ -1,11 +1,11 @@
 ---
 name: convert-course-graphs
-description: Convert pre-v2 Aristutor course JSON or a manifest-managed course catalog to the mandatory v2 graph contract with explicit release IDs, capabilities, and lesson activities. Use when a graph lacks schema_version 2, when a catalog must be migrated after the graph-contract cutover, or when validating that converted graph, source-map, manifest, and hash metadata are current. Do not add a runtime adapter or dual-read path.
+description: Convert pre-v3 Aristutor course JSON or a manifest-managed course catalog to the mandatory capability-first v3 graph contract with release-qualified capabilities, authored evidence contracts, capability edges, and explicit activities. Use when a graph lacks schema_version 3, when a catalog must be migrated after the graph-contract cutover, or when validating that converted graph, source-map, manifest, and hash metadata are current. Do not add a runtime adapter or dual-read path.
 ---
 
 # Convert Course Graphs
 
-Convert obsolete authored files once, then let the normal runtime reject them. The bundled script is the only repository code that understands the pre-v2 graph shape.
+Convert obsolete authored files once, then let the normal runtime reject them. The bundled script is the only repository code that understands pre-v3 node-edge graph shapes.
 
 ## Non-negotiable boundary
 
@@ -24,7 +24,7 @@ python3 skills/convert-course-graphs/scripts/convert_course_graphs.py \
   --catalog course-graphs
 ```
 
-The command converts every release declared by `catalog-manifest.json`, adds v2 headers to source maps, changes the manifest to schema v2, changes obsolete `grandfathered` quality status to `alpha`, and recomputes both SHA-256 fields.
+The command converts every release declared by `catalog-manifest.json`, preserves the v2 source-map contract, changes the manifest to schema v3, changes obsolete `grandfathered` quality status to `alpha`, and recomputes both SHA-256 fields.
 
 Confirm idempotence immediately:
 
@@ -65,7 +65,7 @@ For a single graph, also run:
 go run ./cmd/aristutor validate-course --file path/to/course.json
 ```
 
-If validation fails, repair the emitted v2 data or the original content. Do not make the runtime more permissive.
+If validation fails, repair the emitted v3 data or the original content. Do not make the runtime more permissive.
 
 ## Report the migration
 

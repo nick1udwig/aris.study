@@ -51,16 +51,18 @@ def write_json(path: pathlib.Path, value: dict) -> None:
 class ConvertCourseGraphsTest(unittest.TestCase):
     def test_graph_conversion_is_explicit_and_idempotent(self) -> None:
         converted = convert_graph(old_graph(), "logic@0")
-        self.assertEqual(converted["schema_version"], 2)
+        self.assertEqual(converted["schema_version"], 3)
         self.assertEqual(converted["release_id"], "logic@0")
         self.assertEqual(converted["capabilities"][0]["ref"]["release_id"], "logic@0")
+        self.assertEqual(converted["capabilities"][0]["criteria"][0]["id"], "correctness")
+        self.assertEqual(converted["capability_edges"], [])
         self.assertEqual(converted["activities"][0]["id"], "lesson:logic:claims")
         converted["activities"][0]["estimated_minutes"] = 30
         self.assertIs(convert_graph(converted, "logic@0"), converted)
 
     def test_current_graph_with_missing_contract_is_rejected(self) -> None:
         graph = old_graph()
-        graph["schema_version"] = 2
+        graph["schema_version"] = 3
         graph["release_id"] = "logic@0"
         with self.assertRaisesRegex(ConversionError, "capabilities"):
             convert_graph(graph, "logic@0")
@@ -101,7 +103,7 @@ class ConvertCourseGraphsTest(unittest.TestCase):
             self.assertEqual(execute(plan_catalog(root), check=True), 0)
             manifest = json.loads((root / "catalog-manifest.json").read_text())
             release = manifest["releases"][0]
-            self.assertEqual(manifest["schema_version"], 2)
+            self.assertEqual(manifest["schema_version"], 3)
             self.assertEqual(release["status"], "alpha")
             self.assertEqual(
                 release["graph_sha256"], hashlib.sha256(graph_path.read_bytes()).hexdigest()

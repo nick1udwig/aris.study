@@ -55,9 +55,44 @@ export function annotationCountForStage(annotations, stageID) {
   return (annotations || []).filter((annotation) => annotation.step_id === stageID).length;
 }
 
+/** Resolve the visible reading page without letting stale UI state point past
+ * the progressively revealed source packet. A null requested index opens the
+ * newest segment assigned to the current guide step. */
+export function readingPageState(packet, guideStep, requestedIndex = null) {
+  const pages = Array.isArray(packet?.segments) ? packet.segments : [];
+  const currentSegmentIDs = new Set(guideStep?.segment_ids || []);
+  let defaultIndex = -1;
+  pages.forEach((page, index) => {
+    if (currentSegmentIDs.has(page.id)) defaultIndex = index;
+  });
+  if (defaultIndex < 0) defaultIndex = Math.max(0, pages.length - 1);
+  const numericIndex = Number(requestedIndex);
+  const hasRequestedIndex = requestedIndex !== null && requestedIndex !== undefined && Number.isInteger(numericIndex);
+  const index = pages.length
+    ? Math.max(0, Math.min(hasRequestedIndex ? numericIndex : defaultIndex, pages.length - 1))
+    : 0;
+  return {
+    pages,
+    index,
+    page: pages[index] || null,
+    canPrevious: pages.length > 0 && index > 0,
+    canNext: pages.length > 0 && index < pages.length - 1,
+  };
+}
+
+/** Return a deliberate horizontal swipe direction while ignoring short or
+ * mostly vertical motion. */
+export function horizontalSwipeDirection(startX, startY, endX, endY, threshold = 64) {
+  const deltaX = Number(endX) - Number(startX);
+  const deltaY = Number(endY) - Number(startY);
+  if (!Number.isFinite(deltaX) || !Number.isFinite(deltaY) || Math.abs(deltaX) < threshold || Math.abs(deltaX) <= Math.abs(deltaY) * 1.15) {
+    return "";
+  }
+  return deltaX < 0 ? "left" : "right";
+}
+
 export function sourcesAreVisible(attempt, packet) {
   if (!packet || packet.closed_for_stage) return false;
   const { stage } = activityStageState(attempt);
-  const closedBook = Boolean(packet.closed_book || attempt?.definition?.support?.require_closed_book);
-  return !(closedBook && stage?.independent);
+  return !stage?.closed_book;
 }

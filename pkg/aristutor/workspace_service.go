@@ -152,6 +152,9 @@ func (s Service) PublishActivityDefinition(definition ActivityDefinition) (Activ
 			return ActivityDefinition{}, fmt.Errorf("activity release %q does not match current immutable release %q", definition.ReleaseID, releaseID)
 		}
 	}
+	if err := s.validateActivityCapabilityContract(definition); err != nil {
+		return ActivityDefinition{}, err
+	}
 	if definition.SourcePacketID != "" {
 		if _, err := s.LearnerSourcePacket(definition.SourcePacketID); err != nil {
 			return ActivityDefinition{}, fmt.Errorf("validate activity source packet: %w", err)
@@ -161,6 +164,86 @@ func (s Service) PublishActivityDefinition(definition ActivityDefinition) (Activ
 		return ActivityDefinition{}, err
 	}
 	return definition, nil
+}
+
+func (s Service) validateActivityCapabilityContract(definition ActivityDefinition) error {
+	targets := make(map[CapabilityRef]bool, len(definition.CapabilityTargets))
+	targetCapabilities := make(map[CapabilityRef]Capability, len(definition.CapabilityTargets))
+	resolve := func(reference CapabilityRef) (Capability, error) {
+		if err := validateCapabilityRef(reference); err != nil {
+			return Capability{}, err
+		}
+		course, err := s.Course(reference.CourseID)
+		if err != nil {
+			return Capability{}, err
+		}
+		capability, ok := courseCapability(course, reference)
+		if !ok {
+			return Capability{}, fmt.Errorf("activity references unavailable capability %q", reference.QualifiedID())
+		}
+		return capability, nil
+	}
+	for _, reference := range definition.CapabilityTargets {
+		capability, err := resolve(reference)
+		if err != nil {
+			return err
+		}
+		targets[reference] = true
+		targetCapabilities[reference] = capability
+	}
+	for _, requirement := range definition.PrerequisiteCapabilities {
+		if _, err := resolve(requirement.Capability); err != nil {
+			return err
+		}
+	}
+	if definition.Rubric == nil {
+		return nil
+	}
+	mapped := map[string]bool{}
+	hasCapabilityEvidence := false
+	for _, criterion := range definition.Rubric.Criteria {
+		if criterion.Capability == (CapabilityRef{}) {
+			continue
+		}
+		hasCapabilityEvidence = true
+		if !targets[criterion.Capability] {
+			return fmt.Errorf("rubric criterion %q maps evidence to a capability outside activity targets", criterion.ID)
+		}
+		capability, err := resolve(criterion.Capability)
+		if err != nil {
+			return err
+		}
+		found := false
+		for _, required := range capability.Criteria {
+			found = found || required.ID == criterion.CapabilityCriterionID
+		}
+		if !found {
+			return fmt.Errorf("rubric criterion %q maps to unauthored capability criterion %q", criterion.ID, criterion.CapabilityCriterionID)
+		}
+		key := criterion.Capability.QualifiedID() + "::" + string(criterion.CapabilityCriterionID)
+		if mapped[key] {
+			return fmt.Errorf("rubric maps more than one criterion to %q", key)
+		}
+		mapped[key] = true
+	}
+	if hasCapabilityEvidence {
+		for reference, capability := range targetCapabilities {
+			for _, criterion := range capability.Criteria {
+				key := reference.QualifiedID() + "::" + string(criterion.ID)
+				if !mapped[key] {
+					return fmt.Errorf("activity rubric does not map required capability criterion %q", key)
+				}
+			}
+		}
+	}
+	if hasCapabilityEvidence {
+		for _, stage := range definition.Stages {
+			if stage.RequiresArtifact && (stage.Novelty == "" || stage.EvidenceContext == "") {
+				return fmt.Errorf("artifact stage %q requires explicit novelty and evidence_context for capability assessment", stage.ID)
+			}
+		}
+	}
+	return nil
 }
 
 func (s Service) ActivityDefinitions() ([]ActivityDefinition, error) {
@@ -265,6 +348,12 @@ func (s Service) SubmitActivityStage(learnerID, attemptID ID, request SubmitActi
 	if request.DurationMS < 0 || request.DurationMS > int64(4*time.Hour/time.Millisecond) {
 		return ActivityAttempt{}, errors.New("duration_ms must be between 0 and 14400000")
 	}
+	if len(request.Citations) > 100 {
+		return ActivityAttempt{}, errors.New("stage submission cannot contain more than 100 citations")
+	}
+	if err := s.validateStageCitations(learnerID, attempt, request.Citations); err != nil {
+		return ActivityAttempt{}, err
+	}
 	if request.AssistanceCost > attempt.Definition.Support.MaxAssistanceLevel {
 		return ActivityAttempt{}, errors.New("assistance exceeds the activity support policy")
 	}
@@ -335,7 +424,8 @@ func (s Service) SubmitActivityStage(learnerID, attemptID ID, request SubmitActi
 	submission := StageSubmission{
 		ID: nextWorkspaceID("stage"), AttemptID: attempt.ID, StageID: stage.ID,
 		Response: strings.TrimSpace(request.Response), ArtifactRevisionID: request.ArtifactRevisionID,
-		DialogueID: request.DialogueID, AssistanceCost: request.AssistanceCost, SubmittedAt: s.now(),
+		DialogueID: request.DialogueID, Citations: request.Citations,
+		AssistanceCost: request.AssistanceCost, SubmittedAt: s.now(),
 		DurationMS: request.DurationMS,
 	}
 	payload := ActivityStageSubmittedPayload{Submission: submission, NextStageIndex: attempt.CurrentStageIndex + 1}
@@ -349,6 +439,37 @@ func (s Service) SubmitActivityStage(learnerID, attemptID ID, request SubmitActi
 	}
 	updated, _, err := s.ActivityAttempt(learnerID, attempt.ID)
 	return updated, err
+}
+
+func (s Service) validateStageCitations(learnerID ID, attempt ActivityAttempt, citations []Citation) error {
+	if len(citations) == 0 {
+		return nil
+	}
+	if attempt.SourcePacketID == "" {
+		for _, citation := range citations {
+			if err := s.validateCitation(citation, nil); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	access, err := s.ActivitySourcePacket(learnerID, attempt.ID)
+	if err != nil {
+		return err
+	}
+	if !access.Available || access.Packet == nil {
+		return errors.New("citations cannot be added while activity sources are closed")
+	}
+	allowed := make(map[ID]bool, len(access.Packet.Segments))
+	for _, segment := range access.Packet.Segments {
+		allowed[segment.ID] = true
+	}
+	for _, citation := range citations {
+		if err := s.validateCitation(citation, allowed); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s Service) CompleteActivityAttempt(learnerID, attemptID ID) (ActivityAttempt, error) {
@@ -550,7 +671,7 @@ func (s Service) validateArtifactBodyAndCitations(attempt ActivityAttempt, body 
 		return err
 	}
 	if sourcesClosedForAttempt(attempt, packet) && len(citations) > 0 {
-		return errors.New("citations cannot be added while sources are closed for an independent stage")
+		return errors.New("citations cannot be added during a closed-book stage")
 	}
 	allowed := make(map[ID]bool, len(packet.AllowedSegmentIDs))
 	for _, id := range packet.AllowedSegmentIDs {
@@ -564,7 +685,7 @@ func (s Service) validateArtifactBodyAndCitations(attempt ActivityAttempt, body 
 	return nil
 }
 
-func sourcesClosedForAttempt(attempt ActivityAttempt, packet SourcePacket) bool {
+func sourcesClosedForAttempt(attempt ActivityAttempt, _ SourcePacket) bool {
 	if attempt.CurrentStageIndex < 0 {
 		return false
 	}
@@ -576,7 +697,7 @@ func sourcesClosedForAttempt(attempt ActivityAttempt, packet SourcePacket) bool 
 		stageIndex = len(attempt.Definition.Stages) - 1
 	}
 	stage := attempt.Definition.Stages[stageIndex]
-	return stage.Independent && (packet.ClosedBook || attempt.Definition.Support.RequireClosedBook)
+	return stage.ClosedBook
 }
 
 func (s Service) validateCitation(citation Citation, allowed map[ID]bool) error {
@@ -762,15 +883,15 @@ func (s Service) AssessmentJob(learnerID, jobID ID) (AssessmentJob, error) {
 	return job, nil
 }
 
-func (s Service) CompleteAssessment(jobID ID, result AssessmentResult, evidence []EvidenceObservationPayload) (AssessmentJob, error) {
+func (s Service) CompleteAssessment(jobID ID, result AssessmentResult) (AssessmentJob, error) {
 	job, err := s.Store.AssessmentJob(jobID)
 	if err != nil {
 		return AssessmentJob{}, err
 	}
-	return s.completeClaimedAssessment(job, result, evidence)
+	return s.completeClaimedAssessment(job, result)
 }
 
-func (s Service) completeClaimedAssessment(job AssessmentJob, result AssessmentResult, evidence []EvidenceObservationPayload) (AssessmentJob, error) {
+func (s Service) completeClaimedAssessment(job AssessmentJob, result AssessmentResult) (AssessmentJob, error) {
 	if job.Status != AssessmentRunning || job.WorkerID == "" || job.AttemptCount < 1 {
 		return AssessmentJob{}, errors.New("assessment job is not running")
 	}
@@ -781,9 +902,13 @@ func (s Service) completeClaimedAssessment(job AssessmentJob, result AssessmentR
 	if err != nil {
 		return AssessmentJob{}, err
 	}
-	for index := range evidence {
-		evidence[index].ActivityID = attempt.ActivityID
-		evidence[index].ActivityVersion = attempt.ActivityVersion
+	revision, err := s.Store.ArtifactRevision(job.ArtifactRevisionID)
+	if err != nil {
+		return AssessmentJob{}, err
+	}
+	evidence, err := s.assessmentEvidence(attempt, job, revision, result)
+	if err != nil {
+		return AssessmentJob{}, err
 	}
 	payload := ActivityAssessedPayload{
 		JobID: job.ID, AttemptID: job.AttemptID, RevisionID: job.ArtifactRevisionID,

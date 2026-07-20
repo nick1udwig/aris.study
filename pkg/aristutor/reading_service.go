@@ -40,6 +40,9 @@ func (s Service) PublishReadingGuide(guide ReadingGuide) (ReadingGuide, error) {
 	if err := definition.Validate(); err != nil {
 		return ReadingGuide{}, err
 	}
+	if err := s.validateActivityCapabilityContract(definition); err != nil {
+		return ReadingGuide{}, err
+	}
 	if err := s.Store.PublishReadingGuide(guide, definition); err != nil {
 		return ReadingGuide{}, err
 	}
@@ -368,13 +371,13 @@ func (s Service) ReadingRecommendations(learnerID ID) (ReadingRecommendationSet,
 			latest[guide.ID] = guide
 		}
 	}
-	certified := 0
-	for _, record := range learner.CapabilityMastery {
-		if record.Certified {
-			certified++
+	established := 0
+	for _, record := range learner.CapabilityState {
+		if record.ReadyToLayer || record.IndependentlyConfirmed {
+			established++
 		}
 	}
-	targetDifficulty := readingMinInt(5, 1+certified/4)
+	targetDifficulty := readingMinInt(5, 1+established/4)
 	interestSet := normalizedStringSet(append(append([]string(nil), learner.Interests...), learner.LearningContract.PreferredModalities...))
 	var candidates []ReadingRecommendation
 	for _, guide := range latest {
@@ -385,8 +388,8 @@ func (s Service) ReadingRecommendations(learnerID ID) (ReadingRecommendationSet,
 		ready := true
 		var missing []string
 		for _, prerequisite := range guide.PrerequisiteCapabilities {
-			record := learner.CapabilityMastery[prerequisite.QualifiedID()]
-			if !record.Certified && !record.Durable {
+			record := learner.CapabilityState[prerequisite.QualifiedID()]
+			if !capabilityStateSatisfies(record, CapabilityReadyToLayer) {
 				ready = false
 				missing = append(missing, prerequisite.QualifiedID())
 			}

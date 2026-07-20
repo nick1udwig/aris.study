@@ -56,9 +56,22 @@ func TestReadingGuideEnforcesSpoilersAnnotationsDelayedRetrievalAndFeedbackSeal(
 	if annotation.Locator != "book-1" || annotation.QuoteHash != wantQuoteHash || annotation.StepID != "during-1" {
 		t.Fatalf("anchored annotation = %+v", annotation)
 	}
-	attempt, err = service.SubmitActivityStage("reader", attempt.ID, SubmitActivityStageRequest{StageID: "during-1", Response: "The opening frames memory as a duty."})
+	if _, err := service.SubmitActivityStage("reader", attempt.ID, SubmitActivityStageRequest{
+		StageID: "during-1", Response: "A future passage should not be citeable yet.",
+		Citations: []Citation{{EditionID: publication.Edition.ID, SegmentID: "odyssey-s2", Locator: "book-2"}},
+	}); err == nil || !strings.Contains(err.Error(), "outside the activity source packet") {
+		t.Fatalf("future citation error = %v", err)
+	}
+	attempt, err = service.SubmitActivityStage("reader", attempt.ID, SubmitActivityStageRequest{
+		StageID: "during-1", Response: "The opening frames memory as a duty.",
+		Citations: []Citation{{EditionID: publication.Edition.ID, SegmentID: "odyssey-s1", Locator: "book-1"}},
+	})
 	if err != nil {
 		t.Fatal(err)
+	}
+	_, submissions, err := service.ActivityAttempt("reader", attempt.ID)
+	if err != nil || len(submissions) != 2 || len(submissions[1].Citations) != 1 || submissions[1].Citations[0].SegmentID != "odyssey-s1" {
+		t.Fatalf("durable reading-stage citation = %+v, %v", submissions, err)
 	}
 	access, err = service.ActivitySourcePacket("reader", attempt.ID)
 	if err != nil || len(access.Packet.Segments) != 2 || access.Packet.Segments[1].ID != "odyssey-s2" {
@@ -160,8 +173,16 @@ func TestReadingGuideEnforcesSpoilersAnnotationsDelayedRetrievalAndFeedbackSeal(
 			transfer = observation
 		}
 	}
-	if !transfer.Independent || transfer.RetrievalDelayHours < 72 || !transfer.Eligible {
+	if !transfer.Independent || !transfer.Fresh || transfer.RetrievalDelayHours < 72 || !transfer.Eligible {
 		t.Fatalf("delayed reading evidence = %+v", transfer)
+	}
+	profile, err := service.Learner("reader")
+	if err != nil {
+		t.Fatal(err)
+	}
+	capability := profile.CapabilityState[reference.QualifiedID()]
+	if !capability.IndependentlyConfirmed || !capability.Durable {
+		t.Fatalf("delayed fresh transfer did not project durable capability: %+v", capability)
 	}
 	annotations, err := service.ReadingAnnotations("reader", attempt.ID)
 	if err != nil || len(annotations) != 3 {
@@ -266,7 +287,8 @@ func publishReadingTestFixture(t *testing.T, service Service, prefix string, ref
 			{ID: "delayed", Phase: ReadingDelayed, Title: "Delayed reconstruction", Prompt: "Without reopening the work, reconstruct and transfer its central idea.", EstimatedMinutes: 8, DelayedHours: 72, Assess: true},
 		},
 		Rubric: StructuredRubric{ID: ID(prefix + "-rubric"), Version: "v1", Title: "Interpretation rubric", Criteria: []RubricCriterion{{
-			ID: "analysis", Title: "Analysis", Description: "Builds a warranted interpretation", Weight: 1, Capability: reference,
+			ID: "analysis", Title: "Analysis", Description: "Builds a warranted interpretation", Weight: 1,
+			Capability: reference, CapabilityCriterionID: "correctness",
 			Levels: []RubricLevel{{Score: 0, Description: "Unsupported summary"}, {Score: 1, Description: "Specific warranted interpretation"}},
 		}}},
 	})

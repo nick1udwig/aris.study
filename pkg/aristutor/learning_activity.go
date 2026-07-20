@@ -47,8 +47,10 @@ type ActivityStage struct {
 	RequiresAssessment  bool              `json:"requires_assessment,omitempty"`
 	RequiresAnnotations int               `json:"requires_annotations,omitempty"`
 	Independent         bool              `json:"independent,omitempty"`
+	ClosedBook          bool              `json:"closed_book,omitempty"`
 	DelayedHours        float64           `json:"delayed_hours,omitempty"`
 	Novelty             NoveltyClass      `json:"novelty,omitempty"`
+	EvidenceContext     EvidenceContext   `json:"evidence_context,omitempty"`
 	WithholdFeedback    bool              `json:"withhold_feedback,omitempty"`
 	Required            bool              `json:"required"`
 }
@@ -58,7 +60,6 @@ type SupportPolicy struct {
 	AllowedKinds       []string `json:"allowed_kinds,omitempty"`
 	RevealRubric       bool     `json:"reveal_rubric,omitempty"`
 	RevealSources      bool     `json:"reveal_sources,omitempty"`
-	RequireClosedBook  bool     `json:"require_closed_book,omitempty"`
 }
 
 type RubricLevel struct {
@@ -68,12 +69,13 @@ type RubricLevel struct {
 }
 
 type RubricCriterion struct {
-	ID          ID            `json:"id"`
-	Title       string        `json:"title"`
-	Description string        `json:"description"`
-	Weight      float64       `json:"weight"`
-	Capability  CapabilityRef `json:"capability,omitempty"`
-	Levels      []RubricLevel `json:"levels"`
+	ID                    ID            `json:"id"`
+	Title                 string        `json:"title"`
+	Description           string        `json:"description"`
+	Weight                float64       `json:"weight"`
+	Capability            CapabilityRef `json:"capability,omitempty"`
+	CapabilityCriterionID ID            `json:"capability_criterion_id,omitempty"`
+	Levels                []RubricLevel `json:"levels"`
 }
 
 type StructuredRubric struct {
@@ -84,21 +86,23 @@ type StructuredRubric struct {
 }
 
 type ActivityDefinition struct {
-	ID                ID                `json:"id"`
-	Version           string            `json:"version"`
-	Kind              ActivityKind      `json:"kind"`
-	Title             string            `json:"title"`
-	Instructions      string            `json:"instructions,omitempty"`
-	CourseID          ID                `json:"course_id,omitempty"`
-	ReleaseID         ID                `json:"release_id,omitempty"`
-	NodeID            ID                `json:"node_id,omitempty"`
-	CapabilityTargets []CapabilityRef   `json:"capability_targets,omitempty"`
-	Stages            []ActivityStage   `json:"stages"`
-	SourcePacketID    ID                `json:"source_packet_id,omitempty"`
-	Support           SupportPolicy     `json:"support"`
-	Rubric            *StructuredRubric `json:"rubric,omitempty"`
-	EstimatedMinutes  int               `json:"estimated_minutes"`
-	CreatedAt         time.Time         `json:"created_at"`
+	ID                       ID                      `json:"id"`
+	Version                  string                  `json:"version"`
+	Kind                     ActivityKind            `json:"kind"`
+	Title                    string                  `json:"title"`
+	Instructions             string                  `json:"instructions,omitempty"`
+	CourseID                 ID                      `json:"course_id,omitempty"`
+	ReleaseID                ID                      `json:"release_id,omitempty"`
+	NodeID                   ID                      `json:"node_id,omitempty"`
+	CapabilityTargets        []CapabilityRef         `json:"capability_targets,omitempty"`
+	PrerequisiteCapabilities []CapabilityRequirement `json:"prerequisite_capabilities,omitempty"`
+	CompletionPrerequisites  []ActivityRef           `json:"completion_prerequisites,omitempty"`
+	Stages                   []ActivityStage         `json:"stages"`
+	SourcePacketID           ID                      `json:"source_packet_id,omitempty"`
+	Support                  SupportPolicy           `json:"support"`
+	Rubric                   *StructuredRubric       `json:"rubric,omitempty"`
+	EstimatedMinutes         int                     `json:"estimated_minutes"`
+	CreatedAt                time.Time               `json:"created_at"`
 }
 
 func (definition ActivityDefinition) Validate() error {
@@ -139,6 +143,11 @@ func (definition ActivityDefinition) Validate() error {
 		if stage.RequiresAnnotations < 0 || stage.RequiresAnnotations > 50 {
 			return fmt.Errorf("activity stage %q has invalid annotation requirement", stage.ID)
 		}
+		switch stage.EvidenceContext {
+		case "", EvidenceContextScaffolded, EvidenceContextUnprimed, EvidenceContextAuthentic:
+		default:
+			return fmt.Errorf("activity stage %q has invalid evidence context %q", stage.ID, stage.EvidenceContext)
+		}
 	}
 	if definition.Support.MaxAssistanceLevel < 0 || definition.Support.MaxAssistanceLevel > 5 {
 		return errors.New("support max_assistance_level must be between 0 and 5")
@@ -158,8 +167,30 @@ func (definition ActivityDefinition) Validate() error {
 	}
 	for _, target := range definition.CapabilityTargets {
 		if target.CourseID == "" || target.ReleaseID == "" || target.CapabilityID == "" {
-			return errors.New("activity capability targets must be release-qualified")
+			return errors.New("activity capability references must be release-qualified")
 		}
+	}
+	for _, requirement := range definition.PrerequisiteCapabilities {
+		target := requirement.Capability
+		if target.CourseID == "" || target.ReleaseID == "" || target.CapabilityID == "" {
+			return errors.New("activity capability references must be release-qualified")
+		}
+		switch requirement.MinimumLevel {
+		case CapabilityReadyToLayer, CapabilityIndependentlyConfirmed, CapabilityDurable, CapabilityAutomatic:
+		default:
+			return fmt.Errorf("activity prerequisite %q has invalid minimum level %q", target.QualifiedID(), requirement.MinimumLevel)
+		}
+	}
+	seenPrerequisites := map[string]bool{}
+	for _, prerequisite := range definition.CompletionPrerequisites {
+		if prerequisite.ID == "" || strings.TrimSpace(prerequisite.Version) == "" {
+			return errors.New("activity completion prerequisites must be version-qualified")
+		}
+		key := prerequisite.QualifiedID()
+		if seenPrerequisites[key] {
+			return fmt.Errorf("duplicate activity completion prerequisite %q", key)
+		}
+		seenPrerequisites[key] = true
 	}
 	return nil
 }
@@ -211,6 +242,9 @@ func (rubric StructuredRubric) Validate() error {
 		seen[criterion.ID] = true
 		if criterion.Weight <= 0 || criterion.Weight > 1 {
 			return fmt.Errorf("rubric criterion %q weight must be in (0, 1]", criterion.ID)
+		}
+		if (criterion.Capability == CapabilityRef{}) != (criterion.CapabilityCriterionID == "") {
+			return fmt.Errorf("rubric criterion %q must declare capability and capability_criterion_id together", criterion.ID)
 		}
 		weight += criterion.Weight
 		if len(criterion.Levels) < 2 {

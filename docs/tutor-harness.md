@@ -26,7 +26,20 @@ Each trajectory names one course and contains an ordered `steps` array. Step IDs
 - `general_ask` asks against the trajectory course catalog and requires `text`.
 - `answer` exercises written-answer grading and Socratic redirection. It requires `node_id`, `knowledge_point_id`, `problem_id`, and the learner answer in `text`.
 
-An optional full `learner` object can snapshot mastery, reviews, queues, interests, and metadata. Otherwise the harness uses an empty learner profile with `learner_id` (or `harness-learner`). Keeping learner state inside the trajectory makes comparisons reproducible.
+An optional full `learner` object can snapshot capability state, placement
+hypotheses, activity progress, queues, interests, and metadata. An optional
+`events` array supplies recent, learner-scoped application history. Each event
+must name the trajectory learner and may only refer to the trajectory course in
+this single-course harness. Otherwise the harness uses an empty learner profile
+with `learner_id` (or `harness-learner`). Keeping these snapshots inside the
+trajectory makes comparisons reproducible.
+
+For `ask` and `general_ask`, that fixture is bound to the same read-only
+`inspect_learning_context` dynamic tool used in the application. The model can
+select a profile section, course history, frontier, progress, planning, recent
+events, catalog, or problem-free course content on demand. None of those full
+projections is embedded in the exact initial prompt shown in the report, and a
+single report timestamp is used for every model's snapshot.
 
 The harness deliberately calls the same prompt builders and Codex app-server tutor/evaluator implementations as the application. It does not call HTTP endpoints or write learner events to `.aristutor/aristutor.db`.
 

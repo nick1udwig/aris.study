@@ -442,7 +442,7 @@ func (s Store) StageSubmissions(attemptID ID) ([]StageSubmission, error) {
 		return nil, err
 	}
 	rows, err := db.Query(`SELECT id, attempt_id, stage_id, response, artifact_revision_id,
-		dialogue_id, assistance_cost, duration_ms, submitted_at FROM activity_stage_submissions
+		dialogue_id, citations_json, assistance_cost, duration_ms, submitted_at FROM activity_stage_submissions
 		WHERE attempt_id = ? ORDER BY submitted_at, id`, attemptID)
 	if err != nil {
 		return nil, err
@@ -452,10 +452,14 @@ func (s Store) StageSubmissions(attemptID ID) ([]StageSubmission, error) {
 	for rows.Next() {
 		var submission StageSubmission
 		var at string
+		var citationsJSON string
 		if err := rows.Scan(&submission.ID, &submission.AttemptID, &submission.StageID,
 			&submission.Response, &submission.ArtifactRevisionID, &submission.DialogueID,
-			&submission.AssistanceCost, &submission.DurationMS, &at); err != nil {
+			&citationsJSON, &submission.AssistanceCost, &submission.DurationMS, &at); err != nil {
 			return nil, err
+		}
+		if err := json.Unmarshal([]byte(citationsJSON), &submission.Citations); err != nil {
+			return nil, fmt.Errorf("decode stage submission citations: %w", err)
 		}
 		submission.SubmittedAt, err = parseSQLTime(at)
 		if err != nil {

@@ -42,6 +42,13 @@ func TestAssistanceIsAttemptScopedAndQueryable(t *testing.T) {
 	if len(events) != 1 || events[0].Kind != AssistanceReferenceOpened {
 		t.Fatalf("assistance events = %+v, want one reference event", events)
 	}
+	resumed, err := service.NextWorkItem("learner", "tmaw")
+	if err != nil {
+		t.Fatalf("NextWorkItem(after assistance) error = %v", err)
+	}
+	if resumed.AssistanceCost != 4 || !resumed.LookedUp {
+		t.Fatalf("resumed work assistance = cost %d looked_up %t, want persisted attempt warning", resumed.AssistanceCost, resumed.LookedUp)
+	}
 
 	_, err = service.RecordAssistance(AssistanceRequest{
 		LearnerID: "learner", CourseID: "tmaw", SessionID: queue.SessionID,
@@ -71,6 +78,7 @@ func TestStoredReferenceEventOverridesClientClaimAtReviewFinish(t *testing.T) {
 		t.Fatal(err)
 	}
 	completeWorkWithDebugSkips(t, service, lesson)
+	appendTestCapabilityEvidence(t, store, "learner", "tmaw", "tmaw@test", lessonQueue.SessionID, "active-learning", "active-learning-core", time.Now().UTC())
 	profile, err := service.FinishQueueItemWithEvidence(
 		"learner", "tmaw", lessonQueue.SessionID, lessonQueue.Items[0],
 		FinishEvidence{RequireStoredEvidence: true},
@@ -78,13 +86,14 @@ func TestStoredReferenceEventOverridesClientClaimAtReviewFinish(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	due := profile.Reviews["active-learning"].DueAt
+	reference := CapabilityRef{CourseID: "tmaw", ReleaseID: "tmaw@test", CapabilityID: "active-learning-core"}
+	due := profile.CapabilityState[reference.QualifiedID()].NextReviewAt
 	appendTestCapabilityEvidence(
 		t, store, "learner", "tmaw", "tmaw@test", lessonQueue.SessionID,
 		"active-learning", "active-learning-core", due.Add(-25*time.Hour),
 	)
 	service.Clock = fixedTestClock{at: due.Add(time.Minute)}
-	service.Planner = stubPlanner{items: []QueueItem{{Type: QueueReview, NodeID: "active-learning", ReviewOf: []ID{"active-learning"}}}}
+	service.Planner = stubPlanner{items: []QueueItem{{Type: QueueReview, NodeID: "active-learning", ReviewOf: []CapabilityRef{reference}}}}
 	reviewQueue, err := service.PlanQueue(context.Background(), PlanQueueOptions{
 		LearnerID: "learner", CourseID: "tmaw", Seed: 22, MaxItems: 1,
 	})
@@ -110,8 +119,16 @@ func TestStoredReferenceEventOverridesClientClaimAtReviewFinish(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !profile.Reviews["active-learning"].LastLookedUp {
-		t.Fatalf("review = %+v, want server-recorded lookup", profile.Reviews["active-learning"])
+	observations, err := store.EvidenceObservations(EvidenceFilter{LearnerID: "learner", CapabilityID: "active-learning-core", Limit: 20})
+	if err != nil {
+		t.Fatal(err)
+	}
+	foundAssisted := false
+	for _, observation := range observations {
+		foundAssisted = foundAssisted || (!observation.Independent && observation.AssistanceCost > 0)
+	}
+	if !foundAssisted {
+		t.Fatalf("observations = %+v, want server-recorded assistance on review evidence", observations)
 	}
 }
 
