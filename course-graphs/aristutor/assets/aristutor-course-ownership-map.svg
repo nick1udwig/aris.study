@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="764" viewBox="0 0 1200 764" role="img" aria-labelledby="title desc">
+  <title id="title">Place content where its learning behavior lives</title>
+  <desc id="desc">A hierarchy runs from course to lesson node to knowledge point. Exposition and worked examples belong to a knowledge point; problems assess it; media attaches to the exact page that uses it.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L12,6 L0,12 z" fill="#15211f"/></marker>
+    <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#aab8b3" stroke-width="3"/></pattern>
+  </defs>
+  <rect width="1200" height="764" fill="#f8f6ef"/>
+  <style>
+    text { font-family: "DejaVu Sans", Arial, sans-serif; fill: #15211f; }
+    .title { font-size: 31px; font-weight: 700; }
+    .subtitle { font-size: 17px; fill: #50615d; }
+    .label { font-size: 18px; font-weight: 650; }
+    .small { font-size: 15px; fill: #50615d; }
+    .tiny { font-size: 13px; fill: #50615d; }
+    .code { font-family: "DejaVu Sans Mono", monospace; font-size: 16px; }
+    .value { font-size: 18px; font-weight: 750; }
+  </style>
+  <text class="title" x="52" y="52">Place content where its learning behavior lives</text>
+  <text class="subtitle" x="52" y="82">The smallest owning entity determines teaching, assessment, scheduling, and reuse</text>
+  <path d="M 600.0 193.5 L 600.0 231.3" fill="none" stroke="#15211f" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <path d="M 600.0 333.5 L 600.0 371.3" fill="none" stroke="#15211f" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <path d="M 501.0 471.2 L 396.6 519.9" fill="none" stroke="#15211f" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <path d="M 600.0 473.5 L 600.0 514.7" fill="none" stroke="#15211f" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <path d="M 699.0 471.2 L 803.4 519.9" fill="none" stroke="#15211f" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <rect x="565.6" y="200.4" width="68.8" height="25.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="600.0" y="217.4" text-anchor="middle"><tspan x="600.0" dy="0">contains</tspan></text>
+  <rect x="572.7" y="340.4" width="54.6" height="25.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="600.0" y="357.4" text-anchor="middle"><tspan x="600.0" dy="0">orders</tspan></text>
+  <rect x="418.0" y="483.5" width="61.7" height="25.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="448.8" y="500.5" text-anchor="middle"><tspan x="448.8" dy="0">teaches</tspan></text>
+  <rect x="565.6" y="482.1" width="68.8" height="25.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="600.0" y="499.1" text-anchor="middle"><tspan x="600.0" dy="0">assesses</tspan></text>
+  <rect x="716.8" y="483.5" width="68.8" height="25.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="751.2" y="500.5" text-anchor="middle"><tspan x="751.2" dy="0">supports</tspan></text>
+  <rect x="495.0" y="100.5" width="210.0" height="89.0" rx="14" fill="#dbeafe" stroke="#2563eb" stroke-width="3"/><text class="label" x="600.0" y="129.5" text-anchor="middle"><tspan x="600.0" dy="0">Course</tspan></text><text class="tiny" x="600.0" y="151.5" text-anchor="middle"><tspan x="600.0" dy="0">catalog identity +</tspan><tspan x="600.0" dy="17">source scope</tspan></text>
+  <rect x="495.0" y="240.5" width="210.0" height="89.0" rx="14" fill="#fef3c7" stroke="#b45309" stroke-width="3"/><text class="label" x="600.0" y="269.5" text-anchor="middle"><tspan x="600.0" dy="0">Lesson node</tspan></text><text class="tiny" x="600.0" y="291.5" text-anchor="middle"><tspan x="600.0" dy="0">unlock + mastery +</tspan><tspan x="600.0" dy="17">review unit</tspan></text>
+  <rect x="490.0" y="380.5" width="220.0" height="89.0" rx="14" fill="#ccfbf1" stroke="#0f766e" stroke-width="3"/><text class="label" x="600.0" y="409.5" text-anchor="middle"><tspan x="600.0" dy="0">Knowledge point</tspan></text><text class="tiny" x="600.0" y="431.5" text-anchor="middle"><tspan x="600.0" dy="0">one diagnosable</tspan><tspan x="600.0" dy="17">capability</tspan></text>
+  <rect x="182.5" y="524.0" width="235.0" height="82.0" rx="14" fill="#ffffff" stroke="#15211f" stroke-width="3"/><text class="label" x="300.0" y="560.0" text-anchor="middle"><tspan x="300.0" dy="0">Exposition +</tspan><tspan x="300.0" dy="22">examples</tspan></text>
+  <rect x="487.5" y="524.0" width="225.0" height="82.0" rx="14" fill="#ffffff" stroke="#15211f" stroke-width="3"/><text class="label" x="600.0" y="571.0" text-anchor="middle"><tspan x="600.0" dy="0">Problems + rubrics</tspan></text>
+  <rect x="790.0" y="524.0" width="220.0" height="82.0" rx="14" fill="#ffffff" stroke="#15211f" stroke-width="3"/><text class="label" x="900.0" y="571.0" text-anchor="middle"><tspan x="900.0" dy="0">Page-scoped media</tspan></text>
+  <text class="small" x="600.0" y="648.0" text-anchor="middle"><tspan x="600.0" dy="0">A source paragraph is not automatically a node; independent failure and scheduling behavior</tspan><tspan x="600.0" dy="22">determine the boundary.</tspan></text>
+  <line x1="52" y1="714" x2="1148" y2="714" stroke="#aab8b3"/>
+  <text class="tiny" x="52" y="741">Trace each content fragment to the narrowest entity that owns its instructional behavior.</text>
+</svg>

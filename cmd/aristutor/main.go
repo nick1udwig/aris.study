@@ -4,6 +4,8 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -68,6 +70,8 @@ func run(args []string) error {
 		return validateCourse(args[1:])
 	case "validate-catalog":
 		return validateCatalog(args[1:])
+	case "generate-items":
+		return generateItems(args[1:])
 	case "compare-courses":
 		return compareCourses(args[1:])
 	case "tutor-harness":
@@ -134,12 +138,6 @@ func run(args []string) error {
 		return workOne(args[1:])
 	case "work-one-question":
 		return workOneQuestion(args[1:])
-	case "complete":
-		return complete(args[1:])
-	case "fail":
-		return fail(args[1:])
-	case "review":
-		return review(args[1:])
 	case "events":
 		if len(args) < 2 {
 			return getJSON(args[1:], "/events")
@@ -236,10 +234,25 @@ func serve(args []string) error {
 	effort := fs.String("effort", aristutor.DefaultQueuePlannerEffort, "Codex reasoning effort for queue population")
 	tutorModel := fs.String("tutor-model", aristutor.DefaultTutorModel, "Codex model for tutor chat and written-answer evaluation")
 	tutorEffort := fs.String("tutor-effort", aristutor.DefaultTutorEffort, "Codex reasoning effort for tutor chat and written-answer evaluation")
+	freshItemRuntime := fs.Bool("fresh-item-runtime", false, "enable asynchronous runtime problem-bank replenishment")
+	freshItemModel := fs.String("fresh-item-model", aristutor.DefaultFreshItemModel, "Codex model for runtime item authoring")
+	freshItemEffort := fs.String("fresh-item-effort", aristutor.DefaultFreshItemEffort, "reasoning effort for runtime item authoring")
+	freshItemReviewModel := fs.String("fresh-item-review-model", "", "independent review model; defaults to --fresh-item-model")
+	freshItemReviewEffort := fs.String("fresh-item-review-effort", "", "independent review effort; defaults to --fresh-item-effort")
+	freshItemEvaluatorModel := fs.String("fresh-item-evaluator-model", "", "answer-check model; defaults to --fresh-item-review-model")
+	freshItemEvaluatorEffort := fs.String("fresh-item-evaluator-effort", aristutor.DefaultTutorEffort, "reasoning effort for runtime answer checks")
+	freshItemSkill := fs.String("fresh-item-skill", "course-graph-builder", "skill name, directory, or SKILL.md for runtime item authoring")
+	freshItemCWD := fs.String("fresh-item-cwd", ".", "working directory for runtime skill resolution and Codex")
+	freshItemMinimum := fs.Int("fresh-item-minimum", 2, "enqueue when fewer unexposed items remain in a capability partition")
+	freshItemBatch := fs.Int("fresh-item-batch", 2, "approved items requested per runtime replenishment job")
+	freshItemMaxRounds := fs.Int("fresh-item-max-rounds", 3, "authoring rounds per runtime job attempt")
+	freshItemMaxAttempts := fs.Int("fresh-item-max-attempts", 3, "leased worker attempts before a runtime job fails")
+	freshItemTimeout := fs.Duration("fresh-item-timeout", 45*time.Minute, "timeout for one runtime generation attempt")
 	logLevel := fs.String("log-level", "info", "log level: debug, info, warn, error")
 	debugUI := fs.Bool("debug-ui", false, "enable learner-facing debug tools and raw course data")
 	graphViewer := fs.Bool("graph-viewer", false, "run the development course graph viewer")
 	webDir := fs.String("web-dir", "frontends/learn", "learner frontend directory; empty disables web serving")
+	authConfig := fs.String("auth-config", "", "static bearer-token configuration file (required)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -248,13 +261,64 @@ func serve(args []string) error {
 		return err
 	}
 	logger := aristutor.NewLogger(level, os.Stderr)
+	if strings.TrimSpace(*authConfig) == "" {
+		return errors.New("--auth-config is required; copy auth.example.json and replace its tokens")
+	}
+	authenticator, err := aristutor.LoadStaticTokenAuthenticator(*authConfig)
+	if err != nil {
+		return fmt.Errorf("load auth config: %w", err)
+	}
 	store := aristutor.NewStoreWithCourseRoot(*data, *coursesDir)
 	planner := aristutor.CodexAppServerPlanner{Bin: *codexBin, Model: *model, Effort: *effort, Logger: logger}
 	service := aristutor.NewService(store, planner)
+	service.Authenticator = authenticator
 	service.Evaluator = aristutor.CodexAppServerEvaluator{Bin: *codexBin, Model: *tutorModel, Effort: *tutorEffort, Logger: logger}
 	service.Tutor = aristutor.CodexAppServerTutor{Bin: *codexBin, Model: *tutorModel, Effort: *tutorEffort, Logger: logger}
+	service.StudioGuide = aristutor.CodexStudioGuide{Bin: *codexBin, Model: *tutorModel, Effort: *tutorEffort, Logger: logger}
+	service.ActivityAssessor = aristutor.CodexActivityAssessor{Bin: *codexBin, Model: *tutorModel, Effort: *tutorEffort, Logger: logger}
+	if *freshItemRuntime {
+		skill, skillErr := aristutor.LoadGenerationSkill(*freshItemCWD, *freshItemSkill)
+		if skillErr != nil {
+			return fmt.Errorf("load runtime generation skill: %w", skillErr)
+		}
+		reviewModel := strings.TrimSpace(*freshItemReviewModel)
+		if reviewModel == "" {
+			reviewModel = strings.TrimSpace(*freshItemModel)
+		}
+		reviewEffort := strings.TrimSpace(*freshItemReviewEffort)
+		if reviewEffort == "" {
+			reviewEffort = strings.TrimSpace(*freshItemEffort)
+		}
+		evaluatorModel := strings.TrimSpace(*freshItemEvaluatorModel)
+		if evaluatorModel == "" {
+			evaluatorModel = reviewModel
+		}
+		agent := aristutor.CodexFreshItemAgent{Bin: *codexBin, CWD: *freshItemCWD, Logger: logger}
+		runtime := aristutor.FreshItemRuntime{
+			Generator: agent, Reviewer: agent,
+			EvaluatorFactory: func(model, effort string) aristutor.AnswerEvaluator {
+				return aristutor.CodexAppServerEvaluator{Bin: *codexBin, Model: model, Effort: effort, CWD: *freshItemCWD, Logger: logger}
+			},
+			Model: *freshItemModel, Effort: *freshItemEffort,
+			ReviewModel: reviewModel, ReviewEffort: reviewEffort,
+			EvaluatorModel: evaluatorModel, EvaluatorEffort: *freshItemEvaluatorEffort,
+			Skill: skill, MinimumFreshItems: *freshItemMinimum, BatchSize: *freshItemBatch,
+			MaxRounds: *freshItemMaxRounds, MaxAttempts: *freshItemMaxAttempts,
+			JobTimeout: *freshItemTimeout, LeaseDuration: *freshItemTimeout + 15*time.Minute,
+		}
+		if runtimeErr := runtime.Validate(); runtimeErr != nil {
+			return fmt.Errorf("configure runtime fresh-item generation: %w", runtimeErr)
+		}
+		service.FreshItems = &runtime
+		logger.Infof("runtime fresh-item generation enabled author=%s/%s reviewer=%s/%s evaluator=%s/%s skill=%s@%s minimum=%d batch=%d",
+			*freshItemModel, *freshItemEffort, reviewModel, reviewEffort, evaluatorModel,
+			*freshItemEvaluatorEffort, skill.Name, skill.SHA256, *freshItemMinimum, *freshItemBatch)
+	}
 	service.Logger = logger
 	service.DebugUI = *debugUI
+	if err := service.EnsureExampleLibrary(); err != nil {
+		return fmt.Errorf("install built-in example library: %w", err)
+	}
 	if *debugUI || *graphViewer {
 		backendURL := "http://" + *addr
 		viewer, viewerDone, err := startDevelopmentGraphViewer(backendURL)
@@ -268,6 +332,7 @@ func serve(args []string) error {
 	logger.Infof("aristutor backend listening addr=http://%s data=%s courses=%s log_level=%s", *addr, *data, *coursesDir, *logLevel)
 	logger.Infof("codex app-server bin=%s planner_model=%s planner_effort=%s tutor_evaluator_model=%s tutor_evaluator_effort=%s", *codexBin, *model, *effort, *tutorModel, *tutorEffort)
 	logger.Infof("debug UI enabled=%t", *debugUI)
+	logger.Infof("authentication enabled config=%s", *authConfig)
 	if *webDir != "" {
 		logger.Infof("frontend: http://%s directory=%s", *addr, *webDir)
 	}
@@ -440,13 +505,34 @@ func validateCatalog(args []string) error {
 	if err != nil {
 		return err
 	}
-	nodes, internalEdges, interCourseEdges := 0, 0, 0
+	nodes, internalEdges, crossCourseEdges := 0, 0, 0
 	for _, course := range courses {
 		nodes += len(course.Nodes)
-		internalEdges += len(course.Edges)
-		interCourseEdges += len(course.InterCourseEdges)
+		for _, edge := range course.CapabilityEdges {
+			if edge.From.CourseID == edge.To.CourseID {
+				internalEdges++
+			} else {
+				crossCourseEdges++
+			}
+		}
 	}
-	fmt.Printf("valid course catalog: %d course(s), %d node(s), %d internal edge(s), %d inter-course edge(s)\n", len(courses), nodes, internalEdges, interCourseEdges)
+	fmt.Printf("valid course catalog: %d course(s), %d node(s), %d internal capability edge(s), %d cross-course capability edge(s)\n", len(courses), nodes, internalEdges, crossCourseEdges)
+	if _, statErr := os.Stat(aristutor.CatalogManifestPath(*coursesDir)); statErr == nil {
+		manifest, manifestErr := aristutor.LoadCourseCatalogManifest(*coursesDir)
+		if manifestErr != nil {
+			return manifestErr
+		}
+		published, alpha := 0, 0
+		for _, release := range manifest.Releases {
+			switch release.Status {
+			case aristutor.CourseReleasePublished:
+				published++
+			case aristutor.CourseReleaseAlpha:
+				alpha++
+			}
+		}
+		fmt.Printf("release manifest: %d published, %d alpha; canonical builder %s\n", published, alpha, manifest.CanonicalBuilder)
+	}
 	return nil
 }
 
@@ -467,10 +553,8 @@ func compareCourses(args []string) error {
 	fmt.Println()
 	printIDDiff("nodes only in baseline", nodeIDs(left), nodeIDs(right))
 	printIDDiff("nodes only in candidate", nodeIDs(right), nodeIDs(left))
-	printEdgeDiff("edges only in baseline", left.Edges, right.Edges)
-	printEdgeDiff("edges only in candidate", right.Edges, left.Edges)
-	printInterCourseEdgeDiff("inter-course edges only in baseline", left.InterCourseEdges, right.InterCourseEdges)
-	printInterCourseEdgeDiff("inter-course edges only in candidate", right.InterCourseEdges, left.InterCourseEdges)
+	printCapabilityEdgeDiff("capability edges only in baseline", left.CapabilityEdges, right.CapabilityEdges)
+	printCapabilityEdgeDiff("capability edges only in candidate", right.CapabilityEdges, left.CapabilityEdges)
 	return nil
 }
 
@@ -515,15 +599,41 @@ func printCourseStats(label string, course aristutor.Course) {
 		}
 	}
 	edgeCounts := map[aristutor.EdgeKind]int{}
-	for _, edge := range course.Edges {
+	for _, edge := range course.CapabilityEdges {
 		edgeCounts[edge.Kind]++
 	}
-	fmt.Printf("%s: %s %q nodes=%d knowledge_points=%d problems=%d edges=%d inter_course_edges=%d roots=%s\n",
-		label, course.ID, course.Title, len(course.Nodes), knowledgePoints, problems, len(course.Edges), len(course.InterCourseEdges), joinIDs(graph.Roots()))
+	crossCourseEdges := 0
+	for _, edge := range course.CapabilityEdges {
+		if edge.From.CourseID != edge.To.CourseID {
+			crossCourseEdges++
+		}
+	}
+	fmt.Printf("%s: %s %q nodes=%d capabilities=%d knowledge_points=%d problems=%d capability_edges=%d cross_course_edges=%d roots=%s\n",
+		label, course.ID, course.Title, len(course.Nodes), len(course.Capabilities), knowledgePoints, problems, len(course.CapabilityEdges), crossCourseEdges, joinIDs(graph.Roots()))
 	fmt.Printf("  problem_types: multiple_choice=%d written=%d other=%d\n",
 		problemTypes[aristutor.ProblemMultipleChoice], problemTypes[aristutor.ProblemWritten], problems-problemTypes[aristutor.ProblemMultipleChoice]-problemTypes[aristutor.ProblemWritten])
 	fmt.Printf("  edge_types: prerequisite=%d association=%d encompassing=%d other=%d\n",
-		edgeCounts[aristutor.EdgePrerequisite], edgeCounts[aristutor.EdgeAssociation], edgeCounts[aristutor.EdgeEncompassing], len(course.Edges)-edgeCounts[aristutor.EdgePrerequisite]-edgeCounts[aristutor.EdgeAssociation]-edgeCounts[aristutor.EdgeEncompassing])
+		edgeCounts[aristutor.EdgePrerequisite], edgeCounts[aristutor.EdgeAssociation], edgeCounts[aristutor.EdgeEncompassing], len(course.CapabilityEdges)-edgeCounts[aristutor.EdgePrerequisite]-edgeCounts[aristutor.EdgeAssociation]-edgeCounts[aristutor.EdgeEncompassing])
+}
+
+func printCapabilityEdgeDiff(label string, left, right []aristutor.CapabilityEdge) {
+	rightSet := map[string]bool{}
+	for _, edge := range right {
+		rightSet[capabilityEdgeLabel(edge)] = true
+	}
+	var out []string
+	for _, edge := range left {
+		key := capabilityEdgeLabel(edge)
+		if !rightSet[key] {
+			out = append(out, key)
+		}
+	}
+	sort.Strings(out)
+	fmt.Printf("%s: %s\n", label, strings.Join(out, ", "))
+}
+
+func capabilityEdgeLabel(edge aristutor.CapabilityEdge) string {
+	return fmt.Sprintf("%s -> %s [%s:%s]", edge.From.QualifiedID(), edge.To.QualifiedID(), edge.Kind, edge.MinimumLevel)
 }
 
 func nodeIDs(course aristutor.Course) []aristutor.ID {
@@ -549,60 +659,6 @@ func printIDDiff(label string, left, right []aristutor.ID) {
 	fmt.Printf("%s: %s\n", label, joinIDs(out))
 }
 
-func printEdgeDiff(label string, left, right []aristutor.Edge) {
-	rightSet := map[string]bool{}
-	for _, edge := range right {
-		rightSet[edgeKey(edge)] = true
-	}
-	var out []string
-	for _, edge := range left {
-		key := edgeKey(edge)
-		if !rightSet[key] {
-			out = append(out, key)
-		}
-	}
-	sort.Strings(out)
-	if len(out) == 0 {
-		fmt.Printf("%s: (none)\n", label)
-		return
-	}
-	fmt.Printf("%s:\n", label)
-	for _, edge := range out {
-		fmt.Printf("  %s\n", edge)
-	}
-}
-
-func edgeKey(edge aristutor.Edge) string {
-	return fmt.Sprintf("%s -> %s [%s]", edge.From, edge.To, edge.Kind)
-}
-
-func printInterCourseEdgeDiff(label string, left, right []aristutor.InterCourseEdge) {
-	rightSet := map[string]bool{}
-	for _, edge := range right {
-		rightSet[interCourseEdgeKey(edge)] = true
-	}
-	var out []string
-	for _, edge := range left {
-		key := interCourseEdgeKey(edge)
-		if !rightSet[key] {
-			out = append(out, key)
-		}
-	}
-	sort.Strings(out)
-	if len(out) == 0 {
-		fmt.Printf("%s: (none)\n", label)
-		return
-	}
-	fmt.Printf("%s:\n", label)
-	for _, edge := range out {
-		fmt.Printf("  %s\n", edge)
-	}
-}
-
-func interCourseEdgeKey(edge aristutor.InterCourseEdge) string {
-	return fmt.Sprintf("%s/%s -> %s/%s [%s]", edge.From.CourseID, edge.From.NodeID, edge.To.CourseID, edge.To.NodeID, edge.Kind)
-}
-
 func courses(args []string) error {
 	fs := flag.NewFlagSet("courses", flag.ExitOnError)
 	api := fs.String("api", defaultAPI, "backend API base URL")
@@ -622,7 +678,7 @@ func courses(args []string) error {
 		return err
 	}
 	for _, course := range courses {
-		fmt.Printf("%s\t%s\tnodes=%d\tedges=%d\n", course.ID, course.Title, len(course.Nodes), len(course.Edges))
+		fmt.Printf("%s\t%s\tnodes=%d\tcapability_edges=%d\n", course.ID, course.Title, len(course.Nodes), len(course.CapabilityEdges))
 	}
 	return nil
 }
@@ -651,7 +707,8 @@ func status(args []string, learnerID string) error {
 
 func printProfile(profile aristutor.LearnerProfile) {
 	fmt.Printf("learner: %s\n", profile.LearnerID)
-	fmt.Printf("mastered: %s\n", joinIDs(masteredIDs(profile)))
+	fmt.Printf("ready_to_layer: %s\n", joinIDs(readyCapabilityIDs(profile)))
+	fmt.Printf("conditional_placement: %s\n", joinIDs(placementHypothesisIDs(profile)))
 	fmt.Printf("rewards: xp=%d streak=%d longest=%d", profile.Rewards.ExperiencePoints, profile.Rewards.CurrentStreak, profile.Rewards.LongestStreak)
 	if profile.Rewards.LastPracticeDate != "" {
 		fmt.Printf(" last_practice=%s", profile.Rewards.LastPracticeDate)
@@ -675,23 +732,27 @@ func printProfile(profile aristutor.LearnerProfile) {
 	if len(inProgress) > 0 {
 		fmt.Println("in_progress:")
 		for _, item := range inProgress {
-			fmt.Printf("  %s attempts=%d correct=%d", item.id, item.record.Attempts, item.record.Correct)
-			if item.record.LastFailure != nil {
-				fmt.Printf(" last_failure=%s", item.record.LastFailure.Format(time.RFC3339))
-			}
-			fmt.Println()
+			fmt.Printf("  %s evidence=%d confidence=%.2f acquisition=%.2f\n", item.id, item.record.EvidenceCount, item.record.Confidence, item.record.Acquisition)
 		}
 	}
-	fmt.Printf("reviews: %d scheduled\n", len(profile.Reviews))
-	if len(profile.Reviews) > 0 {
+	scheduled := 0
+	for _, state := range profile.CapabilityState {
+		if !state.NextReviewAt.IsZero() {
+			scheduled++
+		}
+	}
+	fmt.Printf("capability_reviews: %d scheduled\n", scheduled)
+	if scheduled > 0 {
 		var ids []string
-		for id := range profile.Reviews {
-			ids = append(ids, string(id))
+		for id, state := range profile.CapabilityState {
+			if !state.NextReviewAt.IsZero() {
+				ids = append(ids, id)
+			}
 		}
 		sort.Strings(ids)
 		for _, id := range ids {
-			review := profile.Reviews[aristutor.ID(id)]
-			fmt.Printf("  %s due=%s reps=%d implicit=%.2f\n", id, review.DueAt.Format(time.RFC3339), review.SuccessfulReps, review.ImplicitReps)
+			state := profile.CapabilityState[id]
+			fmt.Printf("  %s due=%s reviews=%d lapses=%d\n", id, state.NextReviewAt.Format(time.RFC3339), state.SuccessfulReviews, state.ReviewLapses)
 		}
 	}
 	if len(profile.Queues) > 0 {
@@ -1015,106 +1076,6 @@ func loadWorkItem(api, learnerID, courseID string, seed int64, maxItems int, aut
 	return item, err
 }
 
-func complete(args []string) error {
-	if len(args) < 3 {
-		return fmt.Errorf("usage: aristutor complete <learner-id> <course-id> <node-id> --correct N --total N")
-	}
-	learnerID, courseID, nodeID := args[0], args[1], args[2]
-	fs := flag.NewFlagSet("complete", flag.ExitOnError)
-	api := fs.String("api", defaultAPI, "backend API base URL")
-	correct := fs.Int("correct", 1, "correct answers")
-	total := fs.Int("total", 1, "total answers")
-	sessionID := fs.String("session", "", "session id")
-	raw := fs.Bool("json", false, "print raw JSON")
-	if err := fs.Parse(args[3:]); err != nil {
-		return err
-	}
-	body, err := json.Marshal(map[string]any{"node_id": nodeID, "correct": *correct, "total": *total, "session_id": *sessionID})
-	if err != nil {
-		return err
-	}
-	data, err := requestBytes(http.MethodPost, *api, fmt.Sprintf("/learners/%s/courses/%s/complete", learnerID, courseID), body)
-	if err != nil {
-		return err
-	}
-	if *raw {
-		return printJSON(data)
-	}
-	var profile aristutor.LearnerProfile
-	if err := json.Unmarshal(data, &profile); err != nil {
-		return err
-	}
-	printProfile(profile)
-	return nil
-}
-
-func fail(args []string) error {
-	if len(args) < 3 {
-		return fmt.Errorf("usage: aristutor fail <learner-id> <course-id> <node-id> [--kp id] [--reason text]")
-	}
-	learnerID, courseID, nodeID := args[0], args[1], args[2]
-	fs := flag.NewFlagSet("fail", flag.ExitOnError)
-	api := fs.String("api", defaultAPI, "backend API base URL")
-	kpID := fs.String("kp", "", "knowledge point id")
-	reason := fs.String("reason", "", "failure note")
-	sessionID := fs.String("session", "", "session id")
-	raw := fs.Bool("json", false, "print raw JSON")
-	if err := fs.Parse(args[3:]); err != nil {
-		return err
-	}
-	body, err := json.Marshal(map[string]any{"node_id": nodeID, "knowledge_point_id": *kpID, "reason": *reason, "session_id": *sessionID})
-	if err != nil {
-		return err
-	}
-	data, err := requestBytes(http.MethodPost, *api, fmt.Sprintf("/learners/%s/courses/%s/fail", learnerID, courseID), body)
-	if err != nil {
-		return err
-	}
-	if *raw {
-		return printJSON(data)
-	}
-	var profile aristutor.LearnerProfile
-	if err := json.Unmarshal(data, &profile); err != nil {
-		return err
-	}
-	printProfile(profile)
-	return nil
-}
-
-func review(args []string) error {
-	if len(args) < 3 {
-		return fmt.Errorf("usage: aristutor review <learner-id> <course-id> <node-id> --correct N --total N [--looked-up]")
-	}
-	learnerID, courseID, nodeID := args[0], args[1], args[2]
-	fs := flag.NewFlagSet("review", flag.ExitOnError)
-	api := fs.String("api", defaultAPI, "backend API base URL")
-	correct := fs.Int("correct", 1, "correct answers")
-	total := fs.Int("total", 1, "total answers")
-	lookedUp := fs.Bool("looked-up", false, "learner used reference material")
-	sessionID := fs.String("session", "", "session id")
-	raw := fs.Bool("json", false, "print raw JSON")
-	if err := fs.Parse(args[3:]); err != nil {
-		return err
-	}
-	body, err := json.Marshal(map[string]any{"node_id": nodeID, "correct": *correct, "total": *total, "looked_up": *lookedUp, "session_id": *sessionID})
-	if err != nil {
-		return err
-	}
-	data, err := requestBytes(http.MethodPost, *api, fmt.Sprintf("/learners/%s/courses/%s/review", learnerID, courseID), body)
-	if err != nil {
-		return err
-	}
-	if *raw {
-		return printJSON(data)
-	}
-	var profile aristutor.LearnerProfile
-	if err := json.Unmarshal(data, &profile); err != nil {
-		return err
-	}
-	printProfile(profile)
-	return nil
-}
-
 func getJSON(args []string, path string) error {
 	fs := flag.NewFlagSet("get", flag.ExitOnError)
 	api := fs.String("api", defaultAPI, "backend API base URL")
@@ -1153,6 +1114,16 @@ func requestBytes(method, api, path string, body []byte) ([]byte, error) {
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
+	if token := strings.TrimSpace(os.Getenv("ARISTUTOR_TOKEN")); token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	if method != http.MethodGet && method != http.MethodHead {
+		keyBytes := make([]byte, 16)
+		if _, err := rand.Read(keyBytes); err != nil {
+			return nil, fmt.Errorf("generate idempotency key: %w", err)
+		}
+		req.Header.Set("Idempotency-Key", hex.EncodeToString(keyBytes))
+	}
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		return nil, err
@@ -1189,7 +1160,7 @@ func printQueue(data []byte) error {
 	for i, item := range queue.Items {
 		fmt.Printf("%d. %s %s", i+1, item.Type, item.NodeID)
 		if len(item.ReviewOf) > 0 {
-			fmt.Printf(" review_of=%s", joinIDs(item.ReviewOf))
+			fmt.Printf(" review_of=%s", joinCapabilityRefs(item.ReviewOf))
 		}
 		if item.Reason != "" {
 			fmt.Printf(" - %s", item.Reason)
@@ -1898,12 +1869,21 @@ func canAutoQueue(err error) bool {
 	return strings.Contains(message, "no queue") || strings.Contains(message, "no actionable")
 }
 
-func masteredIDs(profile aristutor.LearnerProfile) []aristutor.ID {
+func readyCapabilityIDs(profile aristutor.LearnerProfile) []aristutor.ID {
 	var ids []aristutor.ID
-	for id, record := range profile.Mastery {
-		if record.IsMastered {
-			ids = append(ids, id)
+	for _, record := range profile.CapabilityState {
+		if record.ReadyToLayer {
+			ids = append(ids, record.Capability.CapabilityID)
 		}
+	}
+	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+	return ids
+}
+
+func placementHypothesisIDs(profile aristutor.LearnerProfile) []aristutor.ID {
+	ids := make([]aristutor.ID, 0, len(profile.PlacementHypotheses))
+	for _, hypothesis := range profile.PlacementHypotheses {
+		ids = append(ids, hypothesis.Capability.CapabilityID)
 	}
 	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
 	return ids
@@ -1911,14 +1891,14 @@ func masteredIDs(profile aristutor.LearnerProfile) []aristutor.ID {
 
 type inProgressRecord struct {
 	id     aristutor.ID
-	record aristutor.MasteryRecord
+	record aristutor.CapabilityState
 }
 
 func inProgressRecords(profile aristutor.LearnerProfile) []inProgressRecord {
 	var records []inProgressRecord
-	for id, record := range profile.Mastery {
-		if !record.IsMastered && record.Attempts > 0 {
-			records = append(records, inProgressRecord{id: id, record: record})
+	for _, record := range profile.CapabilityState {
+		if !record.ReadyToLayer && record.EvidenceCount > 0 {
+			records = append(records, inProgressRecord{id: record.Capability.CapabilityID, record: record})
 		}
 	}
 	sort.Slice(records, func(i, j int) bool { return records[i].id < records[j].id })
@@ -1932,6 +1912,14 @@ func joinIDs(ids []aristutor.ID) string {
 	parts := make([]string, len(ids))
 	for i, id := range ids {
 		parts[i] = string(id)
+	}
+	return strings.Join(parts, ",")
+}
+
+func joinCapabilityRefs(references []aristutor.CapabilityRef) string {
+	parts := make([]string, len(references))
+	for index, reference := range references {
+		parts[index] = reference.QualifiedID()
 	}
 	return strings.Join(parts, ",")
 }
@@ -1954,6 +1942,7 @@ course:
   export-course <id> --out f
   validate-course --file f
   validate-catalog --courses dir
+  generate-items --course ID --release ID --capability ID --model MODEL --skill SKILL
   compare-courses baseline.json candidate.json
   tutor-harness --trajectory f --models model-a,model-b --out report.html
   learner-trajectory --file f [--api URL] [--json-out report.json]
@@ -1987,9 +1976,6 @@ debug/workflow:
   finish <id> <course> <node> [--type lesson] --correct N --total N [--looked-up]
   debug-node <course> <node>
   debug-review <id> <course> <node>
-  complete <id> <course> <node> --correct N --total N
-  fail <id> <course> <node> [--kp id]
-  review <id> <course> <node> --correct N --total N [--looked-up]
 
 All endpoint-backed commands accept --api, defaulting to http://127.0.0.1:8080.
 `)

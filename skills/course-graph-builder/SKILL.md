@@ -1,6 +1,6 @@
 ---
 name: course-graph-builder
-description: Create, extend, revise, connect, and audit source-grounded Aristutor course graphs from textbooks, papers, notes, syllabi, Markdown/PDF/text resources, software repositories, existing lessons, or learner feedback. Use when Codex needs to ingest or add source coverage; write a motivating course opening; turn a codebase into a developer guided tour; create or edit course JSON; author internal or inter-course edges; split, merge, move, or remove curriculum entities; build complete prerequisite lessons plus acquisition and reserved-review problem banks; repair dependencies or ambiguous problems; preserve learner-state compatibility; generate and attach diagrams, plots, images, or interactive media; or validate and compare course revisions.
+description: Create, extend, revise, connect, and audit source-grounded Aristutor course graphs from textbooks, papers, notes, syllabi, Markdown/PDF/text resources, software repositories, existing lessons, or learner feedback. Use when Codex needs to ingest or add source coverage; write a motivating course opening; turn a codebase into a developer guided tour; create or edit capability-first v3 course JSON; author explicit release-qualified capabilities, evidence contracts, activities, and capability edges; split, merge, move, or remove curriculum entities; build complete prerequisite lessons plus acquisition and reserved-review problem banks; repair dependencies or ambiguous problems; generate and attach diagrams, plots, images, or interactive media; or validate and compare course revisions.
 ---
 
 # Course Graph Builder
@@ -11,12 +11,13 @@ Require all of these outcomes:
 
 1. Account for every instruction-bearing idea in the declared source scope.
 2. Give each knowledge point one independently diagnosable objective and each lesson node one coherent progression.
-3. Make prerequisite edges express actual learning necessity.
+3. Make release-qualified capability prerequisites express actual learning necessity and the required evidence level.
 4. Make every problem require the learner to do domain work on a concrete case.
 5. Emit structurally valid output with no placeholders, dangling references, or silent scope gaps.
 6. Connect courses only when task-level evidence justifies the link; unrelated subjects may remain separate graph components.
 7. Make every learner-visible page understandable at its delivery surface: define or prerequisite technical language, and make every problem independently clear when shown without its lesson title, exposition, rubric, or neighboring pages.
 8. Open with a brief, motivating vision of the destination before asking the learner to absorb implementation detail or a bundle of prerequisite terminology.
+9. Emit only graph schema v3 with an immutable `release_id`, authored capability criteria and evidence policies, capability edges, and one explicit lesson activity per node.
 
 ## Required References
 
@@ -44,7 +45,7 @@ For a revision, preserve a baseline and run `scripts/audit_course_diff.py baseli
 - Distinguish source-backed content from inferred prerequisites needed to make that content teachable.
 - Write a one-sentence course promise: why this study is worth doing, what concrete capability the learner will gain, and what representative destination will make that capability visible. Use it to constrain the opening lesson; do not turn it into a list of every topic.
 - Never silently sample a requested source. For a large source, process chunks through one shared concept registry, then merge and deduplicate them. Call a graph partial only when its declared scope is partial.
-- Load the existing course catalog before assigning new node IDs or dependencies. Node IDs must currently be unique across the catalog because learner mastery and review projections still use node IDs as persistent keys.
+- Load the existing course catalog before assigning dependencies. Node IDs are local to a course; every persistent knowledge, remediation, and graph relationship must use an exact release-qualified capability reference.
 
 ### 2. Build a coverage ledger before writing nodes
 
@@ -75,7 +76,7 @@ First split source content into minimum knowledge points. Split a candidate know
 - The title joins objectives with commas, slashes, “and,” or “versus”; treat this as a warning and apply the tests above.
 - One part could remediate a later failure without reteaching the other parts.
 
-Treat inferred prerequisites and terminology foundations exactly like source-direct content. A prerequisite node is not a glossary, readiness checklist, or permission to compress several definitions. If later work requires the learner to recognize, retrieve, distinguish, construct, or use two terms independently, make them separate knowledge points and normally separate lesson nodes, each with aligned exposition, concrete worked examples, acquisition problems, and reserved-review problems. A one-sentence incidental gloss may remain local only when the term itself is not a mastery target.
+Treat inferred prerequisites and terminology foundations exactly like source-direct content. A prerequisite node is not a glossary, readiness checklist, or permission to compress several definitions. If later work requires the learner to recognize, retrieve, distinguish, construct, or use two terms independently, make them separate capabilities and normally separate lesson nodes, each with aligned exposition, concrete worked examples, acquisition problems, and reserved-review problems. A one-sentence incidental gloss may remain local only when the term itself is not a capability target.
 
 Merge source atoms into one knowledge point only when all parts express the same generative rule or capability, use the same prerequisite set, are necessarily exercised together, and would receive the same remediation. Keep mere examples and interchangeable instances inside a knowledge point. If individual dates, terms, symbols, vocabulary items, or forms must be independently retrieved or produced, model them separately; otherwise keep them as instances of a transferable rule.
 
@@ -86,9 +87,9 @@ Then group one or more ordered knowledge points into a lesson node only when the
 - form a short progression worth scheduling and mastering as one unit;
 - can use per-knowledge-point `key_prerequisites` to localize failure without over-gating the whole lesson.
 
-Default to one minimum knowledge point per lesson. Use multiple knowledge points only when they are inseparable steps or facets of one scheduled capability and would receive the same mastery decision and remediation. Never group them merely to shorten the graph or front-load vocabulary.
+Default to one minimum knowledge point per lesson. Use multiple knowledge points only when they form one coherent activity with shared entry conditions; keep their evidence and review projections independent. Never group them merely to shorten the graph or front-load vocabulary.
 
-Split lesson nodes when knowledge points need different hard-prerequisite paths, should unlock or be reviewed independently, use different modalities, or make the combined mastery signal ambiguous. Do not preserve source bundling for convenience. Create later comparison or synthesis knowledge points or nodes when the learner must coordinate already-mastered atoms.
+Split lesson nodes when knowledge points need different hard-prerequisite paths, should be scheduled independently, or use different modalities. Do not preserve source bundling for convenience. Create later comparison or synthesis capabilities when the learner must coordinate already-established atoms.
 
 ### 4. Prove the lesson dependencies
 
@@ -97,19 +98,19 @@ Sketch a representative target task for each atom before wiring the graph. For e
 - Use `prerequisite` only for a true gate.
 - Use `association` for a useful contrast or relationship that should not block progress.
 - Use `encompassing` from the later/richer task to the earlier skill it necessarily exercises. Never point an encompassing edge from a prerequisite toward its dependent.
-- Keep `key_prerequisites` to existing earlier nodes on a prerequisite path.
+- Keep `key_prerequisites` as exact release-qualified capability references on a prerequisite path.
 - Label prerequisite and encompassing edges with the capability dependency, not merely “builds on.”
 - Remove redundant direct prerequisites when a path already captures the same dependency, unless the direct edge changes remediation behavior.
 - Require the prerequisite subgraph to be acyclic and every non-root node to be reachable from appropriate roots.
 - Finalize encompassing edges only after writing problems; derive them from earlier skills that successful performance actually exercises, not from topics mentioned in exposition.
-- Check course boundaries as well as the current file. When a task requires a capability taught in another course, use `inter_course_edges` with qualified `{course_id, node_id}` endpoints instead of duplicating the capability or inventing a local root.
-- Store each inter-course edge exactly once: prerequisite edges in the dependent (`to`) course, encompassing edges in the richer (`from`) course, and associations in the lexicographically first endpoint course. Do not invent a bridge merely to force unrelated courses into one connected graph.
-- Apply the same dependency witness, direction, weight, cycle, and problem-evidence rules to inter-course edges. Reconcile both endpoint courses and every existing inter-course declaration before adding one.
+- Check course boundaries as well as the current file. Every relationship uses the same release-qualified `capability_edges` shape; never duplicate an external capability or invent a local root.
+- Store each cross-course capability edge exactly once: prerequisites in the dependent (`to`) course, encompassing edges in the richer (`from`) course, and associations in the lexicographically first endpoint course. Do not invent a bridge merely to force unrelated courses into one connected graph.
+- Apply the same dependency witness, minimum-level, direction, weight, cycle, and problem-evidence rules across course releases. Reconcile both endpoint courses before adding one.
 
 ### 5. Author aligned lessons and worked examples
 
 - Make the `course-orientation` lesson a gentle on-ramp. In roughly one short screen, answer: why this course, what concrete destination it reaches, what the learner will be able to do, and what one representative case looks like. Use plain language, progressive disclosure, and a selective diagram when it clarifies the journey. Do not enumerate internal components, define the course's whole vocabulary, paste a syllabus, or teach edge cases. State explicitly which detail the learner does **not** need yet.
-- Give the orientation one real learning target rather than assessing recall of the roadmap. Its examples and problems should operate on the motivating phenomenon or representative case—for example, preserve meaning across two notations—not ask the learner to repeat course promises or list future lesson names.
+- Keep a pure orientation non-assessable: one zero-problem knowledge point may carry its title and exposition, while activity completion records navigation without creating a knowledge claim. If the opening also teaches a real capability, split that into the first ordinary lesson with aligned examples and problems.
 - Write the node summary as one coherent lesson-level capability and order its knowledge points from basic to advanced.
 - Give each knowledge point one observable target. Keep its exposition limited to that atom and the minimum local vocabulary needed to use it.
 - Define a technical term before using it to explain another technical term. On first use, give a plain-language meaning and a concrete instance, or link the lesson through a true prerequisite path to the node that did so. Titles, summaries, source links, diagrams, code identifiers, and assumed repository familiarity do not count as definitions.
@@ -164,6 +165,7 @@ Also compare prompts, examples, choice sets, rubrics, sample answers, and correc
 ### 8. Output and validate
 
 - Emit valid Aristutor JSON with stable lowercase-hyphen IDs. Production courses live under `course-graphs/`; do not introduce a built-in Go course seed.
+- Author the v3 release contract directly. Never omit criteria, evidence policy, capability edges, or activities in expectation that the runtime will derive them. Use `skills/convert-course-graphs` only for a one-time conversion of an existing pre-v3 file.
 - Preserve source anchors in the companion source map or final audit note; do not invent unsupported course JSON fields.
 - Before revising an older unpartitioned course, run `scripts/migrate_problem_partitions.py` and review its thin-bank report. The migration preserves problem content and IDs; it does not pretend a small existing bank meets the newer 4+2 quality target.
 - Run the JSON linter:
@@ -179,7 +181,7 @@ Also compare prompts, examples, choice sets, rubrics, sample answers, and correc
   Omit `--source-map` only when the deliverable uses a prose audit note instead of a companion map.
 
 - Load JSON through `go run ./cmd/aristutor validate-course --file path/to/course.json` when working in this repo.
-- After adding a course, changing a node ID, or editing any inter-course edge, run `go run ./cmd/aristutor validate-catalog --courses course-graphs` so both endpoints, catalog-wide node identity, duplicate declarations, and global prerequisite cycles are checked together.
+- After adding a course or editing a cross-course capability edge, run `go run ./cmd/aristutor validate-catalog --courses course-graphs` so both release-qualified endpoints, duplicate declarations, and global prerequisite cycles are checked together.
 - For a new or materially rebuilt course, resolve every linter warning and keep `--strict`; a thin prerequisite bank or missing/gated orientation is not complete. When revising older content, record baseline warnings separately and do not attribute them to the candidate, but do not introduce new warnings.
 - When revising an existing graph, compare node IDs and edge sets. A revision that claims finer granularity or changed ordering must contain the corresponding structural change, not only more examples or problems.
 - Test generated and interactive media in the learner frontend, including narrow layouts and static fallbacks. Reconcile the representation ledger: every meaningful visual opportunity must have an artifact or a recorded reason for preferring structured text.

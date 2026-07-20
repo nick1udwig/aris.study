@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700" role="img" aria-labelledby="title desc">
+  <title id="title">An additive offset changes one base quantity by a fixed amount</title>
+  <desc id="desc">Two aligned bars show blue tiles as one x segment and red tiles as the same x segment followed by a hatched segment labeled 7 more.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L12,6 L0,12 z" fill="#15211f"/></marker>
+    <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#aab8b3" stroke-width="3"/></pattern>
+  </defs>
+  <rect width="1200" height="700" fill="#f8f6ef"/>
+  <style>
+    text { font-family: "DejaVu Sans", Arial, sans-serif; fill: #15211f; }
+    .title { font-size: 31px; font-weight: 700; }
+    .subtitle { font-size: 17px; fill: #50615d; }
+    .label { font-size: 18px; font-weight: 650; }
+    .small { font-size: 15px; fill: #50615d; }
+    .tiny { font-size: 13px; fill: #50615d; }
+    .code { font-family: "DejaVu Sans Mono", monospace; font-size: 16px; }
+    .value { font-size: 18px; font-weight: 750; }
+  </style>
+  <text class="title" x="52" y="52">An additive offset changes one base quantity by a fixed amount</text>
+  <text class="subtitle" x="52" y="82">Red tiles are the blue-tile count x plus seven additional tiles</text>
+  <text class="label" x="225" y="215" text-anchor="end">blue tiles</text>
+  <rect x="260.0" y="180" width="410.0" height="70" fill="#ffffff" stroke="#15211f" stroke-width="2"/>
+  <text class="label" x="465.0" y="222.0" text-anchor="middle"><tspan x="465.0" dy="0">x</tspan></text>
+  <text class="small" x="260" y="274">chosen base quantity</text>
+  <text class="label" x="225" y="327" text-anchor="end">red tiles</text>
+  <rect x="260.0" y="292" width="410.0" height="70" fill="#ffffff" stroke="#15211f" stroke-width="2"/>
+  <text class="label" x="465.0" y="334.0" text-anchor="middle"><tspan x="465.0" dy="0">x</tspan></text>
+  <rect x="670.0" y="292" width="410.0" height="70" fill="url(#hatch)" stroke="#15211f" stroke-width="2"/>
+  <text class="label" x="875.0" y="334.0" text-anchor="middle"><tspan x="875.0" dy="0">+7</tspan></text>
+  <text class="small" x="260" y="386">same base plus a fixed offset</text>
+  <text class="code" x="600.0" y="595.0" text-anchor="middle"><tspan x="600.0" dy="0">red tiles = x + 7</tspan></text>
+  <line x1="52" y1="650" x2="1148" y2="650" stroke="#aab8b3"/>
+  <text class="tiny" x="52" y="677">Separate the shared x portion from the fixed offset before writing the expression.</text>
+</svg>

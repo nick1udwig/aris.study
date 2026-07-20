@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="702" viewBox="0 0 1200 702" role="img" aria-labelledby="title desc">
+  <title id="title">A catalog is one graph assembled from many files</title>
+  <desc id="desc">Two course-file boxes contain local nodes. A qualified cross-course prerequisite is stored once in the dependent course. A duplicate bare node ID is marked invalid across the catalog.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L12,6 L0,12 z" fill="#15211f"/></marker>
+    <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#aab8b3" stroke-width="3"/></pattern>
+  </defs>
+  <rect width="1200" height="702" fill="#f8f6ef"/>
+  <style>
+    text { font-family: "DejaVu Sans", Arial, sans-serif; fill: #15211f; }
+    .title { font-size: 31px; font-weight: 700; }
+    .subtitle { font-size: 17px; fill: #50615d; }
+    .label { font-size: 18px; font-weight: 650; }
+    .small { font-size: 15px; fill: #50615d; }
+    .tiny { font-size: 13px; fill: #50615d; }
+    .code { font-family: "DejaVu Sans Mono", monospace; font-size: 16px; }
+    .value { font-size: 18px; font-weight: 750; }
+  </style>
+  <text class="title" x="52" y="52">A catalog is one graph assembled from many files</text>
+  <text class="subtitle" x="52" y="82">Qualified endpoints, global node identity, and single edge ownership keep the union coherent</text>
+  <path d="M 210.0 200.0 L 210.0 279.4" fill="none" stroke="#15211f" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <path d="M 720.0 200.0 L 720.0 279.4" fill="none" stroke="#15211f" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <path d="M 319.0 330.0 L 565.2 330.0" fill="none" stroke="#15211f" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <path d="M 789.7 373.1 L 920.4 453.9" fill="none" stroke="#15211f" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <rect x="175.6" y="227.7" width="68.8" height="25.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="210.0" y="244.7" text-anchor="middle"><tspan x="210.0" dy="0">contains</tspan></text>
+  <rect x="685.6" y="227.7" width="68.8" height="25.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="720.0" y="244.7" text-anchor="middle"><tspan x="720.0" dy="0">contains</tspan></text>
+  <rect x="393.5" y="318.0" width="97.2" height="42.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="442.1" y="335.0" text-anchor="middle"><tspan x="442.1" dy="0">qualified</tspan><tspan x="442.1" dy="17">prerequisite</tspan></text>
+  <rect x="788.7" y="401.5" width="132.7" height="25.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="855.0" y="418.5" text-anchor="middle"><tspan x="855.0" dy="0">invalid duplicate</tspan></text>
+  <rect x="85.0" y="114.0" width="250.0" height="82.0" rx="14" fill="#dbeafe" stroke="#2563eb" stroke-width="3"/><text class="label" x="210.0" y="161.0" text-anchor="middle"><tspan x="210.0" dy="0">Course A file</tspan></text>
+  <rect x="105.0" y="289.0" width="210.0" height="82.0" rx="14" fill="#ffffff" stroke="#15211f" stroke-width="3"/><text class="code" x="210.0" y="336.0" text-anchor="middle"><tspan x="210.0" dy="0">A:fractions</tspan></text>
+  <rect x="595.0" y="114.0" width="250.0" height="82.0" rx="14" fill="#fef3c7" stroke="#b45309" stroke-width="3"/><text class="label" x="720.0" y="148.0" text-anchor="middle"><tspan x="720.0" dy="0">Course B file</tspan></text><text class="tiny" x="720.0" y="170.0" text-anchor="middle"><tspan x="720.0" dy="0">owns prerequisite edge</tspan></text>
+  <rect x="575.0" y="289.0" width="290.0" height="82.0" rx="14" fill="#ffffff" stroke="#15211f" stroke-width="3"/><text class="code" x="720.0" y="336.0" text-anchor="middle"><tspan x="720.0" dy="0">B:rational-expressions</tspan></text>
+  <rect x="880.0" y="459.0" width="230.0" height="82.0" rx="14" fill="#fee2e2" stroke="#b91c1c" stroke-width="3"/><text class="label" x="995.0" y="493.0" text-anchor="middle"><tspan x="995.0" dy="0">bare ID: fractions</tspan></text><text class="tiny" x="995.0" y="515.0" text-anchor="middle"><tspan x="995.0" dy="0">catalog collision</tspan></text>
+  <text class="small" x="600.0" y="608.0" text-anchor="middle"><tspan x="600.0" dy="0">Store a prerequisite edge once in the dependent (to) course and validate the catalog-wide DAG.</tspan></text>
+  <line x1="52" y1="652" x2="1148" y2="652" stroke="#aab8b3"/>
+  <text class="tiny" x="52" y="679">Follow a cross-course prerequisite from its owning file to both qualified endpoints.</text>
+</svg>

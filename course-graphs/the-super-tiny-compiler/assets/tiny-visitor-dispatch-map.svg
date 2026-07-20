@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700" role="img" aria-labelledby="title desc">
+  <title id="title">Visitor methods are optional and type-indexed</title>
+  <desc id="desc">A three-row matrix shows Program with no hook and no callback, CallExpression with no hook and no callback, and NumberLiteral with enter hook logging the number node and parent CallExpression.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L12,6 L0,12 z" fill="#15211f"/></marker>
+    <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#aab8b3" stroke-width="3"/></pattern>
+  </defs>
+  <rect width="1200" height="700" fill="#f8f6ef"/>
+  <style>
+    text { font-family: "DejaVu Sans", Arial, sans-serif; fill: #15211f; }
+    .title { font-size: 31px; font-weight: 700; }
+    .subtitle { font-size: 17px; fill: #50615d; }
+    .label { font-size: 18px; font-weight: 650; }
+    .small { font-size: 15px; fill: #50615d; }
+    .tiny { font-size: 13px; fill: #50615d; }
+    .code { font-family: "DejaVu Sans Mono", monospace; font-size: 16px; }
+    .value { font-size: 18px; font-weight: 750; }
+  </style>
+  <text class="title" x="52" y="52">Visitor methods are optional and type-indexed</text>
+  <text class="subtitle" x="52" y="82">Only NumberLiteral.enter exists, so Program and CallExpression produce no log entries</text>
+  <rect x="58.0" y="145" width="361.3333333333333" height="66" fill="#e2e8f0" stroke="#aab8b3"/>
+  <text class="label" x="238.7" y="181.0" text-anchor="middle"><tspan x="238.7" dy="0">Visited node</tspan></text>
+  <rect x="419.3333333333333" y="145" width="361.3333333333333" height="66" fill="#e2e8f0" stroke="#aab8b3"/>
+  <text class="label" x="600.0" y="181.0" text-anchor="middle"><tspan x="600.0" dy="0">Supplied hook</tspan></text>
+  <rect x="780.6666666666666" y="145" width="361.3333333333333" height="66" fill="#e2e8f0" stroke="#aab8b3"/>
+  <text class="label" x="961.3" y="181.0" text-anchor="middle"><tspan x="961.3" dy="0">Observed callback</tspan></text>
+  <rect x="58.0" y="211" width="361.3333333333333" height="88" fill="#ffffff" stroke="#aab8b3"/>
+  <text class="small" x="238.7" y="255.0" text-anchor="middle"><tspan x="238.7" dy="0">Program</tspan></text>
+  <rect x="419.3333333333333" y="211" width="361.3333333333333" height="88" fill="#ffffff" stroke="#aab8b3"/>
+  <text class="small" x="600.0" y="255.0" text-anchor="middle"><tspan x="600.0" dy="0">none</tspan></text>
+  <rect x="780.6666666666666" y="211" width="361.3333333333333" height="88" fill="#ffffff" stroke="#aab8b3"/>
+  <text class="small" x="961.3" y="255.0" text-anchor="middle"><tspan x="961.3" dy="0">no callback</tspan></text>
+  <rect x="58.0" y="299" width="361.3333333333333" height="88" fill="#f8f6ef" stroke="#aab8b3"/>
+  <text class="small" x="238.7" y="343.0" text-anchor="middle"><tspan x="238.7" dy="0">CallExpression add</tspan></text>
+  <rect x="419.3333333333333" y="299" width="361.3333333333333" height="88" fill="#f8f6ef" stroke="#aab8b3"/>
+  <text class="small" x="600.0" y="343.0" text-anchor="middle"><tspan x="600.0" dy="0">none</tspan></text>
+  <rect x="780.6666666666666" y="299" width="361.3333333333333" height="88" fill="#f8f6ef" stroke="#aab8b3"/>
+  <text class="small" x="961.3" y="343.0" text-anchor="middle"><tspan x="961.3" dy="0">no callback</tspan></text>
+  <rect x="58.0" y="387" width="361.3333333333333" height="88" fill="#ffffff" stroke="#aab8b3"/>
+  <text class="small" x="238.7" y="431.0" text-anchor="middle"><tspan x="238.7" dy="0">NumberLiteral 6</tspan></text>
+  <rect x="419.3333333333333" y="387" width="361.3333333333333" height="88" fill="#ffffff" stroke="#aab8b3"/>
+  <text class="small" x="600.0" y="431.0" text-anchor="middle"><tspan x="600.0" dy="0">enter</tspan></text>
+  <rect x="780.6666666666666" y="387" width="361.3333333333333" height="88" fill="#ffffff" stroke="#aab8b3"/>
+  <text class="small" x="961.3" y="431.0" text-anchor="middle"><tspan x="961.3" dy="0">log node 6 + parent</tspan><tspan x="961.3" dy="22">CallExpression</tspan></text>
+  <text class="small" x="600.0" y="615.0" text-anchor="middle"><tspan x="600.0" dy="0">Traversal still reaches every node; dispatch simply skips visitor methods that were not supplied.</tspan></text>
+  <line x1="52" y1="650" x2="1148" y2="650" stroke="#aab8b3"/>
+  <text class="tiny" x="52" y="677">Match each visited node type against the supplied visitor hooks before predicting callbacks.</text>
+</svg>

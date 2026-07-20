@@ -1,0 +1,3170 @@
+{
+  "schema_version": 2,
+  "id": "the-super-tiny-compiler",
+  "release_id": "the-super-tiny-compiler@0",
+  "title": "The Super Tiny Compiler",
+  "description": "A source-grounded course for JavaScript programmers learning to trace, diagnose, and test the complete toy compiler that translates parenthesized prefix calls into target-style function calls. It covers the guided implementation and staged test contract at upstream commit d8d4013, while explicitly treating the language and three-stage architecture as simplified teaching models.",
+  "source": "course-sources/the-super-tiny-compiler at commit d8d40130459d1537f6117a927947cd46c83182b0 (https://github.com/jamiebuilds/the-super-tiny-compiler): README.md lines 3-38, the-super-tiny-compiler.js lines 78-1053, and test.js lines 1-84.",
+  "media_assets": [
+    {
+      "id": "tiny-source-target-syntax-map",
+      "kind": "image",
+      "src": "assets/tiny-source-target-syntax-map.svg",
+      "mime_type": "image/svg+xml",
+      "alt": "Source prefix call multiply 3 7 maps to target callee multiply followed by arguments 3 and 7 inside parentheses separated by a comma. Connector arrows preserve the order 3 then 7.",
+      "caption": "Match the source function and arguments to their target positions before reading the printed result.",
+      "metadata": {
+        "generator": "skills/course-graph-builder/scripts/generate_acquisition_visuals.py",
+        "generation_method": "deterministic accessible SVG",
+        "source_node": "tiny-compiler-source-target-syntax",
+        "license": "original project asset; repository policy applies",
+        "color_dependency": "none; labels, position, shape, and line style carry meaning",
+        "instructional_use": "first worked example during acquisition"
+      }
+    },
+    {
+      "id": "tiny-compiler-pipeline-map",
+      "kind": "image",
+      "src": "assets/tiny-compiler-pipeline-map.svg",
+      "mime_type": "image/svg+xml",
+      "alt": "A five-stage pipeline shows source square 5, paren/name/number/paren tokens, a Program containing source CallExpression, a target Program containing call with callee and arguments, and output square(5);.",
+      "caption": "Compare each stage's output with the next stage's expected input to localize a defect.",
+      "metadata": {
+        "generator": "skills/course-graph-builder/scripts/generate_acquisition_visuals.py",
+        "generation_method": "deterministic accessible SVG",
+        "source_node": "tiny-compiler-pipeline-artifacts",
+        "license": "original project asset; repository policy applies",
+        "color_dependency": "none; labels, position, shape, and line style carry meaning",
+        "instructional_use": "first worked example during acquisition"
+      }
+    },
+    {
+      "id": "tiny-fixed-token-cursor",
+      "kind": "image",
+      "src": "assets/tiny-fixed-token-cursor.svg",
+      "mime_type": "image/svg+xml",
+      "alt": "A timeline shows index 0 opening parenthesis emitted then current 1, letters handled as a name run, index 5 closing parenthesis emitted then current 6 equal to input length.",
+      "caption": "Track cursor indices at both parentheses and stop when current equals input length.",
+      "metadata": {
+        "generator": "skills/course-graph-builder/scripts/generate_acquisition_visuals.py",
+        "generation_method": "deterministic accessible SVG",
+        "source_node": "tiny-compiler-token-classes",
+        "license": "original project asset; repository policy applies",
+        "color_dependency": "none; labels, position, shape, and line style carry meaning",
+        "instructional_use": "first worked example during acquisition"
+      }
+    },
+    {
+      "id": "tiny-maximal-run-trace",
+      "kind": "image",
+      "src": "assets/tiny-maximal-run-trace.svg",
+      "mime_type": "image/svg+xml",
+      "alt": "A five-step trace scans sum as a letter run, stops at index 3 on character 4, emits name sum, scans 42 as a digit run, and emits number 42.",
+      "caption": "Mark the maximal letter run, leave the cursor on `4`, then let the digit branch consume the remaining run.",
+      "metadata": {
+        "generator": "skills/course-graph-builder/scripts/generate_acquisition_visuals.py",
+        "generation_method": "deterministic accessible SVG",
+        "source_node": "tiny-compiler-run-tokens",
+        "license": "original project asset; repository policy applies",
+        "color_dependency": "none; labels, position, shape, and line style carry meaning",
+        "instructional_use": "first worked example during acquisition"
+      }
+    },
+    {
+      "id": "tiny-string-scanner-trace",
+      "kind": "image",
+      "src": "assets/tiny-string-scanner-trace.svg",
+      "mime_type": "image/svg+xml",
+      "alt": "A state flow consumes the opening quote, captures characters red space fox while inside-string state is active, consumes the closing quote, and emits one string token whose value is red fox.",
+      "caption": "Follow the quote-delimited branch and keep the embedded space inside the captured value.",
+      "metadata": {
+        "generator": "skills/course-graph-builder/scripts/generate_acquisition_visuals.py",
+        "generation_method": "deterministic accessible SVG",
+        "source_node": "tiny-compiler-string-tokens",
+        "license": "original project asset; repository policy applies",
+        "color_dependency": "none; labels, position, shape, and line style carry meaning",
+        "instructional_use": "first worked example during acquisition"
+      }
+    },
+    {
+      "id": "tiny-lexical-rejection-path",
+      "kind": "image",
+      "src": "assets/tiny-lexical-rejection-path.svg",
+      "mime_type": "image/svg+xml",
+      "alt": "A flow consumes opening parenthesis, name sum, number 2, then reaches at-sign. It matches no parenthesis, whitespace, number, string, or name branch and throws TypeError; no partial token array is returned.",
+      "caption": "Trace supported characters in order and stop at the exact first unsupported branch.",
+      "metadata": {
+        "generator": "skills/course-graph-builder/scripts/generate_acquisition_visuals.py",
+        "generation_method": "deterministic accessible SVG",
+        "source_node": "tiny-compiler-lexical-rejection",
+        "license": "original project asset; repository policy applies",
+        "color_dependency": "none; labels, position, shape, and line style carry meaning",
+        "instructional_use": "first worked example during acquisition"
+      }
+    },
+    {
+      "id": "tiny-source-ast-tree",
+      "kind": "image",
+      "src": "assets/tiny-source-ast-tree.svg",
+      "mime_type": "image/svg+xml",
+      "alt": "A Program root points to CallExpression avg. Avg has NumberLiteral 2 as first param and CallExpression neg as second param. Neg has NumberLiteral 5 as its only param.",
+      "caption": "Follow each source region to its typed AST parent and ordered child slot.",
+      "metadata": {
+        "generator": "skills/course-graph-builder/scripts/generate_acquisition_visuals.py",
+        "generation_method": "deterministic accessible SVG",
+        "source_node": "tiny-compiler-source-ast",
+        "license": "original project asset; repository policy applies",
+        "color_dependency": "none; labels, position, shape, and line style carry meaning",
+        "instructional_use": "first worked example during acquisition"
+      }
+    },
+    {
+      "id": "tiny-literal-parser-cursor",
+      "kind": "image",
+      "src": "assets/tiny-literal-parser-cursor.svg",
+      "mime_type": "image/svg+xml",
+      "alt": "A before-and-after flow shows current equals 2 at number token value 007, constructs NumberLiteral value 007, increments current once, returns the leaf, and leaves current equal 3.",
+      "caption": "Keep the token's lexical value while tracking the exact shared-cursor update.",
+      "metadata": {
+        "generator": "skills/course-graph-builder/scripts/generate_acquisition_visuals.py",
+        "generation_method": "deterministic accessible SVG",
+        "source_node": "tiny-compiler-literal-parser",
+        "license": "original project asset; repository policy applies",
+        "color_dependency": "none; labels, position, shape, and line style carry meaning",
+        "instructional_use": "first worked example during acquisition"
+      }
+    },
+    {
+      "id": "tiny-recursive-call-parse",
+      "kind": "image",
+      "src": "assets/tiny-recursive-call-parse.svg",
+      "mime_type": "image/svg+xml",
+      "alt": "A six-stage trace enters pow, recursive walk returns NumberLiteral 2, recursive walk enters neg, consumes NumberLiteral 3 and the inner closing parenthesis, returns CallExpression neg, then pow sees its own closing parenthesis.",
+      "caption": "Follow the shared cursor and call stack through both delimiter scopes.",
+      "metadata": {
+        "generator": "skills/course-graph-builder/scripts/generate_acquisition_visuals.py",
+        "generation_method": "deterministic accessible SVG",
+        "source_node": "tiny-compiler-call-parser",
+        "license": "original project asset; repository policy applies",
+        "color_dependency": "none; labels, position, shape, and line style carry meaning",
+        "instructional_use": "first worked example during acquisition"
+      }
+    },
+    {
+      "id": "tiny-program-body-accumulation",
+      "kind": "image",
+      "src": "assets/tiny-program-body-accumulation.svg",
+      "mime_type": "image/svg+xml",
+      "alt": "A timeline shows first walk consuming up through its closing parenthesis and appending body index 0, then second walk consuming down and appending body index 1, producing two ordered siblings.",
+      "caption": "Mark each complete walk range and append its returned node before parsing the next form.",
+      "metadata": {
+        "generator": "skills/course-graph-builder/scripts/generate_acquisition_visuals.py",
+        "generation_method": "deterministic accessible SVG",
+        "source_node": "tiny-compiler-program-parser",
+        "license": "original project asset; repository policy applies",
+        "color_dependency": "none; labels, position, shape, and line style carry meaning",
+        "instructional_use": "first worked example during acquisition"
+      }
+    },
+    {
+      "id": "tiny-depth-first-event-order",
+      "kind": "image",
+      "src": "assets/tiny-depth-first-event-order.svg",
+      "mime_type": "image/svg+xml",
+      "alt": "An eight-step event timeline lists enter Program, enter call f, enter number 1, exit 1, enter number 2, exit 2, exit f, and exit Program.",
+      "caption": "Read the synchronized event sequence around the tree and predict the next callback.",
+      "metadata": {
+        "generator": "skills/course-graph-builder/scripts/generate_acquisition_visuals.py",
+        "generation_method": "deterministic accessible SVG",
+        "source_node": "tiny-compiler-depth-first-traversal",
+        "license": "original project asset; repository policy applies",
+        "color_dependency": "none; labels, position, shape, and line style carry meaning",
+        "instructional_use": "first worked example during acquisition"
+      }
+    },
+    {
+      "id": "tiny-visitor-dispatch-map",
+      "kind": "image",
+      "src": "assets/tiny-visitor-dispatch-map.svg",
+      "mime_type": "image/svg+xml",
+      "alt": "A three-row matrix shows Program with no hook and no callback, CallExpression with no hook and no callback, and NumberLiteral with enter hook logging the number node and parent CallExpression.",
+      "caption": "Match each visited node type against the supplied visitor hooks before predicting callbacks.",
+      "metadata": {
+        "generator": "skills/course-graph-builder/scripts/generate_acquisition_visuals.py",
+        "generation_method": "deterministic accessible SVG",
+        "source_node": "tiny-compiler-visitor-dispatch",
+        "license": "original project asset; repository policy applies",
+        "color_dependency": "none; labels, position, shape, and line style carry meaning",
+        "instructional_use": "first worked example during acquisition"
+      }
+    },
+    {
+      "id": "tiny-literal-target-preservation",
+      "kind": "image",
+      "src": "assets/tiny-literal-target-preservation.svg",
+      "mime_type": "image/svg+xml",
+      "alt": "Two panels show separate source and target NumberLiteral objects. Both have type NumberLiteral and value string 08; an arrow labeled fresh node separates their identities.",
+      "caption": "Compare source and target identities separately from their preserved type/value fields.",
+      "metadata": {
+        "generator": "skills/course-graph-builder/scripts/generate_acquisition_visuals.py",
+        "generation_method": "deterministic accessible SVG",
+        "source_node": "tiny-compiler-target-ast",
+        "license": "original project asset; repository policy applies",
+        "color_dependency": "none; labels, position, shape, and line style carry meaning",
+        "instructional_use": "first worked example during acquisition"
+      }
+    },
+    {
+      "id": "tiny-context-insertion-flow",
+      "kind": "image",
+      "src": "assets/tiny-context-insertion-flow.svg",
+      "mime_type": "image/svg+xml",
+      "alt": "A graph maps source Program context to target Program body, source CallExpression sum to target CallExpression callee sum, and source literals 1 and 2 through the call context into target arguments.",
+      "caption": "Follow each transformed node through the context owned by its source parent.",
+      "metadata": {
+        "generator": "skills/course-graph-builder/scripts/generate_acquisition_visuals.py",
+        "generation_method": "deterministic accessible SVG",
+        "source_node": "tiny-compiler-context-transform",
+        "license": "original project asset; repository policy applies",
+        "color_dependency": "none; labels, position, shape, and line style carry meaning",
+        "instructional_use": "first worked example during acquisition"
+      }
+    },
+    {
+      "id": "tiny-statement-wrapping-map",
+      "kind": "image",
+      "src": "assets/tiny-statement-wrapping-map.svg",
+      "mime_type": "image/svg+xml",
+      "alt": "Three panels compare source parent Program, target call run with argument 1, and final ExpressionStatement in newAst body. A note contrasts nested calls whose source parent is CallExpression and are not wrapped.",
+      "caption": "Inspect the source parent type before deciding whether to wrap the transformed target call.",
+      "metadata": {
+        "generator": "skills/course-graph-builder/scripts/generate_acquisition_visuals.py",
+        "generation_method": "deterministic accessible SVG",
+        "source_node": "tiny-compiler-statement-wrapping",
+        "license": "original project asset; repository policy applies",
+        "color_dependency": "none; labels, position, shape, and line style carry meaning",
+        "instructional_use": "first worked example during acquisition"
+      }
+    },
+    {
+      "id": "tiny-code-generation-delimiters",
+      "kind": "image",
+      "src": "assets/tiny-code-generation-delimiters.svg",
+      "mime_type": "image/svg+xml",
+      "alt": "A matrix shows Identifier with stored name total producing total, StringLiteral with stored value two words producing quoted two words, and the delimiter rule for each target node type.",
+      "caption": "Choose output delimiters from node type rather than assuming the stored value already contains them.",
+      "metadata": {
+        "generator": "skills/course-graph-builder/scripts/generate_acquisition_visuals.py",
+        "generation_method": "deterministic accessible SVG",
+        "source_node": "tiny-compiler-code-generation",
+        "license": "original project asset; repository policy applies",
+        "color_dependency": "none; labels, position, shape, and line style carry meaning",
+        "instructional_use": "first worked example during acquisition"
+      }
+    },
+    {
+      "id": "tiny-echo-artifact-trace",
+      "kind": "image",
+      "src": "assets/tiny-echo-artifact-trace.svg",
+      "mime_type": "image/svg+xml",
+      "alt": "A five-stage pipeline lists source echo ok, four tokens, source Program CallExpression StringLiteral, target Program ExpressionStatement CallExpression StringLiteral, and generated echo quoted ok semicolon.",
+      "caption": "Compare the same call and string value across all five representations.",
+      "metadata": {
+        "generator": "skills/course-graph-builder/scripts/generate_acquisition_visuals.py",
+        "generation_method": "deterministic accessible SVG",
+        "source_node": "tiny-compiler-stage-composition",
+        "license": "original project asset; repository policy applies",
+        "color_dependency": "none; labels, position, shape, and line style carry meaning",
+        "instructional_use": "first worked example during acquisition"
+      }
+    },
+    {
+      "id": "tiny-contract-test-localization",
+      "kind": "image",
+      "src": "assets/tiny-contract-test-localization.svg",
+      "mime_type": "image/svg+xml",
+      "alt": "A matrix maps tokenizer token mismatch to tokenizer, matching tokens but source AST mismatch to parser, matching source AST but target AST mismatch to transformer, and matching artifacts but output mismatch to generator.",
+      "caption": "Read test outcomes left to right and stop at the first mismatching artifact.",
+      "metadata": {
+        "generator": "skills/course-graph-builder/scripts/generate_acquisition_visuals.py",
+        "generation_method": "deterministic accessible SVG",
+        "source_node": "tiny-compiler-contract-tests",
+        "license": "original project asset; repository policy applies",
+        "color_dependency": "none; labels, position, shape, and line style carry meaning",
+        "instructional_use": "first worked example during acquisition"
+      }
+    }
+  ],
+  "capabilities": [
+    {
+      "ref": {
+        "course_id": "the-super-tiny-compiler",
+        "release_id": "the-super-tiny-compiler@0",
+        "capability_id": "tiny-compiler-prefix-call-translation"
+      },
+      "type": "knowledge_point",
+      "title": "Prefix-call translation",
+      "rollup_node": {
+        "course_id": "the-super-tiny-compiler",
+        "node_id": "tiny-compiler-source-target-syntax"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-super-tiny-compiler",
+        "release_id": "the-super-tiny-compiler@0",
+        "capability_id": "tiny-compiler-stage-artifact-contracts"
+      },
+      "type": "knowledge_point",
+      "title": "Stage artifact contracts",
+      "rollup_node": {
+        "course_id": "the-super-tiny-compiler",
+        "node_id": "tiny-compiler-pipeline-artifacts"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-super-tiny-compiler",
+        "release_id": "the-super-tiny-compiler@0",
+        "capability_id": "tiny-compiler-fixed-token-scanning"
+      },
+      "type": "knowledge_point",
+      "title": "Single-character scan actions",
+      "rollup_node": {
+        "course_id": "the-super-tiny-compiler",
+        "node_id": "tiny-compiler-token-classes"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-super-tiny-compiler",
+        "release_id": "the-super-tiny-compiler@0",
+        "capability_id": "tiny-compiler-maximal-run-scanning"
+      },
+      "type": "knowledge_point",
+      "title": "Class-bounded token runs",
+      "rollup_node": {
+        "course_id": "the-super-tiny-compiler",
+        "node_id": "tiny-compiler-run-tokens"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-super-tiny-compiler",
+        "release_id": "the-super-tiny-compiler@0",
+        "capability_id": "tiny-compiler-quoted-string-scanning"
+      },
+      "type": "knowledge_point",
+      "title": "Quote-delimited token capture",
+      "rollup_node": {
+        "course_id": "the-super-tiny-compiler",
+        "node_id": "tiny-compiler-string-tokens"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-super-tiny-compiler",
+        "release_id": "the-super-tiny-compiler@0",
+        "capability_id": "tiny-compiler-unknown-character-error"
+      },
+      "type": "knowledge_point",
+      "title": "First unmatched character failure",
+      "rollup_node": {
+        "course_id": "the-super-tiny-compiler",
+        "node_id": "tiny-compiler-lexical-rejection"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-super-tiny-compiler",
+        "release_id": "the-super-tiny-compiler@0",
+        "capability_id": "tiny-compiler-ast-structure"
+      },
+      "type": "knowledge_point",
+      "title": "Typed source-tree structure",
+      "rollup_node": {
+        "course_id": "the-super-tiny-compiler",
+        "node_id": "tiny-compiler-source-ast"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-super-tiny-compiler",
+        "release_id": "the-super-tiny-compiler@0",
+        "capability_id": "tiny-compiler-literal-node-construction"
+      },
+      "type": "knowledge_point",
+      "title": "Token-to-literal conversion",
+      "rollup_node": {
+        "course_id": "the-super-tiny-compiler",
+        "node_id": "tiny-compiler-literal-parser"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-super-tiny-compiler",
+        "release_id": "the-super-tiny-compiler@0",
+        "capability_id": "tiny-compiler-recursive-call-construction"
+      },
+      "type": "knowledge_point",
+      "title": "Delimiter-bounded recursive descent",
+      "rollup_node": {
+        "course_id": "the-super-tiny-compiler",
+        "node_id": "tiny-compiler-call-parser"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-super-tiny-compiler",
+        "release_id": "the-super-tiny-compiler@0",
+        "capability_id": "tiny-compiler-program-body-construction"
+      },
+      "type": "knowledge_point",
+      "title": "Top-level form accumulation",
+      "rollup_node": {
+        "course_id": "the-super-tiny-compiler",
+        "node_id": "tiny-compiler-program-parser"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-super-tiny-compiler",
+        "release_id": "the-super-tiny-compiler@0",
+        "capability_id": "tiny-compiler-depth-first-visit-order"
+      },
+      "type": "knowledge_point",
+      "title": "Preorder entry with postorder exit",
+      "rollup_node": {
+        "course_id": "the-super-tiny-compiler",
+        "node_id": "tiny-compiler-depth-first-traversal"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-super-tiny-compiler",
+        "release_id": "the-super-tiny-compiler@0",
+        "capability_id": "tiny-compiler-enter-exit-dispatch"
+      },
+      "type": "knowledge_point",
+      "title": "Type-indexed visitor hooks",
+      "rollup_node": {
+        "course_id": "the-super-tiny-compiler",
+        "node_id": "tiny-compiler-visitor-dispatch"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-super-tiny-compiler",
+        "release_id": "the-super-tiny-compiler@0",
+        "capability_id": "tiny-compiler-target-literal-shape"
+      },
+      "type": "knowledge_point",
+      "title": "Literal shape preservation",
+      "rollup_node": {
+        "course_id": "the-super-tiny-compiler",
+        "node_id": "tiny-compiler-target-ast"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-super-tiny-compiler",
+        "release_id": "the-super-tiny-compiler@0",
+        "capability_id": "tiny-compiler-target-call-shape"
+      },
+      "type": "knowledge_point",
+      "title": "Target call-node restructuring",
+      "rollup_node": {
+        "course_id": "the-super-tiny-compiler",
+        "node_id": "tiny-compiler-target-ast"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-super-tiny-compiler",
+        "release_id": "the-super-tiny-compiler@0",
+        "capability_id": "tiny-compiler-context-routing"
+      },
+      "type": "knowledge_point",
+      "title": "Source-to-target insertion contexts",
+      "rollup_node": {
+        "course_id": "the-super-tiny-compiler",
+        "node_id": "tiny-compiler-context-transform"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-super-tiny-compiler",
+        "release_id": "the-super-tiny-compiler@0",
+        "capability_id": "tiny-compiler-top-level-expression-wrapping"
+      },
+      "type": "knowledge_point",
+      "title": "Parent-sensitive call wrapping",
+      "rollup_node": {
+        "course_id": "the-super-tiny-compiler",
+        "node_id": "tiny-compiler-statement-wrapping"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-super-tiny-compiler",
+        "release_id": "the-super-tiny-compiler@0",
+        "capability_id": "tiny-compiler-node-printing-dispatch"
+      },
+      "type": "knowledge_point",
+      "title": "Node-directed recursive printing",
+      "rollup_node": {
+        "course_id": "the-super-tiny-compiler",
+        "node_id": "tiny-compiler-code-generation"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-super-tiny-compiler",
+        "release_id": "the-super-tiny-compiler@0",
+        "capability_id": "tiny-compiler-sequence-formatting"
+      },
+      "type": "knowledge_point",
+      "title": "Contextual delimiter assembly",
+      "rollup_node": {
+        "course_id": "the-super-tiny-compiler",
+        "node_id": "tiny-compiler-code-generation"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-super-tiny-compiler",
+        "release_id": "the-super-tiny-compiler@0",
+        "capability_id": "tiny-compiler-end-to-end-artifact-flow"
+      },
+      "type": "knowledge_point",
+      "title": "Composed artifact flow",
+      "rollup_node": {
+        "course_id": "the-super-tiny-compiler",
+        "node_id": "tiny-compiler-stage-composition"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "the-super-tiny-compiler",
+        "release_id": "the-super-tiny-compiler@0",
+        "capability_id": "tiny-compiler-stage-local-assertions"
+      },
+      "type": "knowledge_point",
+      "title": "Intermediate artifact assertions",
+      "rollup_node": {
+        "course_id": "the-super-tiny-compiler",
+        "node_id": "tiny-compiler-contract-tests"
+      }
+    }
+  ],
+  "activities": [
+    {
+      "id": "lesson:the-super-tiny-compiler:tiny-compiler-source-target-syntax",
+      "version": "the-super-tiny-compiler@0",
+      "kind": "lesson",
+      "title": "Source-to-Target Call Syntax",
+      "instructions": "Translate the toy language's parenthesized prefix calls into target-style function calls while preserving argument order and nesting.",
+      "course_id": "the-super-tiny-compiler",
+      "release_id": "the-super-tiny-compiler@0",
+      "node_id": "tiny-compiler-source-target-syntax",
+      "capability_targets": [
+        {
+          "course_id": "the-super-tiny-compiler",
+          "release_id": "the-super-tiny-compiler@0",
+          "capability_id": "tiny-compiler-prefix-call-translation"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Source-to-Target Call Syntax",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-super-tiny-compiler:tiny-compiler-pipeline-artifacts",
+      "version": "the-super-tiny-compiler@0",
+      "kind": "lesson",
+      "title": "Compiler Stage Contracts",
+      "instructions": "Locate a representation or defect within the toy compiler by identifying each stage's required input and output artifact.",
+      "course_id": "the-super-tiny-compiler",
+      "release_id": "the-super-tiny-compiler@0",
+      "node_id": "tiny-compiler-pipeline-artifacts",
+      "capability_targets": [
+        {
+          "course_id": "the-super-tiny-compiler",
+          "release_id": "the-super-tiny-compiler@0",
+          "capability_id": "tiny-compiler-stage-artifact-contracts"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Compiler Stage Contracts",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-super-tiny-compiler:tiny-compiler-token-classes",
+      "version": "the-super-tiny-compiler@0",
+      "kind": "lesson",
+      "title": "Fixed-Width Token Scanning",
+      "instructions": "Trace cursor movement when the tokenizer emits parenthesis tokens or discards whitespace.",
+      "course_id": "the-super-tiny-compiler",
+      "release_id": "the-super-tiny-compiler@0",
+      "node_id": "tiny-compiler-token-classes",
+      "capability_targets": [
+        {
+          "course_id": "the-super-tiny-compiler",
+          "release_id": "the-super-tiny-compiler@0",
+          "capability_id": "tiny-compiler-fixed-token-scanning"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Fixed-Width Token Scanning",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-super-tiny-compiler:tiny-compiler-run-tokens",
+      "version": "the-super-tiny-compiler@0",
+      "kind": "lesson",
+      "title": "Maximal Character Runs",
+      "instructions": "Group consecutive digits or consecutive letters into one token while leaving the cursor at the first character of the next class.",
+      "course_id": "the-super-tiny-compiler",
+      "release_id": "the-super-tiny-compiler@0",
+      "node_id": "tiny-compiler-run-tokens",
+      "capability_targets": [
+        {
+          "course_id": "the-super-tiny-compiler",
+          "release_id": "the-super-tiny-compiler@0",
+          "capability_id": "tiny-compiler-maximal-run-scanning"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Maximal Character Runs",
+          "estimated_minutes": 14,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 14
+    },
+    {
+      "id": "lesson:the-super-tiny-compiler:tiny-compiler-string-tokens",
+      "version": "the-super-tiny-compiler@0",
+      "kind": "lesson",
+      "title": "Quoted String Scanning",
+      "instructions": "Trace how the tokenizer consumes a double-quoted region as one string token and identify the implementation's quote-handling limits.",
+      "course_id": "the-super-tiny-compiler",
+      "release_id": "the-super-tiny-compiler@0",
+      "node_id": "tiny-compiler-string-tokens",
+      "capability_targets": [
+        {
+          "course_id": "the-super-tiny-compiler",
+          "release_id": "the-super-tiny-compiler@0",
+          "capability_id": "tiny-compiler-quoted-string-scanning"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Quoted String Scanning",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-super-tiny-compiler:tiny-compiler-lexical-rejection",
+      "version": "the-super-tiny-compiler@0",
+      "kind": "lesson",
+      "title": "Unsupported Character Rejection",
+      "instructions": "Predict the tokenizer's first lexical failure by applying its supported-character branches in context.",
+      "course_id": "the-super-tiny-compiler",
+      "release_id": "the-super-tiny-compiler@0",
+      "node_id": "tiny-compiler-lexical-rejection",
+      "capability_targets": [
+        {
+          "course_id": "the-super-tiny-compiler",
+          "release_id": "the-super-tiny-compiler@0",
+          "capability_id": "tiny-compiler-unknown-character-error"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Unsupported Character Rejection",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-super-tiny-compiler:tiny-compiler-source-ast",
+      "version": "the-super-tiny-compiler@0",
+      "kind": "lesson",
+      "title": "Source Abstract Syntax Trees",
+      "instructions": "Represent source programs as typed tree nodes whose containment records call nesting and top-level order.",
+      "course_id": "the-super-tiny-compiler",
+      "release_id": "the-super-tiny-compiler@0",
+      "node_id": "tiny-compiler-source-ast",
+      "capability_targets": [
+        {
+          "course_id": "the-super-tiny-compiler",
+          "release_id": "the-super-tiny-compiler@0",
+          "capability_id": "tiny-compiler-ast-structure"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Source Abstract Syntax Trees",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-super-tiny-compiler:tiny-compiler-literal-parser",
+      "version": "the-super-tiny-compiler@0",
+      "kind": "lesson",
+      "title": "Literal Node Construction",
+      "instructions": "Convert a current number or string token into the corresponding source-AST leaf while advancing the shared parser cursor exactly once.",
+      "course_id": "the-super-tiny-compiler",
+      "release_id": "the-super-tiny-compiler@0",
+      "node_id": "tiny-compiler-literal-parser",
+      "capability_targets": [
+        {
+          "course_id": "the-super-tiny-compiler",
+          "release_id": "the-super-tiny-compiler@0",
+          "capability_id": "tiny-compiler-literal-node-construction"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Literal Node Construction",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-super-tiny-compiler:tiny-compiler-call-parser",
+      "version": "the-super-tiny-compiler@0",
+      "kind": "lesson",
+      "title": "Recursive Call Parsing",
+      "instructions": "Build a nested source `CallExpression` by using one shared cursor and recursive `walk` calls to consume its parameters.",
+      "course_id": "the-super-tiny-compiler",
+      "release_id": "the-super-tiny-compiler@0",
+      "node_id": "tiny-compiler-call-parser",
+      "capability_targets": [
+        {
+          "course_id": "the-super-tiny-compiler",
+          "release_id": "the-super-tiny-compiler@0",
+          "capability_id": "tiny-compiler-recursive-call-construction"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Recursive Call Parsing",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-super-tiny-compiler:tiny-compiler-program-parser",
+      "version": "the-super-tiny-compiler@0",
+      "kind": "lesson",
+      "title": "Program Body Parsing",
+      "instructions": "Populate a `Program.body` by repeatedly parsing complete top-level forms until the token array is exhausted.",
+      "course_id": "the-super-tiny-compiler",
+      "release_id": "the-super-tiny-compiler@0",
+      "node_id": "tiny-compiler-program-parser",
+      "capability_targets": [
+        {
+          "course_id": "the-super-tiny-compiler",
+          "release_id": "the-super-tiny-compiler@0",
+          "capability_id": "tiny-compiler-program-body-construction"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Program Body Parsing",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-super-tiny-compiler:tiny-compiler-depth-first-traversal",
+      "version": "the-super-tiny-compiler@0",
+      "kind": "lesson",
+      "title": "Depth-First Traversal Order",
+      "instructions": "Derive the exact left-to-right enter/exit sequence produced by recursively traversing source-AST child arrays.",
+      "course_id": "the-super-tiny-compiler",
+      "release_id": "the-super-tiny-compiler@0",
+      "node_id": "tiny-compiler-depth-first-traversal",
+      "capability_targets": [
+        {
+          "course_id": "the-super-tiny-compiler",
+          "release_id": "the-super-tiny-compiler@0",
+          "capability_id": "tiny-compiler-depth-first-visit-order"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Depth-First Traversal Order",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-super-tiny-compiler:tiny-compiler-visitor-dispatch",
+      "version": "the-super-tiny-compiler@0",
+      "kind": "lesson",
+      "title": "Visitor Event Dispatch",
+      "instructions": "Predict which optional visitor callbacks run for each source-AST node and what node/parent pair each callback receives.",
+      "course_id": "the-super-tiny-compiler",
+      "release_id": "the-super-tiny-compiler@0",
+      "node_id": "tiny-compiler-visitor-dispatch",
+      "capability_targets": [
+        {
+          "course_id": "the-super-tiny-compiler",
+          "release_id": "the-super-tiny-compiler@0",
+          "capability_id": "tiny-compiler-enter-exit-dispatch"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Visitor Event Dispatch",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-super-tiny-compiler:tiny-compiler-target-ast",
+      "version": "the-super-tiny-compiler@0",
+      "kind": "lesson",
+      "title": "Target AST Schema",
+      "instructions": "Map each source-AST node into the target-language tree shape required by later code generation.",
+      "course_id": "the-super-tiny-compiler",
+      "release_id": "the-super-tiny-compiler@0",
+      "node_id": "tiny-compiler-target-ast",
+      "capability_targets": [
+        {
+          "course_id": "the-super-tiny-compiler",
+          "release_id": "the-super-tiny-compiler@0",
+          "capability_id": "tiny-compiler-target-literal-shape"
+        },
+        {
+          "course_id": "the-super-tiny-compiler",
+          "release_id": "the-super-tiny-compiler@0",
+          "capability_id": "tiny-compiler-target-call-shape"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Target AST Schema",
+          "estimated_minutes": 22,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 22
+    },
+    {
+      "id": "lesson:the-super-tiny-compiler:tiny-compiler-context-transform",
+      "version": "the-super-tiny-compiler@0",
+      "kind": "lesson",
+      "title": "Context-Directed Transformation",
+      "instructions": "Route freshly transformed nodes into the correct target array by following context references attached to source parents.",
+      "course_id": "the-super-tiny-compiler",
+      "release_id": "the-super-tiny-compiler@0",
+      "node_id": "tiny-compiler-context-transform",
+      "capability_targets": [
+        {
+          "course_id": "the-super-tiny-compiler",
+          "release_id": "the-super-tiny-compiler@0",
+          "capability_id": "tiny-compiler-context-routing"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Context-Directed Transformation",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-super-tiny-compiler:tiny-compiler-statement-wrapping",
+      "version": "the-super-tiny-compiler@0",
+      "kind": "lesson",
+      "title": "Top-Level Statement Wrapping",
+      "instructions": "Wrap only target calls that originate outside another source call so target statements remain distinct from nested expressions.",
+      "course_id": "the-super-tiny-compiler",
+      "release_id": "the-super-tiny-compiler@0",
+      "node_id": "tiny-compiler-statement-wrapping",
+      "capability_targets": [
+        {
+          "course_id": "the-super-tiny-compiler",
+          "release_id": "the-super-tiny-compiler@0",
+          "capability_id": "tiny-compiler-top-level-expression-wrapping"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Top-Level Statement Wrapping",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-super-tiny-compiler:tiny-compiler-code-generation",
+      "version": "the-super-tiny-compiler@0",
+      "kind": "lesson",
+      "title": "Recursive Code Generation",
+      "instructions": "Print a target AST by combining node-type recursion with the delimiter rules of each target syntactic context.",
+      "course_id": "the-super-tiny-compiler",
+      "release_id": "the-super-tiny-compiler@0",
+      "node_id": "tiny-compiler-code-generation",
+      "capability_targets": [
+        {
+          "course_id": "the-super-tiny-compiler",
+          "release_id": "the-super-tiny-compiler@0",
+          "capability_id": "tiny-compiler-node-printing-dispatch"
+        },
+        {
+          "course_id": "the-super-tiny-compiler",
+          "release_id": "the-super-tiny-compiler@0",
+          "capability_id": "tiny-compiler-sequence-formatting"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Recursive Code Generation",
+          "estimated_minutes": 22,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 22
+    },
+    {
+      "id": "lesson:the-super-tiny-compiler:tiny-compiler-stage-composition",
+      "version": "the-super-tiny-compiler@0",
+      "kind": "lesson",
+      "title": "End-to-End Stage Composition",
+      "instructions": "Trace the complete compiler function through its intermediate artifacts and localize failures at the first broken handoff.",
+      "course_id": "the-super-tiny-compiler",
+      "release_id": "the-super-tiny-compiler@0",
+      "node_id": "tiny-compiler-stage-composition",
+      "capability_targets": [
+        {
+          "course_id": "the-super-tiny-compiler",
+          "release_id": "the-super-tiny-compiler@0",
+          "capability_id": "tiny-compiler-end-to-end-artifact-flow"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "End-to-End Stage Composition",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:the-super-tiny-compiler:tiny-compiler-contract-tests",
+      "version": "the-super-tiny-compiler@0",
+      "kind": "lesson",
+      "title": "Stage-Local Contract Tests",
+      "instructions": "Use expected intermediate artifacts plus an integrated output assertion to isolate regressions in the toy compiler pipeline.",
+      "course_id": "the-super-tiny-compiler",
+      "release_id": "the-super-tiny-compiler@0",
+      "node_id": "tiny-compiler-contract-tests",
+      "capability_targets": [
+        {
+          "course_id": "the-super-tiny-compiler",
+          "release_id": "the-super-tiny-compiler@0",
+          "capability_id": "tiny-compiler-stage-local-assertions"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Stage-Local Contract Tests",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    }
+  ],
+  "nodes": [
+    {
+      "id": "tiny-compiler-source-target-syntax",
+      "title": "Source-to-Target Call Syntax",
+      "summary": "Translate the toy language's parenthesized prefix calls into target-style function calls while preserving argument order and nesting.",
+      "knowledge_points": [
+        {
+          "id": "tiny-compiler-prefix-call-translation",
+          "title": "Prefix-call translation",
+          "exposition": "A compiler is a program that translates code from an input notation, called the **source language**, into an output notation, called the **target language**. A function call asks a named operation to run with zero or more argument values. This source language uses **prefix call syntax**, which places the function name before its arguments inside one pair of parentheses: `(name argument...)`. The target writes the same call as `name(argument, ...)`. Numbers and quoted strings remain literal values, argument order is unchanged, and a nested source call becomes a nested target call. This repository demonstrates only that small call language, not complete Lisp or complete C/JavaScript syntax.",
+          "example": "Use the attached source-to-target map to verify every token movement in the worked translation. For `(multiply 3 7)`, the function name moves before parentheses and the two arguments gain a comma: `multiply(3, 7)`. The values remain in the order 3, then 7.",
+          "examples": [
+            "Use the attached source-to-target map to verify every token movement in the worked translation. For `(multiply 3 7)`, the function name moves before parentheses and the two arguments gain a comma: `multiply(3, 7)`. The values remain in the order 3, then 7.",
+            "For `(send \"Ada\" (score 9))`, the second argument is itself a call, so the corresponding target expression is `send(\"Ada\", score(9))`. The quoted string stays one argument and `score(9)` stays nested inside `send`.",
+            "The source `(ready)` has no arguments. Its target call is `ready()`, showing that the same structural rule also handles an empty argument list."
+          ],
+          "problems": [
+            {
+              "id": "tiny-compiler-prefix-call-translation-mc",
+              "type": "multiple_choice",
+              "prompt": "Which target expression preserves the structure of `(max 8 (min 4 6))`?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "max(8, min, 4, 6)"
+                },
+                {
+                  "id": "B",
+                  "text": "max(8, min(4, 6))"
+                },
+                {
+                  "id": "C",
+                  "text": "max(min(8, 4), 6)"
+                },
+                {
+                  "id": "D",
+                  "text": "(max 8 min(4, 6))"
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "B keeps 8 as the first argument of `max` and keeps the entire `min` call as its second argument. The other choices flatten, reorder, or mix the two syntaxes.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "tiny-compiler-prefix-call-translation-written",
+              "type": "written",
+              "prompt": "Translate `(notify \"sam\" (sum 5 1))` into the target call syntax. Do not add a statement semicolon; this task asks only for the call expression.",
+              "rubric": "The response must be `notify(\"sam\", sum(5, 1))`, apart from harmless whitespace. It must retain the quoted string as one first argument and the nested `sum` call as the second.",
+              "sample_answer": "notify(\"sam\", sum(5, 1))",
+              "reserved_for_review": false
+            },
+            {
+              "id": "tiny-compiler-prefix-call-translation-reverse",
+              "type": "written",
+              "prompt": "Write the source-language expression whose target form is `mix(7, shade(\"blue\"))`. Preserve the two argument positions shown in the target.",
+              "rubric": "The response must use parenthesized prefix notation with `mix` first, then `7`, then a nested `shade` call containing the quoted string. Equivalent spacing is acceptable.",
+              "sample_answer": "(mix 7 (shade \"blue\"))",
+              "reserved_for_review": true
+            },
+            {
+              "id": "tiny-compiler-prefix-call-translation-boundary",
+              "type": "written",
+              "prompt": "A learner translates `(echo \"a b\")` as `echo(a, b)`. Diagnose the structural error and give the repaired target expression.",
+              "rubric": "The response must explain that the space occurs inside one quoted string rather than separating two arguments, and must repair the result to `echo(\"a b\")` (ignoring harmless whitespace).",
+              "sample_answer": "The source has one string argument whose value contains a space. The repaired translation is `echo(\"a b\")`.",
+              "reserved_for_review": true
+            }
+          ],
+          "key_prerequisites": [],
+          "example_media": [
+            {
+              "example_index": 0,
+              "media": [
+                {
+                  "asset_id": "tiny-source-target-syntax-map",
+                  "role": "worked visual",
+                  "presentation": "wide"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "compiler",
+        "syntax",
+        "translation"
+      ]
+    },
+    {
+      "id": "tiny-compiler-pipeline-artifacts",
+      "title": "Compiler Stage Contracts",
+      "summary": "Locate a representation or defect within the toy compiler by identifying each stage's required input and output artifact.",
+      "knowledge_points": [
+        {
+          "id": "tiny-compiler-stage-artifact-contracts",
+          "title": "Stage artifact contracts",
+          "exposition": "A compiler translates source code into target code through artifacts that one stage hands to the next. A **token** is a small labeled unit such as a parenthesis, name, number, or string. An **abstract syntax tree (AST)** is a tree of typed nodes that records program structure without retaining every punctuation mark. In this guided compiler, lexical analysis (tokenization) groups source characters into tokens, syntactic analysis (parsing) organizes those tokens into a source AST, transformation maps that tree to the target language's AST shape, and code generation prints the target AST as code. These boundaries support diagnosis, although real compilers may add, combine, or overlap stages.",
+          "example": "Use the attached artifact pipeline to locate each representation in the worked compiler trace. For source `(square 5)`, lexical analysis can produce paren/name/number/paren tokens, syntactic analysis can organize them as a `Program` containing a call node, transformation can replace the call's `name` and `params` fields with target `callee` and `arguments` fields, and generation can print `square(5);`.",
+          "examples": [
+            "Use the attached artifact pipeline to locate each representation in the worked compiler trace. For source `(square 5)`, lexical analysis can produce paren/name/number/paren tokens, syntactic analysis can organize them as a `Program` containing a call node, transformation can replace the call's `name` and `params` fields with target `callee` and `arguments` fields, and generation can print `square(5);`.",
+            "Suppose the token stream for `(neg 3)` is correct but the source AST places `3` outside the `neg` call. The earliest broken contract is syntactic analysis: tokenization already succeeded, while transformation has not yet received a correct source tree."
+          ],
+          "problems": [
+            {
+              "id": "tiny-compiler-stage-artifact-contracts-mc",
+              "type": "multiple_choice",
+              "prompt": "A trace for `(abs 2)` shows correct tokens and a correct source AST. The next artifact has a `CallExpression` with a string field `name: \"abs\"` instead of a nested `callee: { type: \"Identifier\", name: \"abs\" }`. Which stage first violated its contract?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Lexical analysis"
+                },
+                {
+                  "id": "B",
+                  "text": "Syntactic analysis"
+                },
+                {
+                  "id": "C",
+                  "text": "Transformation"
+                },
+                {
+                  "id": "D",
+                  "text": "Code generation"
+                }
+              ],
+              "correct_answer": "C",
+              "rubric": "Transformation owns the source-AST-to-target-AST schema change. Both parsing artifacts are already stated to be correct, and generation has not yet printed the malformed target AST.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "tiny-compiler-stage-artifact-contracts-sequence",
+              "type": "written",
+              "prompt": "For input `(inc 3)`, list the five artifact categories in the order they cross the implementation's stage boundaries, starting with the input and ending with printed code.",
+              "rubric": "The sequence must identify source string, tokens, source AST, transformed target AST, and output string in that order. Equivalent names such as input code or new AST are acceptable when the distinction between the two ASTs remains explicit.",
+              "sample_answer": "source string → token array → source AST → target AST → output string",
+              "reserved_for_review": false
+            },
+            {
+              "id": "tiny-compiler-stage-artifact-contracts-localize",
+              "type": "written",
+              "prompt": "A compiler run on `(sum 10 4)` produces separate number tokens `1`, `0`, and `4`. The parser faithfully builds three number arguments from those tokens. Name the earliest faulty phase and explain why changing the parser would treat the symptom rather than the cause.",
+              "rubric": "The answer must locate the defect in lexical analysis/tokenization because the multi-digit lexeme was split before parsing. It must note that the parser is honoring its received token boundaries, so parser changes would not repair the tokenizer contract.",
+              "sample_answer": "Lexical analysis is first at fault: `10` should be one number token. The parser merely preserves the three token values it received, so repairing it would hide a bad token stream instead of fixing the split.",
+              "reserved_for_review": true
+            },
+            {
+              "id": "tiny-compiler-stage-artifact-contracts-boundary",
+              "type": "written",
+              "prompt": "A teammate claims, “Any compiler without exactly these three separately implemented functions is not a compiler.” Evaluate that claim using the scope of this source and give one allowed architectural variation.",
+              "rubric": "The response must reject the universal claim: the source presents a useful simplified model and explicitly allows additional or overlapping stages. It must name a plausible variation, such as combining transformation with generation or adding semantic analysis, without claiming that the toy implementation contains it.",
+              "sample_answer": "The claim overgeneralizes a teaching model. A compiler could add semantic analysis, or it could generate output while transforming instead of exposing three separate functions; the tiny compiler only demonstrates one clear decomposition.",
+              "reserved_for_review": true
+            }
+          ],
+          "key_prerequisites": [],
+          "example_media": [
+            {
+              "example_index": 0,
+              "media": [
+                {
+                  "asset_id": "tiny-compiler-pipeline-map",
+                  "role": "worked visual",
+                  "presentation": "wide"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "compiler",
+        "pipeline",
+        "debugging"
+      ]
+    },
+    {
+      "id": "tiny-compiler-token-classes",
+      "title": "Fixed-Width Token Scanning",
+      "summary": "Trace cursor movement when the tokenizer emits parenthesis tokens or discards whitespace.",
+      "knowledge_points": [
+        {
+          "id": "tiny-compiler-fixed-token-scanning",
+          "title": "Single-character scan actions",
+          "exposition": "A **tokenizer** (or lexical scanner) reads source text from left to right and emits tokens: small labeled units that later parsing can use. This tokenizer keeps `current` as the zero-based index of the next unconsumed input character and repeats while `current < input.length`. An opening or closing parenthesis becomes one `{ type: \"paren\", value: ... }` token. Whitespace matters only as a separator and is skipped. Each of these branches advances the cursor once and immediately continues the outer loop, preventing the same character from being processed twice.",
+          "example": "Use the attached cursor trace to verify the stopping index in the worked scan. Scanning `(ping)` emits `paren:(`, then later `paren:)`; the letters are handled by another branch. After the closing parenthesis at index 5, `current` becomes 6, equal to the input length, so the loop stops.",
+          "examples": [
+            "Use the attached cursor trace to verify the stopping index in the worked scan. Scanning `(ping)` emits `paren:(`, then later `paren:)`; the letters are handled by another branch. After the closing parenthesis at index 5, `current` becomes 6, equal to the input length, so the loop stops.",
+            "Scanning the three characters space, newline, tab emits no tokens. Each whitespace character advances `current` by one, so the final cursor is 3 even though the token array stays empty."
+          ],
+          "problems": [
+            {
+              "id": "tiny-compiler-fixed-token-scanning-trace",
+              "type": "written",
+              "prompt": "Trace only the parenthesis and whitespace actions for the six-character input `( go )`. Report the two emitted parenthesis tokens in order and the final cursor index after all six characters have been consumed; you may note that `go` is handled by the name branch.",
+              "rubric": "The response must give opening then closing `paren` tokens and final cursor 6. It must not emit whitespace tokens; describing the name token is optional because the prompt limits the required trace.",
+              "sample_answer": "The relevant emissions are `{type: \"paren\", value: \"(\"}` and then `{type: \"paren\", value: \")\"}`. Both spaces are skipped, and after the other characters are consumed the cursor is 6.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "tiny-compiler-fixed-token-scanning-loop",
+              "type": "multiple_choice",
+              "prompt": "In the whitespace branch, a maintainer deletes `current++` but leaves `continue`. What happens first when tokenizing `(a b)`?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "The outer loop repeatedly sees the same space and does not progress."
+                },
+                {
+                  "id": "B",
+                  "text": "The space is emitted as a `paren` token."
+                },
+                {
+                  "id": "C",
+                  "text": "The tokenizer skips both the space and the following `b`."
+                },
+                {
+                  "id": "D",
+                  "text": "The parser throws before tokenization finishes."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "After the name `a`, `current` points at the space. Without an increment, `continue` returns to the loop with the same index, so the whitespace test succeeds forever.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "tiny-compiler-fixed-token-scanning-construct",
+              "type": "written",
+              "prompt": "Construct an input fragment containing one name token `go`, exactly four parenthesis characters, and no whitespace. Then list only its parenthesis token values. The fragment need not satisfy the parser grammar.",
+              "rubric": "A valid response must contain the contiguous letters `go`, exactly two `(` and two `)` characters, and no spaces. The listed parenthesis values must preserve their order; parser-level call validity is outside this lexical construction task.",
+              "sample_answer": "One valid fragment is `((go))`; its parenthesis token values are `(`, `(`, `)`, `)`.",
+              "reserved_for_review": true
+            },
+            {
+              "id": "tiny-compiler-fixed-token-scanning-whitespace",
+              "type": "written",
+              "prompt": "A proposed tokenizer emits `{type: \"space\", value: \" \"}` between the name tokens for `(left right)`. Compare that proposal with this compiler's contract and state the complete correct token sequence.",
+              "rubric": "The response must reject the space token because this tokenizer discards whitespace after using it as a boundary. It must give opening paren, name `left`, name `right`, and closing paren in order.",
+              "sample_answer": "Whitespace separates the runs but is not stored. The sequence is `paren:(`, `name:left`, `name:right`, `paren:)`.",
+              "reserved_for_review": true
+            }
+          ],
+          "key_prerequisites": [],
+          "example_media": [
+            {
+              "example_index": 0,
+              "media": [
+                {
+                  "asset_id": "tiny-fixed-token-cursor",
+                  "role": "worked visual",
+                  "presentation": "wide"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "compiler",
+        "tokenizer",
+        "lexical-analysis"
+      ]
+    },
+    {
+      "id": "tiny-compiler-run-tokens",
+      "title": "Maximal Character Runs",
+      "summary": "Group consecutive digits or consecutive letters into one token while leaving the cursor at the first character of the next class.",
+      "knowledge_points": [
+        {
+          "id": "tiny-compiler-maximal-run-scanning",
+          "title": "Class-bounded token runs",
+          "exposition": "After a digit starts a number token, the tokenizer appends consecutive `[0-9]` characters until the next character is not a digit. A letter similarly starts a name token and consumes consecutive `[a-z]` characters case-insensitively. The inner loop updates both the accumulated `value` and `current`; when it stops, the boundary character is still unconsumed for the outer loop. This grammar does not combine letters and digits into one identifier. One implementation edge matters: `/[a-z]/i.test(undefined)` is true after JavaScript coerces `undefined` to text, so a bare name ending exactly at end-of-input does not terminate safely; a bounds check is needed for that case.",
+          "example": "Use the attached run trace to place the cursor between the two worked tokens. For `sum42`, the letter loop consumes `sum` and stops with the cursor on `4`. The outer loop then lets the digit loop consume `42`, producing `name:sum` followed by `number:42`.",
+          "examples": [
+            "Use the attached run trace to place the cursor between the two worked tokens. For `sum42`, the letter loop consumes `sum` and stops with the cursor on `4`. The outer loop then lets the digit loop consume `42`, producing `name:sum` followed by `number:42`.",
+            "For `(use 007 next)`, the number value remains the string `007`; whitespace ends that run and is discarded, then the letter loop emits `name:next` before the closing parenthesis provides a nonletter boundary."
+          ],
+          "problems": [
+            {
+              "id": "tiny-compiler-maximal-run-scanning-tokenize",
+              "type": "written",
+              "prompt": "Tokenize `alpha12 beta003` under the letter-run and digit-run rules. List token types and exact string values in order; omit whitespace.",
+              "rubric": "The response must give `name:alpha`, `number:12`, `name:beta`, and `number:003` in that order. Leading zeroes remain in the number token value because the tokenizer accumulates characters rather than converting to a numeric value.",
+              "sample_answer": "name `alpha`; number `12`; name `beta`; number `003`.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "tiny-compiler-maximal-run-scanning-mc",
+              "type": "multiple_choice",
+              "prompt": "Which token sequence results from `99bottles)`?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "`number:9`, `number:9`, `name:bottles`, `paren:)`"
+                },
+                {
+                  "id": "B",
+                  "text": "`name:99bottles`, `paren:)`"
+                },
+                {
+                  "id": "C",
+                  "text": "`number:99`, `name:bottles`, `paren:)`"
+                },
+                {
+                  "id": "D",
+                  "text": "`number:99bottles`, `paren:)`"
+                }
+              ],
+              "correct_answer": "C",
+              "rubric": "The digit loop consumes the maximal digit run `99`; `b` begins a separate maximal letter run `bottles`, and the closing parenthesis safely ends that run before becoming its own token.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "tiny-compiler-maximal-run-scanning-repair",
+              "type": "written",
+              "prompt": "This number loop never changes its state: `while (NUMBERS.test(char)) { value += char; }`. Supply the missing JavaScript statement used by the source so the loop advances and refreshes `char` after each appended digit.",
+              "rubric": "The repair must increment `current` and read the character at the new index. `char = input[++current];` is the source form; an equivalent two-statement increment followed by lookup is acceptable.",
+              "sample_answer": "Add `char = input[++current];` after `value += char;`.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "tiny-compiler-maximal-run-scanning-boundary",
+              "type": "written",
+              "prompt": "A learner expects `a1b2` to be one name token. Derive the actual four tokens and identify the character-class transition that ends each run.",
+              "rubric": "The response must give `name:a`, `number:1`, `name:b`, `number:2`. It must explain that each switch between a letter and digit fails the current branch's regular-expression test and leaves that character for the next outer-loop cycle.",
+              "sample_answer": "`a` is a name, `1` is a number, `b` is a name, and `2` is a number. Every letter-to-digit or digit-to-letter transition terminates the current maximal run.",
+              "reserved_for_review": true
+            },
+            {
+              "id": "tiny-compiler-maximal-run-scanning-eof",
+              "type": "written",
+              "prompt": "The exact implementation is called on the two-character input `go`, with no trailing delimiter or whitespace. Explain why its letter loop keeps appending after consuming `o`, then give a minimal code-level guard that makes end-of-input terminate the run.",
+              "rubric": "The response must explain that after `current` reaches 2, `char` is `undefined`, but JavaScript converts it to the text `\"undefined\"` for `/[a-z]/i.test`, which still matches letters. A valid repair must test the cursor bound or `char !== undefined` before the regexp, such as `while (current < input.length && LETTERS.test(char))`.",
+              "sample_answer": "After `o`, `char` becomes `undefined`; the regexp tests the coerced word `\"undefined\"`, so the loop continues and grows `value`. Guard it with `while (current < input.length && LETTERS.test(char))` (or an equivalent explicit end-of-input check).",
+              "reserved_for_review": true
+            }
+          ],
+          "key_prerequisites": [
+            "tiny-compiler-token-classes"
+          ],
+          "example_media": [
+            {
+              "example_index": 0,
+              "media": [
+                {
+                  "asset_id": "tiny-maximal-run-trace",
+                  "role": "worked visual",
+                  "presentation": "wide"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "compiler",
+        "tokenizer",
+        "lexemes"
+      ]
+    },
+    {
+      "id": "tiny-compiler-string-tokens",
+      "title": "Quoted String Scanning",
+      "summary": "Trace how the tokenizer consumes a double-quoted region as one string token and identify the implementation's quote-handling limits.",
+      "knowledge_points": [
+        {
+          "id": "tiny-compiler-quoted-string-scanning",
+          "title": "Quote-delimited token capture",
+          "exposition": "When the cursor reaches `\"`, the tokenizer skips that opening delimiter, appends every following character until the next `\"`, skips the closing delimiter, and emits one `string` token whose value excludes both quotes. Spaces, digits, and parentheses inside the delimiters are payload rather than separate tokens. The tiny implementation has no escape rule and no end-of-input check for an unterminated string.",
+          "example": "Use the attached string-state trace to explain why the worked space is not discarded. The input fragment `\"red fox\"` produces one `{ type: \"string\", value: \"red fox\" }` token. The embedded space remains data because the string loop handles it before the outer whitespace branch can run.",
+          "examples": [
+            "Use the attached string-state trace to explain why the worked space is not discarded. The input fragment `\"red fox\"` produces one `{ type: \"string\", value: \"red fox\" }` token. The embedded space remains data because the string loop handles it before the outer whitespace branch can run.",
+            "In `(say \"a1()\")`, the characters `a1()` are collected into one string value. Only the parentheses outside the quotes become `paren` tokens.",
+            "For `\"\"`, the character after the opening quote is already the closing quote, so the accumulation loop runs zero times and the emitted string value is empty."
+          ],
+          "problems": [
+            {
+              "id": "tiny-compiler-quoted-string-scanning-trace",
+              "type": "written",
+              "prompt": "Tokenize the fragment `\"x y\"z)`. Give the token types and values in order, and explain why the space does not create a boundary token.",
+              "rubric": "The response must give `string:x y`, `name:z`, then `paren:)`. It must attribute the embedded space to the active string-capture loop, which consumes through the closing quote before normal whitespace handling resumes.",
+              "sample_answer": "The tokens are `string:x y`, `name:z`, and `paren:)`. The space is inside the quote delimiters, so it is accumulated as payload.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "tiny-compiler-quoted-string-scanning-quotes",
+              "type": "multiple_choice",
+              "prompt": "A modified tokenizer emits value `\"ok\"` (including both quote characters) for input `\"ok\"`. Which cursor action from the source was most likely omitted?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Skipping whitespace after the token"
+                },
+                {
+                  "id": "B",
+                  "text": "Skipping the opening quote before accumulation and excluding the closing quote from accumulation"
+                },
+                {
+                  "id": "C",
+                  "text": "Testing letters before testing digits"
+                },
+                {
+                  "id": "D",
+                  "text": "Pushing a `paren` token for each delimiter"
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "The source advances past the opening quote before building `value` and stops before the closing quote. Including both delimiters means those delimiter-skipping boundaries were not preserved.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "tiny-compiler-quoted-string-scanning-empty",
+              "type": "written",
+              "prompt": "Tokenize `(join \"\" \"ok\")`, including parenthesis and name tokens. Preserve the empty string value explicitly.",
+              "rubric": "The response must give opening paren, name `join`, string `\"\"` with empty payload, string `ok`, and closing paren. Whitespace must not appear as tokens.",
+              "sample_answer": "`paren:(`, `name:join`, `string:` (empty value), `string:ok`, `paren:)`.",
+              "reserved_for_review": true
+            },
+            {
+              "id": "tiny-compiler-quoted-string-scanning-boundary",
+              "type": "written",
+              "prompt": "Consider an input whose characters are an opening quote followed by `oops` and then end-of-input, with no closing quote. Predict why this implementation does not reach its normal unknown-character `TypeError`, and name the missing guard.",
+              "rubric": "The answer must explain that the inner string loop is waiting only for another quote; after the cursor passes the input length, `char` is `undefined`, which still is not a quote, so that loop continues instead of returning to the outer rejection branch. It must identify an end-of-input/unterminated-string check as the needed guard.",
+              "sample_answer": "The string loop keeps advancing because `undefined !== \"\\\"\"`; control never returns to the outer fallback. It needs a bounds check that throws an unterminated-string error when `current` reaches `input.length`.",
+              "reserved_for_review": true
+            }
+          ],
+          "key_prerequisites": [
+            "tiny-compiler-token-classes"
+          ],
+          "example_media": [
+            {
+              "example_index": 0,
+              "media": [
+                {
+                  "asset_id": "tiny-string-scanner-trace",
+                  "role": "worked visual",
+                  "presentation": "wide"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "compiler",
+        "tokenizer",
+        "strings"
+      ]
+    },
+    {
+      "id": "tiny-compiler-lexical-rejection",
+      "title": "Unsupported Character Rejection",
+      "summary": "Predict the tokenizer's first lexical failure by applying its supported-character branches in context.",
+      "knowledge_points": [
+        {
+          "id": "tiny-compiler-unknown-character-error",
+          "title": "First unmatched character failure",
+          "exposition": "After checking parentheses, whitespace, digits, a double quote, and letters, the tokenizer throws a `TypeError` for any still-unmatched character. The throw stops tokenization rather than returning the tokens accumulated so far. Context matters: an otherwise unsupported character inside a quoted string is consumed as payload by the earlier string loop, while the same character outside quotes reaches the fallback.",
+          "example": "Use the attached rejection path to identify the exact failure point in the worked source. For `(sum 2 @)`, the tokenizer can accumulate tokens through `2`, but `@` matches no outer branch and causes an immediate `TypeError`; the caller receives no partial token array.",
+          "examples": [
+            "Use the attached rejection path to identify the exact failure point in the worked source. For `(sum 2 @)`, the tokenizer can accumulate tokens through `2`, but `@` matches no outer branch and causes an immediate `TypeError`; the caller receives no partial token array.",
+            "For `(say \"@\")`, `@` is encountered inside the quote loop and becomes the string value. It never reaches the outer unknown-character check."
+          ],
+          "problems": [
+            {
+              "id": "tiny-compiler-unknown-character-error-context",
+              "type": "multiple_choice",
+              "prompt": "Which input reaches the end of tokenization without the unknown-character error?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "`(tag #)`"
+                },
+                {
+                  "id": "B",
+                  "text": "`(tag \"#\")`"
+                },
+                {
+                  "id": "C",
+                  "text": "`(tag _)`"
+                },
+                {
+                  "id": "D",
+                  "text": "`(tag -)`"
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "Only B places the unsupported-looking character inside a quoted string, where the string loop accepts it as payload. The other punctuation appears in the outer scanner and matches no supported branch.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "tiny-compiler-unknown-character-error-first",
+              "type": "written",
+              "prompt": "For `(a 2 _ b)`, identify the exact character that first triggers rejection and list the token values successfully accumulated before the throw.",
+              "rubric": "The response must identify `_` as the first unmatched character. Before it, the tokenizer has accumulated `(`, `a`, and `2` (with their paren/name/number types); whitespace is omitted. It must not claim that `b` or `)` is reached.",
+              "sample_answer": "The underscore triggers the `TypeError`. Before that point the array contains `paren:(`, `name:a`, and `number:2`; scanning stops before `b`.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "tiny-compiler-unknown-character-error-hyphen",
+              "type": "written",
+              "prompt": "A teammate says `foo-bar` should be one legal name because many languages allow hyphens. Predict this tokenizer's actual behavior and tie it to its name-character rule.",
+              "rubric": "The response must state that `foo` is first accumulated as a name, then `-` causes a `TypeError`; `bar` is never scanned. It must cite the source's letter-only `[a-z]` name runs rather than general language conventions.",
+              "sample_answer": "This grammar emits `name:foo`, then rejects `-` because it is not a letter or another supported outer character. The throw occurs before `bar` can become a token.",
+              "reserved_for_review": true
+            },
+            {
+              "id": "tiny-compiler-unknown-character-error-construct",
+              "type": "written",
+              "prompt": "Using the same question-mark character, give one shortest input that throws the fallback error and one shortest input that produces a valid string token. State the resulting behavior of each.",
+              "rubric": "The throwing input must place `?` outside quotes, and the accepting input must enclose it in a matched pair of double quotes. Extra syntax is unnecessary but acceptable if behavior remains unambiguous.",
+              "sample_answer": "`?` throws the unknown-character `TypeError`; `\"?\"` produces `{type: \"string\", value: \"?\"}`.",
+              "reserved_for_review": true
+            }
+          ],
+          "key_prerequisites": [
+            "tiny-compiler-token-classes"
+          ],
+          "example_media": [
+            {
+              "example_index": 0,
+              "media": [
+                {
+                  "asset_id": "tiny-lexical-rejection-path",
+                  "role": "worked visual",
+                  "presentation": "wide"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "compiler",
+        "tokenizer",
+        "errors"
+      ]
+    },
+    {
+      "id": "tiny-compiler-source-ast",
+      "title": "Source Abstract Syntax Trees",
+      "summary": "Represent source programs as typed tree nodes whose containment records call nesting and top-level order.",
+      "knowledge_points": [
+        {
+          "id": "tiny-compiler-ast-structure",
+          "title": "Typed source-tree structure",
+          "exposition": "An **abstract syntax tree (AST)** represents code as typed nodes connected by parent-child relationships; it preserves structure while omitting punctuation that the relationships already imply. In this source AST, a `Program` is the root and its `body` array holds top-level expressions in order. A `CallExpression` stores its function `name` and ordered argument nodes in `params`. `NumberLiteral` and `StringLiteral` are leaf nodes: they store a `value` and have no children. Nesting a call inside `params` records which call owns it; flattening the same nodes would change the program.",
+          "example": "Use the attached source AST to reconstruct the nesting in the worked call. For `(avg 2 (neg 5))`, the `Program.body[0]` call is named `avg`. Its first param is `NumberLiteral(\"2\")`; its second is a `CallExpression(\"neg\")` whose own param is `NumberLiteral(\"5\")`.",
+          "examples": [
+            "Use the attached source AST to reconstruct the nesting in the worked call. For `(avg 2 (neg 5))`, the `Program.body[0]` call is named `avg`. Its first param is `NumberLiteral(\"2\")`; its second is a `CallExpression(\"neg\")` whose own param is `NumberLiteral(\"5\")`.",
+            "For the two-expression program `(on) (off)`, `Program.body` contains two sibling `CallExpression` nodes in that order. Neither call is a parameter of the other."
+          ],
+          "problems": [
+            {
+              "id": "tiny-compiler-ast-structure-match",
+              "type": "multiple_choice",
+              "prompt": "Which outline matches `(f (g 1) 2)`?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "`Program → f(params: [g(params: [1]), 2])`"
+                },
+                {
+                  "id": "B",
+                  "text": "`Program → g(params: [f, 1, 2])`"
+                },
+                {
+                  "id": "C",
+                  "text": "`Program → f(params: [g, 1, 2])`"
+                },
+                {
+                  "id": "D",
+                  "text": "`Program.body: [f, g, 1, 2]`"
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "A alone makes the complete `g(1)` source call the first child of `f` and keeps literal `2` as the second child.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "tiny-compiler-ast-structure-read",
+              "type": "written",
+              "prompt": "Read this source-AST outline and recover the source expression: `Program.body[0] = CallExpression(name=\"wrap\", params=[StringLiteral(value=\"x\"), CallExpression(name=\"n\", params=[NumberLiteral(value=\"4\")])])`.",
+              "rubric": "The response must write a `wrap` prefix call with string `\"x\"` first and nested call `(n 4)` second. Equivalent whitespace is acceptable.",
+              "sample_answer": "(wrap \"x\" (n 4))",
+              "reserved_for_review": false
+            },
+            {
+              "id": "tiny-compiler-ast-structure-construct",
+              "type": "written",
+              "prompt": "Construct a source program with exactly two top-level calls. The first must be `(open)`; the second must call `use` with `(close)` as its only parameter. Then describe the two entries of `Program.body`.",
+              "rubric": "The program must be `(open) (use (close))` up to whitespace. `Program.body` must have sibling calls `open` and `use`; `close` must be nested in `use.params`, not a third body entry.",
+              "sample_answer": "Source: `(open) (use (close))`. The body entries are `CallExpression(open, params=[])` and `CallExpression(use, params=[CallExpression(close, params=[])])`.",
+              "reserved_for_review": true
+            },
+            {
+              "id": "tiny-compiler-ast-structure-flat-error",
+              "type": "written",
+              "prompt": "A proposed AST for `(outer 1 (inner 2))` stores `outer`, `1`, `inner`, and `2` as four siblings in `Program.body`. Explain one concrete semantic relationship that representation loses and state where `inner` belongs.",
+              "rubric": "The answer must identify that the flat body no longer records `inner(2)` as the second argument of `outer`. It must place the `inner` call in `outer.params` with literal `2` in `inner.params`.",
+              "sample_answer": "Flattening loses argument ownership: `inner` could look like a separate top-level call. It belongs in `outer.params[1]`, and its literal `2` belongs in `inner.params[0]`.",
+              "reserved_for_review": true
+            }
+          ],
+          "key_prerequisites": [
+            "tiny-compiler-source-target-syntax"
+          ],
+          "example_media": [
+            {
+              "example_index": 0,
+              "media": [
+                {
+                  "asset_id": "tiny-source-ast-tree",
+                  "role": "worked visual",
+                  "presentation": "wide"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "compiler",
+        "ast",
+        "parsing"
+      ]
+    },
+    {
+      "id": "tiny-compiler-literal-parser",
+      "title": "Literal Node Construction",
+      "summary": "Convert a current number or string token into the corresponding source-AST leaf while advancing the shared parser cursor exactly once.",
+      "knowledge_points": [
+        {
+          "id": "tiny-compiler-literal-node-construction",
+          "title": "Token-to-literal conversion",
+          "exposition": "Inside the parser's recursive `walk`, a current `number` token becomes `{ type: \"NumberLiteral\", value: token.value }`; a current `string` token becomes the analogous `StringLiteral`. Each branch increments `current` once before returning. Values remain strings, so lexical spelling such as `007` is preserved and a quoted payload that looks numeric still has a string-literal type.",
+          "example": "Use the attached cursor transition to verify both the AST value and ending index in the worked call. With `current = 2` at `{type: \"number\", value: \"007\"}`, one `walk()` returns `NumberLiteral(\"007\")` and leaves `current = 3`.",
+          "examples": [
+            "Use the attached cursor transition to verify both the AST value and ending index in the worked call. With `current = 2` at `{type: \"number\", value: \"007\"}`, one `walk()` returns `NumberLiteral(\"007\")` and leaves `current = 3`.",
+            "A token `{type: \"string\", value: \"12\"}` becomes `StringLiteral(\"12\")`, not `NumberLiteral`, because the parser dispatches on the token type rather than inspecting the value characters."
+          ],
+          "problems": [
+            {
+              "id": "tiny-compiler-literal-node-construction-cursor",
+              "type": "written",
+              "prompt": "The token array begins `[{type:\"number\", value:\"45\"}, {type:\"string\", value:\"kg\"}]` and `current` is 0. State the node returned by one `walk()` and the cursor value immediately afterward.",
+              "rubric": "The response must return `NumberLiteral` with string value `45` and set the cursor to 1. It must not consume the following string token.",
+              "sample_answer": "`walk()` returns `{type:\"NumberLiteral\", value:\"45\"}` and leaves `current` at 1.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "tiny-compiler-literal-node-construction-type",
+              "type": "multiple_choice",
+              "prompt": "The current token is `{type:\"string\", value:\"900\"}`. Which node is correct?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "`{type:\"NumberLiteral\", value:900}`"
+                },
+                {
+                  "id": "B",
+                  "text": "`{type:\"StringLiteral\", value:900}`"
+                },
+                {
+                  "id": "C",
+                  "text": "`{type:\"StringLiteral\", value:\"900\"}`"
+                },
+                {
+                  "id": "D",
+                  "text": "`{type:\"name\", value:\"900\"}`"
+                }
+              ],
+              "correct_answer": "C",
+              "rubric": "Token type controls the node kind and token values are preserved as strings, so both `StringLiteral` and quoted `\"900\"` are required.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "tiny-compiler-literal-node-construction-pair",
+              "type": "written",
+              "prompt": "Starting with `current = 0`, apply two successive `walk()` calls to `[{type:\"string\",value:\"hi\"},{type:\"number\",value:\"8\"}]`. List both returned nodes and the cursor after each call.",
+              "rubric": "The answer must show `StringLiteral(\"hi\")` then `NumberLiteral(\"8\")`, with cursor values 1 and 2 respectively. Harmless object-property ordering differences are acceptable.",
+              "sample_answer": "First: `StringLiteral(\"hi\")`, cursor 1. Second: `NumberLiteral(\"8\")`, cursor 2.",
+              "reserved_for_review": true
+            },
+            {
+              "id": "tiny-compiler-literal-node-construction-misstep",
+              "type": "written",
+              "prompt": "A parser converts `{type:\"number\", value:\"007\"}` to `{type:\"NumberLiteral\", value:7}`. Diagnose the contract violation and give the repaired node.",
+              "rubric": "The response must note that this parser copies token values without numeric conversion, preserving lexical spelling. The repaired node must carry string value `\"007\"`.",
+              "sample_answer": "Converting to 7 discards the token's spelling. The correct node is `{type:\"NumberLiteral\", value:\"007\"}`.",
+              "reserved_for_review": true
+            }
+          ],
+          "key_prerequisites": [
+            "tiny-compiler-source-ast"
+          ],
+          "example_media": [
+            {
+              "example_index": 0,
+              "media": [
+                {
+                  "asset_id": "tiny-literal-parser-cursor",
+                  "role": "worked visual",
+                  "presentation": "wide"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "compiler",
+        "parser",
+        "ast"
+      ]
+    },
+    {
+      "id": "tiny-compiler-call-parser",
+      "title": "Recursive Call Parsing",
+      "summary": "Build a nested source `CallExpression` by using one shared cursor and recursive `walk` calls to consume its parameters.",
+      "knowledge_points": [
+        {
+          "id": "tiny-compiler-recursive-call-construction",
+          "title": "Delimiter-bounded recursive descent",
+          "exposition": "**Recursive descent** is a parsing method in which a function recognizes one grammar form and calls itself to recognize nested forms. A **delimiter** is a boundary marker; here `(` opens a call and the matching `)` closes it. When `walk()` sees an opening-parenthesis token, it advances to the following name, creates a `CallExpression` with empty `params`, and advances again. Until the matching closing parenthesis becomes current, it recursively calls `walk()` and appends each returned child. A nested call consumes its own complete token region through the same shared cursor. After the parameter loop, the outer call skips its closing parenthesis and returns its node. The implementation assumes the input follows this small grammar; it does not validate every malformed form explicitly.",
+          "example": "Use the attached recursive trace to assign each parenthesis to the correct call frame. For `(pow 2 (neg 3))`, the outer call reads name `pow`. Its first recursive walk returns `NumberLiteral(\"2\")`; its second consumes the entire `(neg 3)` region and returns a nested call. Only then does the outer loop see its own closing parenthesis.",
+          "examples": [
+            "Use the attached recursive trace to assign each parenthesis to the correct call frame. For `(pow 2 (neg 3))`, the outer call reads name `pow`. Its first recursive walk returns `NumberLiteral(\"2\")`; its second consumes the entire `(neg 3)` region and returns a nested call. Only then does the outer loop see its own closing parenthesis.",
+            "For `(tick)`, after reading name `tick` the current token is already the closing parenthesis. The parameter loop runs zero times, the parser skips that delimiter, and it returns a call with `params: []`."
+          ],
+          "problems": [
+            {
+              "id": "tiny-compiler-recursive-call-construction-nested",
+              "type": "written",
+              "prompt": "Parse `(outer (inner 1) 2)` into a source-AST outline. Show the ordered `params` for both calls; exact JavaScript punctuation is optional.",
+              "rubric": "The answer must have outer call `outer` with two params: a nested call `inner` containing `NumberLiteral(\"1\")`, then `NumberLiteral(\"2\")`. It must not flatten `inner` or reverse the children.",
+              "sample_answer": "`CallExpression(outer, params=[CallExpression(inner, params=[NumberLiteral(\"1\")]), NumberLiteral(\"2\")])`.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "tiny-compiler-recursive-call-construction-close",
+              "type": "multiple_choice",
+              "prompt": "The parser uses one shared token index, `current`. Its call branch must increment `current` after the call's closing `)` before returning, and the top-level program loop calls `walk()` again while tokens remain. At entry, `walk()` accepts number tokens, string tokens, or an opening-parenthesis token; a closing-parenthesis token matches no branch and throws. In a buggy version, the call branch returns without that final increment. When this parser handles the complete program `(one) (two)`, which failure occurs next?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "The tokenizer drops the second opening parenthesis."
+                },
+                {
+                  "id": "B",
+                  "text": "The outer program loop calls `walk()` again on the first closing parenthesis, which matches no parser branch and throws."
+                },
+                {
+                  "id": "C",
+                  "text": "Both calls parse correctly but appear in reverse order."
+                },
+                {
+                  "id": "D",
+                  "text": "The generator prints an extra semicolon."
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "Without consuming the first `)`, the shared cursor remains on it. The program loop invokes `walk()` at that unsupported starting token before it can reach `(two)`.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "tiny-compiler-recursive-call-construction-empty",
+              "type": "written",
+              "prompt": "Given tokens `paren:(`, `name:ready`, `paren:)` with `current = 0`, trace the cursor positions after skipping the opening delimiter, after skipping the name, and after skipping the closing delimiter. State the returned node.",
+              "rubric": "The positions must be 1, 2, and 3. The returned node must be `CallExpression` named `ready` with an empty `params` array.",
+              "sample_answer": "After `(` the cursor is 1; after reading `ready` it is 2; after `)` it is 3. The node is `{type:\"CallExpression\", name:\"ready\", params:[]}`.",
+              "reserved_for_review": true
+            },
+            {
+              "id": "tiny-compiler-recursive-call-construction-malformed",
+              "type": "written",
+              "prompt": "The token stream for `()` is `paren:(`, `paren:)`. Explain why the current implementation cannot produce a valid zero-argument call from it, and specify the validation message a safer parser should report.",
+              "rubric": "The response must note that the grammar requires a name token immediately after `(`; here the implementation would treat the closing token's value as a name and then move beyond the stream rather than recognize a legitimate call. A proposed error must clearly identify a missing function name after `(`; exact wording may vary.",
+              "sample_answer": "A call needs a name after its opening parenthesis, but the next token is already `)`. A safer parser should stop there with an error such as “expected function name after opening parenthesis.”",
+              "reserved_for_review": true
+            }
+          ],
+          "key_prerequisites": [
+            "tiny-compiler-literal-parser"
+          ],
+          "example_media": [
+            {
+              "example_index": 0,
+              "media": [
+                {
+                  "asset_id": "tiny-recursive-call-parse",
+                  "role": "worked visual",
+                  "presentation": "wide"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "compiler",
+        "parser",
+        "recursion"
+      ]
+    },
+    {
+      "id": "tiny-compiler-program-parser",
+      "title": "Program Body Parsing",
+      "summary": "Populate a `Program.body` by repeatedly parsing complete top-level forms until the token array is exhausted.",
+      "knowledge_points": [
+        {
+          "id": "tiny-compiler-program-body-construction",
+          "title": "Top-level form accumulation",
+          "exposition": "The parser creates one root `{ type: \"Program\", body: [] }`, then calls `walk()` while `current < tokens.length`. Each call must consume one complete top-level form and its returned node is appended to `body`. This outer loop preserves the order of adjacent calls instead of requiring every source program to have one enclosing call. An empty token array therefore yields an empty `Program` rather than an error.",
+          "example": "Use the attached accumulation trace to verify body order in the worked two-form source. For `(up 1) (down 2)`, the first `walk()` consumes through the first `)` and appends call `up`; the second consumes call `down`. The two nodes remain ordered siblings in `Program.body`.",
+          "examples": [
+            "Use the attached accumulation trace to verify body order in the worked two-form source. For `(up 1) (down 2)`, the first `walk()` consumes through the first `)` and appends call `up`; the second consumes call `down`. The two nodes remain ordered siblings in `Program.body`.",
+            "For an empty token array, `current` is already equal to `tokens.length`. The body loop never runs and the returned AST is `{ type: \"Program\", body: [] }`."
+          ],
+          "problems": [
+            {
+              "id": "tiny-compiler-program-body-construction-order",
+              "type": "written",
+              "prompt": "Describe `Program.body` after parsing `(first 1) (second (third 3))`. Name both top-level entries and locate `third` precisely.",
+              "rubric": "The response must give top-level calls `first` then `second`. It must place `third` inside `second.params`, not as a third body entry; literal values may be shown but are not required for the location claim.",
+              "sample_answer": "`Program.body` contains `first(1)` followed by `second(third(3))`; the `third` call is the first parameter of `second`.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "tiny-compiler-program-body-construction-loop",
+              "type": "multiple_choice",
+              "prompt": "A rewrite replaces the outer `while` with a single `ast.body.push(walk())`. What happens for `(a) (b)`?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Both calls become parameters of one synthetic call."
+                },
+                {
+                  "id": "B",
+                  "text": "The parser rejects `(a)` because it has no parameters."
+                },
+                {
+                  "id": "C",
+                  "text": "The body contains only `b`."
+                },
+                {
+                  "id": "D",
+                  "text": "The body contains `a`, while the tokens for `(b)` remain unparsed."
+                }
+              ],
+              "correct_answer": "D",
+              "rubric": "One `walk()` consumes exactly the first complete form. Without the outer loop, no second call asks `walk()` to consume and append `(b)`.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "tiny-compiler-program-body-construction-cursor",
+              "type": "written",
+              "prompt": "The token array contains a three-token call `(x)` followed by a one-token number literal `9`. Starting at cursor 0, report the cursor and body length after each outer-loop iteration.",
+              "rubric": "The answer must show cursor 3/body length 1 after parsing `(x)`, then cursor 4/body length 2 after parsing the number token. This task concerns actual implementation behavior; it may note that a top-level literal is broader than the tutorial's call-focused examples.",
+              "sample_answer": "After the first iteration: cursor 3, one body node. After the second: cursor 4, two body nodes; the second is `NumberLiteral(\"9\")`.",
+              "reserved_for_review": true
+            },
+            {
+              "id": "tiny-compiler-program-body-construction-empty",
+              "type": "written",
+              "prompt": "A test expects `parser([])` to throw “missing program.” Compare that expectation with the implemented outer-loop condition and give the actual AST.",
+              "rubric": "The response must state that no throw occurs because `0 < 0` is false before `walk()` is called. It must give an empty `Program.body`.",
+              "sample_answer": "The loop is skipped, so the parser returns `{type:\"Program\", body:[]}`. A missing-program error would require an additional validation rule not present here.",
+              "reserved_for_review": true
+            }
+          ],
+          "key_prerequisites": [
+            "tiny-compiler-call-parser"
+          ],
+          "example_media": [
+            {
+              "example_index": 0,
+              "media": [
+                {
+                  "asset_id": "tiny-program-body-accumulation",
+                  "role": "worked visual",
+                  "presentation": "wide"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "compiler",
+        "parser",
+        "program"
+      ]
+    },
+    {
+      "id": "tiny-compiler-depth-first-traversal",
+      "title": "Depth-First Traversal Order",
+      "summary": "Derive the exact left-to-right enter/exit sequence produced by recursively traversing source-AST child arrays.",
+      "knowledge_points": [
+        {
+          "id": "tiny-compiler-depth-first-visit-order",
+          "title": "Preorder entry with postorder exit",
+          "exposition": "Traversal enters a node before visiting its children, recursively visits array children from left to right, and exits the node after all descendants finish. `Program` recurses through `body`; source `CallExpression` recurses through `params`; literal nodes are leaves. Thus enter events follow depth-first preorder and exit events follow the corresponding postorder. A child subtree completes before traversal moves to the next sibling.",
+          "example": "Use the attached traversal timeline to reproduce the exact worked callback order. For `Program → call f → [number 1, number 2]`, the events are enter Program, enter f, enter 1, exit 1, enter 2, exit 2, exit f, exit Program.",
+          "examples": [
+            "Use the attached traversal timeline to reproduce the exact worked callback order. For `Program → call f → [number 1, number 2]`, the events are enter Program, enter f, enter 1, exit 1, enter 2, exit 2, exit f, exit Program.",
+            "For `Program → [call a, call b]` where both calls are empty, traversal fully enters and exits `a` before it enters `b`, because `body` is processed by a left-to-right array iteration."
+          ],
+          "problems": [
+            {
+              "id": "tiny-compiler-depth-first-visit-order-events",
+              "type": "written",
+              "prompt": "Derive every enter and exit event for `Program → call outer(params=[call inner(params=[number 4]), string \"z\"])`. Keep siblings in their stored order.",
+              "rubric": "The sequence must enter Program, outer, inner, number 4; exit 4 and inner; enter and exit string z; then exit outer and Program. Equivalent compact arrow notation is acceptable if each event direction is explicit.",
+              "sample_answer": "enter Program; enter outer; enter inner; enter number 4; exit number 4; exit inner; enter string z; exit string z; exit outer; exit Program.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "tiny-compiler-depth-first-visit-order-first-exit",
+              "type": "multiple_choice",
+              "prompt": "For `Program → call f(params=[number 1, call g(params=[number 2])])`, which node exits first?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "`Program`"
+                },
+                {
+                  "id": "B",
+                  "text": "call `f`"
+                },
+                {
+                  "id": "C",
+                  "text": "number `1`"
+                },
+                {
+                  "id": "D",
+                  "text": "call `g`"
+                }
+              ],
+              "correct_answer": "C",
+              "rubric": "Traversal reaches the first leaf, number 1, before moving to sibling call g. A leaf has no children, so it exits immediately and is the first exit event.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "tiny-compiler-depth-first-visit-order-swap",
+              "type": "written",
+              "prompt": "A call node currently has params `[NumberLiteral(\"8\"), CallExpression(\"h\", [])]`. If only the array order is swapped, state which enter events change position and which outer events remain fixed.",
+              "rubric": "The response must say the `h` enter/exit subtree occurs before number 8 after the swap, while the containing call is still entered before both and exited after both. Any enclosing Program events also retain their outer positions.",
+              "sample_answer": "After swapping, traversal enters the containing call, then enters/exits `h`, then enters/exits number 8, then exits the containing call. Its own enter and exit still bracket both children.",
+              "reserved_for_review": true
+            },
+            {
+              "id": "tiny-compiler-depth-first-visit-order-diagnose",
+              "type": "written",
+              "prompt": "A trace for a root call with a nested child is `enter root, enter child, enter grandchild, exit grandchild, exit child, exit root`. A reviewer calls this breadth-first because all enters appear before the final root exit. Use the trace to decide whether that label is correct.",
+              "rubric": "The answer must classify the trace as depth-first and cite the completion of the grandchild and child subtree before returning to root. It should contrast breadth-first only as needed; no formal queue description is required.",
+              "sample_answer": "It is depth-first: traversal descends from root through child to grandchild and completes that branch before it can exit the ancestors. The late root exit is the postorder half of depth-first traversal, not evidence of breadth-first order.",
+              "reserved_for_review": true
+            }
+          ],
+          "key_prerequisites": [
+            "tiny-compiler-source-ast"
+          ],
+          "example_media": [
+            {
+              "example_index": 0,
+              "media": [
+                {
+                  "asset_id": "tiny-depth-first-event-order",
+                  "role": "worked visual",
+                  "presentation": "wide"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "compiler",
+        "ast",
+        "traversal"
+      ]
+    },
+    {
+      "id": "tiny-compiler-visitor-dispatch",
+      "title": "Visitor Event Dispatch",
+      "summary": "Predict which optional visitor callbacks run for each source-AST node and what node/parent pair each callback receives.",
+      "knowledge_points": [
+        {
+          "id": "tiny-compiler-enter-exit-dispatch",
+          "title": "Type-indexed visitor hooks",
+          "exposition": "A **visitor** is a table of optional functions, called hooks, keyed by AST node type. It lets one traversal run type-specific work without putting that work inside the traversal algorithm. For each node, the traverser looks up `visitor[node.type]`. If that entry has an `enter` hook, it is called before children; if it has an `exit` hook, it is called after children. Both receive the current node and its immediate parent, while the root `Program` receives `null` as parent. A missing visitor entry merely means no callback for that type; traversal still follows the built-in type switch. By contrast, a node type absent from that switch causes a `TypeError` even when no callback was requested.",
+          "example": "Use the attached dispatch matrix to predict exactly what the worked visitor logs. A visitor with only `NumberLiteral.enter` applied to `Program → call add → number 6` logs the number node with parent type `CallExpression`; it logs neither Program nor the call because no methods were supplied for them.",
+          "examples": [
+            "Use the attached dispatch matrix to predict exactly what the worked visitor logs. A visitor with only `NumberLiteral.enter` applied to `Program → call add → number 6` logs the number node with parent type `CallExpression`; it logs neither Program nor the call because no methods were supplied for them.",
+            "A visitor with `CallExpression.exit` on nested calls logs the inner call before the outer call, since each exit waits for that call's parameters to finish."
+          ],
+          "problems": [
+            {
+              "id": "tiny-compiler-enter-exit-dispatch-log",
+              "type": "multiple_choice",
+              "prompt": "A visitor implements only `StringLiteral: { enter(node, parent) { log(node.value + \":\" + parent.type); } }`. What is logged for `Program → call say(params=[string \"hi\"])`?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "`hi:Program`"
+                },
+                {
+                  "id": "B",
+                  "text": "`say:StringLiteral`"
+                },
+                {
+                  "id": "C",
+                  "text": "Nothing, because the visitor lacks Program methods."
+                },
+                {
+                  "id": "D",
+                  "text": "`hi:CallExpression`"
+                }
+              ],
+              "correct_answer": "D",
+              "rubric": "The string callback exists and traversal reaches it even without Program/call callbacks. Its immediate parent is the `CallExpression`, so the logged pair is `hi:CallExpression`.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "tiny-compiler-enter-exit-dispatch-collect",
+              "type": "written",
+              "prompt": "Write the body of a `CallExpression.enter(node, parent)` visitor callback that appends each encountered source-call name to an existing array named `names`. Then give `names` after traversing `(a (b) (c (d)))`.",
+              "rubric": "The callback must append `node.name`, typically with `names.push(node.name)`. The resulting preorder list must be `a, b, c, d`; alternate JavaScript formatting is acceptable.",
+              "sample_answer": "Callback body: `names.push(node.name);`. After traversal, `names` is `[\"a\", \"b\", \"c\", \"d\"]`.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "tiny-compiler-enter-exit-dispatch-parent",
+              "type": "written",
+              "prompt": "For `Program → call top(params=[number 1])`, state the `parent` argument received by the enter callback for each of the three nodes.",
+              "rubric": "The answer must map Program to `null`, call `top` to the Program node, and number 1 to the `top` CallExpression. References or concise type labels are acceptable.",
+              "sample_answer": "`Program.enter` receives `null`; `top.enter` receives the Program; `NumberLiteral(\"1\").enter` receives the `top` call.",
+              "reserved_for_review": true
+            },
+            {
+              "id": "tiny-compiler-enter-exit-dispatch-missing",
+              "type": "written",
+              "prompt": "Compare two cases: (1) the AST contains a supported `StringLiteral` but the visitor has no `StringLiteral` entry; (2) the AST contains `{type:\"BooleanLiteral\", value:true}` and the visitor has no such entry. Predict traversal behavior in each case.",
+              "rubric": "The response must say case 1 traverses the leaf without a callback or error because the switch supports it. Case 2 reaches the switch default and throws `TypeError` for the unknown node type. It must not claim missing visitor methods alone cause the error.",
+              "sample_answer": "The unsupported visitor hook in case 1 is simply skipped, and traversal continues. In case 2 the node type itself is unsupported by the traverser, so the switch default throws `TypeError(\"BooleanLiteral\")`.",
+              "reserved_for_review": true
+            }
+          ],
+          "key_prerequisites": [
+            "tiny-compiler-depth-first-traversal"
+          ],
+          "example_media": [
+            {
+              "example_index": 0,
+              "media": [
+                {
+                  "asset_id": "tiny-visitor-dispatch-map",
+                  "role": "worked visual",
+                  "presentation": "wide"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "compiler",
+        "visitor-pattern",
+        "traversal"
+      ]
+    },
+    {
+      "id": "tiny-compiler-target-ast",
+      "title": "Target AST Schema",
+      "summary": "Map each source-AST node into the target-language tree shape required by later code generation.",
+      "knowledge_points": [
+        {
+          "id": "tiny-compiler-target-literal-shape",
+          "title": "Literal shape preservation",
+          "exposition": "The target AST uses the same `NumberLiteral` and `StringLiteral` shapes as the source AST. Transformation creates fresh literal objects and copies the string-valued `value`; it does not convert numbers, remove string content, or reuse punctuation tokens. This is structural preservation inside a newly built tree, not proof that the original object itself is reused.",
+          "example": "Use the attached structural comparison to justify what changes and what remains in the worked literal transform. Source node `{type:\"NumberLiteral\", value:\"08\"}` maps to a distinct target node with the same type and value. Keeping `\"08\"` preserves the lexical data expected by the generator.",
+          "examples": [
+            "Use the attached structural comparison to justify what changes and what remains in the worked literal transform. Source node `{type:\"NumberLiteral\", value:\"08\"}` maps to a distinct target node with the same type and value. Keeping `\"08\"` preserves the lexical data expected by the generator.",
+            "Source `{type:\"StringLiteral\", value:\"a b\"}` maps to target `{type:\"StringLiteral\", value:\"a b\"}`. The target generator will add delimiters later; the AST value itself contains no quote characters."
+          ],
+          "problems": [
+            {
+              "id": "tiny-compiler-target-literal-shape-mc",
+              "type": "multiple_choice",
+              "prompt": "Which target node correctly transforms source `{type:\"StringLiteral\", value:\"42\"}`?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "`{type:\"NumberLiteral\", value:\"42\"}`"
+                },
+                {
+                  "id": "B",
+                  "text": "`{type:\"StringLiteral\", value:\"42\"}`"
+                },
+                {
+                  "id": "C",
+                  "text": "`{type:\"StringLiteral\", value:\"\\\"42\\\"\"}`"
+                },
+                {
+                  "id": "D",
+                  "text": "`{type:\"Identifier\", name:\"42\"}`"
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "The literal type and payload are copied unchanged. Quotes are output syntax added by generation, not characters stored around the target AST value.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "tiny-compiler-target-literal-shape-pair",
+              "type": "written",
+              "prompt": "Transform these two source nodes independently: `{type:\"NumberLiteral\", value:\"003\"}` and `{type:\"StringLiteral\", value:\"hi\"}`. Give the two target nodes.",
+              "rubric": "The response must preserve both node types and exact string values, including leading zeroes. Property ordering and spacing do not matter.",
+              "sample_answer": "`{type:\"NumberLiteral\", value:\"003\"}` and `{type:\"StringLiteral\", value:\"hi\"}`.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "tiny-compiler-target-literal-shape-diagnose",
+              "type": "written",
+              "prompt": "A transformer maps source number value `\"12\"` to target numeric value `12`. Explain the downstream observable difference for a source value with leading zeroes, then repair the rule.",
+              "rubric": "The answer must use a concrete leading-zero case such as `\"012\"`, explain that numeric conversion would erase the zeroes before generation, and state that the transformer should copy the string value unchanged.",
+              "sample_answer": "If the source value were `\"012\"`, converting it to number 12 would make generation print `12`. The transformer should instead copy `value: \"012\"` into a fresh `NumberLiteral`.",
+              "reserved_for_review": true
+            },
+            {
+              "id": "tiny-compiler-target-literal-shape-identity",
+              "type": "written",
+              "prompt": "After transformation, mutating the target `StringLiteral.value` from `\"old\"` to `\"new\"` does not alter the source literal. What implementation property does that observation support, and what literal fields still match before the mutation?",
+              "rubric": "The response must infer that transformation created a fresh literal object rather than reusing the source object. Before mutation, both objects have type `StringLiteral` and value `\"old\"`; object identity is the differing property.",
+              "sample_answer": "It supports fresh-object construction. Initially both nodes are `StringLiteral` with value `\"old\"`, but they are separate objects, so changing the target does not mutate the source node.",
+              "reserved_for_review": true
+            }
+          ],
+          "key_prerequisites": [
+            "tiny-compiler-source-ast"
+          ],
+          "example_media": [
+            {
+              "example_index": 0,
+              "media": [
+                {
+                  "asset_id": "tiny-literal-target-preservation",
+                  "role": "worked visual",
+                  "presentation": "wide"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "tiny-compiler-target-call-shape",
+          "title": "Target call-node restructuring",
+          "exposition": "A source call `{ type: \"CallExpression\", name, params }` becomes a target `CallExpression` whose `callee` is an `Identifier` carrying that name and whose `arguments` array receives transformed parameter nodes. The source-specific `name` and `params` fields do not belong on the target call. Nested calls use this same target shape recursively.",
+          "example": "Source call `double` with one number param becomes `{type:\"CallExpression\", callee:{type:\"Identifier\", name:\"double\"}, arguments:[{type:\"NumberLiteral\", value:\"6\"}]}`.",
+          "examples": [
+            "Source call `double` with one number param becomes `{type:\"CallExpression\", callee:{type:\"Identifier\", name:\"double\"}, arguments:[{type:\"NumberLiteral\", value:\"6\"}]}`.",
+            "A source `send` call whose second param is source call `now` becomes a target `send` call whose second `arguments` entry is another target `CallExpression` with callee Identifier `now`; nesting is preserved while both call schemas change."
+          ],
+          "problems": [
+            {
+              "id": "tiny-compiler-target-call-shape-transform",
+              "type": "written",
+              "prompt": "Transform source outline `CallExpression(name=\"pick\", params=[NumberLiteral(\"2\"), StringLiteral(\"red\")])` into the target call-node outline. Do not add an `ExpressionStatement` wrapper.",
+              "rubric": "The answer must create a target `CallExpression` with `callee` Identifier named `pick` and ordered `arguments` containing the number then string literal. It must omit source fields `name` and `params` from the target call.",
+              "sample_answer": "`CallExpression(callee=Identifier(\"pick\"), arguments=[NumberLiteral(\"2\"), StringLiteral(\"red\")])`.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "tiny-compiler-target-call-shape-fields",
+              "type": "multiple_choice",
+              "prompt": "Which field pair belongs directly on a transformed target `CallExpression` in this compiler?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "`callee` and `arguments`"
+                },
+                {
+                  "id": "B",
+                  "text": "`name` and `body`"
+                },
+                {
+                  "id": "C",
+                  "text": "`identifier` and `params`"
+                },
+                {
+                  "id": "D",
+                  "text": "`value` and `children`"
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "`callee` names the callable through an Identifier node and `arguments` stores the transformed children. The other pairs mix source fields or fields from different node types.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "tiny-compiler-target-call-shape-nested",
+              "type": "written",
+              "prompt": "Give the target-AST outline for the call expression represented by source `(outer (inner \"x\"))`, stopping at the outer target `CallExpression` rather than wrapping it as a statement.",
+              "rubric": "The response must use target call shapes for both outer and inner: each has an Identifier callee and an arguments array. The string literal `x` must be the inner call's sole argument.",
+              "sample_answer": "`CallExpression(callee=Identifier(\"outer\"), arguments=[CallExpression(callee=Identifier(\"inner\"), arguments=[StringLiteral(\"x\")])])`.",
+              "reserved_for_review": true
+            },
+            {
+              "id": "tiny-compiler-target-call-shape-repair",
+              "type": "written",
+              "prompt": "A candidate target node is `{type:\"CallExpression\", name:\"f\", arguments:[{type:\"NumberLiteral\",value:\"1\"}]}`. Identify the remaining source-schema field and repair only that portion.",
+              "rubric": "The response must identify direct field `name` as invalid in the target call and replace it with `callee:{type:\"Identifier\",name:\"f\"}`. It must retain the supplied arguments array.",
+              "sample_answer": "Replace `name:\"f\"` with `callee:{type:\"Identifier\", name:\"f\"}`; the repaired call keeps its existing number in `arguments`.",
+              "reserved_for_review": true
+            }
+          ],
+          "key_prerequisites": [
+            "tiny-compiler-source-ast"
+          ]
+        }
+      ],
+      "tags": [
+        "compiler",
+        "transformation",
+        "ast"
+      ]
+    },
+    {
+      "id": "tiny-compiler-context-transform",
+      "title": "Context-Directed Transformation",
+      "summary": "Route freshly transformed nodes into the correct target array by following context references attached to source parents.",
+      "knowledge_points": [
+        {
+          "id": "tiny-compiler-context-routing",
+          "title": "Source-to-target insertion contexts",
+          "exposition": "The transformer first points source `Program._context` at `newAst.body`. When it enters a source call, it creates the target call and points that source call's `_context` at the target call's `arguments`. Each later literal or nested call is pushed into `parent._context`. Depth-first enter order guarantees that a parent call establishes its destination array before traversal reaches its children. This is a deliberate shortcut: it mutates source nodes with routing references while building a separate semantic target tree.",
+          "example": "Use the attached context-routing graph to place each worked transformed node in the target AST. For source `(sum 1 2)`, the source Program context refers to target `body`, so the target `sum` expression is inserted there. The source `sum` context then refers to the new call's `arguments`, so transformed literals 1 and 2 are inserted into that array.",
+          "examples": [
+            "Use the attached context-routing graph to place each worked transformed node in the target AST. For source `(sum 1 2)`, the source Program context refers to target `body`, so the target `sum` expression is inserted there. The source `sum` context then refers to the new call's `arguments`, so transformed literals 1 and 2 are inserted into that array.",
+            "For source `(outer (inner 3))`, entering `outer` sets `outer._context` to target outer arguments. Entering `inner` pushes the target inner call into that array and then sets `inner._context` to target inner arguments, where literal 3 is pushed."
+          ],
+          "problems": [
+            {
+              "id": "tiny-compiler-context-routing-destination",
+              "type": "multiple_choice",
+              "prompt": "While transforming source `(a (b 4))`, traversal enters `NumberLiteral(\"4\")`. What does `parent._context` reference at that moment?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "The source Program body"
+                },
+                {
+                  "id": "B",
+                  "text": "The target outer call `a` arguments"
+                },
+                {
+                  "id": "C",
+                  "text": "The target inner call `b` arguments"
+                },
+                {
+                  "id": "D",
+                  "text": "The source inner call `b` params"
+                }
+              ],
+              "correct_answer": "C",
+              "rubric": "The literal's immediate source parent is call `b`. On entering `b`, the transformer set `b._context` to the new target `b.arguments`, so the literal is inserted there.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "tiny-compiler-context-routing-annotate",
+              "type": "written",
+              "prompt": "For source AST `Program → call x(params=[call y(params=[number 5])])`, name the target array referenced by `_context` on Program, source call x, and source call y.",
+              "rubric": "The answer must map Program to target Program body, x to target x arguments, and y to target y arguments. It must distinguish source-node routing properties from target arrays.",
+              "sample_answer": "`Program._context → newAst.body`; `x._context → targetX.arguments`; `y._context → targetY.arguments`.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "tiny-compiler-context-routing-flatten",
+              "type": "written",
+              "prompt": "A bug assigns every source call's `_context` to `newAst.body`. Predict the target body for source `(outer (inner 1))` and explain the lost relationship.",
+              "rubric": "The response must predict that the target body receives the wrapped outer call, the unwrapped inner call, and NumberLiteral 1 as siblings because both call contexts point to that body. It must identify that outer.arguments and inner.arguments remain empty, losing both containment relationships.",
+              "sample_answer": "The target body receives `ExpressionStatement(outer())`, then `inner()`, then `NumberLiteral(\"1\")` as siblings. Because `outer._context` and `inner._context` both point to the body, neither child reaches the intended arguments array.",
+              "reserved_for_review": true
+            },
+            {
+              "id": "tiny-compiler-context-routing-mutation",
+              "type": "written",
+              "prompt": "After `transformer(ast)`, the original source nodes contain `_context` fields, but their `type`, `name`, `params`, and literal values are unchanged. Decide whether the implementation is purely non-mutating, in-place semantic transformation, or a hybrid, and justify the classification.",
+              "rubric": "The answer must classify it as a hybrid: it mutates source objects with temporary/routing `_context` references while separately constructing the target semantic nodes. It must not claim the source tree is wholly untouched or replaced in place.",
+              "sample_answer": "It is a hybrid. The source AST is mutated enough to carry `_context` references, but the language-level target structure is built as fresh nodes in `newAst` rather than replacing source fields in place.",
+              "reserved_for_review": true
+            }
+          ],
+          "key_prerequisites": [
+            "tiny-compiler-visitor-dispatch",
+            "tiny-compiler-target-ast"
+          ],
+          "example_media": [
+            {
+              "example_index": 0,
+              "media": [
+                {
+                  "asset_id": "tiny-context-insertion-flow",
+                  "role": "worked visual",
+                  "presentation": "wide"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "compiler",
+        "transformation",
+        "visitor-pattern"
+      ]
+    },
+    {
+      "id": "tiny-compiler-statement-wrapping",
+      "title": "Top-Level Statement Wrapping",
+      "summary": "Wrap only target calls that originate outside another source call so target statements remain distinct from nested expressions.",
+      "knowledge_points": [
+        {
+          "id": "tiny-compiler-top-level-expression-wrapping",
+          "title": "Parent-sensitive call wrapping",
+          "exposition": "Every source call first becomes a target call expression. If its source parent is not a `CallExpression`—normally the parent is `Program`—the transformer wraps it in `{ type: \"ExpressionStatement\", expression: targetCall }` before inserting it. If the source parent is a call, the unwrapped target call goes directly into the parent's `arguments`. This distinction lets generation add semicolons to top-level statements without placing semicolons inside argument lists.",
+          "example": "Use the attached parent-sensitive map to justify the wrapping in the worked top-level call. For top-level `(run 1)`, source parent `Program` is not a call, so target `run(1)` is stored inside one `ExpressionStatement` in `newAst.body`.",
+          "examples": [
+            "Use the attached parent-sensitive map to justify the wrapping in the worked top-level call. For top-level `(run 1)`, source parent `Program` is not a call, so target `run(1)` is stored inside one `ExpressionStatement` in `newAst.body`.",
+            "For `(run (step 1))`, only `run` is wrapped. Target `step(1)` stays an unwrapped `CallExpression` inside `run.arguments`, so later output can be `run(step(1));` rather than `run(step(1););`."
+          ],
+          "problems": [
+            {
+              "id": "tiny-compiler-top-level-expression-wrapping-count",
+              "type": "written",
+              "prompt": "For source `(a (b)) (c (d (e)))`, list which calls become `ExpressionStatement.expression` values and which remain unwrapped call expressions.",
+              "rubric": "The response must wrap exactly top-level calls a and c. Nested calls b, d, and e must remain target `CallExpression` nodes within arguments. It must not base wrapping on nesting depth in the target after insertion alone; source parent type is the implemented test.",
+              "sample_answer": "`a` and `c` are wrapped as statements. `b`, `d`, and `e` remain unwrapped expressions nested in argument arrays.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "tiny-compiler-top-level-expression-wrapping-all",
+              "type": "multiple_choice",
+              "prompt": "A faulty transformer wraps every call, including nested ones. Which generated-looking result exposes the defect for `(print (value 2))`?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "`print(value(2));`"
+                },
+                {
+                  "id": "B",
+                  "text": "`print; value; 2;`"
+                },
+                {
+                  "id": "C",
+                  "text": "`print((value(2)));`"
+                },
+                {
+                  "id": "D",
+                  "text": "`print(value(2););`"
+                }
+              ],
+              "correct_answer": "D",
+              "rubric": "Wrapping the nested `value` call makes it statement-like, so its semicolon appears where an argument expression belongs. A is the intended top-level-only result.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "tiny-compiler-top-level-expression-wrapping-construct",
+              "type": "written",
+              "prompt": "Sketch the transformed target-AST wrappers for source `(top (inside 7))`. Show `Program.body`, the `ExpressionStatement`, and the placement of the nested call; leaf field details may be abbreviated.",
+              "rubric": "The answer must put one ExpressionStatement in Program.body, with its expression equal to target call top. Target call inside must be an entry of top.arguments, not its own statement or body entry.",
+              "sample_answer": "`Program.body = [ExpressionStatement(expression=CallExpression(top, arguments=[CallExpression(inside, arguments=[NumberLiteral(\"7\")])]))]`.",
+              "reserved_for_review": true
+            },
+            {
+              "id": "tiny-compiler-top-level-expression-wrapping-parent",
+              "type": "written",
+              "prompt": "During transformation of a top-level source call `save`, a maintainer checks the newly created target call's parent instead of the source node's `parent` argument. Explain why that check is not yet reliable at the visitor's enter moment and state the implemented decision test.",
+              "rubric": "The response must explain that the fresh target call has just been created and has not acquired a normal parent link; the traverser already supplies the established source parent. It must state the test `parent.type !== \"CallExpression\"` for wrapping.",
+              "sample_answer": "The new target node is not represented with a parent pointer and is only now being inserted. The reliable context is the source traversal argument: wrap when `parent.type !== \"CallExpression\"`.",
+              "reserved_for_review": true
+            }
+          ],
+          "key_prerequisites": [
+            "tiny-compiler-context-transform"
+          ],
+          "example_media": [
+            {
+              "example_index": 0,
+              "media": [
+                {
+                  "asset_id": "tiny-statement-wrapping-map",
+                  "role": "worked visual",
+                  "presentation": "wide"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "compiler",
+        "transformation",
+        "statements"
+      ]
+    },
+    {
+      "id": "tiny-compiler-code-generation",
+      "title": "Recursive Code Generation",
+      "summary": "Print a target AST by combining node-type recursion with the delimiter rules of each target syntactic context.",
+      "knowledge_points": [
+        {
+          "id": "tiny-compiler-node-printing-dispatch",
+          "title": "Node-directed recursive printing",
+          "exposition": "A **code generator** is the compiler stage that turns the target AST into target-language text. This generator recursively switches on `node.type`. An `Identifier` returns its `name`; a `NumberLiteral` returns its stored value; a `StringLiteral` returns its value surrounded by double quotes. A `CallExpression` recursively prints its callee and each argument, while container nodes recursively print their contained nodes. Any target node type without a switch case causes a `TypeError`, so the target AST schema and generator cases form a contract.",
+          "example": "Use the attached delimiter matrix to generate both worked target nodes. Generating `{type:\"Identifier\", name:\"total\"}` returns `total`; generating `{type:\"StringLiteral\", value:\"two words\"}` returns `\"two words\"`. The AST string value has no delimiters, so generation supplies them.",
+          "examples": [
+            "Use the attached delimiter matrix to generate both worked target nodes. Generating `{type:\"Identifier\", name:\"total\"}` returns `total`; generating `{type:\"StringLiteral\", value:\"two words\"}` returns `\"two words\"`. The AST string value has no delimiters, so generation supplies them.",
+            "For target call with callee Identifier `negate` and one number argument `5`, recursive calls print `negate` and `5`; the call case combines those child strings into `negate(5)`."
+          ],
+          "problems": [
+            {
+              "id": "tiny-compiler-node-printing-dispatch-string",
+              "type": "multiple_choice",
+              "prompt": "What does `codeGenerator({type:\"StringLiteral\", value:\"a b\"})` return?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "`a b` with no delimiters"
+                },
+                {
+                  "id": "B",
+                  "text": "`StringLiteral(a b)`"
+                },
+                {
+                  "id": "C",
+                  "text": "`\"a b\"` including the double-quote delimiters"
+                },
+                {
+                  "id": "D",
+                  "text": "`[a, b]`"
+                }
+              ],
+              "correct_answer": "C",
+              "rubric": "The StringLiteral case concatenates one double quote, the stored value, and another double quote. The embedded space remains inside the resulting literal.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "tiny-compiler-node-printing-dispatch-call",
+              "type": "written",
+              "prompt": "Generate code for target `CallExpression(callee=Identifier(\"choose\"), arguments=[NumberLiteral(\"1\"), CallExpression(callee=Identifier(\"fallback\"), arguments=[])])`. Do not add a statement semicolon.",
+              "rubric": "The response must recursively print the nested zero-argument call and preserve argument order, yielding `choose(1, fallback())` apart from harmless whitespace after the comma.",
+              "sample_answer": "choose(1, fallback())",
+              "reserved_for_review": false
+            },
+            {
+              "id": "tiny-compiler-node-printing-dispatch-repair",
+              "type": "written",
+              "prompt": "A generator prints target `{type:\"Identifier\", name:\"send\"}` as `\"send\"`. Identify the mistaken node rule and state the correct returned string. Explain why the StringLiteral rule would be different.",
+              "rubric": "The answer must say Identifier returns the bare `name` `send`. It must distinguish a StringLiteral, whose stored value is surrounded by quotes in output.",
+              "sample_answer": "The Identifier case should return `send` without quotes. Quotes belong to StringLiteral output because a function identifier and a string value occupy different target syntax roles.",
+              "reserved_for_review": true
+            },
+            {
+              "id": "tiny-compiler-node-printing-dispatch-unknown",
+              "type": "written",
+              "prompt": "The transformer begins emitting `{type:\"BooleanLiteral\", value:true}` but the generator is unchanged. Predict the result of generating that node and specify the smallest contract-level repair.",
+              "rubric": "The response must predict the switch default throws a `TypeError` naming `BooleanLiteral`. A valid repair adds a BooleanLiteral case that returns target boolean text (for example `String(node.value)`); changing the type to a supported one is acceptable only if the transformer schema is also intentionally revised.",
+              "sample_answer": "Generation falls to the default and throws `TypeError(\"BooleanLiteral\")`. Add a matching BooleanLiteral generator case, such as `return String(node.value);`, and keep transformer and generator schemas synchronized.",
+              "reserved_for_review": true
+            }
+          ],
+          "key_prerequisites": [
+            "tiny-compiler-target-ast"
+          ],
+          "example_media": [
+            {
+              "example_index": 0,
+              "media": [
+                {
+                  "asset_id": "tiny-code-generation-delimiters",
+                  "role": "worked visual",
+                  "presentation": "wide"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "tiny-compiler-sequence-formatting",
+          "title": "Contextual delimiter assembly",
+          "exposition": "After children are printed, each container supplies its own separators. `Program` joins body strings with `\n`. `ExpressionStatement` appends `;` to its expression. `CallExpression` surrounds its argument sequence with parentheses and joins argument strings using `, `. These rules place punctuation at structural boundaries: commas separate sibling arguments, semicolons terminate top-level statements, and no delimiter is inserted merely because recursion occurred.",
+          "example": "A target Program containing statement calls `open()` and `close()` generates `open();\nclose();`: each statement adds its own semicolon, then Program inserts one newline between the completed strings.",
+          "examples": [
+            "A target Program containing statement calls `open()` and `close()` generates `open();\nclose();`: each statement adds its own semicolon, then Program inserts one newline between the completed strings.",
+            "A call `pack` with arguments `1`, `\"x\"`, and nested `now()` generates `pack(1, \"x\", now())`. The call case inserts two comma-space separators because there are three sibling arguments."
+          ],
+          "problems": [
+            {
+              "id": "tiny-compiler-sequence-formatting-program",
+              "type": "written",
+              "prompt": "Generate the exact output for a target Program whose body contains `ExpressionStatement(call a with no arguments)`, then `ExpressionStatement(call b with number argument 2)`. Show the line break explicitly or place the statements on separate lines.",
+              "rubric": "The output must be `a();` followed by one newline and `b(2);`. There must be one semicolon per statement, no comma between body entries, and no extra required trailing newline.",
+              "sample_answer": "a();\nb(2);",
+              "reserved_for_review": false
+            },
+            {
+              "id": "tiny-compiler-sequence-formatting-arguments",
+              "type": "multiple_choice",
+              "prompt": "A target call has three argument nodes. How many `, ` separators does this generator insert inside its parentheses?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Three, one after every argument"
+                },
+                {
+                  "id": "B",
+                  "text": "Two, one between each adjacent pair"
+                },
+                {
+                  "id": "C",
+                  "text": "One, because all arguments share one array"
+                },
+                {
+                  "id": "D",
+                  "text": "Zero, because recursion supplies separators"
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "Array `join(\", \")` inserts separators only between elements, so three printed arguments produce two separators and no trailing comma.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "tiny-compiler-sequence-formatting-nested",
+              "type": "written",
+              "prompt": "A faulty output for target statement `outer(inner(1), 2)` is `outer(inner(1);, 2);`. Identify which structural level received an illegal delimiter and give the correct complete statement.",
+              "rubric": "The response must identify the semicolon after nested `inner(1)` as illegal because that node is a CallExpression argument, not an ExpressionStatement. The repaired output must be `outer(inner(1), 2);`.",
+              "sample_answer": "The nested call was incorrectly formatted as a statement. Only the outer ExpressionStatement gets a semicolon, so the output is `outer(inner(1), 2);`.",
+              "reserved_for_review": true
+            },
+            {
+              "id": "tiny-compiler-sequence-formatting-empty",
+              "type": "written",
+              "prompt": "Derive the generated strings for (a) a CallExpression named `idle` with an empty arguments array and (b) a Program with an empty body. Explain both `join` boundary cases.",
+              "rubric": "The answer must give `idle()` for the empty call and the empty string for the empty Program. It must explain that joining an empty arguments array contributes no text between parentheses and joining an empty body contributes no lines.",
+              "sample_answer": "The call is `idle()` because `[].join(\", \")` is empty between `(` and `)`. The empty Program generates `\"\"` because `[].join(\"\\n\")` has no elements.",
+              "reserved_for_review": true
+            }
+          ],
+          "key_prerequisites": [
+            "tiny-compiler-target-ast"
+          ]
+        }
+      ],
+      "tags": [
+        "compiler",
+        "code-generation",
+        "recursion"
+      ]
+    },
+    {
+      "id": "tiny-compiler-stage-composition",
+      "title": "End-to-End Stage Composition",
+      "summary": "Trace the complete compiler function through its intermediate artifacts and localize failures at the first broken handoff.",
+      "knowledge_points": [
+        {
+          "id": "tiny-compiler-end-to-end-artifact-flow",
+          "title": "Composed artifact flow",
+          "exposition": "The exported `compiler(input)` composes the implementations in a fixed dataflow: `tokenizer(input)` produces `tokens`; `parser(tokens)` produces the source `ast`; `transformer(ast)` produces `newAst`; `codeGenerator(newAst)` produces the returned `output`. Each call receives the previous call's artifact, and exceptions propagate because this function adds no recovery. A correct final string depends on all four contracts, but the earliest incorrect intermediate artifact identifies the responsible stage.",
+          "example": "Use the attached full trace to verify every handoff in the worked compilation. For `(echo \"ok\")`, the artifacts progress from source string, to four tokens, to Program/source call/string literal, to Program/ExpressionStatement/target call/string literal, to `echo(\"ok\");`.",
+          "examples": [
+            "Use the attached full trace to verify every handoff in the worked compilation. For `(echo \"ok\")`, the artifacts progress from source string, to four tokens, to Program/source call/string literal, to Program/ExpressionStatement/target call/string literal, to `echo(\"ok\");`.",
+            "If tokenizing `(n 12)` throws on an unsupported character in a modified scanner, `compiler` never calls the parser, transformer, or generator. There is no local `try`/`catch` that would convert the failure into output."
+          ],
+          "problems": [
+            {
+              "id": "tiny-compiler-end-to-end-artifact-flow-trace",
+              "type": "written",
+              "prompt": "Trace source `(box \"q\" 3)` through four intermediate/result summaries: token values with types, source-AST call shape, transformed top-level target shape, and final output.",
+              "rubric": "The response must include paren/name/string/number/paren tokens; source call `box` with StringLiteral q then NumberLiteral 3; a target Program body containing an ExpressionStatement around a call with Identifier box and the same ordered literal arguments; and `box(\"q\", 3);`.",
+              "sample_answer": "Tokens: `paren:(, name:box, string:q, number:3, paren:)`. Source: `Program → Call(box, [String(\"q\"), Number(\"3\")])`. Target: `Program → ExpressionStatement(Call(Identifier(box), [String(\"q\"), Number(\"3\")]))`. Output: `box(\"q\", 3);`.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "tiny-compiler-end-to-end-artifact-flow-order",
+              "type": "multiple_choice",
+              "prompt": "A maintainer accidentally calls `transformer(tokens)` before `parser`. Which contract is violated at that call site?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "The transformer is receiving a token array where it expects a source AST."
+                },
+                {
+                  "id": "B",
+                  "text": "The tokenizer is receiving a target AST."
+                },
+                {
+                  "id": "C",
+                  "text": "The parser is receiving generated code."
+                },
+                {
+                  "id": "D",
+                  "text": "The generator is receiving raw source text."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The pipeline variable `tokens` is the tokenizer's output, while `transformer` traverses typed AST nodes. Parsing must create that source AST before transformation.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "tiny-compiler-end-to-end-artifact-flow-localize",
+              "type": "written",
+              "prompt": "For `(calc 10)`, inspection shows tokens contain `number:\"10\"`, source AST contains `NumberLiteral(\"10\")`, target AST contains `NumberLiteral(\"1\")`, and output is `calc(1);`. Name the first faulty function and cite the decisive handoff.",
+              "rubric": "The answer must identify `transformer`: tokenizer and parser preserve `10`, but the target AST first changes it to `1`. The final generator is faithfully printing the already-wrong target value.",
+              "sample_answer": "The transformer is first faulty. Its input source AST still has `\"10\"`, while its output target AST has `\"1\"`; generation only exposes that corrupted handoff.",
+              "reserved_for_review": true
+            },
+            {
+              "id": "tiny-compiler-end-to-end-artifact-flow-error",
+              "type": "written",
+              "prompt": "Predict the externally observed behavior of `compiler(\"(ok @)\")` in the unmodified implementation. State which later functions are not reached and why no partial target string is returned.",
+              "rubric": "The response must state that tokenizer throws the unknown-character `TypeError` at `@`. Parser, transformer, and codeGenerator are not called, and compiler has no catch or partial-return path.",
+              "sample_answer": "The tokenizer throws on `@`; the exception leaves `compiler` immediately. Parsing, transformation, and generation never run, so there is no partial target output.",
+              "reserved_for_review": true
+            }
+          ],
+          "key_prerequisites": [
+            "tiny-compiler-pipeline-artifacts",
+            "tiny-compiler-code-generation"
+          ],
+          "example_media": [
+            {
+              "example_index": 0,
+              "media": [
+                {
+                  "asset_id": "tiny-echo-artifact-trace",
+                  "role": "worked visual",
+                  "presentation": "wide"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "compiler",
+        "pipeline",
+        "integration"
+      ]
+    },
+    {
+      "id": "tiny-compiler-contract-tests",
+      "title": "Stage-Local Contract Tests",
+      "summary": "Use expected intermediate artifacts plus an integrated output assertion to isolate regressions in the toy compiler pipeline.",
+      "knowledge_points": [
+        {
+          "id": "tiny-compiler-stage-local-assertions",
+          "title": "Intermediate artifact assertions",
+          "exposition": "A test **assertion** compares an observed result with an expected result and fails when they differ. A **regression** is behavior that used to work but breaks after a change. This repository test defines one source input and expected token array, source AST, target AST, and output string. `assert.deepStrictEqual` checks each stage function against the artifact it owns, then checks `compiler(input)` against the final output. Intermediate assertions localize contract failures that an end-to-end assertion alone could blur; the final assertion verifies the functions are composed correctly. One canonical nested-call case is valuable but does not cover every supported string, empty-list, or rejection boundary.",
+          "example": "Use the attached test matrix to localize both worked failure patterns. If `tokenizer(input)` differs from expected tokens, the tokenizer assertion fails before interpretation of a parser result is needed. If tokens and source AST match but `transformer(ast)` differs from `newAst`, the transformation contract is isolated.",
+          "examples": [
+            "Use the attached test matrix to localize both worked failure patterns. If `tokenizer(input)` differs from expected tokens, the tokenizer assertion fails before interpretation of a parser result is needed. If tokens and source AST match but `transformer(ast)` differs from `newAst`, the transformation contract is isolated.",
+            "A compiler-only assertion could still pass if a tokenizer changes a token shape and a parser is simultaneously changed to compensate. Separate expected-token and expected-AST assertions would reveal that both internal contracts drifted despite unchanged final text."
+          ],
+          "problems": [
+            {
+              "id": "tiny-compiler-stage-local-assertions-isolate",
+              "type": "multiple_choice",
+              "prompt": "Tokens and source AST match their expected fixtures, but both `transformer(ast)` and `compiler(input)` assertions fail. Which assertion most directly isolates the first broken contract?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "The tokenizer assertion"
+                },
+                {
+                  "id": "B",
+                  "text": "The parser assertion"
+                },
+                {
+                  "id": "C",
+                  "text": "The final compiler assertion only"
+                },
+                {
+                  "id": "D",
+                  "text": "The transformer-versus-newAst assertion"
+                }
+              ],
+              "correct_answer": "D",
+              "rubric": "The first two fixtures already match. Comparing the transformer directly with expected `newAst` identifies the earliest broken handoff; the final assertion confirms its downstream effect but is less local.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "tiny-compiler-stage-local-assertions-plan",
+              "type": "written",
+              "prompt": "For new input `(say \"hi\")`, specify four stage-local expected artifacts or checks, followed by the end-to-end expected output. You may abbreviate AST objects but must state their decisive fields.",
+              "rubric": "The answer must specify tokenizer tokens; source Program/CallExpression with source `name`/`params` and StringLiteral hi; target Program/ExpressionStatement/CallExpression with Identifier callee and `arguments`; direct generator output; and compiler output `say(\"hi\");`. Direct generation and compiler may share the same expected string but are distinct calls.",
+              "sample_answer": "Expect tokens `(:, say, string:hi, :)`; source `Program → Call(name=say, params=[StringLiteral(\"hi\")])`; target `Program → ExpressionStatement(Call(callee=Identifier(say), arguments=[StringLiteral(\"hi\")]))`; `codeGenerator(newAst) === \"say(\\\"hi\\\");\"`; and `compiler(input)` equals that same string.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "tiny-compiler-stage-local-assertions-compensation",
+              "type": "written",
+              "prompt": "A tokenizer regression emits number token field `text` instead of `value`, and a parser change reads `text`, so `compiler(\"(n 2)\")` still returns `n(2);`. Explain which fixture assertions detect the hidden contract drift and why the final assertion does not.",
+              "rubric": "The response must say the tokenizer assertion fails because `{text:\"2\"}` differs from the expected `{value:\"2\"}`. It must also note that the parser assertion calls the modified parser with the fixed expected `value`-field token fixture, so a parser that reads only `text` produces the wrong AST. The final compiler assertion alone passes because the two live-stage changes compensate.",
+              "sample_answer": "The tokenizer fixture fails on `text` versus `value`. The parser fixture also fails because `parser(tokens)` receives the canonical tokens with `value`, while the modified parser reads `text`. Only `compiler(input)` feeds the two altered stages into each other, allowing them to cancel and still print `n(2);`.",
+              "reserved_for_review": true
+            },
+            {
+              "id": "tiny-compiler-stage-local-assertions-boundary",
+              "type": "written",
+              "prompt": "Design one additional assertion for the empty-argument source `(idle)` that is not redundant with the repository's nested numeric-call fixture. State the function under test and exact expected result.",
+              "rubric": "A valid answer must test a concrete uncovered boundary such as parser empty params, transformer empty arguments with a top-level wrapper, or final output `idle();`. It must name the function and exact expected artifact. Merely saying “test empty calls” is insufficient.",
+              "sample_answer": "For example: `assert.deepStrictEqual(parser(tokenizer(\"(idle)\")), {type:\"Program\", body:[{type:\"CallExpression\", name:\"idle\", params:[]}]});` This directly checks the zero-iteration parameter loop.",
+              "reserved_for_review": true
+            }
+          ],
+          "key_prerequisites": [
+            "tiny-compiler-stage-composition"
+          ],
+          "example_media": [
+            {
+              "example_index": 0,
+              "media": [
+                {
+                  "asset_id": "tiny-contract-test-localization",
+                  "role": "worked visual",
+                  "presentation": "wide"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "compiler",
+        "testing",
+        "debugging"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "tiny-compiler-pipeline-artifacts",
+      "to": "tiny-compiler-source-target-syntax",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "The source-to-target translation uses the compiler, source language, target language, and artifact distinctions established by the owner-level pipeline orientation."
+      }
+    },
+    {
+      "from": "tiny-compiler-pipeline-artifacts",
+      "to": "tiny-compiler-token-classes",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Cursor-level tokenizer work requires first locating tokens and lexical analysis within the compiler's overall input-to-output pipeline."
+      }
+    },
+    {
+      "from": "tiny-compiler-source-target-syntax",
+      "to": "tiny-compiler-source-ast",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Building or reading a source AST for a nested call requires first identifying which source name and argument positions the parentheses encode."
+      }
+    },
+    {
+      "from": "tiny-compiler-token-classes",
+      "to": "tiny-compiler-run-tokens",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Maximal digit and letter runs extend the tokenizer cursor discipline established by the single-character and whitespace branches."
+      }
+    },
+    {
+      "from": "tiny-compiler-token-classes",
+      "to": "tiny-compiler-string-tokens",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Quoted-string tracing requires the same outer cursor and continue behavior before replacing single-character consumption with a delimiter-bounded inner loop."
+      }
+    },
+    {
+      "from": "tiny-compiler-token-classes",
+      "to": "tiny-compiler-lexical-rejection",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Locating the first unmatched character requires knowing which outer scanner branches already consume parentheses and whitespace."
+      }
+    },
+    {
+      "from": "tiny-compiler-source-ast",
+      "to": "tiny-compiler-literal-parser",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Turning a token into a literal node requires knowing the target source-AST leaf type and its value field."
+      }
+    },
+    {
+      "from": "tiny-compiler-literal-parser",
+      "to": "tiny-compiler-call-parser",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Every representative recursive call-parse task invokes `walk` on literal parameters, so those base cases must terminate and advance the cursor first."
+      }
+    },
+    {
+      "from": "tiny-compiler-call-parser",
+      "to": "tiny-compiler-program-parser",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "The Program loop can append successive top-level calls only when one `walk` invocation consumes and returns an entire call form."
+      }
+    },
+    {
+      "from": "tiny-compiler-source-ast",
+      "to": "tiny-compiler-depth-first-traversal",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Deriving traversal order requires identifying the child arrays on Program, CallExpression, and literal leaf nodes."
+      }
+    },
+    {
+      "from": "tiny-compiler-depth-first-traversal",
+      "to": "tiny-compiler-visitor-dispatch",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Predicting enter and exit callback order requires the depth-first event sequence that brackets each child subtree."
+      }
+    },
+    {
+      "from": "tiny-compiler-source-ast",
+      "to": "tiny-compiler-target-ast",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Transforming a source node into its target schema requires first distinguishing source call, literal, and containment fields."
+      }
+    },
+    {
+      "from": "tiny-compiler-visitor-dispatch",
+      "to": "tiny-compiler-context-transform",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Context routing depends on parent-aware enter callbacks running before traversal reaches each child."
+      }
+    },
+    {
+      "from": "tiny-compiler-target-ast",
+      "to": "tiny-compiler-context-transform",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Choosing each `_context` destination requires knowing whether the target node receives children in Program.body or CallExpression.arguments."
+      }
+    },
+    {
+      "from": "tiny-compiler-context-transform",
+      "to": "tiny-compiler-statement-wrapping",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "The parent-sensitive wrapper is inserted through the same parent context that routes transformed calls into target body or argument arrays."
+      }
+    },
+    {
+      "from": "tiny-compiler-target-ast",
+      "to": "tiny-compiler-code-generation",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Each generator switch case and recursive child lookup assumes the target Identifier, CallExpression, literal, Program, and statement shapes."
+      }
+    },
+    {
+      "from": "tiny-compiler-run-tokens",
+      "to": "tiny-compiler-stage-composition",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "End-to-end traces with multi-character names and numbers require the tokenizer to preserve each maximal run as one token."
+      }
+    },
+    {
+      "from": "tiny-compiler-string-tokens",
+      "to": "tiny-compiler-stage-composition",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Integrated traces containing quoted arguments require a single string token whose payload survives parsing, transformation, and generation."
+      }
+    },
+    {
+      "from": "tiny-compiler-lexical-rejection",
+      "to": "tiny-compiler-stage-composition",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Predicting whether later compiler stages run after bad input requires knowing that tokenizer rejection throws instead of returning partial tokens."
+      }
+    },
+    {
+      "from": "tiny-compiler-program-parser",
+      "to": "tiny-compiler-stage-composition",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "The composed compiler hands transformation a Program AST, so integrated artifact traces require correct top-level body construction."
+      }
+    },
+    {
+      "from": "tiny-compiler-statement-wrapping",
+      "to": "tiny-compiler-stage-composition",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Integrated target-AST and final-output tasks require distinguishing top-level statement wrappers from nested call expressions."
+      }
+    },
+    {
+      "from": "tiny-compiler-code-generation",
+      "to": "tiny-compiler-stage-composition",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "The final handoff in every end-to-end task requires recursively printing the transformed AST with its structural delimiters."
+      }
+    },
+    {
+      "from": "tiny-compiler-stage-composition",
+      "to": "tiny-compiler-contract-tests",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Selecting a stage-local assertion requires tracing which artifact each composed function should produce before the next handoff."
+      }
+    }
+  ],
+  "inter_course_edges": []
+}

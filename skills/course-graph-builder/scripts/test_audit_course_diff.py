@@ -13,8 +13,10 @@ from audit_course_graph import Auditor
 
 
 def sample_course() -> dict:
-    return {
+    course = {
+        "schema_version": 3,
         "id": "sample-course",
+        "release_id": "sample-course@0",
         "title": "Sample Course",
         "description": "A course used to test revisions.",
         "source": "sample.md",
@@ -88,10 +90,54 @@ def sample_course() -> dict:
                 ],
             },
         ],
-        "edges": [
-            {"from": "first-node", "to": "second-node", "kind": "prerequisite", "weight": 1}
-        ],
+        "capability_edges": [],
+        "capabilities": [],
+        "activities": [],
     }
+    for lesson in course["nodes"]:
+        targets = []
+        for point in lesson["knowledge_points"]:
+            reference = {
+                "course_id": course["id"],
+                "release_id": course["release_id"],
+                "capability_id": point["id"],
+            }
+            targets.append(reference)
+            course["capabilities"].append({
+                "ref": reference,
+                "type": "knowledge_point",
+                "title": point["title"],
+                "description": point["title"],
+                "rollup_node": {"course_id": course["id"], "node_id": lesson["id"]},
+                "criteria": [{
+                    "id": "correctness", "title": "Correctness",
+                    "description": "The response satisfies the authored rubric.",
+                    "minimum_score": 0.7,
+                }],
+                "evidence_policy": {
+                    "minimum_ready_observations": 1,
+                    "minimum_independent_confirmations": 1,
+                    "minimum_acquisition": 0.7,
+                    "minimum_confidence": 0.5,
+                    "minimum_retention": 0.65,
+                    "minimum_transfer": 0.75,
+                    "minimum_fluency": 0.7,
+                },
+            })
+        course["activities"].append({
+            "id": f"lesson:{course['id']}:{lesson['id']}",
+            "version": course["release_id"], "kind": "lesson", "title": lesson["title"],
+            "course_id": course["id"], "release_id": course["release_id"], "node_id": lesson["id"],
+            "capability_targets": targets,
+            "stages": [{"id": "practice", "kind": "attempt", "title": lesson["title"], "required": True}],
+            "support": {"max_assistance_level": 3}, "estimated_minutes": 10,
+        })
+    course["capability_edges"].append({
+        "from": course["capabilities"][0]["ref"],
+        "to": course["capabilities"][1]["ref"],
+        "kind": "prerequisite", "minimum_level": "ready_to_layer",
+    })
+    return course
 
 
 def sample_source_map() -> dict:
@@ -151,9 +197,7 @@ class CourseDiffTests(unittest.TestCase):
         renamed["knowledge_points"][0]["id"] = "renamed-second-core"
         renamed["knowledge_points"][0]["problems"][0]["id"] = "renamed-second-problem"
         candidate["nodes"].append(renamed)
-        candidate["edges"] = [
-            {"from": "first-node", "to": "renamed-second-node", "kind": "prerequisite", "weight": 1}
-        ]
+        candidate["capability_edges"][0]["to"]["capability_id"] = "renamed-second-core"
 
         report = _build_report(
             Path("baseline.json"),
@@ -287,34 +331,32 @@ class CourseDiffTests(unittest.TestCase):
             )
         )
 
-    def test_graph_auditor_accepts_qualified_inter_course_edge_shape(self) -> None:
+    def test_graph_auditor_accepts_cross_course_capability_edge_shape(self) -> None:
         course = sample_course()
-        course["inter_course_edges"] = [
-            {
-                "from": {"course_id": "foundations", "node_id": "number-sense"},
-                "to": {"course_id": "sample-course", "node_id": "first-node"},
-                "kind": "prerequisite",
-                "weight": 1,
-                "metadata": {"label": "The first capability requires number sense."},
-            }
-        ]
+        course["capability_edges"].append({
+            "from": {"course_id": "foundations", "release_id": "foundations@0", "capability_id": "number-sense-core"},
+            "to": {"course_id": "sample-course", "release_id": "sample-course@0", "capability_id": "first-core"},
+            "kind": "prerequisite", "minimum_level": "ready_to_layer",
+            "metadata": {"label": "The first capability requires number sense."},
+        })
         auditor = Auditor(Path("course.json"))
         auditor.audit(course)
         self.assertFalse(
             any(
-                item.location.startswith("$.inter_course_edges")
+                item.location.startswith("$.capability_edges")
                 and item.severity == "ERROR"
                 for item in auditor.diagnostics
             )
         )
 
-    def test_graph_auditor_rejects_inter_course_edge_without_local_endpoint(self) -> None:
+    def test_graph_auditor_rejects_capability_edge_without_local_endpoint(self) -> None:
         course = sample_course()
-        course["inter_course_edges"] = [
+        course["capability_edges"] = [
             {
-                "from": {"course_id": "foundations", "node_id": "number-sense"},
-                "to": {"course_id": "algebra", "node_id": "linear-equations"},
+                "from": {"course_id": "foundations", "release_id": "foundations@0", "capability_id": "number-sense-core"},
+                "to": {"course_id": "algebra", "release_id": "algebra@0", "capability_id": "linear-equations-core"},
                 "kind": "prerequisite",
+                "minimum_level": "ready_to_layer",
             }
         ]
         auditor = Auditor(Path("course.json"))
@@ -354,17 +396,14 @@ class CourseDiffTests(unittest.TestCase):
         self.assertEqual(source["scope_added"], ["Chapter 2"])
         self.assertEqual(len(source["entries_added"]), 1)
 
-    def test_inter_course_edge_changes_are_reported_separately(self) -> None:
+    def test_cross_course_capability_edge_changes_are_reported(self) -> None:
         baseline = sample_course()
         candidate = deepcopy(baseline)
-        candidate["inter_course_edges"] = [
-            {
-                "from": {"course_id": "foundations", "node_id": "number-sense"},
-                "to": {"course_id": "sample-course", "node_id": "first-node"},
-                "kind": "prerequisite",
-                "weight": 1,
-            }
-        ]
+        candidate["capability_edges"].append({
+            "from": {"course_id": "foundations", "release_id": "foundations@0", "capability_id": "number-sense-core"},
+            "to": {"course_id": "sample-course", "release_id": "sample-course@0", "capability_id": "first-core"},
+            "kind": "prerequisite", "minimum_level": "ready_to_layer",
+        })
         report = _build_report(
             Path("baseline.json"),
             Path("candidate.json"),
@@ -373,17 +412,17 @@ class CourseDiffTests(unittest.TestCase):
             None,
             None,
         )
-        self.assertEqual(report["summary"]["inter_course_edges_added"], 1)
-        self.assertEqual(len(report["changes"]["inter_course_edges"]["added"]), 1)
+        self.assertEqual(report["summary"]["capability_edges_added"], 1)
+        self.assertEqual(len(report["changes"]["capability_edges"]["added"]), 1)
         self.assertTrue(
-            any(item["code"] == "inter_course_edge_added" for item in report["issues"])
+            any(item["code"] == "capability_edge_added" for item in report["issues"])
         )
 
     def test_cli_requires_acknowledgement_for_breaking_changes(self) -> None:
         baseline = sample_course()
         candidate = deepcopy(baseline)
         candidate["nodes"].pop()
-        candidate["edges"] = []
+        candidate["capability_edges"] = []
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             baseline_path = root / "baseline.json"

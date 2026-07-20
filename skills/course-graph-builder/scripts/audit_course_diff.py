@@ -136,73 +136,43 @@ def _index_course(course: dict[str, Any], side: str, issues: list[dict[str, str]
                     "raw": problem,
                 }
 
-    edges: dict[tuple[str, str, str], dict[str, Any]] = {}
-    raw_edges = course.get("edges")
-    if not isinstance(raw_edges, list):
-        _issue(issues, "ERROR", "invalid_collection", f"{side}.edges", "must be an array")
+    capability_edges: dict[tuple[str, str, str], dict[str, Any]] = {}
+    raw_capability_edges = course.get("capability_edges")
+    if not isinstance(raw_capability_edges, list):
+        _issue(issues, "ERROR", "invalid_collection", f"{side}.capability_edges", "must be an array")
     else:
-        for edge_index, edge in enumerate(raw_edges):
-            entity = f"{side}.edges[{edge_index}]"
-            if not _is_record(edge):
-                _issue(issues, "ERROR", "invalid_entity", entity, "must be an object")
-                continue
-            key = (_string(edge.get("from")), _string(edge.get("to")), _string(edge.get("kind")))
-            if not all(key):
-                _issue(issues, "ERROR", "invalid_edge", entity, "must define from, to, and kind")
-                continue
-            if key in edges:
-                _issue(issues, "ERROR", "duplicate_edge", entity, f"duplicates edge {_edge_name(key)}")
-                continue
-            edges[key] = edge
-
-    inter_course_edges: dict[tuple[str, str, str], dict[str, Any]] = {}
-    raw_inter_course_edges = course.get("inter_course_edges", [])
-    if not isinstance(raw_inter_course_edges, list):
-        _issue(
-            issues,
-            "ERROR",
-            "invalid_collection",
-            f"{side}.inter_course_edges",
-            "must be an array",
-        )
-    else:
-        for edge_index, edge in enumerate(raw_inter_course_edges):
-            entity = f"{side}.inter_course_edges[{edge_index}]"
+        for edge_index, edge in enumerate(raw_capability_edges):
+            entity = f"{side}.capability_edges[{edge_index}]"
             if not _is_record(edge):
                 _issue(issues, "ERROR", "invalid_entity", entity, "must be an object")
                 continue
             key = (
-                _node_ref_name(edge.get("from")),
-                _node_ref_name(edge.get("to")),
+                _capability_ref_name(edge.get("from")),
+                _capability_ref_name(edge.get("to")),
                 _string(edge.get("kind")),
             )
             if not all(key):
                 _issue(
                     issues,
                     "ERROR",
-                    "invalid_inter_course_edge",
+                    "invalid_capability_edge",
                     entity,
-                    "must define qualified from, qualified to, and kind",
+                    "must define release-qualified from, release-qualified to, and kind",
                 )
                 continue
-            if key in inter_course_edges:
-                _issue(
-                    issues,
-                    "ERROR",
-                    "duplicate_inter_course_edge",
-                    entity,
-                    f"duplicates edge {_edge_name(key)}",
-                )
+            if key[2] == "association" and key[1] < key[0]:
+                key = (key[1], key[0], key[2])
+            if key in capability_edges:
+                _issue(issues, "ERROR", "duplicate_capability_edge", entity, f"duplicates edge {_edge_name(key)}")
                 continue
-            inter_course_edges[key] = edge
+            capability_edges[key] = edge
 
     return {
         "course": course,
         "nodes": nodes,
         "knowledge_points": knowledge_points,
         "problems": problems,
-        "edges": edges,
-        "inter_course_edges": inter_course_edges,
+        "capability_edges": capability_edges,
         "media_assets": assets,
     }
 
@@ -268,14 +238,15 @@ def _edge_name(key: tuple[str, str, str]) -> str:
     return f"{key[0]} -> {key[1]} ({key[2]})"
 
 
-def _node_ref_name(value: Any) -> str:
+def _capability_ref_name(value: Any) -> str:
     if not _is_record(value):
         return ""
     course_id = _string(value.get("course_id"))
-    node_id = _string(value.get("node_id"))
-    if not course_id or not node_id:
+    release_id = _string(value.get("release_id"))
+    capability_id = _string(value.get("capability_id"))
+    if not course_id or not release_id or not capability_id:
         return ""
-    return f"{course_id}/{node_id}"
+    return f"{course_id}/{release_id}/{capability_id}"
 
 
 def _edge_diff(
@@ -511,7 +482,7 @@ def _build_report(
     course_changes = _changed_fields(
         baseline_course,
         candidate_course,
-        ("nodes", "edges", "inter_course_edges", "media_assets"),
+        ("nodes", "capabilities", "activities", "capability_edges", "media_assets"),
     )
     node_changes = _entity_diff(baseline["nodes"], candidate["nodes"], ("knowledge_points",))
     point_changes = _owned_entity_diff(
@@ -525,10 +496,8 @@ def _build_report(
         candidate["problems"],
         "knowledge_point",
     )
-    edge_changes = _edge_diff(baseline["edges"], candidate["edges"])
-    inter_course_edge_changes = _edge_diff(
-        baseline["inter_course_edges"],
-        candidate["inter_course_edges"],
+    capability_edge_changes = _edge_diff(
+        baseline["capability_edges"], candidate["capability_edges"]
     )
     asset_changes = _entity_diff(baseline["media_assets"], candidate["media_assets"])
     reference_changes = _media_reference_diff(
@@ -560,43 +529,24 @@ def _build_report(
                 f"moving this {label} changes its scheduling/progress context and requires explicit review",
             )
 
-    baseline_edge_keys = set(baseline["edges"])
-    candidate_edge_keys = set(candidate["edges"])
+    baseline_edge_keys = set(baseline["capability_edges"])
+    candidate_edge_keys = set(candidate["capability_edges"])
     for key in sorted(candidate_edge_keys - baseline_edge_keys):
         severity = "WARN" if key[2] in {"prerequisite", "encompassing"} else "INFO"
         message = "added edge changes curriculum relationships"
         if key[2] == "prerequisite":
             message = "added prerequisite can relock or delay existing content"
         elif key[2] == "encompassing":
-            message = "added encompassing edge changes implicit review credit"
-        _issue(issues, severity, "edge_added", _edge_name(key), message)
+            message = "added encompassing edge creates a mapped evidence route"
+        _issue(issues, severity, "capability_edge_added", _edge_name(key), message)
     for key in sorted(baseline_edge_keys - candidate_edge_keys):
         severity = "WARN" if key[2] in {"prerequisite", "encompassing"} else "INFO"
         message = "removed edge changes curriculum relationships"
         if key[2] == "prerequisite":
             message = "removed prerequisite can expose content earlier"
         elif key[2] == "encompassing":
-            message = "removed encompassing edge changes implicit review credit"
-        _issue(issues, severity, "edge_removed", _edge_name(key), message)
-
-    baseline_inter_edge_keys = set(baseline["inter_course_edges"])
-    candidate_inter_edge_keys = set(candidate["inter_course_edges"])
-    for key in sorted(candidate_inter_edge_keys - baseline_inter_edge_keys):
-        severity = "WARN" if key[2] in {"prerequisite", "encompassing"} else "INFO"
-        message = "added inter-course edge changes curriculum components"
-        if key[2] == "prerequisite":
-            message = "added inter-course prerequisite can relock content in another course"
-        elif key[2] == "encompassing":
-            message = "added inter-course encompassing edge changes cross-course review credit"
-        _issue(issues, severity, "inter_course_edge_added", _edge_name(key), message)
-    for key in sorted(baseline_inter_edge_keys - candidate_inter_edge_keys):
-        severity = "WARN" if key[2] in {"prerequisite", "encompassing"} else "INFO"
-        message = "removed inter-course edge can split a curriculum component"
-        if key[2] == "prerequisite":
-            message = "removed inter-course prerequisite can expose content earlier"
-        elif key[2] == "encompassing":
-            message = "removed inter-course encompassing edge changes cross-course review credit"
-        _issue(issues, severity, "inter_course_edge_removed", _edge_name(key), message)
+            message = "removed encompassing edge removes a mapped evidence route"
+        _issue(issues, severity, "capability_edge_removed", _edge_name(key), message)
 
     for asset_id in asset_changes["removed"]:
         _issue(
@@ -670,10 +620,8 @@ def _build_report(
             "problems_added": len(problem_changes["added"]),
             "problems_removed": len(problem_changes["removed"]),
             "problems_moved": len(problem_changes["moved"]),
-            "edges_added": len(edge_changes["added"]),
-            "edges_removed": len(edge_changes["removed"]),
-            "inter_course_edges_added": len(inter_course_edge_changes["added"]),
-            "inter_course_edges_removed": len(inter_course_edge_changes["removed"]),
+            "capability_edges_added": len(capability_edge_changes["added"]),
+            "capability_edges_removed": len(capability_edge_changes["removed"]),
             "media_assets_added": len(asset_changes["added"]),
             "media_assets_removed": len(asset_changes["removed"]),
             "media_references_added": len(reference_changes["added"]),
@@ -684,8 +632,7 @@ def _build_report(
             "nodes": node_changes,
             "knowledge_points": point_changes,
             "problems": problem_changes,
-            "edges": edge_changes,
-            "inter_course_edges": inter_course_edge_changes,
+            "capability_edges": capability_edge_changes,
             "media_assets": asset_changes,
             "media_references": reference_changes,
             "source_map": source_changes,
@@ -710,8 +657,7 @@ def _print_human(report: dict[str, Any]) -> None:
         f"({summary['knowledge_points_moved']} moved), "
         f"problems +{summary['problems_added']}/-{summary['problems_removed']} "
         f"({summary['problems_moved']} moved), "
-        f"edges +{summary['edges_added']}/-{summary['edges_removed']}, "
-        f"inter-course edges +{summary['inter_course_edges_added']}/-{summary['inter_course_edges_removed']}, "
+        f"capability edges +{summary['capability_edges_added']}/-{summary['capability_edges_removed']}, "
         f"media +{summary['media_assets_added']}/-{summary['media_assets_removed']}"
     )
 
@@ -732,21 +678,11 @@ def _print_human(report: dict[str, Any]) -> None:
             formatted = [f"{item['id']} ({', '.join(item['fields'])})" for item in change["changed"]]
             print(f"  changed: {', '.join(formatted)}")
 
-    print("\nEdges:")
-    print(f"  added: {_format_ids(changes['edges']['added'])}")
-    print(f"  removed: {_format_ids(changes['edges']['removed'])}")
-    if changes["edges"]["changed"]:
-        formatted_edges = [f"{item['edge']} ({', '.join(item['fields'])})" for item in changes["edges"]["changed"]]
-        print(f"  changed: {', '.join(formatted_edges)}")
-
-    print("\nInter-course edges:")
-    print(f"  added: {_format_ids(changes['inter_course_edges']['added'])}")
-    print(f"  removed: {_format_ids(changes['inter_course_edges']['removed'])}")
-    if changes["inter_course_edges"]["changed"]:
-        formatted_edges = [
-            f"{item['edge']} ({', '.join(item['fields'])})"
-            for item in changes["inter_course_edges"]["changed"]
-        ]
+    print("\nCapability edges:")
+    print(f"  added: {_format_ids(changes['capability_edges']['added'])}")
+    print(f"  removed: {_format_ids(changes['capability_edges']['removed'])}")
+    if changes["capability_edges"]["changed"]:
+        formatted_edges = [f"{item['edge']} ({', '.join(item['fields'])})" for item in changes["capability_edges"]["changed"]]
         print(f"  changed: {', '.join(formatted_edges)}")
 
     if changes["source_map"] is not None:

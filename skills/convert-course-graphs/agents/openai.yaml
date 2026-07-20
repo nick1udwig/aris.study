@@ -1,0 +1,4 @@
+interface:
+  display_name: "Convert Course Graphs"
+  short_description: "Migrate course catalogs to the current schema"
+  default_prompt: "Use $convert-course-graphs to migrate this Aristutor course catalog to the current graph schema."

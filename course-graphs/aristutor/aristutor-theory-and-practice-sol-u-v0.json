@@ -1,0 +1,2400 @@
+{
+  "schema_version": 2,
+  "id": "aristutor-theory-and-practice",
+  "release_id": "aristutor-theory-and-practice@0",
+  "title": "Aristutor: Graph-Grounded Adaptive Tutoring in Practice",
+  "description": "Trace how Aristutor turns source-grounded course graphs and learner evidence into valid frontiers, scheduled retrieval, constrained queues, safe model assistance, durable state, and reproducible engineering workflows.",
+  "source": "README.md and the repository sources enumerated in course-graphs/aristutor/aristutor-theory-and-practice-sol-u-v0.source-map.json (working-tree snapshot 2026-07-11)",
+  "media_assets": [
+    {
+      "id": "aristutor-course-ownership-map",
+      "kind": "image",
+      "src": "assets/aristutor-course-ownership-map.svg",
+      "mime_type": "image/svg+xml",
+      "alt": "A hierarchy runs from course to lesson node to knowledge point. Exposition and worked examples belong to a knowledge point; problems assess it; media attaches to the exact page that uses it.",
+      "caption": "Trace each content fragment to the narrowest entity that owns its instructional behavior.",
+      "metadata": {
+        "generator": "skills/course-graph-builder/scripts/generate_acquisition_visuals.py",
+        "generation_method": "deterministic accessible SVG",
+        "source_node": "aristutor-course-model",
+        "license": "original project asset; repository policy applies",
+        "color_dependency": "none; labels, position, shape, and line style carry meaning",
+        "instructional_use": "first worked example during acquisition"
+      }
+    },
+    {
+      "id": "aristutor-edge-semantics-map",
+      "kind": "image",
+      "src": "assets/aristutor-edge-semantics-map.svg",
+      "mime_type": "image/svg+xml",
+      "alt": "Three panels show prerequisite A to B because B cannot be performed without A; encompassing B to A because successful B practices A; and association A with B because the contrast is useful but does not gate.",
+      "caption": "Compare prerequisite, encompassing, and association edges by the learner behavior each one changes.",
+      "metadata": {
+        "generator": "skills/course-graph-builder/scripts/generate_acquisition_visuals.py",
+        "generation_method": "deterministic accessible SVG",
+        "source_node": "aristutor-edge-semantics",
+        "license": "original project asset; repository policy applies",
+        "color_dependency": "none; labels, position, shape, and line style carry meaning",
+        "instructional_use": "first worked example during acquisition"
+      }
+    },
+    {
+      "id": "aristutor-catalog-assembly-map",
+      "kind": "image",
+      "src": "assets/aristutor-catalog-assembly-map.svg",
+      "mime_type": "image/svg+xml",
+      "alt": "Two course-file boxes contain local nodes. A qualified cross-course prerequisite is stored once in the dependent course. A duplicate bare node ID is marked invalid across the catalog.",
+      "caption": "Follow a cross-course prerequisite from its owning file to both qualified endpoints.",
+      "metadata": {
+        "generator": "skills/course-graph-builder/scripts/generate_acquisition_visuals.py",
+        "generation_method": "deterministic accessible SVG",
+        "source_node": "aristutor-catalog-assembly",
+        "license": "original project asset; repository policy applies",
+        "color_dependency": "none; labels, position, shape, and line style carry meaning",
+        "instructional_use": "first worked example during acquisition"
+      }
+    },
+    {
+      "id": "aristutor-knowledge-frontier-map",
+      "kind": "image",
+      "src": "assets/aristutor-knowledge-frontier-map.svg",
+      "mime_type": "image/svg+xml",
+      "alt": "Mastered P and Q point to frontier node R. Q and unmastered T point to blocked S. R points to blocked U. The frontier contains R only.",
+      "caption": "Inspect prerequisite completion, not screen position, to identify the current frontier.",
+      "metadata": {
+        "generator": "skills/course-graph-builder/scripts/generate_acquisition_visuals.py",
+        "generation_method": "deterministic accessible SVG",
+        "source_node": "aristutor-knowledge-frontier",
+        "license": "original project asset; repository policy applies",
+        "color_dependency": "none; labels, position, shape, and line style carry meaning",
+        "instructional_use": "first worked example during acquisition"
+      }
+    },
+    {
+      "id": "aristutor-event-projection-sequence",
+      "kind": "image",
+      "src": "assets/aristutor-event-projection-sequence.svg",
+      "mime_type": "image/svg+xml",
+      "alt": "A flow runs from learner action through HTTP route and service validation into one database transaction that appends an attempt event and updates mastery, review, queue, and work projections before commit.",
+      "caption": "Trace a submitted answer through the event append and each projection updated in the same transaction.",
+      "metadata": {
+        "generator": "skills/course-graph-builder/scripts/generate_acquisition_visuals.py",
+        "generation_method": "deterministic accessible SVG",
+        "source_node": "aristutor-event-projection",
+        "license": "original project asset; repository policy applies",
+        "color_dependency": "none; labels, position, shape, and line style carry meaning",
+        "instructional_use": "first worked example during acquisition"
+      }
+    },
+    {
+      "id": "aristutor-mastery-evidence-flow",
+      "kind": "image",
+      "src": "assets/aristutor-mastery-evidence-flow.svg",
+      "mime_type": "image/svg+xml",
+      "alt": "Ordered attempts move from initial failure to two representative successes. A separate composite failure points to a key prerequisite, producing targeted remediation rather than blanket rollback.",
+      "caption": "Read the attempt sequence in order, then follow the decision branch to mastery or targeted remediation.",
+      "metadata": {
+        "generator": "skills/course-graph-builder/scripts/generate_acquisition_visuals.py",
+        "generation_method": "deterministic accessible SVG",
+        "source_node": "aristutor-mastery-evidence",
+        "license": "original project asset; repository policy applies",
+        "color_dependency": "none; labels, position, shape, and line style carry meaning",
+        "instructional_use": "first worked example during acquisition"
+      }
+    },
+    {
+      "id": "aristutor-diagnostic-boundary-map",
+      "kind": "image",
+      "src": "assets/aristutor-diagnostic-boundary-map.svg",
+      "mime_type": "image/svg+xml",
+      "alt": "A prerequisite chain A to B to C to D has A provisionally mastered and D unknown. B is selected as a near-boundary probe; correct shifts the estimate upward, incorrect localizes the boundary below B.",
+      "caption": "Choose the next depth-bounded probe by comparing information near the provisional boundary.",
+      "metadata": {
+        "generator": "skills/course-graph-builder/scripts/generate_acquisition_visuals.py",
+        "generation_method": "deterministic accessible SVG",
+        "source_node": "aristutor-diagnostic-placement",
+        "license": "original project asset; repository policy applies",
+        "color_dependency": "none; labels, position, shape, and line style carry meaning",
+        "instructional_use": "first worked example during acquisition"
+      }
+    },
+    {
+      "id": "aristutor-review-state-transitions",
+      "kind": "image",
+      "src": "assets/aristutor-review-state-transitions.svg",
+      "mime_type": "image/svg+xml",
+      "alt": "A state flow starts at initial mastery, lengthens after successful explicit retrieval, receives a smaller weighted extension from implicit practice, and shortens after a lapse before recovery.",
+      "caption": "Follow each evidence event to the resulting review-strength and due-state transition.",
+      "metadata": {
+        "generator": "skills/course-graph-builder/scripts/generate_acquisition_visuals.py",
+        "generation_method": "deterministic accessible SVG",
+        "source_node": "aristutor-review-scheduling",
+        "license": "original project asset; repository policy applies",
+        "color_dependency": "none; labels, position, shape, and line style carry meaning",
+        "instructional_use": "first worked example during acquisition"
+      }
+    },
+    {
+      "id": "aristutor-queue-set-cover",
+      "kind": "image",
+      "src": "assets/aristutor-queue-set-cover.svg",
+      "mime_type": "image/svg+xml",
+      "alt": "Due nodes A, B, and C are covered by frontier tasks X and Y. X covers urgent A and B; Y covers B and C. Selecting both covers all due nodes while a third task duplicates only B.",
+      "caption": "Compare candidate coverage and select the smallest high-urgency subset that leaves no critical due node unsupported.",
+      "metadata": {
+        "generator": "skills/course-graph-builder/scripts/generate_acquisition_visuals.py",
+        "generation_method": "deterministic accessible SVG",
+        "source_node": "aristutor-queue-optimization",
+        "license": "original project asset; repository policy applies",
+        "color_dependency": "none; labels, position, shape, and line style carry meaning",
+        "instructional_use": "first worked example during acquisition"
+      }
+    },
+    {
+      "id": "aristutor-planner-validation-gates",
+      "kind": "image",
+      "src": "assets/aristutor-planner-validation-gates.svg",
+      "mime_type": "image/svg+xml",
+      "alt": "A model suggestion passes through schema, current frontier, due-state, deduplication, and stale-version gates before deterministic queue insertion.",
+      "caption": "Push a proposed queue item through the validation gates and stop at the first failed invariant.",
+      "metadata": {
+        "generator": "skills/course-graph-builder/scripts/generate_acquisition_visuals.py",
+        "generation_method": "deterministic accessible SVG",
+        "source_node": "aristutor-planner-boundary",
+        "license": "original project asset; repository policy applies",
+        "color_dependency": "none; labels, position, shape, and line style carry meaning",
+        "instructional_use": "first worked example during acquisition"
+      }
+    },
+    {
+      "id": "aristutor-tutor-evaluator-boundaries",
+      "kind": "image",
+      "src": "assets/aristutor-tutor-evaluator-boundaries.svg",
+      "mime_type": "image/svg+xml",
+      "alt": "The tutor receives learner-visible lesson context and attempts and returns hints without answers. The evaluator receives the exact prompt, rubric, and answer and returns a fair judgment that accepts defensible interpretations.",
+      "caption": "Compare the allowed inputs and outputs of the tutor and evaluator lanes.",
+      "metadata": {
+        "generator": "skills/course-graph-builder/scripts/generate_acquisition_visuals.py",
+        "generation_method": "deterministic accessible SVG",
+        "source_node": "aristutor-tutor-evaluator",
+        "license": "original project asset; repository policy applies",
+        "color_dependency": "none; labels, position, shape, and line style carry meaning",
+        "instructional_use": "first worked example during acquisition"
+      }
+    },
+    {
+      "id": "aristutor-learner-work-cycle",
+      "kind": "image",
+      "src": "assets/aristutor-learner-work-cycle.svg",
+      "mime_type": "image/svg+xml",
+      "alt": "A six-step flow shows frontend page action, HTTP command, service invariant checks, transactional persistence and event projection, queue selection, and the next frontend state.",
+      "caption": "Trace one page action from the browser through persistence and back to the next projected page.",
+      "metadata": {
+        "generator": "skills/course-graph-builder/scripts/generate_acquisition_visuals.py",
+        "generation_method": "deterministic accessible SVG",
+        "source_node": "aristutor-work-cycle",
+        "license": "original project asset; repository policy applies",
+        "color_dependency": "none; labels, position, shape, and line style carry meaning",
+        "instructional_use": "first worked example during acquisition"
+      }
+    },
+    {
+      "id": "aristutor-course-publication-pipeline",
+      "kind": "image",
+      "src": "assets/aristutor-course-publication-pipeline.svg",
+      "mime_type": "image/svg+xml",
+      "alt": "A pipeline moves from declared source scope to coverage and representation ledgers, graph JSON and assets, content linter, application loader, catalog validator, and canonical publication.",
+      "caption": "Follow a source atom through the ledgers, learner content, validators, and canonical catalog artifact.",
+      "metadata": {
+        "generator": "skills/course-graph-builder/scripts/generate_acquisition_visuals.py",
+        "generation_method": "deterministic accessible SVG",
+        "source_node": "aristutor-course-publication",
+        "license": "original project asset; repository policy applies",
+        "color_dependency": "none; labels, position, shape, and line style carry meaning",
+        "instructional_use": "first worked example during acquisition"
+      }
+    },
+    {
+      "id": "aristutor-verification-boundaries",
+      "kind": "image",
+      "src": "assets/aristutor-verification-boundaries.svg",
+      "mime_type": "image/svg+xml",
+      "alt": "A matrix maps schema/content defects to the graph linter, load/ID defects to validate-course, cross-course defects to validate-catalog, runtime projections to focused Go tests, and UI flows to browser trajectories.",
+      "caption": "Map each symptom to the first repository tool that can prove or falsify it.",
+      "metadata": {
+        "generator": "skills/course-graph-builder/scripts/generate_acquisition_visuals.py",
+        "generation_method": "deterministic accessible SVG",
+        "source_node": "aristutor-quality-verification",
+        "license": "original project asset; repository policy applies",
+        "color_dependency": "none; labels, position, shape, and line style carry meaning",
+        "instructional_use": "first worked example during acquisition"
+      }
+    }
+  ],
+  "capabilities": [
+    {
+      "ref": {
+        "course_id": "aristutor-theory-and-practice",
+        "release_id": "aristutor-theory-and-practice@0",
+        "capability_id": "aristutor-content-placement"
+      },
+      "type": "knowledge_point",
+      "title": "Instructional ownership in the course schema",
+      "rollup_node": {
+        "course_id": "aristutor-theory-and-practice",
+        "node_id": "aristutor-course-model"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "aristutor-theory-and-practice",
+        "release_id": "aristutor-theory-and-practice@0",
+        "capability_id": "aristutor-edge-witnessing"
+      },
+      "type": "knowledge_point",
+      "title": "Edge classification from task evidence",
+      "rollup_node": {
+        "course_id": "aristutor-theory-and-practice",
+        "node_id": "aristutor-edge-semantics"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "aristutor-theory-and-practice",
+        "release_id": "aristutor-theory-and-practice@0",
+        "capability_id": "aristutor-catalog-validation"
+      },
+      "type": "knowledge_point",
+      "title": "Qualified catalog invariants",
+      "rollup_node": {
+        "course_id": "aristutor-theory-and-practice",
+        "node_id": "aristutor-catalog-assembly"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "aristutor-theory-and-practice",
+        "release_id": "aristutor-theory-and-practice@0",
+        "capability_id": "aristutor-frontier-calculation"
+      },
+      "type": "knowledge_point",
+      "title": "Readiness from mastered prerequisites",
+      "rollup_node": {
+        "course_id": "aristutor-theory-and-practice",
+        "node_id": "aristutor-knowledge-frontier"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "aristutor-theory-and-practice",
+        "release_id": "aristutor-theory-and-practice@0",
+        "capability_id": "aristutor-event-projection-trace"
+      },
+      "type": "knowledge_point",
+      "title": "Atomic event-to-state projection",
+      "rollup_node": {
+        "course_id": "aristutor-theory-and-practice",
+        "node_id": "aristutor-event-projection"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "aristutor-theory-and-practice",
+        "release_id": "aristutor-theory-and-practice@0",
+        "capability_id": "aristutor-mastery-evidence-decision"
+      },
+      "type": "knowledge_point",
+      "title": "Mastery from ordered attempt evidence",
+      "rollup_node": {
+        "course_id": "aristutor-theory-and-practice",
+        "node_id": "aristutor-mastery-evidence"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "aristutor-theory-and-practice",
+        "release_id": "aristutor-theory-and-practice@0",
+        "capability_id": "aristutor-diagnostic-boundary-search"
+      },
+      "type": "knowledge_point",
+      "title": "Depth-bounded diagnostic selection",
+      "rollup_node": {
+        "course_id": "aristutor-theory-and-practice",
+        "node_id": "aristutor-diagnostic-placement"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "aristutor-theory-and-practice",
+        "release_id": "aristutor-theory-and-practice@0",
+        "capability_id": "aristutor-review-transition"
+      },
+      "type": "knowledge_point",
+      "title": "Review-state transitions",
+      "rollup_node": {
+        "course_id": "aristutor-theory-and-practice",
+        "node_id": "aristutor-review-scheduling"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "aristutor-theory-and-practice",
+        "release_id": "aristutor-theory-and-practice@0",
+        "capability_id": "aristutor-review-coverage-selection"
+      },
+      "type": "knowledge_point",
+      "title": "Urgency-weighted coverage selection",
+      "rollup_node": {
+        "course_id": "aristutor-theory-and-practice",
+        "node_id": "aristutor-queue-optimization"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "aristutor-theory-and-practice",
+        "release_id": "aristutor-theory-and-practice@0",
+        "capability_id": "aristutor-planner-validation"
+      },
+      "type": "knowledge_point",
+      "title": "Model output inside backend constraints",
+      "rollup_node": {
+        "course_id": "aristutor-theory-and-practice",
+        "node_id": "aristutor-planner-boundary"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "aristutor-theory-and-practice",
+        "release_id": "aristutor-theory-and-practice@0",
+        "capability_id": "aristutor-model-assistance-safety"
+      },
+      "type": "knowledge_point",
+      "title": "Grounded help without calibration leakage",
+      "rollup_node": {
+        "course_id": "aristutor-theory-and-practice",
+        "node_id": "aristutor-tutor-evaluator"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "aristutor-theory-and-practice",
+        "release_id": "aristutor-theory-and-practice@0",
+        "capability_id": "aristutor-work-cycle-trace"
+      },
+      "type": "knowledge_point",
+      "title": "Action flow across runtime boundaries",
+      "rollup_node": {
+        "course_id": "aristutor-theory-and-practice",
+        "node_id": "aristutor-work-cycle"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "aristutor-theory-and-practice",
+        "release_id": "aristutor-theory-and-practice@0",
+        "capability_id": "aristutor-course-publication-workflow"
+      },
+      "type": "knowledge_point",
+      "title": "Canonical graph publication",
+      "rollup_node": {
+        "course_id": "aristutor-theory-and-practice",
+        "node_id": "aristutor-course-publication"
+      }
+    },
+    {
+      "ref": {
+        "course_id": "aristutor-theory-and-practice",
+        "release_id": "aristutor-theory-and-practice@0",
+        "capability_id": "aristutor-verification-tool-choice"
+      },
+      "type": "knowledge_point",
+      "title": "Verification by failure boundary",
+      "rollup_node": {
+        "course_id": "aristutor-theory-and-practice",
+        "node_id": "aristutor-quality-verification"
+      }
+    }
+  ],
+  "activities": [
+    {
+      "id": "lesson:aristutor-theory-and-practice:aristutor-course-model",
+      "version": "aristutor-theory-and-practice@0",
+      "kind": "lesson",
+      "title": "Curriculum Content Placement",
+      "instructions": "Place a concrete instructional claim, example, or assessment in the smallest Aristutor entity that owns its learning and review behavior.",
+      "course_id": "aristutor-theory-and-practice",
+      "release_id": "aristutor-theory-and-practice@0",
+      "node_id": "aristutor-course-model",
+      "capability_targets": [
+        {
+          "course_id": "aristutor-theory-and-practice",
+          "release_id": "aristutor-theory-and-practice@0",
+          "capability_id": "aristutor-content-placement"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Curriculum Content Placement",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:aristutor-theory-and-practice:aristutor-edge-semantics",
+      "version": "aristutor-theory-and-practice@0",
+      "kind": "lesson",
+      "title": "Task-Witnessed Curriculum Edges",
+      "instructions": "Classify and direct a curriculum edge by identifying what a successful target task actually requires or reviews.",
+      "course_id": "aristutor-theory-and-practice",
+      "release_id": "aristutor-theory-and-practice@0",
+      "node_id": "aristutor-edge-semantics",
+      "capability_targets": [
+        {
+          "course_id": "aristutor-theory-and-practice",
+          "release_id": "aristutor-theory-and-practice@0",
+          "capability_id": "aristutor-edge-witnessing"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Task-Witnessed Curriculum Edges",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:aristutor-theory-and-practice:aristutor-catalog-assembly",
+      "version": "aristutor-theory-and-practice@0",
+      "kind": "lesson",
+      "title": "Catalog-Safe Graph Assembly",
+      "instructions": "Determine whether local and cross-course declarations assemble into a valid curriculum catalog.",
+      "course_id": "aristutor-theory-and-practice",
+      "release_id": "aristutor-theory-and-practice@0",
+      "node_id": "aristutor-catalog-assembly",
+      "capability_targets": [
+        {
+          "course_id": "aristutor-theory-and-practice",
+          "release_id": "aristutor-theory-and-practice@0",
+          "capability_id": "aristutor-catalog-validation"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Catalog-Safe Graph Assembly",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:aristutor-theory-and-practice:aristutor-knowledge-frontier",
+      "version": "aristutor-theory-and-practice@0",
+      "kind": "lesson",
+      "title": "Knowledge-Frontier Computation",
+      "instructions": "Calculate which unmastered nodes are teachable now from catalog prerequisites and learner mastery.",
+      "course_id": "aristutor-theory-and-practice",
+      "release_id": "aristutor-theory-and-practice@0",
+      "node_id": "aristutor-knowledge-frontier",
+      "capability_targets": [
+        {
+          "course_id": "aristutor-theory-and-practice",
+          "release_id": "aristutor-theory-and-practice@0",
+          "capability_id": "aristutor-frontier-calculation"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Knowledge-Frontier Computation",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:aristutor-theory-and-practice:aristutor-event-projection",
+      "version": "aristutor-theory-and-practice@0",
+      "kind": "lesson",
+      "title": "Transactional Event Projection",
+      "instructions": "Trace one learner action through the immutable event log and the queryable projections updated in the same transaction.",
+      "course_id": "aristutor-theory-and-practice",
+      "release_id": "aristutor-theory-and-practice@0",
+      "node_id": "aristutor-event-projection",
+      "capability_targets": [
+        {
+          "course_id": "aristutor-theory-and-practice",
+          "release_id": "aristutor-theory-and-practice@0",
+          "capability_id": "aristutor-event-projection-trace"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Transactional Event Projection",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:aristutor-theory-and-practice:aristutor-mastery-evidence",
+      "version": "aristutor-theory-and-practice@0",
+      "kind": "lesson",
+      "title": "Verified Mastery Evidence",
+      "instructions": "Decide whether stored problem attempts justify mastery and localize a failed lesson to a remedial prerequisite.",
+      "course_id": "aristutor-theory-and-practice",
+      "release_id": "aristutor-theory-and-practice@0",
+      "node_id": "aristutor-mastery-evidence",
+      "capability_targets": [
+        {
+          "course_id": "aristutor-theory-and-practice",
+          "release_id": "aristutor-theory-and-practice@0",
+          "capability_id": "aristutor-mastery-evidence-decision"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Verified Mastery Evidence",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:aristutor-theory-and-practice:aristutor-diagnostic-placement",
+      "version": "aristutor-theory-and-practice@0",
+      "kind": "lesson",
+      "title": "Adaptive Placement Checks",
+      "instructions": "Select the next diagnostic node near the learner's estimated boundary and interpret provisional mastery after an answer.",
+      "course_id": "aristutor-theory-and-practice",
+      "release_id": "aristutor-theory-and-practice@0",
+      "node_id": "aristutor-diagnostic-placement",
+      "capability_targets": [
+        {
+          "course_id": "aristutor-theory-and-practice",
+          "release_id": "aristutor-theory-and-practice@0",
+          "capability_id": "aristutor-diagnostic-boundary-search"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Adaptive Placement Checks",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:aristutor-theory-and-practice:aristutor-review-scheduling",
+      "version": "aristutor-theory-and-practice@0",
+      "kind": "lesson",
+      "title": "Explainable Retrieval Scheduling",
+      "instructions": "Predict the next review state after initial mastery, explicit retrieval, lapse recovery, or weighted implicit practice.",
+      "course_id": "aristutor-theory-and-practice",
+      "release_id": "aristutor-theory-and-practice@0",
+      "node_id": "aristutor-review-scheduling",
+      "capability_targets": [
+        {
+          "course_id": "aristutor-theory-and-practice",
+          "release_id": "aristutor-theory-and-practice@0",
+          "capability_id": "aristutor-review-transition"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Explainable Retrieval Scheduling",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:aristutor-theory-and-practice:aristutor-queue-optimization",
+      "version": "aristutor-theory-and-practice@0",
+      "kind": "lesson",
+      "title": "Deterministic Queue Selection",
+      "instructions": "Choose the local lesson or review subset that covers urgent due work efficiently without violating the frontier.",
+      "course_id": "aristutor-theory-and-practice",
+      "release_id": "aristutor-theory-and-practice@0",
+      "node_id": "aristutor-queue-optimization",
+      "capability_targets": [
+        {
+          "course_id": "aristutor-theory-and-practice",
+          "release_id": "aristutor-theory-and-practice@0",
+          "capability_id": "aristutor-review-coverage-selection"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Deterministic Queue Selection",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:aristutor-theory-and-practice:aristutor-planner-boundary",
+      "version": "aristutor-theory-and-practice@0",
+      "kind": "lesson",
+      "title": "Constrained Model Planning",
+      "instructions": "Audit a model-planned queue addition against deterministic eligibility, deduplication, and stale-state safeguards.",
+      "course_id": "aristutor-theory-and-practice",
+      "release_id": "aristutor-theory-and-practice@0",
+      "node_id": "aristutor-planner-boundary",
+      "capability_targets": [
+        {
+          "course_id": "aristutor-theory-and-practice",
+          "release_id": "aristutor-theory-and-practice@0",
+          "capability_id": "aristutor-planner-validation"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Constrained Model Planning",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:aristutor-theory-and-practice:aristutor-tutor-evaluator",
+      "version": "aristutor-theory-and-practice@0",
+      "kind": "lesson",
+      "title": "Assessment-Safe Model Assistance",
+      "instructions": "Decide whether tutor and evaluator behavior is grounded, fair to prompt ambiguity, and free of answer leakage.",
+      "course_id": "aristutor-theory-and-practice",
+      "release_id": "aristutor-theory-and-practice@0",
+      "node_id": "aristutor-tutor-evaluator",
+      "capability_targets": [
+        {
+          "course_id": "aristutor-theory-and-practice",
+          "release_id": "aristutor-theory-and-practice@0",
+          "capability_id": "aristutor-model-assistance-safety"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Assessment-Safe Model Assistance",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:aristutor-theory-and-practice:aristutor-work-cycle",
+      "version": "aristutor-theory-and-practice@0",
+      "kind": "lesson",
+      "title": "End-to-End Learner Work",
+      "instructions": "Trace a learner page action across frontend screens, HTTP routing, service validation, persistence, and the next projected state.",
+      "course_id": "aristutor-theory-and-practice",
+      "release_id": "aristutor-theory-and-practice@0",
+      "node_id": "aristutor-work-cycle",
+      "capability_targets": [
+        {
+          "course_id": "aristutor-theory-and-practice",
+          "release_id": "aristutor-theory-and-practice@0",
+          "capability_id": "aristutor-work-cycle-trace"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "End-to-End Learner Work",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:aristutor-theory-and-practice:aristutor-course-publication",
+      "version": "aristutor-theory-and-practice@0",
+      "kind": "lesson",
+      "title": "Source-Grounded Course Publication",
+      "instructions": "Turn a declared source scope into the canonical course artifact that both pedagogical and catalog validators accept.",
+      "course_id": "aristutor-theory-and-practice",
+      "release_id": "aristutor-theory-and-practice@0",
+      "node_id": "aristutor-course-publication",
+      "capability_targets": [
+        {
+          "course_id": "aristutor-theory-and-practice",
+          "release_id": "aristutor-theory-and-practice@0",
+          "capability_id": "aristutor-course-publication-workflow"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Source-Grounded Course Publication",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    },
+    {
+      "id": "lesson:aristutor-theory-and-practice:aristutor-quality-verification",
+      "version": "aristutor-theory-and-practice@0",
+      "kind": "lesson",
+      "title": "Evidence-Guided Verification",
+      "instructions": "Select the narrowest repository tool and evidence source that can reproduce a graph, runtime, tutor, or content-quality defect.",
+      "course_id": "aristutor-theory-and-practice",
+      "release_id": "aristutor-theory-and-practice@0",
+      "node_id": "aristutor-quality-verification",
+      "capability_targets": [
+        {
+          "course_id": "aristutor-theory-and-practice",
+          "release_id": "aristutor-theory-and-practice@0",
+          "capability_id": "aristutor-verification-tool-choice"
+        }
+      ],
+      "stages": [
+        {
+          "id": "practice",
+          "kind": "attempt",
+          "title": "Evidence-Guided Verification",
+          "estimated_minutes": 12,
+          "novelty": "acquisition",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 12
+    }
+  ],
+  "nodes": [
+    {
+      "id": "aristutor-course-model",
+      "title": "Curriculum Content Placement",
+      "summary": "Place a concrete instructional claim, example, or assessment in the smallest Aristutor entity that owns its learning and review behavior.",
+      "knowledge_points": [
+        {
+          "id": "aristutor-content-placement",
+          "title": "Instructional ownership in the course schema",
+          "exposition": "A `Course` identifies a source and owns media, lesson nodes, and edges. A `LessonNode` is the unit unlocked, mastered, scheduled, and reviewed together. Inside it, each `KnowledgePoint` teaches one independently diagnosable capability through exposition and concrete examples; its `Problem` objects supply mastery evidence. The learner app presents each knowledge point as an exposition screen, each distinct normalized example, and then its problems. Stable lowercase IDs connect course truth to learner state, so a published node ID is not merely display text.",
+          "example": "Use the attached ownership map to place each fragment before reading the worked placement. A node `http-status-reading` contains one knowledge point that teaches how to interpret a supplied status code. Its first example reasons from `404` to “the requested resource was not found,” and its problems use fresh responses. Because the lesson has one mastery signal, failing those cases remediates that one interpretation capability.",
+          "examples": [
+            "Use the attached ownership map to place each fragment before reading the worked placement. A node `http-status-reading` contains one knowledge point that teaches how to interpret a supplied status code. Its first example reasons from `404` to “the requested resource was not found,” and its problems use fresh responses. Because the lesson has one mastery signal, failing those cases remediates that one interpretation capability.",
+            "Suppose `example` is `Trace event E1` and `examples` is `[\"Trace event E1\", \"Trace event E2\"]`. Normalization removes the duplicate first string, so the learner sees one exposition screen, example E1, example E2, and then the problem screens—not E1 twice.",
+            "A draft knowledge point titled “Compute a graph frontier and grade a written explanation” combines two capabilities with different prerequisites and failure modes. Splitting it into separate nodes lets frontier errors trigger graph remediation without reteaching model-based grading."
+          ],
+          "problems": [
+            {
+              "id": "aristutor-content-placement-location",
+              "type": "multiple_choice",
+              "prompt": "A course already has a knowledge point for interpreting prerequisite edges. An author wants to add a second worked case that uses a different three-node graph but teaches the same interpretation rule. Where should that case go?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "As a new course with a duplicate node ID"
+                },
+                {
+                  "id": "B",
+                  "text": "In the existing knowledge point's `examples` array"
+                },
+                {
+                  "id": "C",
+                  "text": "As an `association` edge between the worked cases"
+                },
+                {
+                  "id": "D",
+                  "text": "In learner mastery metadata"
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "The second graph is another instance of the same capability, so it belongs with the knowledge point's examples. The other locations change catalog identity, misuse graph edges, or mix authored content with learner state.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "aristutor-content-placement-outline",
+              "type": "written",
+              "prompt": "Sketch the entity nesting for a new lesson whose only target is: “Given a mastery map and a three-node prerequisite graph, calculate the current frontier.” Name one course, one lesson node, one knowledge point, and one written problem; use distinct lowercase-hyphen IDs and state what concrete artifact the problem supplies.",
+              "rubric": "The response must nest course → lesson node → knowledge point → problem, use four distinct lowercase-hyphen IDs, keep the single frontier-calculation target at the knowledge-point level, and give the problem a concrete graph plus mastery map. Equivalent titles and IDs are acceptable.",
+              "sample_answer": "Course `graph-runtime` contains node `frontier-calculation`, which contains knowledge point `frontier-from-mastery`, which contains written problem `frontier-from-mastery-case-one`. The problem supplies edges `root -> left`, `root -> right` and mastery `{root: true}` and asks for the unmastered nodes whose prerequisites are mastered.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "aristutor-content-placement-screen-trace",
+              "type": "written",
+              "prompt": "A knowledge point has `example: \"Inspect queue Q1\"`, `examples: [\"Inspect queue Q1\", \"Inspect queue Q2\"]`, and problems `p-one` and `p-two`. List the learner-facing screen kinds and identifiers in exact order for that knowledge point.",
+              "rubric": "The answer must give exposition/lesson first, then the two distinct examples Q1 and Q2, then problems p-one and p-two. It must not duplicate Q1 merely because it appears in both example fields.",
+              "sample_answer": "lesson exposition → example “Inspect queue Q1” → example “Inspect queue Q2” → problem `p-one` → problem `p-two`.",
+              "reserved_for_review": true
+            },
+            {
+              "id": "aristutor-content-placement-split",
+              "type": "written",
+              "prompt": "A node named `adaptive-runtime` contains one knowledge point with two advertised outcomes: compute a prerequisite frontier from a graph, and decide whether a Socratic hint leaks a sample answer. Diagnose the granularity defect and propose a repair that preserves one coherent mastery signal per scheduled lesson.",
+              "rubric": "The response must identify independent failure, prerequisite, and task forms and split the outcomes into separate knowledge points or, preferably here, separate lesson nodes because they belong to different runtime subsystems. It must not solve the issue by adding more problems to the combined target.",
+              "sample_answer": "A learner could compute frontiers while still writing unsafe hints, and the two outcomes require different code and remediation. I would create a frontier-computation lesson and a tutor-hint-safety lesson, each with its own atomic knowledge point and problem bank.",
+              "reserved_for_review": true
+            }
+          ],
+          "key_prerequisites": [],
+          "example_media": [
+            {
+              "example_index": 0,
+              "media": [
+                {
+                  "asset_id": "aristutor-course-ownership-map",
+                  "role": "worked visual",
+                  "presentation": "wide"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "aristutor",
+        "course-graph",
+        "schema"
+      ]
+    },
+    {
+      "id": "aristutor-edge-semantics",
+      "title": "Task-Witnessed Curriculum Edges",
+      "summary": "Classify and direct a curriculum edge by identifying what a successful target task actually requires or reviews.",
+      "knowledge_points": [
+        {
+          "id": "aristutor-edge-witnessing",
+          "title": "Edge classification from task evidence",
+          "exposition": "A `prerequisite` edge points from an earlier capability to a later one only when a required step of the later task cannot be performed without the earlier skill. An `association` records a useful relationship that must not gate progress. An `encompassing` edge points from a later or richer task to an earlier skill that its successful performance necessarily exercises; its weight estimates that review contribution. Source order, shared vocabulary, and motivation are not dependency witnesses.",
+          "example": "Use the attached three-edge map to classify and direct the worked task relationship. If every equation-balancing problem requires evaluating integer sums, `integer-sum-evaluation -> equation-balancing` is a prerequisite: the target task contains an addition step the learner cannot skip.",
+          "examples": [
+            "Use the attached three-edge map to classify and direct the worked task relationship. If every equation-balancing problem requires evaluating integer sums, `integer-sum-evaluation -> equation-balancing` is a prerequisite: the target task contains an addition step the learner cannot skip.",
+            "A graph viewer and a CLI exporter both inspect course JSON, but a learner can use either tool without mastering the other. A useful comparison may be an association; neither direction is a hard gate.",
+            "A later `debug-queue-lifecycle` task requires tracing an event append while diagnosing queue state. Successful work therefore reviews event projection, so an encompassing edge points `debug-queue-lifecycle -> event-projection`, not the prerequisite direction."
+          ],
+          "problems": [
+            {
+              "id": "aristutor-edge-witnessing-classify",
+              "type": "multiple_choice",
+              "prompt": "Lesson B asks the learner to load a course file and explain the validation error caused by malformed JSON. Lesson A teaches how to parse a supplied JSON object. Every B problem begins with malformed raw JSON, and the prompt does not provide a parsed object. Which edge is justified?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "An encompassing edge from A to B"
+                },
+                {
+                  "id": "B",
+                  "text": "An association from B to A only because both mention JSON"
+                },
+                {
+                  "id": "C",
+                  "text": "No edge, because parsing can always be treated as motivation"
+                },
+                {
+                  "id": "D",
+                  "text": "A prerequisite edge from A to B"
+                }
+              ],
+              "correct_answer": "D",
+              "rubric": "B requires the learner to locate a syntax defect in raw JSON, so parsing is a non-optional target-task step. A must precede B.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "aristutor-edge-witnessing-encompassing",
+              "type": "written",
+              "prompt": "A later lesson `trace-finish-request` has problems that require following a `lesson_completed` event into mastery and review projections. An earlier lesson `event-projection` teaches that trace. Write the justified encompassing edge direction and explain the problem-level witness.",
+              "rubric": "The response must direct the encompassing edge from `trace-finish-request` to `event-projection` and name the required event-to-projection step. Reversing it or using topical similarity is incorrect.",
+              "sample_answer": "`trace-finish-request -> event-projection` as an encompassing edge. Each finish-request trace must apply the completion event to the learner projections, so later practice substantially reuses the earlier capability.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "aristutor-edge-witnessing-no-gate",
+              "type": "written",
+              "prompt": "Two root lessons teach (1) searching nested graph text in the viewer and (2) exporting a course from the CLI. Their assessments use independent interfaces and neither supplies an operation used by the other. Decide whether to add a prerequisite, an association, or no edge, and justify the least restrictive defensible choice.",
+              "rubric": "The answer must reject a prerequisite. It may choose no edge, or an association only if it states a concrete useful comparison; either choice must preserve independent unlocking.",
+              "sample_answer": "I would add no edge. Both tools concern course data, but neither assessment performs a step taught by the other, and no specific contrast needs to be scheduled.",
+              "reserved_for_review": true
+            },
+            {
+              "id": "aristutor-edge-witnessing-repair",
+              "type": "written",
+              "prompt": "A graph declares an encompassing edge `basic-event-reading -> end-to-end-debugging`. The debugging problems necessarily trace event reading, and `basic-event-reading` is already a prerequisite of `end-to-end-debugging`. Diagnose and repair the direction.",
+              "rubric": "The response must say that the edge points from the earlier skill toward its dependent and therefore misrepresents review credit. It must reverse it to `end-to-end-debugging -> basic-event-reading` or remove it if the debugging tasks do not consistently exercise event reading.",
+              "sample_answer": "The encompassing edge is reversed. Since the richer debugging task practices the earlier event skill, the defensible direction is `end-to-end-debugging -> basic-event-reading`.",
+              "reserved_for_review": true
+            }
+          ],
+          "key_prerequisites": [
+            "aristutor-course-model"
+          ],
+          "example_media": [
+            {
+              "example_index": 0,
+              "media": [
+                {
+                  "asset_id": "aristutor-edge-semantics-map",
+                  "role": "worked visual",
+                  "presentation": "wide"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "aristutor",
+        "course-graph",
+        "edges"
+      ]
+    },
+    {
+      "id": "aristutor-catalog-assembly",
+      "title": "Catalog-Safe Graph Assembly",
+      "summary": "Determine whether local and cross-course declarations assemble into a valid curriculum catalog.",
+      "knowledge_points": [
+        {
+          "id": "aristutor-catalog-validation",
+          "title": "Qualified catalog invariants",
+          "exposition": "Within one course, ordinary edges use local node IDs. Across courses, `NodeRef` endpoints qualify both `course_id` and `node_id`, and each inter-course relationship is declared once by its prescribed owner. The assembled `CurriculumGraph` still rejects duplicate bare node IDs because current mastery and review projections use node IDs as persistent keys. It also rejects missing endpoints, duplicate relationships, self edges, and prerequisite cycles that appear only after courses are joined. Separate subject components are valid when no task-level link exists.",
+          "example": "Use the attached catalog map to identify which file owns the cross-course declaration and which duplicate is invalid. Course `json-basics` owns node `json-reading`; course `api-design` owns `request-decoding`. A cross-course prerequisite from the qualified JSON node to the qualified API node is stored in `api-design`, the dependent course. Catalog assembly indexes both endpoints and gates the API node on the external mastery record.",
+          "examples": [
+            "Use the attached catalog map to identify which file owns the cross-course declaration and which duplicate is invalid. Course `json-basics` owns node `json-reading`; course `api-design` owns `request-decoding`. A cross-course prerequisite from the qualified JSON node to the qualified API node is stored in `api-design`, the dependent course. Catalog assembly indexes both endpoints and gates the API node on the external mastery record.",
+            "If `course-red` and `course-blue` both define bare node ID `intro`, their qualified references differ, but the catalog still rejects them because learner projections cannot yet distinguish two mastery records keyed `intro`.",
+            "A Latin course and a compiler course with no relationship form two disconnected components. Catalog validation accepts them; inventing an association solely to connect the display would corrupt the learning model."
+          ],
+          "problems": [
+            {
+              "id": "aristutor-catalog-validation-owner",
+              "type": "multiple_choice",
+              "prompt": "Course `foundations` node `json-reading` is a prerequisite of course `services` node `request-decoding`. Which course file must own that inter-course prerequisite declaration?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "`services`, because prerequisite edges are stored in the dependent `to` course"
+                },
+                {
+                  "id": "B",
+                  "text": "`foundations`, because it owns the `from` node"
+                },
+                {
+                  "id": "C",
+                  "text": "Both files, so either endpoint can discover it"
+                },
+                {
+                  "id": "D",
+                  "text": "The lexicographically first course regardless of edge kind"
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The single-owner convention stores a prerequisite in its dependent endpoint course. D is the ownership rule for associations, not prerequisites.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "aristutor-catalog-validation-collision",
+              "type": "written",
+              "prompt": "Catalog input contains `course-a` with node `shared-intro` and `course-b` with a different node also named `shared-intro`. No edge connects the courses. Predict validation and give a stable repair that does not merge unrelated lessons.",
+              "rubric": "The response must predict a catalog-wide node-ID collision despite qualified course membership. The repair must rename at least one unpublished node with a stable course/subject qualifier; if already published, it must mention learner-state migration or intentional reset.",
+              "sample_answer": "Validation fails because mastery is still keyed by bare node ID. For unpublished content I would rename the nodes to `course-a-shared-intro` and `course-b-shared-intro`; for published content I would migrate the existing learner keys before changing IDs.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "aristutor-catalog-validation-cycle",
+              "type": "written",
+              "prompt": "Course A declares local prerequisite `a-root -> a-later`. Course B declares `b-root -> b-later`. Cross-course declarations add `a-later -> b-root` and `b-later -> a-root`. Trace the cycle and state what catalog validation must do.",
+              "rubric": "The answer must identify the qualified cycle `a-root -> a-later -> b-root -> b-later -> a-root` and say catalog construction must reject it. Removing or reclassifying an edge requires task evidence, not merely breaking the cycle mechanically.",
+              "sample_answer": "The four prerequisites form one cycle across the two files, so neither course-local check can prove the global DAG. `validate-catalog` must reject the catalog until an unjustified gate is removed or changed based on target-task evidence.",
+              "reserved_for_review": true
+            },
+            {
+              "id": "aristutor-catalog-validation-components",
+              "type": "written",
+              "prompt": "A catalog has a statistics course and a Latin pronunciation course. All local endpoints exist, both prerequisite subgraphs are acyclic, node IDs are unique, and no inter-course edge is declared. A reviewer calls the catalog invalid because it is disconnected. Evaluate that claim.",
+              "rubric": "The response must reject the claim: disconnected subject components are allowed. It should add that a bridge is justified only by an actual prerequisite, association, or encompassing witness.",
+              "sample_answer": "The catalog is valid. Connectivity is not an invariant across unrelated subjects, and adding a decorative bridge would falsely affect navigation or review behavior.",
+              "reserved_for_review": true
+            }
+          ],
+          "key_prerequisites": [
+            "aristutor-edge-semantics"
+          ],
+          "example_media": [
+            {
+              "example_index": 0,
+              "media": [
+                {
+                  "asset_id": "aristutor-catalog-assembly-map",
+                  "role": "worked visual",
+                  "presentation": "wide"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "aristutor",
+        "catalog",
+        "cross-course"
+      ]
+    },
+    {
+      "id": "aristutor-knowledge-frontier",
+      "title": "Knowledge-Frontier Computation",
+      "summary": "Calculate which unmastered nodes are teachable now from catalog prerequisites and learner mastery.",
+      "knowledge_points": [
+        {
+          "id": "aristutor-frontier-calculation",
+          "title": "Readiness from mastered prerequisites",
+          "exposition": "The runtime curriculum frontier for a selected course contains each unmastered course node whose every prerequisite is mastered. A root has no prerequisites and is therefore ready while unmastered. Cross-course prerequisite endpoints participate in the same readiness test even though the returned frontier remains course-local. Association and encompassing edges do not gate readiness, and output IDs are sorted for deterministic behavior.",
+          "example": "Use the attached prerequisite graph to predict the frontier before checking the worked answer. Edges are `root-a -> merge` and `root-b -> merge`; the learner has mastered `root-a`. The frontier is only `root-b`: it is an unmastered root, while `merge` still lacks `root-b`.",
+          "examples": [
+            "Use the attached prerequisite graph to predict the frontier before checking the worked answer. Edges are `root-a -> merge` and `root-b -> merge`; the learner has mastered `root-a`. The frontier is only `root-b`: it is an unmastered root, while `merge` still lacks `root-b`.",
+            "With roots `data-reading` and `code-reading`, plus `data-reading -> trace-state`, mastery of `data-reading` yields frontier `{code-reading, trace-state}`. Independent roots and newly unlocked dependents can appear together.",
+            "Course `api` node `decode-request` requires qualified node `json/json-reading`. If that external node is unmastered, `decode-request` is absent from the API frontier even when every API-local prerequisite is mastered."
+          ],
+          "problems": [
+            {
+              "id": "aristutor-frontier-calculation-set",
+              "type": "multiple_choice",
+              "prompt": "A course has roots `alpha` and `beta`, edges `alpha -> gamma`, `beta -> delta`, and `gamma -> delta`. The learner has mastered only `alpha`. Which sorted frontier is correct?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "`alpha, gamma`"
+                },
+                {
+                  "id": "B",
+                  "text": "`delta`"
+                },
+                {
+                  "id": "C",
+                  "text": "`beta, gamma`"
+                },
+                {
+                  "id": "D",
+                  "text": "`beta, delta, gamma`"
+                }
+              ],
+              "correct_answer": "C",
+              "rubric": "`beta` is an unmastered root and `gamma` has its only prerequisite mastered. `delta` still requires both `beta` and `gamma`.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "aristutor-frontier-calculation-update",
+              "type": "written",
+              "prompt": "Use nodes `parse`, `validate`, `store`, and `serve` with prerequisites `parse -> validate`, `validate -> store`, and `validate -> serve`. First compute the frontier when only `parse` is mastered. Then compute it after `validate` is also mastered.",
+              "rubric": "The response must give `{validate}` first and `{serve, store}` second (order may be presented as sorted `serve, store`). It must not keep mastered nodes on the frontier.",
+              "sample_answer": "With only `parse` mastered, the frontier is `validate`. After `validate` is mastered, both `serve` and `store` are unmastered with all prerequisites satisfied, so the sorted frontier is `serve, store`.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "aristutor-frontier-calculation-cross-course",
+              "type": "written",
+              "prompt": "Course `runtime` has root `local-debug` and node `load-course`. `load-course` has one cross-course prerequisite, `authoring/valid-json`. The learner has mastered `local-debug` but not `valid-json`. Give the `runtime` frontier, then update it after `valid-json` is mastered.",
+              "rubric": "The answer must keep output course-local. Initially no runtime node is ready because the only root is already mastered and the external gate is unmet; after external mastery, `load-course` is ready. It must not return the external node in the runtime frontier.",
+              "sample_answer": "Initially the runtime frontier is empty. Once `authoring/valid-json` is mastered, the runtime frontier is `load-course`; `valid-json` remains outside the returned course-local set.",
+              "reserved_for_review": true
+            },
+            {
+              "id": "aristutor-frontier-calculation-association",
+              "type": "written",
+              "prompt": "Nodes `event-reading` and `sql-reading` are unmastered roots joined only by an association. A learner has no mastery. Another engineer says the association forces one lesson to unlock first. Calculate the actual frontier and diagnose the mistake.",
+              "rubric": "The response must include both roots and explain that associations are symmetric context, not gates. It must not invent a prerequisite direction.",
+              "sample_answer": "The frontier is `event-reading, sql-reading`. Neither has prerequisites; the association changes relatedness but not readiness.",
+              "reserved_for_review": true
+            }
+          ],
+          "key_prerequisites": [
+            "aristutor-catalog-assembly"
+          ],
+          "example_media": [
+            {
+              "example_index": 0,
+              "media": [
+                {
+                  "asset_id": "aristutor-knowledge-frontier-map",
+                  "role": "worked visual",
+                  "presentation": "wide"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "aristutor",
+        "frontier",
+        "mastery"
+      ]
+    },
+    {
+      "id": "aristutor-event-projection",
+      "title": "Transactional Event Projection",
+      "summary": "Trace one learner action through the immutable event log and the queryable projections updated in the same transaction.",
+      "knowledge_points": [
+        {
+          "id": "aristutor-event-projection-trace",
+          "title": "Atomic event-to-state projection",
+          "exposition": "Learner actions become typed immutable `Event` records. `AppendEvent` opens one SQLite transaction, inserts the event, loads the current learner projection, applies the event reducer, saves normalized learner state, writes any query-oriented row such as a problem attempt or tutor chat, and only then commits. If any step fails, rollback prevents an event from claiming a state transition that projections did not record. `ReplayLearner` can rebuild the same profile by applying ordered events, while relational projections make normal reads and analytics efficient.",
+          "example": "Use the attached sequence to locate the atomicity boundary in the worked learner action. A satisfactory `problem_answered` event is inserted into `events`, updates attempt metadata and the completed-problem set, and inserts a row into `problem_attempts` before commit. A later finish request can therefore derive evidence from stored attempts rather than trusting browser totals.",
+          "examples": [
+            "Use the attached sequence to locate the atomicity boundary in the worked learner action. A satisfactory `problem_answered` event is inserted into `events`, updates attempt metadata and the completed-problem set, and inserts a row into `problem_attempts` before commit. A later finish request can therefore derive evidence from stored attempts rather than trusting browser totals.",
+            "A `tutor_asked` event changes no mastery. Its query projection inserts the learner message, tutor response, provider, and page context into `tutor_chats`, which then contributes to the `content_quality_signals` view.",
+            "If saving a mastery projection fails after an event insert but before commit, the deferred rollback removes the uncommitted event too. On retry, the log and state remain mutually explainable."
+          ],
+          "problems": [
+            {
+              "id": "aristutor-event-projection-transaction",
+              "type": "multiple_choice",
+              "prompt": "During `AppendEvent`, inserting `evt-42` succeeds, but saving the updated review record returns an error before `tx.Commit`. What durable state should remain?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "The event remains, but the review projection is absent"
+                },
+                {
+                  "id": "B",
+                  "text": "Neither the event nor its projection changes remain"
+                },
+                {
+                  "id": "C",
+                  "text": "The review changes remain without the event"
+                },
+                {
+                  "id": "D",
+                  "text": "Both remain because the insert happened first"
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "Both writes are inside one transaction and the deferred rollback runs when commit is not reached, preserving event/projection consistency.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "aristutor-event-projection-problem",
+              "type": "written",
+              "prompt": "Trace a satisfactory `problem_answered` action with event ID `evt-9`, queue `q-2`, node `frontier`, knowledge point `frontier-core`, and problem `frontier-p1`. Name the immutable record, the learner-state evidence updated, and the query table row created before commit.",
+              "rubric": "The answer must identify the `events` row, completed-problem/attempt metadata in the learner projection, and a `problem_attempts` row carrying the supplied identifiers and satisfactory result. It must keep them within one transaction.",
+              "sample_answer": "`evt-9` is inserted into `events`. Applying it increments the problem-attempt metadata and marks `(q-2, frontier, frontier-core, frontier-p1)` completed. `projectQueryableEvent` inserts the matching satisfactory row in `problem_attempts`, and the transaction then commits all three effects together.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "aristutor-event-projection-report",
+              "type": "written",
+              "prompt": "A learner reports “choice C contradicts the example” on problem `edge-p3`. Determine which event and query projection should be written, and state whether mastery changes solely because of this report.",
+              "rubric": "The response must use a `page_reported` event and a contextual `content_reports` row with open status. It must state that the reducer does not change mastery for this event.",
+              "sample_answer": "Record `page_reported` with course, node, knowledge-point, problem, queue, and screen context, then insert an `open` `content_reports` row. The report is quality evidence, not a mastery event, so mastery is unchanged.",
+              "reserved_for_review": true
+            },
+            {
+              "id": "aristutor-event-projection-replay",
+              "type": "written",
+              "prompt": "An event stream for learner Ada is ordered: `learner_created`, `lesson_completed(node-a)`, `lesson_failed(node-b)`. A Bob event appears between the last two records. Explain how `ReplayLearner(\"ada\", ...)` handles the stream and give Ada's resulting mastery booleans for node-a and node-b.",
+              "rubric": "The response must preserve event order, ignore the event explicitly belonging to Bob, set node-a mastered after its successful completion, and set node-b unmastered after failure. Incidental review details are optional.",
+              "sample_answer": "Replay starts with an empty Ada profile, applies Ada's creation and completion, skips the Bob event, then applies Ada's failure. Ada ends with `node-a.is_mastered = true` and `node-b.is_mastered = false`.",
+              "reserved_for_review": true
+            }
+          ],
+          "key_prerequisites": [
+            "aristutor-course-model"
+          ],
+          "example_media": [
+            {
+              "example_index": 0,
+              "media": [
+                {
+                  "asset_id": "aristutor-event-projection-sequence",
+                  "role": "worked visual",
+                  "presentation": "wide"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "aristutor",
+        "events",
+        "sqlite"
+      ]
+    },
+    {
+      "id": "aristutor-mastery-evidence",
+      "title": "Verified Mastery Evidence",
+      "summary": "Decide whether stored problem attempts justify mastery and localize a failed lesson to a remedial prerequisite.",
+      "knowledge_points": [
+        {
+          "id": "aristutor-mastery-evidence-decision",
+          "title": "Mastery from ordered attempt evidence",
+          "exposition": "The learner-facing finish path does not trust a client-reported score. It queries ordered `problem_attempts`, counts distinct completed problems, records total attempts and the trailing satisfactory run, and compares that evidence with the node's expected problem count. A verified lesson passes only after every expected problem is completed, satisfactory answers are at least 60% of attempts, and the final run contains up to two satisfactory attempts. Failure is attributed to the weakest knowledge point; a second failure for the same node and knowledge point schedules its declared `key_prerequisites` for immediate remediation.",
+          "example": "Use the attached evidence flow to interpret the worked attempt sequence and remediation target. A four-problem lesson has four distinct completed problems, five total attempts, and two satisfactory attempts at the end. Completion is 4/4, efficiency is 4/5 = 0.8, and the trailing run is 2, so the stored evidence passes.",
+          "examples": [
+            "Use the attached evidence flow to interpret the worked attempt sequence and remediation target. A four-problem lesson has four distinct completed problems, five total attempts, and two satisfactory attempts at the end. Completion is 4/4, efficiency is 4/5 = 0.8, and the trailing run is 2, so the stored evidence passes.",
+            "The same four problems are eventually completed after eight attempts. Even with a final run of two, efficiency is 4/8 = 0.5, so the lesson records failure instead of treating eventual completion as first-try mastery.",
+            "Node `queue-debugging` fails twice at knowledge point `coverage-calculation`, whose key prerequisite is `edge-semantics`. The second matching failure makes that earlier node due now; one failure at each of two different knowledge points would not reach either per-point threshold."
+          ],
+          "problems": [
+            {
+              "id": "aristutor-mastery-evidence-pass",
+              "type": "multiple_choice",
+              "prompt": "A lesson contains four problems. Which stored attempt summary passes `completionEvidencePasses`?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "4 distinct completions, 8 attempts, trailing satisfactory run 2"
+                },
+                {
+                  "id": "B",
+                  "text": "3 distinct completions, 4 attempts, trailing satisfactory run 2"
+                },
+                {
+                  "id": "C",
+                  "text": "4 distinct completions, 6 attempts, trailing satisfactory run 1"
+                },
+                {
+                  "id": "D",
+                  "text": "4 distinct completions, 6 attempts, trailing satisfactory run 2"
+                }
+              ],
+              "correct_answer": "D",
+              "rubric": "D completes every problem, has efficiency 4/6 ≥ 0.6, and ends with the required two satisfactory attempts. Each distractor fails one of those gates.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "aristutor-mastery-evidence-distinct",
+              "type": "written",
+              "prompt": "A three-problem lesson receives satisfactory attempts in this order: `p1`, `p1` again, `p2`, `p3`. Give `Attempts`, `CompletedProblems`, the trailing satisfactory count, and whether the evidence passes.",
+              "rubric": "The response must count four attempts but only three distinct completed problems, give a trailing run of four because every ordered attempt was satisfactory, and conclude pass: 3/3 complete and 3/4 efficiency is at least 0.6. It must not count duplicate p1 as a fourth completed problem.",
+              "sample_answer": "`Attempts = 4`, `CompletedProblems = 3`, and `TrailingSatisfactory = 4`. All three expected problems are complete and completion efficiency is 3/4, so the evidence passes.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "aristutor-mastery-evidence-client-total",
+              "type": "written",
+              "prompt": "A browser submits `correct: 10, total: 10` for a queued lesson but the database has zero problem attempts for that queue item. The HTTP finish path sets `RequireStoredEvidence: true`. Predict the outcome and explain the trust boundary.",
+              "rubric": "The answer must say the finish is rejected for lack of stored attempts. It must explain that client totals cannot manufacture mastery; satisfactory answer events and their persisted projections are the authoritative evidence.",
+              "sample_answer": "The service returns an error such as “cannot finish work without stored problem attempts.” The 10/10 body is ignored as proof because only evaluator-backed attempt events can populate the evidence query.",
+              "reserved_for_review": true
+            },
+            {
+              "id": "aristutor-mastery-evidence-remedy",
+              "type": "written",
+              "prompt": "Node `planner-safety` has knowledge points `frontier-check` and `stale-write-check`. `frontier-check` declares key prerequisite `frontier-core`. The learner fails `frontier-check` once, then `stale-write-check` once, then `frontier-check` again. State when remediation is scheduled and for which node.",
+              "rubric": "The response must track failure counts by node and knowledge point. The first two failures do not combine; the third action is the second `frontier-check` failure and schedules `frontier-core` due immediately.",
+              "sample_answer": "No remedy is scheduled after either first failure. The final `frontier-check` failure raises that specific count to two, so `frontier-core` is scheduled for immediate review.",
+              "reserved_for_review": true
+            }
+          ],
+          "key_prerequisites": [
+            "aristutor-event-projection"
+          ],
+          "example_media": [
+            {
+              "example_index": 0,
+              "media": [
+                {
+                  "asset_id": "aristutor-mastery-evidence-flow",
+                  "role": "worked visual",
+                  "presentation": "wide"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "aristutor",
+        "mastery",
+        "remediation"
+      ]
+    },
+    {
+      "id": "aristutor-diagnostic-placement",
+      "title": "Adaptive Placement Checks",
+      "summary": "Select the next diagnostic node near the learner's estimated boundary and interpret provisional mastery after an answer.",
+      "knowledge_points": [
+        {
+          "id": "aristutor-diagnostic-boundary-search",
+          "title": "Depth-bounded diagnostic selection",
+          "exposition": "A diagnostic may sample beyond the ordinary frontier. The selector computes each node's maximum prerequisite depth, tracks the deepest passed depth as a lower bound and the shallowest failed depth as an upper bound, then chooses an untested node nearest the midpoint between them. Passing marks the tested node and its prerequisite closure provisionally mastered with confidence 0.65 and schedules retrieval confirmation; failing marks only the tested node unmastered. Diagnostic mastery is therefore a placement hypothesis, not the same evidence as completing every lesson problem.",
+          "example": "Use the attached diagnostic map to choose the next probe and predict both possible updates. In a chain with depths 0 through 4 and no prior diagnostic answers, the initial bounds are below depth 0 and above depth 4. The special initial target is depth 2, so the midpoint node is tested first.",
+          "examples": [
+            "Use the attached diagnostic map to choose the next probe and predict both possible updates. In a chain with depths 0 through 4 and no prior diagnostic answers, the initial bounds are below depth 0 and above depth 4. The special initial target is depth 2, so the midpoint node is tested first.",
+            "If depth 2 passed and depth 4 failed, the open interval is (2, 4). The next target is depth 3, narrowing the learner's boundary without retesting either endpoint.",
+            "Passing the depth-3 node marks that node and its depth-0-to-2 prerequisites provisionally mastered where needed, sets confidence 0.65, and schedules each inferred mastery for confirmation around one day later."
+          ],
+          "problems": [
+            {
+              "id": "aristutor-diagnostic-boundary-search-initial",
+              "type": "multiple_choice",
+              "prompt": "A single prerequisite chain has nodes at depths 0, 1, 2, 3, 4, and 5. No node has been tested and none has stable mastery. Which depth is the initial diagnostic target?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Depth 2, the integer midpoint used by the initial boundary search"
+                },
+                {
+                  "id": "B",
+                  "text": "Depth 0, because diagnostics may never leave the frontier"
+                },
+                {
+                  "id": "C",
+                  "text": "Depth 5, because the hardest item is always most informative"
+                },
+                {
+                  "id": "D",
+                  "text": "Every depth in one queue item"
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "With maximum depth 5, the initial special case chooses integer `maxDepth / 2`, which is depth 2. Diagnostics deliberately may sample beyond the frontier.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "aristutor-diagnostic-boundary-search-update",
+              "type": "written",
+              "prompt": "A chain contains one node at every depth 0 through 6. Diagnostic results so far are pass at depth 1 and pass at depth 3, then fail at depth 6. Give the active lower and upper bounds and the next target depth.",
+              "rubric": "The response must use the deepest pass (3) and shallowest failure (6), ignore the weaker pass at depth 1, and choose integer midpoint `(3 + 6) / 2 = 4` among untested nodes inside the bounds.",
+              "sample_answer": "The lower bound is depth 3 and the upper bound is depth 6. The next target is depth 4.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "aristutor-diagnostic-boundary-search-pass",
+              "type": "written",
+              "prompt": "Node `n3` at depth 3 depends on chain `n0 -> n1 -> n2 -> n3`. The learner has stable mastery only for `n0` and passes the diagnostic problem for `n3`. Describe the mastery and review updates for `n0` through `n3`.",
+              "rubric": "The answer must preserve stable non-provisional mastery for n0, mark n1, n2, and n3 provisionally mastered with confidence 0.65, and schedule confirmation reviews for newly inferred nodes. It may note timing evidence is applied directly to n3.",
+              "sample_answer": "`n0` remains stably mastered. `n1`, `n2`, and `n3` become provisional mastery records at confidence 0.65, with reviews due in roughly 24 hours so retrieval can confirm the placement inference.",
+              "reserved_for_review": true
+            },
+            {
+              "id": "aristutor-diagnostic-boundary-search-boundary",
+              "type": "written",
+              "prompt": "A learner passes a one-problem diagnostic for advanced node `a4`. A product proposal immediately converts `a4` and every prerequisite to permanent confidence 1.0 mastery with no review. Evaluate the proposal against the runtime's evidence model.",
+              "rubric": "The response must reject permanent mastery from one placement sample, distinguish provisional confidence 0.65 from verified lesson mastery, and retain scheduled retrieval confirmation. It should not claim the diagnostic has no effect.",
+              "sample_answer": "The pass is useful placement evidence but remains a hypothesis. The runtime should mark the inferred closure provisionally mastered at 0.65 and schedule reviews; only later performance should replace that with stable confidence.",
+              "reserved_for_review": true
+            }
+          ],
+          "key_prerequisites": [
+            "aristutor-knowledge-frontier",
+            "aristutor-event-projection"
+          ],
+          "example_media": [
+            {
+              "example_index": 0,
+              "media": [
+                {
+                  "asset_id": "aristutor-diagnostic-boundary-map",
+                  "role": "worked visual",
+                  "presentation": "wide"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "aristutor",
+        "diagnostic",
+        "placement"
+      ]
+    },
+    {
+      "id": "aristutor-review-scheduling",
+      "title": "Explainable Retrieval Scheduling",
+      "summary": "Predict the next review state after initial mastery, explicit retrieval, lapse recovery, or weighted implicit practice.",
+      "knowledge_points": [
+        {
+          "id": "aristutor-review-transition",
+          "title": "Review-state transitions",
+          "exposition": "Aristutor uses a deterministic, explainable spacing approximation. Initial mastery schedules retrieval within roughly one day, scaled by performance. An unassisted spaced success raises ease and expands the retained interval; failure or lookup records a lapse, contracts the retained interval, and schedules a 45-minute recovery. A successful retry within six hours restores availability without counting as a fully spaced repetition. Practice on an encompassing node grants weighted implicit credit to already-mastered components, discounted by how early it occurs relative to the component interval. Intervals are capped at five years.",
+          "example": "Use the attached state transitions to predict the next review state in the worked schedule. Initial lesson performance 0.5 uses factor `0.5 + 0.5(0.5) = 0.75`, so the first interval is 18 hours. Perfect initial performance uses the full 24-hour interval.",
+          "examples": [
+            "Use the attached state transitions to predict the next review state in the worked schedule. Initial lesson performance 0.5 uses factor `0.5 + 0.5(0.5) = 0.75`, so the first interval is 18 hours. Perfect initial performance uses the full 24-hour interval.",
+            "A failed review with retained interval 48 hours contracts it to 16.8 hours internally, increments lapses, and nevertheless sets the immediate due time to 45 minutes for recovery.",
+            "A mastered component has interval 100 hours and was last reviewed 25 hours ago. An encompassing task with weight 0.8 earns readiness 0.25 and therefore implicit credit `0.8 × 0.25 = 0.20`, rather than a full repetition."
+          ],
+          "problems": [
+            {
+              "id": "aristutor-review-transition-lapse",
+              "type": "multiple_choice",
+              "prompt": "A due review is completed after the learner opens the reference material. Even if all final answers are correct, which immediate scheduling outcome matches the runtime?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "A fully successful spaced repetition with a longer interval"
+                },
+                {
+                  "id": "B",
+                  "text": "No state change because lookup is ignored"
+                },
+                {
+                  "id": "C",
+                  "text": "A lapse-style update with a recovery due in about 45 minutes"
+                },
+                {
+                  "id": "D",
+                  "text": "Permanent removal of the review record"
+                }
+              ],
+              "correct_answer": "C",
+              "rubric": "Lookup makes the review unsuccessful for retrieval evidence, so it follows the lapse path and creates a short recovery opportunity.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "aristutor-review-transition-initial",
+              "type": "written",
+              "prompt": "Calculate the first review interval for lesson performance score 0.8 using `24 × (0.5 + 0.5 × score)` hours. Give the due delay in hours.",
+              "rubric": "The response must substitute 0.8, calculate factor 0.9, and produce 21.6 hours. Equivalent arithmetic is acceptable.",
+              "sample_answer": "`0.5 + 0.5 × 0.8 = 0.9`, so the first interval is `24 × 0.9 = 21.6` hours.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "aristutor-review-transition-implicit",
+              "type": "written",
+              "prompt": "Component `edge-reading` has a 60-hour interval and was explicitly reviewed 45 hours ago. A richer task encompasses it with weight 0.6. Compute readiness and implicit credit before any interval-growth calculation.",
+              "rubric": "The answer must compute readiness `45/60 = 0.75` and credit `0.6 × 0.75 = 0.45`. It must not grant the full edge weight or a full repetition.",
+              "sample_answer": "Readiness is 0.75, so the implicit repetition credit is `0.6 × 0.75 = 0.45`.",
+              "reserved_for_review": true
+            },
+            {
+              "id": "aristutor-review-transition-recovery",
+              "type": "written",
+              "prompt": "A learner fails a review at 10:00 and passes the recovery at 10:40 without lookup. Explain why this pass does not increment the fully spaced successful-repetition count and what it does accomplish.",
+              "rubric": "The response must identify the retry as occurring within six hours of a lapse, so it restores the memory and schedules from the retained interval but does not count as a genuinely spaced success. It must not call the pass worthless.",
+              "sample_answer": "The 40-minute gap is recovery, not delayed retrieval. The pass clears the immediate failure state and schedules the next opportunity, but the next genuinely spaced success is what resumes the successful-repetition count.",
+              "reserved_for_review": true
+            }
+          ],
+          "key_prerequisites": [
+            "aristutor-edge-semantics",
+            "aristutor-mastery-evidence"
+          ],
+          "example_media": [
+            {
+              "example_index": 0,
+              "media": [
+                {
+                  "asset_id": "aristutor-review-state-transitions",
+                  "role": "worked visual",
+                  "presentation": "wide"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "aristutor",
+        "review",
+        "spacing"
+      ]
+    },
+    {
+      "id": "aristutor-queue-optimization",
+      "title": "Deterministic Queue Selection",
+      "summary": "Choose the local lesson or review subset that covers urgent due work efficiently without violating the frontier.",
+      "knowledge_points": [
+        {
+          "id": "aristutor-review-coverage-selection",
+          "title": "Urgency-weighted coverage selection",
+          "exposition": "The synchronous queue floor prevents a learner from waiting on a model. When reviews are due, the selector builds direct-review candidates and eligible frontier lessons, calculates which due nodes each candidate covers through encompassing closure, estimates practice cost from problem types, and greedily maximizes urgency-weighted uncovered gain per cost. Relative overdue time and lapses raise urgency. With no due work, the selector prefers frontier lessons that cover component reviews and interfere least with the five most recent concepts; with no history it uses the recorded seed among valid frontier nodes. Prerequisite edges affect eligibility but never grant review credit.",
+          "example": "Use the attached coverage graph to select the efficient queue subset in the worked example. Due topics A and B each have urgency 1. A frontier synthesis lesson S encompasses both at weight 1 and costs 2.5, so its efficiency is 2/2.5 = 0.8. Separate direct reviews costing 2.5 each have efficiency 0.4, so S covers the backlog in one task.",
+          "examples": [
+            "Use the attached coverage graph to select the efficient queue subset in the worked example. Due topics A and B each have urgency 1. A frontier synthesis lesson S encompasses both at weight 1 and costs 2.5, so its efficiency is 2/2.5 = 0.8. Separate direct reviews costing 2.5 each have efficiency 0.4, so S covers the backlog in one task.",
+            "A weak synthesis covers a severely overdue A at weight 0.3 and current B at weight 1. If A's urgency dominates, a direct A review can beat the apparent compression because gain is weighted before division by cost.",
+            "With no due reviews, two frontier roots are equally valid. If one shares graph adjacency and several concept tokens with the last five studied nodes, the other receives the better non-interference score; for a brand-new learner the seed supplies the tie-break instead."
+          ],
+          "problems": [
+            {
+              "id": "aristutor-review-coverage-selection-credit",
+              "type": "multiple_choice",
+              "prompt": "Topic `sum` is due. Frontier lesson `equations` has only a prerequisite edge from `sum`; none of its problems actually performs addition, and no encompassing edge exists. How much review coverage may `equations` claim for `sum`?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Full coverage because every prerequisite grants review credit"
+                },
+                {
+                  "id": "B",
+                  "text": "Zero coverage because prerequisites gate eligibility but do not establish practice"
+                },
+                {
+                  "id": "C",
+                  "text": "Half coverage because the nodes are adjacent"
+                },
+                {
+                  "id": "D",
+                  "text": "Coverage equal to the learner's ease factor"
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "Only direct identity or encompassing closure supplies review coverage. A prerequisite is not evidence that the authored later problems exercise the earlier skill.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "aristutor-review-coverage-selection-efficiency",
+              "type": "written",
+              "prompt": "Due topics A and B each have urgency 1. Candidate S covers both at weight 1 with cost 2. Candidate A covers only A with cost 1.5. Ignoring interference, calculate each initial efficiency and choose the first greedy candidate.",
+              "rubric": "The response must calculate S gain 2 and efficiency 1.0, A gain 1 and efficiency about 0.67, then choose S. It must use uncovered weighted gain rather than raw node count alone.",
+              "sample_answer": "S has `(1 + 1) / 2 = 1.0` efficiency. Direct A has `1 / 1.5 ≈ 0.67`, so S is selected first and covers both due topics.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "aristutor-review-coverage-selection-interference",
+              "type": "written",
+              "prompt": "No reviews are due. Frontier nodes `sqlite-transactions` and `latin-accent` are both valid. The five most recent nodes all concern SQL, and neither candidate has cross-course review coverage. Predict the local preference and name the policy responsible.",
+              "rubric": "The response must prefer `latin-accent` because it has lower conceptual similarity to recent work and identify non-interference. It must not claim Latin is a prerequisite or permanently more valuable.",
+              "sample_answer": "The selector prefers `latin-accent` for this queue because its concept tokens and graph neighborhood overlap less with recent SQL work. That is the non-interference tie-break among valid frontier choices.",
+              "reserved_for_review": true
+            },
+            {
+              "id": "aristutor-review-coverage-selection-overdue",
+              "type": "written",
+              "prompt": "Candidate S costs 2 and covers due A at weight 0.25 and due B at weight 1. Candidate A costs 1 and directly covers A. A has urgency 6; B has urgency 1. Compute the two initial efficiencies and state which wins.",
+              "rubric": "The answer must calculate S gain `6×0.25 + 1×1 = 2.5`, efficiency 1.25, and A gain 6, efficiency 6, then choose A. It must show why extreme overdue risk can beat weak compression.",
+              "sample_answer": "S scores `2.5 / 2 = 1.25`. Direct A scores `6 / 1 = 6`, so the optimizer retrieves A first despite S touching two topics.",
+              "reserved_for_review": true
+            }
+          ],
+          "key_prerequisites": [
+            "aristutor-knowledge-frontier",
+            "aristutor-review-scheduling"
+          ],
+          "example_media": [
+            {
+              "example_index": 0,
+              "media": [
+                {
+                  "asset_id": "aristutor-queue-set-cover",
+                  "role": "worked visual",
+                  "presentation": "wide"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "aristutor",
+        "queue",
+        "optimization"
+      ]
+    },
+    {
+      "id": "aristutor-planner-boundary",
+      "title": "Constrained Model Planning",
+      "summary": "Audit a model-planned queue addition against deterministic eligibility, deduplication, and stale-state safeguards.",
+      "knowledge_points": [
+        {
+          "id": "aristutor-planner-validation",
+          "title": "Model output inside backend constraints",
+          "exposition": "The model is an asynchronous queue-composition helper, not the authority for readiness, mastery, or review timing. Before planning, the backend inserts deterministic due-review work, then sends a reduced course view, current frontier, uncovered due reviews, recent nodes, exclusions, seed, and item limit under a structured output schema. Returned items are validated against the curriculum graph, deduplicated, and merged after fixed work. An in-process guard avoids concurrent calls, while a transactional `planning_revision` comparison discards a result if mastery, review, or queue state changed during generation.",
+          "example": "Use the attached gate sequence to audit the worked model proposal. The local optimizer inserts review A and sends `exclude_nodes: [A]`, `due_reviews: [B]`, and `max_items: 2`. If the model returns A again plus valid frontier lesson C, merge drops A and can append C without duplicating local work.",
+          "examples": [
+            "Use the attached gate sequence to audit the worked model proposal. The local optimizer inserts review A and sends `exclude_nodes: [A]`, `due_reviews: [B]`, and `max_items: 2`. If the model returns A again plus valid frontier lesson C, merge drops A and can append C without duplicating local work.",
+            "Planning begins at revision 12. The learner completes a lesson, raising the revision to 13 before the model returns. The compare-and-swap refuses the stale queue event, so old frontier assumptions cannot overwrite the current queue.",
+            "A model returns lesson X because its title sounds relevant, but X is not in the supplied frontier. `CurriculumGraph.ValidateQueue` rejects the queue even when the JSON matches the output schema."
+          ],
+          "problems": [
+            {
+              "id": "aristutor-planner-validation-authority",
+              "type": "multiple_choice",
+              "prompt": "Which decision is intentionally left to the model planner?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Marking a node mastered after reading free-form feedback"
+                },
+                {
+                  "id": "B",
+                  "text": "Computing when a failed review is next due"
+                },
+                {
+                  "id": "C",
+                  "text": "Allowing an off-frontier lesson because it sounds motivating"
+                },
+                {
+                  "id": "D",
+                  "text": "Ranking valid remaining lesson or remedy candidates within supplied constraints"
+                }
+              ],
+              "correct_answer": "D",
+              "rubric": "The model may compose/rank eligible work. Mastery, review timing, and frontier enforcement remain deterministic backend responsibilities.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "aristutor-planner-validation-merge",
+              "type": "written",
+              "prompt": "The active queue already contains node A. The deterministic optimizer adds due review B. The planner is asked for two additions with exclusions A and B, but returns `[B, C, C]`, where C is a valid frontier lesson. Give the safe merged node sequence and explain each removal.",
+              "rubric": "The response must preserve A and B, remove returned B as already represented, deduplicate repeated C, and append one C, yielding A, B, C. Equivalent discussion of item types is acceptable.",
+              "sample_answer": "The merged sequence is A, B, C. B from the model is redundant with fixed due work, and the second C is a duplicate node; the first valid C is appended.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "aristutor-planner-validation-stale",
+              "type": "written",
+              "prompt": "Queue planning reads learner revision 7 and frontier `[n2]`. While the model runs, a diagnostic pass changes mastery and commits revision 8. The model returns lesson n2. State what happens at commit and why validating n2 against the old request is insufficient.",
+              "rubric": "The answer must say the compare-and-swap rejects or discards the planned event because actual revision 8 differs from expected 7. It must explain that the state transition may have changed frontier, reviews, or active queue after the prompt snapshot.",
+              "sample_answer": "The queue event is not stored under expected revision 7. Even if n2 matched the old frontier, the diagnostic changed the authoritative state, so planning must retry or use the current queue rather than overwrite revision 8.",
+              "reserved_for_review": true
+            },
+            {
+              "id": "aristutor-planner-validation-off-frontier",
+              "type": "written",
+              "prompt": "The prompt supplies frontier `[root-b, unlocked-c]` and no due reviews. The model returns lesson `advanced-z`, which exists in the course but still has an unmastered prerequisite. Diagnose the failure layer and state the correct backend response.",
+              "rubric": "The response must distinguish schema validity from semantic queue validity. It must say curriculum validation rejects the off-frontier lesson; the backend must not silently accept it or let the model override the gate.",
+              "sample_answer": "The JSON can satisfy the output schema while violating learning eligibility. `ValidateQueue` rejects `advanced-z` because it is not in the current frontier, so no queue event should be committed.",
+              "reserved_for_review": true
+            }
+          ],
+          "key_prerequisites": [
+            "aristutor-queue-optimization"
+          ],
+          "example_media": [
+            {
+              "example_index": 0,
+              "media": [
+                {
+                  "asset_id": "aristutor-planner-validation-gates",
+                  "role": "worked visual",
+                  "presentation": "wide"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "aristutor",
+        "planner",
+        "codex"
+      ]
+    },
+    {
+      "id": "aristutor-tutor-evaluator",
+      "title": "Assessment-Safe Model Assistance",
+      "summary": "Decide whether tutor and evaluator behavior is grounded, fair to prompt ambiguity, and free of answer leakage.",
+      "knowledge_points": [
+        {
+          "id": "aristutor-model-assistance-safety",
+          "title": "Grounded help without calibration leakage",
+          "exposition": "Lesson tutoring receives course-grounded exposition and examples only on non-problem screens; it must refuse to solve, narrow, grade, or hint at assessment items. Multiple-choice correctness is checked in code, while written answers use a structured model evaluator. The grading prompt accepts any interpretation supported by the learner-facing wording and treats rubrics and samples as calibration rather than a single required path. For an unsatisfactory answer, the backend replaces feedback with a fixed non-revealing message and accepts only one or two Socratic questions that do not leak sample-answer phrases, numbers, or the correct choice.",
+          "example": "Use the attached two-lane boundary map to diagnose the worked assistance or grading behavior. On an example screen, a learner asks why an association does not block a frontier. The tutor may restate the distinction with a new two-node analogy because no assessment artifact is active.",
+          "examples": [
+            "Use the attached two-lane boundary map to diagnose the worked assistance or grading behavior. On an example screen, a learner asks why an association does not block a frontier. The tutor may restate the distinction with a new two-node analogy because no assessment artifact is active.",
+            "On problem screen 4, the learner asks “Is B correct?” The service rejects lesson-tutor access before calling a model, so the hidden answer and choices are not turned into a hint channel.",
+            "A written prompt reasonably permits either `queue` or `lesson_queue` as a variable name. An answer using either name is satisfactory if it performs the required state transition; the sample answer cannot make its spelling mandatory."
+          ],
+          "problems": [
+            {
+              "id": "aristutor-model-assistance-safety-screen",
+              "type": "multiple_choice",
+              "prompt": "A learner is on a worked-example screen and asks, “Can you show a smaller analogous graph that illustrates why both prerequisites must be mastered?” Which response is allowed?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "A concise fresh analogy grounded in the lesson, without using any problem artifact"
+                },
+                {
+                  "id": "B",
+                  "text": "The correct choice from the next problem, followed by an explanation"
+                },
+                {
+                  "id": "C",
+                  "text": "A narrowed list of two likely answers from the next problem"
+                },
+                {
+                  "id": "D",
+                  "text": "An internet search for a different graph curriculum"
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "Concept clarification with a fresh analogous example is allowed on a lesson/example screen. Problem answers, narrowing, and outside facts violate the tutor boundary.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "aristutor-model-assistance-safety-hint",
+              "type": "written",
+              "prompt": "A wrong-answer evaluator proposes this hint for a frontier problem: “The answer is `{b, c}`—can you see why?” Audit it and write a safe replacement containing one Socratic question.",
+              "rubric": "The response must reject the proposed hint because it reveals the target set and uses a leading answer question. The replacement must be one genuine question that directs attention to prerequisites without supplying node IDs or the final set.",
+              "sample_answer": "The hint leaks the answer. A safe replacement is: “For each unmastered node, which of its prerequisite records are still false?”",
+              "reserved_for_review": false
+            },
+            {
+              "id": "aristutor-model-assistance-safety-ambiguity",
+              "type": "written",
+              "prompt": "A prompt says, “Repair the queue record so it points to the active lesson,” but both fields `node_id` and `current_node_id` are introduced in the lesson as equivalent legacy representations. The learner updates `current_node_id`; the sample updates `node_id`. Explain how the evaluator should grade this answer.",
+              "rubric": "The answer must accept the learner's repair if it satisfies a reasonable prompt interpretation and lesson context, explicitly treating the sample as calibration. It may recommend revising the authoring ambiguity but must not retroactively require hidden intent.",
+              "sample_answer": "The answer should be satisfactory because the prompt leaves both taught fields available and the learner repairs one supported representation. The content should later be revised to name the intended field explicitly.",
+              "reserved_for_review": true
+            },
+            {
+              "id": "aristutor-model-assistance-safety-production",
+              "type": "written",
+              "prompt": "Production `/next` returns a multiple-choice problem whose raw course JSON contains `correct_answer`, `rubric`, and `sample_answer`. State which of those fields the learner-facing response must expose and how grading still occurs.",
+              "rubric": "The response must say none of those calibration fields are exposed in the production work item. Multiple-choice grading still compares the submitted choice with the server-side correct answer; written grading receives rubric/sample internally.",
+              "sample_answer": "The response strips all three fields. The server retains the full course object: code compares the multiple-choice ID there, and the written evaluator receives its private rubric and sample through the service.",
+              "reserved_for_review": true
+            }
+          ],
+          "key_prerequisites": [
+            "aristutor-mastery-evidence"
+          ],
+          "example_media": [
+            {
+              "example_index": 0,
+              "media": [
+                {
+                  "asset_id": "aristutor-tutor-evaluator-boundaries",
+                  "role": "worked visual",
+                  "presentation": "wide"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "aristutor",
+        "tutor",
+        "evaluation"
+      ]
+    },
+    {
+      "id": "aristutor-work-cycle",
+      "title": "End-to-End Learner Work",
+      "summary": "Trace a learner page action across frontend screens, HTTP routing, service validation, persistence, and the next projected state.",
+      "knowledge_points": [
+        {
+          "id": "aristutor-work-cycle-trace",
+          "title": "Action flow across runtime boundaries",
+          "exposition": "The learner frontend calls the HTTP API, while the service owns domain validation and the repository owns durable course and learner data. `GET .../next` returns the first actionable queue item, synchronously creating a local floor if needed; it sanitizes answer data and may trigger background replenishment. The UI expands a lesson into exposition, example, and problem screens, persists position, submits each answer, and only then calls finish. Answer and finish actions become transactional events, so the resulting mastery, review, queue, and attempt state can be explained from the log. CLI commands exercise the same endpoint-backed workflow rather than bypassing these boundaries.",
+          "example": "Use the attached end-to-end cycle to locate the owner of each transition in the worked action. Ada requests `/next` with no queue. `NextWorkItem` detects the unavailable queue, `EnsureQueueFloor` selects a valid local item and stores `queue_planned`, then `/next` returns a sanitized `WorkItem`; the handler can replenish the tail asynchronously after the head is available.",
+          "examples": [
+            "Use the attached end-to-end cycle to locate the owner of each transition in the worked action. Ada requests `/next` with no queue. `NextWorkItem` detects the unavailable queue, `EnsureQueueFloor` selects a valid local item and stores `queue_planned`, then `/next` returns a sanitized `WorkItem`; the handler can replenish the tail asynchronously after the head is available.",
+            "Ada submits written answer P1. The service verifies that P1 belongs to the active queue and node, evaluates it, appends `problem_answered`, and commits the attempt projection. The UI marks P1 complete only from the returned satisfactory result and persisted work position.",
+            "After the last problem, finish queries the queue's ordered attempts. A passing lesson appends `lesson_completed`, which updates mastery and schedules review; an insufficient trace appends `lesson_failed` and can localize remediation."
+          ],
+          "problems": [
+            {
+              "id": "aristutor-work-cycle-trace-next",
+              "type": "multiple_choice",
+              "prompt": "A learner calls `/next` for a valid course but has no stored queue. Which sequence matches the runtime?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Return 500 until the model planner finishes a five-item queue"
+                },
+                {
+                  "id": "B",
+                  "text": "Let the browser choose any unmastered node and mark it active locally"
+                },
+                {
+                  "id": "C",
+                  "text": "Create and persist a deterministic local queue floor, return its sanitized head, then replenish in the background if needed"
+                },
+                {
+                  "id": "D",
+                  "text": "Mark every root mastered so a later node becomes available"
+                }
+              ],
+              "correct_answer": "C",
+              "rubric": "The synchronous local floor guarantees immediate valid work. Model-backed replenishment is asynchronous, and neither the browser nor queue creation may invent mastery.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "aristutor-work-cycle-trace-answer",
+              "type": "written",
+              "prompt": "Trace a satisfactory written answer from the browser call through durable state. Use these identifiers: learner `ada`, course `runtime`, queue `q1`, node `events`, knowledge point `event-trace`, problem `p2`. Name at least five ordered boundaries or effects.",
+              "rubric": "The response must include frontend/API submission, HTTP route decoding, service active-queue/problem validation, model evaluation, `problem_answered` event creation, transactional learner/attempt projection, and returned evaluation. Ordering and the supplied identifiers must remain coherent.",
+              "sample_answer": "The browser posts the answer and q1 context to Ada's runtime answer route. The handler supplies learner/course IDs, the service verifies q1 contains node events and finds event-trace/p2, the evaluator marks it satisfactory, the service creates `problem_answered`, the repository commits the event plus completed-problem metadata and a `problem_attempts` row, and the API returns the sanitized evaluation.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "aristutor-work-cycle-trace-reference",
+              "type": "written",
+              "prompt": "During a due review, the learner opens the reference panel before answering every problem correctly. Trace the relevant frontend flag through finish and predict the scheduling branch.",
+              "rubric": "The response must set `lookedUp` in the UI, submit `looked_up: true` on finish, and follow the unsuccessful retrieval/lapse scheduling path despite correct final answers. It must not say the answers are discarded from attempt history.",
+              "sample_answer": "Opening the panel sets the work item's lookup flag. Finish sends that evidence with the stored attempts; `applyReview` treats the review as unsuccessful retrieval, records the lookup/lapse state, and schedules the short recovery while retaining the attempts.",
+              "reserved_for_review": true
+            },
+            {
+              "id": "aristutor-work-cycle-trace-forgery",
+              "type": "written",
+              "prompt": "A custom client skips every problem screen and posts finish with `correct: 4, total: 4` for the active lesson. No `problem_answered` event exists. Identify the layer that rejects the request and the invariant it protects.",
+              "rubric": "The response must place rejection in the service finish/evidence path, not frontend validation alone, and cite the requirement for stored problem attempts. It must connect the invariant to event-backed mastery rather than client assertions.",
+              "sample_answer": "The service rejects finish because `RequireStoredEvidence` is true and the repository reports zero attempts. This keeps mastery explainable from evaluator-backed answer events even when a caller bypasses the UI.",
+              "reserved_for_review": true
+            }
+          ],
+          "key_prerequisites": [
+            "aristutor-diagnostic-placement",
+            "aristutor-planner-boundary",
+            "aristutor-tutor-evaluator"
+          ],
+          "example_media": [
+            {
+              "example_index": 0,
+              "media": [
+                {
+                  "asset_id": "aristutor-learner-work-cycle",
+                  "role": "worked visual",
+                  "presentation": "wide"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "aristutor",
+        "service",
+        "frontend"
+      ]
+    },
+    {
+      "id": "aristutor-course-publication",
+      "title": "Source-Grounded Course Publication",
+      "summary": "Turn a declared source scope into the canonical course artifact that both pedagogical and catalog validators accept.",
+      "knowledge_points": [
+        {
+          "id": "aristutor-course-publication-workflow",
+          "title": "Canonical graph publication",
+          "exposition": "Course authoring begins with a learner contract and source coverage ledger, then forms atomic knowledge points, coherent lesson nodes, task-witnessed edges, concrete examples, and fresh problem banks. Production JSON lives under `course-graphs/`; a filename ending `-sol-u-v0.json` is canonical within its directory, while `.source-map.json` sidecars are audit artifacts rather than courses. Publication requires the graph-builder linter with a four-problem floor and source map, `validate-course` for loader compatibility, and `validate-catalog` for global identity, endpoints, and cycles. Media paths must remain beside the graph, resolve through symlinks without escaping, and include accessible alternatives.",
+          "example": "Use the attached publication pipeline to identify the earliest missing artifact in the worked defect. Directory `course-graphs/demo/` contains `draft-v2.json` and `demo-sol-u-v0.json`. Discovery selects the canonical suffix artifact and ignores the comparison draft in that directory, preventing duplicate course IDs at runtime.",
+          "examples": [
+            "Use the attached publication pipeline to identify the earliest missing artifact in the worked defect. Directory `course-graphs/demo/` contains `draft-v2.json` and `demo-sol-u-v0.json`. Discovery selects the canonical suffix artifact and ignores the comparison draft in that directory, preventing duplicate course IDs at runtime.",
+            "A source map accounts for a README claim as `teach`, a Go-syntax prerequisite as `assumed`, and CSS color tokens as `excluded-with-reason`. The ledger makes the scope honest without turning every file byte into a lesson.",
+            "An image declaration uses `src: \"../shared/answer.png\"`. Both schema validation and confined path resolution reject it because course media may not traverse outside the graph directory; a symlink escape is rejected too."
+          ],
+          "problems": [
+            {
+              "id": "aristutor-course-publication-workflow-discovery",
+              "type": "multiple_choice",
+              "prompt": "One directory contains `candidate.json`, `candidate-v3.json`, `runtime-sol-u-v0.json`, and `runtime-sol-u-v0.source-map.json`. Which JSON files are runtime course entries from that directory?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "All four files"
+                },
+                {
+                  "id": "B",
+                  "text": "Only `runtime-sol-u-v0.json`"
+                },
+                {
+                  "id": "C",
+                  "text": "`candidate-v3.json` and `runtime-sol-u-v0.json`"
+                },
+                {
+                  "id": "D",
+                  "text": "Only the source-map sidecar"
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "The canonical suffix causes comparison iterations in the same directory to be skipped, and source-map sidecars are always artifacts rather than catalog entries.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "aristutor-course-publication-workflow-commands",
+              "type": "written",
+              "prompt": "A new graph is at `course-graphs/runtime/runtime-sol-u-v0.json` with sidecar `course-graphs/runtime/runtime-sol-u-v0.source-map.json`. Write the three validation commands in the required order, including the new-generation problem floor.",
+              "rubric": "The response must run the Python auditor with `--min-problems 4` and `--source-map`, then Go `validate-course --file`, then Go `validate-catalog --courses course-graphs`. Harmless option ordering is acceptable.",
+              "sample_answer": "Run `python3 skills/course-graph-builder/scripts/audit_course_graph.py course-graphs/runtime/runtime-sol-u-v0.json --min-problems 4 --source-map course-graphs/runtime/runtime-sol-u-v0.source-map.json`, then `go run ./cmd/aristutor validate-course --file course-graphs/runtime/runtime-sol-u-v0.json`, then `go run ./cmd/aristutor validate-catalog --courses course-graphs`.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "aristutor-course-publication-workflow-ledger",
+              "type": "written",
+              "prompt": "A repository course claims to cover the backend, but its ledger maps `service.go` and silently omits `review_scheduler.go`; two lessons nevertheless teach interval growth. Diagnose both coverage defects and give the repair choices.",
+              "rubric": "The answer must identify an undeclared source omission and unsupported graph claims. It must either add exact scheduler anchors and ledger entries that support those lessons, or remove/narrow the lessons and declared scope; simply mentioning the scheduler in the title is insufficient.",
+              "sample_answer": "The scope is broader than the ledger, and the review lessons lack provenance. I would inventory the relevant scheduler functions and map their rules to those lessons; if that source is intentionally out of scope, I would delete the lessons and narrow the course description.",
+              "reserved_for_review": true
+            },
+            {
+              "id": "aristutor-course-publication-workflow-media",
+              "type": "written",
+              "prompt": "A graph beside `assets/trace.svg` declares image source `assets/link.svg`; `link.svg` is a symlink to `/tmp/trace.svg`. The file exists and has alt text. Predict loader validation and give a safe repair.",
+              "rubric": "The response must reject the asset because real-path resolution escapes the graph directory even though the lexical relative path looks confined. The repair must use a regular file or confined symlink target beneath the course directory.",
+              "sample_answer": "Loading fails with a media symlink escape. Copy `trace.svg` into the course's `assets/` directory or retarget the symlink to a file that resolves inside that directory, then keep the accessible declaration.",
+              "reserved_for_review": true
+            }
+          ],
+          "key_prerequisites": [
+            "aristutor-catalog-assembly"
+          ],
+          "example_media": [
+            {
+              "example_index": 0,
+              "media": [
+                {
+                  "asset_id": "aristutor-course-publication-pipeline",
+                  "role": "worked visual",
+                  "presentation": "wide"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "aristutor",
+        "authoring",
+        "validation"
+      ]
+    },
+    {
+      "id": "aristutor-quality-verification",
+      "title": "Evidence-Guided Verification",
+      "summary": "Select the narrowest repository tool and evidence source that can reproduce a graph, runtime, tutor, or content-quality defect.",
+      "knowledge_points": [
+        {
+          "id": "aristutor-verification-tool-choice",
+          "title": "Verification by failure boundary",
+          "exposition": "Aristutor separates evidence by boundary. Course lint and catalog validators catch authored structure; Go and frontend tests exercise deterministic behavior; the graph viewer inspects topology and nested content; the tutor harness replays a fixed, non-mutating trajectory across models and records exact prompts and raw outputs; content reports and tutor chats feed queryable quality signals tied to page context. `dev-serve` hot-reloads frontend changes and restarts the Go backend when Go/module sources change, while course JSON reloads from disk. Debug UI exposes raw answers and forced review controls only locally and labels skips so production analytics can exclude them.",
+          "example": "Use the attached verification matrix to choose the narrowest first check for the worked failure. A new edge creates a catalog-only cycle. The course linter and `validate-catalog` reproduce it without starting a server or invoking a tutor model; a tutor harness run would test the wrong boundary.",
+          "examples": [
+            "Use the attached verification matrix to choose the narrowest first check for the worked failure. A new edge creates a catalog-only cycle. The course linter and `validate-catalog` reproduce it without starting a server or invoking a tutor model; a tutor harness run would test the wrong boundary.",
+            "Model version B begins leaking sample-answer phrases on the same wrong response that version A handles safely. A fixed `answer` trajectory aligns both raw model outputs and evaluator results without mutating learner events.",
+            "Learners report contradiction on problem P while chats on the same node show confusion. Querying `content_quality_signals` by course/node/problem combines both evidence sources; outcome-rate analysis excludes attempts whose evaluator is `debug-skip`."
+          ],
+          "problems": [
+            {
+              "id": "aristutor-verification-tool-choice-model",
+              "type": "multiple_choice",
+              "prompt": "A written answer receives different Socratic hints under two tutor models. You need identical course state, learner state, prompt, and answer with no database writes. Which tool is the best first reproducer?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "The graph viewer search box"
+                },
+                {
+                  "id": "B",
+                  "text": "`validate-catalog`"
+                },
+                {
+                  "id": "C",
+                  "text": "A debug skip in the learner UI"
+                },
+                {
+                  "id": "D",
+                  "text": "The tutor harness with one fixed `answer` trajectory and both models"
+                }
+              ],
+              "correct_answer": "D",
+              "rubric": "The harness calls the same prompt/evaluator paths, holds trajectory state fixed, aligns model outputs, and deliberately avoids event writes.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "aristutor-verification-tool-choice-triage",
+              "type": "written",
+              "prompt": "A learner reports that node `queue-optimizer` appeared before its prerequisite. Give a minimal triage sequence that distinguishes authored edge error, frontier bug, and stale queue write. Name the evidence inspected at each step.",
+              "rubric": "The answer must begin with graph/catalog validation or viewer inspection of the edge, then reproduce frontier from learner mastery, then inspect queue-planned events/planning revision if the frontier was correct. It should not begin by changing the model prompt.",
+              "sample_answer": "First validate the graph/catalog and inspect the prerequisite direction in the viewer. Next replay or query the learner mastery and run the frontier calculation for that course. If the node was not frontier-eligible but entered the queue, inspect `queue_planned` events, their trace, and planning revisions for a stale or invalid commit.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "aristutor-verification-tool-choice-reload",
+              "type": "written",
+              "prompt": "While `dev-serve` is running, you edit `frontends/learn/src/model.js`, then `pkg/aristutor/queue_selector.go`, then a canonical course JSON. State the expected refresh/restart behavior for each change.",
+              "rubric": "The response must say Vite hot-reloads the frontend edit, the supervisor recompiles/restarts the Go backend for the Go edit, and course JSON is read from disk without requiring backend recompilation. A browser/request refresh may still be needed to observe newly loaded course data.",
+              "sample_answer": "`model.js` is handled by Vite HMR. The queue-selector edit changes the watched Go stamp and restarts the backend. The course JSON needs no compile restart because course reads rediscover files from disk; the next relevant request can load it.",
+              "reserved_for_review": true
+            },
+            {
+              "id": "aristutor-verification-tool-choice-debug",
+              "type": "written",
+              "prompt": "A content analyst computes problem success rates and includes attempts produced by the debug “Skip as correct” button. Explain the bias, give the filter, and state one handling rule for tutor-harness reports.",
+              "rubric": "The response must say debug skips are synthetic satisfactory attempts that inflate success, exclude rows with `evaluator = \"debug-skip\"`, and treat harness reports as sensitive debugging artifacts because they contain unredacted prompts, rubrics, answers, and model output.",
+              "sample_answer": "Debug skips make hard problems look easier without learner evidence, so filter with `WHERE evaluator <> 'debug-skip'`. Store tutor-harness HTML/JSON as restricted debugging output rather than publishing it to learners because it includes calibration and raw responses.",
+              "reserved_for_review": true
+            }
+          ],
+          "key_prerequisites": [
+            "aristutor-work-cycle",
+            "aristutor-course-publication"
+          ],
+          "example_media": [
+            {
+              "example_index": 0,
+              "media": [
+                {
+                  "asset_id": "aristutor-verification-boundaries",
+                  "role": "worked visual",
+                  "presentation": "wide"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "aristutor",
+        "testing",
+        "observability"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "aristutor-course-model",
+      "to": "aristutor-edge-semantics",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "A task-level edge witness refers to lesson and assessment units, so the learner must first distinguish course, node, knowledge-point, and problem ownership."
+      }
+    },
+    {
+      "from": "aristutor-edge-semantics",
+      "to": "aristutor-catalog-assembly",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Catalog assembly can validate edge ownership and direction only after the learner can classify prerequisite, association, and encompassing relationships from task evidence."
+      }
+    },
+    {
+      "from": "aristutor-catalog-assembly",
+      "to": "aristutor-knowledge-frontier",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Computing readiness across courses requires a valid assembled prerequisite graph with qualified endpoints and globally unambiguous learner-state keys."
+      }
+    },
+    {
+      "from": "aristutor-course-model",
+      "to": "aristutor-event-projection",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Tracing learner events requires recognizing the stable course, node, knowledge-point, and problem IDs stored in event and projection records."
+      }
+    },
+    {
+      "from": "aristutor-event-projection",
+      "to": "aristutor-mastery-evidence",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "The mastery decision uses ordered problem-attempt projections and emits completion or failure events, so the learner must understand atomic event projection first."
+      }
+    },
+    {
+      "from": "aristutor-knowledge-frontier",
+      "to": "aristutor-diagnostic-placement",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Diagnostic boundary search uses prerequisite depth and deliberately contrasts placement sampling with ordinary frontier readiness."
+      }
+    },
+    {
+      "from": "aristutor-event-projection",
+      "to": "aristutor-diagnostic-placement",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "A diagnostic answer becomes provisional mastery and scheduled confirmation through the event reducer, which the learner must trace."
+      }
+    },
+    {
+      "from": "aristutor-edge-semantics",
+      "to": "aristutor-review-scheduling",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Implicit review credit depends on correctly directed, weighted encompassing edges rather than prerequisite or association edges."
+      }
+    },
+    {
+      "from": "aristutor-mastery-evidence",
+      "to": "aristutor-review-scheduling",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Initial and explicit review transitions begin from verified lesson or review outcomes, including lookup and recovery evidence."
+      }
+    },
+    {
+      "from": "aristutor-knowledge-frontier",
+      "to": "aristutor-queue-optimization",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Only current frontier lessons are eligible new-lesson candidates in the local optimizer, so candidate selection requires readiness calculation."
+      }
+    },
+    {
+      "from": "aristutor-review-scheduling",
+      "to": "aristutor-queue-optimization",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "The queue optimizer ranks due work using review due times, intervals, lapses, and encompassing credit produced by the scheduler."
+      }
+    },
+    {
+      "from": "aristutor-queue-optimization",
+      "to": "aristutor-planner-boundary",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Auditing planner output requires first identifying the deterministic review work, frontier candidates, coverage, and exclusions reserved by the local selector."
+      }
+    },
+    {
+      "from": "aristutor-mastery-evidence",
+      "to": "aristutor-tutor-evaluator",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Evaluator safety is meaningful only in the context of how satisfactory answers become stored attempts and mastery evidence."
+      }
+    },
+    {
+      "from": "aristutor-diagnostic-placement",
+      "to": "aristutor-work-cycle",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "The end-to-end work-item trace must distinguish diagnostic items and their provisional completion effects from lessons and reviews."
+      }
+    },
+    {
+      "from": "aristutor-planner-boundary",
+      "to": "aristutor-work-cycle",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Tracing `/next` and queue replenishment requires understanding how local work and validated model additions merge without stale writes."
+      }
+    },
+    {
+      "from": "aristutor-tutor-evaluator",
+      "to": "aristutor-work-cycle",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "The answer and tutor HTTP paths rely on the assessment-safe grading and lesson-only assistance boundaries."
+      }
+    },
+    {
+      "from": "aristutor-catalog-assembly",
+      "to": "aristutor-course-publication",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Publishing a canonical graph requires catalog-wide checks for node identity, cross-course endpoints, duplicate declarations, and global cycles."
+      }
+    },
+    {
+      "from": "aristutor-work-cycle",
+      "to": "aristutor-quality-verification",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Reproducing runtime defects requires tracing which frontend, HTTP, service, event, and projection boundary could have failed."
+      }
+    },
+    {
+      "from": "aristutor-course-publication",
+      "to": "aristutor-quality-verification",
+      "kind": "prerequisite",
+      "weight": 1,
+      "metadata": {
+        "label": "Choosing graph lint, loader validation, catalog validation, or runtime tools requires knowing the canonical publication workflow first."
+      }
+    },
+    {
+      "from": "aristutor-work-cycle",
+      "to": "aristutor-event-projection",
+      "kind": "encompassing",
+      "weight": 0.8,
+      "metadata": {
+        "label": "Every end-to-end learner-action problem follows at least one queue, answer, completion, or review event into durable projected state."
+      }
+    },
+    {
+      "from": "aristutor-work-cycle",
+      "to": "aristutor-mastery-evidence",
+      "kind": "encompassing",
+      "weight": 0.7,
+      "metadata": {
+        "label": "The answer, review-reference, and forged-finish traces substantially exercise the distinction between stored attempt evidence and client assertions."
+      }
+    },
+    {
+      "from": "aristutor-quality-verification",
+      "to": "aristutor-course-publication",
+      "kind": "encompassing",
+      "weight": 0.6,
+      "metadata": {
+        "label": "Verification tasks select and interpret graph, course, and catalog checks against canonical on-disk artifacts."
+      }
+    },
+    {
+      "from": "aristutor-quality-verification",
+      "to": "aristutor-tutor-evaluator",
+      "kind": "encompassing",
+      "weight": 0.5,
+      "metadata": {
+        "label": "The fixed-model comparison and debug-analytics tasks meaningfully revisit assessment safety and non-leaking evaluator evidence."
+      }
+    }
+  ],
+  "inter_course_edges": []
+}

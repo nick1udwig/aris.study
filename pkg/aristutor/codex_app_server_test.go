@@ -72,6 +72,93 @@ func TestCodexTurnSurfacesFailedTurnError(t *testing.T) {
 	}
 }
 
+func TestCodexThreadDynamicToolIsLazyAndHandlesCall(t *testing.T) {
+	client, sent := appServerClientWithMessages(
+		`{"id":1,"result":{"thread":{"id":"thread"}}}`,
+		`{"id":2,"result":{"turn":{"status":"inProgress"}}}`,
+		`{"id":"tool-request","method":"item/tool/call","params":{"arguments":{"view":"profile"},"callId":"call","threadId":"thread","tool":"inspect_learning_context","turnId":"turn"}}`,
+		`{"method":"item/completed","params":{"item":{"type":"agentMessage","text":"state-aware answer","phase":"final_answer"}}}`,
+		`{"method":"turn/completed","params":{"turn":{"status":"completed","items":[],"error":null}}}`,
+	)
+	toolCalls := 0
+	threadID, err := client.StartThread(context.Background(), "model", CodexDynamicTool{
+		Name:        TutorContextToolName,
+		Description: "Read one targeted learning-context view.",
+		InputSchema: map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"view": map[string]any{"type": "string"},
+			},
+			"required":             []string{"view"},
+			"additionalProperties": false,
+		},
+		Handler: func(_ context.Context, arguments json.RawMessage) (string, error) {
+			toolCalls++
+			if !strings.Contains(string(arguments), `"view":"profile"`) {
+				t.Fatalf("dynamic tool arguments = %s, want profile view", arguments)
+			}
+			return `{"view":"profile","data":{"metadata":{"full_state_only":"sentinel"}}}`, nil
+		},
+	})
+	if err != nil {
+		t.Fatalf("StartThread() error = %v", err)
+	}
+	if threadID != "thread" {
+		t.Fatalf("StartThread() = %q, want thread", threadID)
+	}
+	if toolCalls != 0 {
+		t.Fatalf("dynamic tool calls before turn = %d, want lazy tool", toolCalls)
+	}
+	if strings.Contains(sent.String(), "full_state_only") {
+		t.Fatal("thread registration eagerly serialized dynamic tool state")
+	}
+	answer, err := client.StartTurnAndCollect(context.Background(), threadID, "question", CodexTurnOptions{})
+	if err != nil {
+		t.Fatalf("StartTurnAndCollect() error = %v", err)
+	}
+	if answer != "state-aware answer" || toolCalls != 1 {
+		t.Fatalf("turn answer = %q tool calls = %d, want answer and one tool call", answer, toolCalls)
+	}
+
+	messages := bytes.Split(bytes.TrimSpace(sent.Bytes()), []byte("\n"))
+	if len(messages) != 3 {
+		t.Fatalf("client messages = %d, want thread, turn, and tool response: %s", len(messages), sent.String())
+	}
+	var threadRequest struct {
+		Params struct {
+			DynamicTools []struct {
+				Type        string         `json:"type"`
+				Name        string         `json:"name"`
+				InputSchema map[string]any `json:"inputSchema"`
+			} `json:"dynamicTools"`
+		} `json:"params"`
+	}
+	if err := json.Unmarshal(messages[0], &threadRequest); err != nil {
+		t.Fatalf("thread request JSON error = %v", err)
+	}
+	if len(threadRequest.Params.DynamicTools) != 1 || threadRequest.Params.DynamicTools[0].Type != "function" ||
+		threadRequest.Params.DynamicTools[0].Name != TutorContextToolName || threadRequest.Params.DynamicTools[0].InputSchema["additionalProperties"] != false {
+		t.Fatalf("thread dynamic tools = %#v, want the learning-context function", threadRequest.Params.DynamicTools)
+	}
+	var toolResponse struct {
+		ID     string `json:"id"`
+		Result struct {
+			Success      bool `json:"success"`
+			ContentItems []struct {
+				Type string `json:"type"`
+				Text string `json:"text"`
+			} `json:"contentItems"`
+		} `json:"result"`
+	}
+	if err := json.Unmarshal(messages[2], &toolResponse); err != nil {
+		t.Fatalf("tool response JSON error = %v", err)
+	}
+	if toolResponse.ID != "tool-request" || !toolResponse.Result.Success || len(toolResponse.Result.ContentItems) != 1 ||
+		!strings.Contains(toolResponse.Result.ContentItems[0].Text, "full_state_only") {
+		t.Fatalf("tool response = %#v, want complete successful state response", toolResponse)
+	}
+}
+
 func appServerClientWithMessages(messages ...string) (*CodexAppServerClient, *bytes.Buffer) {
 	stream := strings.Join(messages, "\n") + "\n"
 	sent := &bytes.Buffer{}

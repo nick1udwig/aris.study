@@ -51,12 +51,12 @@ func TestNextWorkItemBootstrapsWithoutCallingPlanner(t *testing.T) {
 func TestQueueCreationUsesEfficientReviewSubsetBeforePlanner(t *testing.T) {
 	now := time.Date(2026, 7, 10, 12, 0, 0, 0, time.UTC)
 	course := curriculumTestCourse("review-course", "component-a", "component-b", "synthesis")
-	course.Edges = []Edge{
+	course = withCurriculumTestEdges(course, []Edge{
 		{From: "component-a", To: "synthesis", Kind: EdgePrerequisite},
 		{From: "component-b", To: "synthesis", Kind: EdgePrerequisite},
 		{From: "synthesis", To: "component-a", Kind: EdgeEncompassing, Weight: 1},
 		{From: "synthesis", To: "component-b", Kind: EdgeEncompassing, Weight: 1},
-	}
+	})
 	courseRoot := t.TempDir()
 	writeTestCourse(t, filepath.Join(courseRoot, "review-course.json"), course)
 	store := NewStoreWithCourseRoot(t.TempDir(), courseRoot)
@@ -75,6 +75,10 @@ func TestQueueCreationUsesEfficientReviewSubsetBeforePlanner(t *testing.T) {
 		if err := store.AppendEvent(event); err != nil {
 			t.Fatalf("AppendEvent() error = %v", err)
 		}
+		appendTestCapabilityEvidence(
+			t, store, "learner", course.ID, ID(string(course.ID)+"@test"), "session",
+			nodeID, nodeID+"-kp", event.At,
+		)
 	}
 	queue, err := service.PlanQueue(context.Background(), PlanQueueOptions{
 		LearnerID: "learner",
@@ -109,7 +113,7 @@ func TestNewlyDueReviewWaitsForStartedWorkThenPreemptsUntouchedLessons(t *testin
 	if _, err := service.CreateLearner("learner"); err != nil {
 		t.Fatalf("CreateLearner() error = %v", err)
 	}
-	queue, err := service.PlanQueue(context.Background(), PlanQueueOptions{
+	_, err := service.PlanQueue(context.Background(), PlanQueueOptions{
 		LearnerID: "learner", CourseID: course.ID, Seed: 17, MaxItems: 3,
 	})
 	if err != nil {
@@ -125,19 +129,26 @@ func TestNewlyDueReviewWaitsForStartedWorkThenPreemptsUntouchedLessons(t *testin
 	if _, err := service.FinishQueueItem("learner", course.ID, acquisition.Queue.SessionID, acquisition.Item, 1, 1); err != nil {
 		t.Fatalf("FinishQueueItem(acquisition) error = %v", err)
 	}
+	appendTestCapabilityEvidence(
+		t, store, "learner", course.ID, ID(string(course.ID)+"@test"), acquisition.Queue.SessionID,
+		"learned", "learned-kp", initialNow,
+	)
 	profile, err := service.Learner("learner")
 	if err != nil {
 		t.Fatalf("Learner(after acquisition) error = %v", err)
 	}
-	dueAt := profile.Reviews["learned"].DueAt
+	reference := CapabilityRef{CourseID: course.ID, ReleaseID: ID(string(course.ID) + "@test"), CapabilityID: "learned-kp"}
+	dueAt := profile.CapabilityState[reference.QualifiedID()].NextReviewAt
 	service.Clock = fixedTestClock{at: dueAt.Add(-time.Hour)}
 	started, err := service.NextWorkItem("learner", course.ID)
 	if err != nil {
 		t.Fatalf("NextWorkItem(start) error = %v", err)
 	}
-	if started.Item.Type != QueueLesson || started.Item.NodeID != "next-a" {
-		t.Fatalf("started item = %+v, want next-a lesson", started.Item)
+	if started.Item.Type != QueueLesson || (started.Item.NodeID != "next-a" && started.Item.NodeID != "next-b") {
+		t.Fatalf("started item = %+v, want one untouched lesson", started.Item)
 	}
+	startedNode := started.Item.NodeID
+	startedQueueID := started.Queue.ID
 	if err := service.RecordWorkProgress(WorkProgressUpdate{
 		LearnerID: "learner", CourseID: course.ID, SessionID: started.Queue.SessionID,
 		QueueID: started.Queue.ID, NodeID: started.Item.NodeID, ScreenIndex: 1,
@@ -152,44 +163,47 @@ func TestNewlyDueReviewWaitsForStartedWorkThenPreemptsUntouchedLessons(t *testin
 	if err != nil {
 		t.Fatalf("ReplenishQueue(in progress) error = %v", err)
 	}
-	if replenished.ID != queue.ID || planner.calls != 1 {
+	if replenished.ID != startedQueueID || planner.calls != 1 {
 		t.Fatalf("in-progress replenishment = queue %s planner_calls %d, want unchanged queue and no new planner call", replenished.ID, planner.calls)
 	}
 	resumed, err := service.NextWorkItem("learner", course.ID)
 	if err != nil {
 		t.Fatalf("NextWorkItem(resume) error = %v", err)
 	}
-	if resumed.Queue.ID != queue.ID || resumed.Item.NodeID != "next-a" {
-		t.Fatalf("resumed work = queue %s item %+v, want the already-started next-a", resumed.Queue.ID, resumed.Item)
+	if resumed.Queue.ID != startedQueueID || resumed.Item.NodeID != startedNode {
+		t.Fatalf("resumed work = queue %s item %+v, want the already-started %s", resumed.Queue.ID, resumed.Item, startedNode)
 	}
 	if _, err := service.FinishQueueItem("learner", course.ID, resumed.Queue.SessionID, resumed.Item, 1, 1); err != nil {
 		t.Fatalf("FinishQueueItem() error = %v", err)
 	}
-
 	review, err := service.NextWorkItem("learner", course.ID)
 	if err != nil {
 		t.Fatalf("NextWorkItem(review) error = %v", err)
 	}
-	if review.Queue.ID == queue.ID {
-		t.Fatalf("review queue reused acquisition attempt scope %q", queue.ID)
+	if review.Queue.ID == startedQueueID {
+		t.Fatalf("review queue reused acquisition attempt scope %q", startedQueueID)
 	}
 	if review.Queue.AgentTrace.Provider != "local-review-reconciler" || review.Item.Type != QueueReview || review.Item.NodeID != "learned" {
 		t.Fatalf("promoted work = queue %+v item %+v, want learned review", review.Queue, review.Item)
 	}
-	if len(review.Queue.Items) < 2 || review.Queue.Items[len(review.Queue.Items)-1].NodeID != "next-b" {
-		t.Fatalf("reconciled queue = %+v, want untouched next-b after due reviews", review.Queue.Items)
+	if len(review.Queue.Items) < 1 {
+		t.Fatalf("reconciled queue = %+v, want a due review", review.Queue.Items)
 	}
-	for _, item := range review.Queue.Items[:len(review.Queue.Items)-1] {
-		if item.Type != QueueReview {
-			t.Fatalf("reconciled queue = %+v, want every due review ahead of untouched next-b", review.Queue.Items)
+	seenLesson := false
+	for _, item := range review.Queue.Items {
+		if item.Type == QueueLesson {
+			seenLesson = true
+		}
+		if seenLesson && item.Type == QueueReview {
+			t.Fatalf("reconciled queue = %+v, want every due review ahead of untouched lessons", review.Queue.Items)
 		}
 	}
 	profile, err = service.Learner("learner")
 	if err != nil {
 		t.Fatalf("Learner() error = %v", err)
 	}
-	if !reviewAttemptFresh(profile.Reviews["learned"], review.Queue.CreatedAt) {
-		t.Fatalf("review queue created_at = %s, preceding review = %+v", review.Queue.CreatedAt, profile.Reviews["learned"])
+	if !reviewAttemptFresh(profile, course, review.Item, review.Queue.CreatedAt) {
+		t.Fatalf("review queue created_at = %s, preceding capability state = %+v", review.Queue.CreatedAt, profile.CapabilityState[reference.QualifiedID()])
 	}
 	if planner.calls != 1 {
 		t.Fatalf("planner calls = %d, want reconciliation to remain local", planner.calls)
@@ -203,25 +217,21 @@ type fixedTestClock struct {
 func (clock fixedTestClock) Now() time.Time { return clock.at }
 
 func TestLocalQueueSelectionAvoidsRecentlyStudiedSimilarConcept(t *testing.T) {
-	course := Course{
+	course := finalizeTestCourse(Course{
 		ID: "course",
 		Nodes: []LessonNode{
 			{ID: "fraction-addition", Title: "Adding Fractions", Tags: []string{"fractions", "arithmetic"}, KnowledgePoints: []KnowledgePoint{queueSelectorTestPoint("kp-a")}},
 			{ID: "fraction-subtraction", Title: "Subtracting Fractions", Tags: []string{"fractions", "arithmetic"}, KnowledgePoints: []KnowledgePoint{queueSelectorTestPoint("kp-b")}},
 			{ID: "angle-measure", Title: "Measuring Angles", Tags: []string{"geometry", "angles"}, KnowledgePoints: []KnowledgePoint{queueSelectorTestPoint("kp-c")}},
 		},
-		Edges: []Edge{{From: "fraction-addition", To: "fraction-subtraction", Kind: EdgeAssociation}},
-	}
+	}, "course@test")
+	course = withCurriculumTestEdges(course, []Edge{{From: "fraction-addition", To: "fraction-subtraction", Kind: EdgeAssociation}})
 	graph, err := NewGraph(course)
 	if err != nil {
 		t.Fatalf("NewGraph() error = %v", err)
 	}
 	profile := NewLearnerProfile("learner")
-	profile.Mastery["fraction-addition"] = MasteryRecord{
-		IsMastered: true,
-		Attempts:   1,
-		UpdatedAt:  time.Date(2026, 7, 1, 12, 0, 0, 0, time.UTC),
-	}
+	setTestCapabilityState(&profile, course, "kp-a", time.Date(2026, 7, 1, 12, 0, 0, 0, time.UTC), nil)
 	item, err := selectLocalQueueItem(course, graph, profile, time.Date(2026, 7, 1, 13, 0, 0, 0, time.UTC), 1)
 	if err != nil {
 		t.Fatalf("selectLocalQueueItem() error = %v", err)
@@ -232,24 +242,20 @@ func TestLocalQueueSelectionAvoidsRecentlyStudiedSimilarConcept(t *testing.T) {
 }
 
 func TestLocalQueueSelectionPresentsCourseOrientationBeforeKnownFrontier(t *testing.T) {
-	course := Course{
+	course := finalizeTestCourse(Course{
 		ID: "course",
 		Nodes: []LessonNode{
 			{ID: "already-known", Title: "Known", KnowledgePoints: []KnowledgePoint{queueSelectorTestPoint("known-kp")}},
 			{ID: "course-welcome", Title: "Welcome", Tags: []string{"course-orientation"}, KnowledgePoints: []KnowledgePoint{queueSelectorTestPoint("welcome-kp")}},
 			{ID: "other-frontier", Title: "Other", KnowledgePoints: []KnowledgePoint{queueSelectorTestPoint("other-kp")}},
 		},
-	}
+	}, "course@test")
 	graph, err := NewGraph(course)
 	if err != nil {
 		t.Fatalf("NewGraph() error = %v", err)
 	}
 	profile := NewLearnerProfile("learner")
-	profile.Mastery["already-known"] = MasteryRecord{
-		IsMastered: true,
-		Attempts:   1,
-		UpdatedAt:  time.Date(2026, 7, 1, 12, 0, 0, 0, time.UTC),
-	}
+	setTestCapabilityState(&profile, course, "known-kp", time.Date(2026, 7, 1, 12, 0, 0, 0, time.UTC), nil)
 	item, err := selectLocalQueueItem(
 		course,
 		graph,
@@ -265,6 +271,171 @@ func TestLocalQueueSelectionPresentsCourseOrientationBeforeKnownFrontier(t *test
 	}
 	if item.Reason != "Course opening: present the motivating orientation before other frontier lessons." {
 		t.Fatalf("orientation reason = %q", item.Reason)
+	}
+}
+
+func TestRecoveryRequiredCapabilityWaitsForFreshReviewInsteadOfReplayingLesson(t *testing.T) {
+	now := time.Date(2026, 7, 19, 12, 0, 0, 0, time.UTC)
+	course := curriculumTestCourse("recovery-course", "orientation", "next", "other")
+	course.Nodes[0].Tags = []string{courseOrientationTag}
+	course = withCurriculumTestEdges(course, []Edge{{From: "orientation", To: "next", Kind: EdgePrerequisite}})
+	graph, err := NewGraph(course)
+	if err != nil {
+		t.Fatalf("NewGraph() error = %v", err)
+	}
+	curriculum, err := NewCurriculumGraph(map[ID]Course{course.ID: course})
+	if err != nil {
+		t.Fatalf("NewCurriculumGraph() error = %v", err)
+	}
+	profile := NewLearnerProfile("learner")
+	reference := setTestCapabilityState(&profile, course, "orientation-kp", now.Add(-time.Hour), func(state *CapabilityState) {
+		state.ReadyToLayer = false
+		state.IndependentlyConfirmed = false
+		state.RecoveryRequired = true
+		state.NeedsCleanConfirmation = true
+		state.ReviewIntervalHours = 24
+		state.NextReviewAt = now.Add(24 * time.Hour)
+	})
+
+	frontier := curriculum.KnowledgeFrontier(profile, course.ID)
+	frontierSet := setFromIDs(frontier)
+	if len(frontier) != 2 || !frontierSet["orientation"] || !frontierSet["other"] {
+		t.Fatalf("raw frontier = %v, want recovery target and independent work", frontier)
+	}
+	if actionable := actionableLearningFrontier(course, frontier, profile); len(actionable) != 1 || actionable[0] != "other" {
+		t.Fatalf("actionable frontier = %v, want other work while recovery target waits", actionable)
+	}
+	if items, selectErr := selectLocalQueueItems(course, graph, curriculum, profile, now, 7, 5); selectErr != nil ||
+		len(items) != 1 || items[0].Type != QueueLesson || items[0].NodeID != "other" {
+		t.Fatalf("pre-review selection = %+v, error %v; want other acquisition work", items, selectErr)
+	}
+
+	ordinary := LessonQueue{
+		CourseID: course.ID, CreatedAt: now,
+		Items: []QueueItem{{Type: QueueLesson, NodeID: "orientation"}},
+	}
+	if err := curriculum.ValidateQueue(ordinary, profile, fixedTestClock{at: now}); err == nil {
+		t.Fatal("ValidateQueue() accepted an ordinary lesson for a recovery-required capability")
+	}
+	ordinary.ID, ordinary.SessionID = "ordinary", "session"
+	if items := actionableQueueItems(ordinary, profile, graph, now, false); len(items) != 0 {
+		t.Fatalf("stale ordinary queue remained actionable: %+v", items)
+	}
+
+	dueAt := profile.CapabilityState[reference.QualifiedID()].NextReviewAt.Add(time.Second)
+	items, err := selectLocalQueueItems(course, graph, curriculum, profile, dueAt, 7, 5)
+	if err != nil {
+		t.Fatalf("due recovery selection error = %v", err)
+	}
+	if len(items) != 1 || items[0].Type != QueueReview || items[0].NodeID != "orientation" ||
+		len(items[0].ReviewOf) != 1 || items[0].ReviewOf[0] != reference {
+		t.Fatalf("due recovery selection = %+v, want exact fresh orientation review", items)
+	}
+}
+
+func TestFailedReviewServesOtherWorkThenBecomesAttemptableNextDay(t *testing.T) {
+	now := time.Date(2026, 7, 19, 12, 0, 0, 0, time.UTC)
+	course := curriculumTestCourse("next-day-recovery", "target", "dependent", "other")
+	course = withCurriculumTestEdges(course, []Edge{{From: "target", To: "dependent", Kind: EdgePrerequisite}})
+	courseRoot := t.TempDir()
+	writeTestCourse(t, filepath.Join(courseRoot, "next-day-recovery.json"), course)
+	store := NewStoreWithCourseRoot(t.TempDir(), courseRoot)
+	service := NewService(store, &countingPlanner{})
+	service.Clock = fixedTestClock{at: now}
+	if _, err := service.CreateLearner("learner"); err != nil {
+		t.Fatal(err)
+	}
+
+	reference := curriculumCapabilityRef(course, "target")
+	appendTestCapabilityEvidence(
+		t, store, "learner", course.ID, course.ReleaseID, "acquisition-session",
+		"target", reference.CapabilityID, now.Add(-24*time.Hour),
+	)
+	failure := validTestEvidence(reference)
+	failure.RollupNode = NodeRef{CourseID: course.ID, NodeID: "target"}
+	failure.ActivityID = "failed-review"
+	failure.Novelty = NoveltyRetrieval
+	failure.Context = EvidenceContextUnprimed
+	failure.RetrievalDelayHours = 24
+	failure.Outcome = EvidenceUnsatisfactory
+	failure.Score = 0
+	event, err := NewEvent(EventProblemAnswered, "learner", course.ID, "review-session", "target", ProblemAnsweredPayload{
+		KnowledgePointID: reference.CapabilityID,
+		ProblemID:        failure.ActivityID,
+		Satisfactory:     false,
+		Evidence:         []EvidenceObservationPayload{failure},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	event.At = now
+	if err := store.AppendEvent(event); err != nil {
+		t.Fatal(err)
+	}
+
+	profile, err := service.Learner("learner")
+	if err != nil {
+		t.Fatal(err)
+	}
+	state := profile.CapabilityState[reference.QualifiedID()]
+	if !state.RecoveryRequired || !state.NextReviewAt.Equal(now.Add(24*time.Hour)) {
+		t.Fatalf("failed review state = %+v, want next-day recovery", state)
+	}
+	queue, err := service.EnsureQueueFloor("learner", course.ID)
+	if err != nil {
+		t.Fatalf("EnsureQueueFloor() before recovery due = %v", err)
+	}
+	if len(queue.Items) != 1 || queue.Items[0].Type != QueueLesson || queue.Items[0].NodeID != "other" {
+		t.Fatalf("cool-off queue = %+v, want independent work", queue.Items)
+	}
+
+	service.Clock = fixedTestClock{at: now.Add(24*time.Hour + time.Second)}
+	work, err := service.NextWorkItem("learner", course.ID)
+	if err != nil {
+		t.Fatalf("NextWorkItem() after recovery due = %v", err)
+	}
+	if work.Item.Type != QueueReview || work.Item.NodeID != "target" || work.Queue.ID == queue.ID {
+		t.Fatalf("next-day work = %+v queue=%s, want fresh target review", work.Item, work.Queue.ID)
+	}
+}
+
+func TestAssistedTopicWaitsForCleanReviewWhileOtherWorkContinues(t *testing.T) {
+	now := time.Date(2026, 7, 19, 12, 0, 0, 0, time.UTC)
+	course := curriculumTestCourse("clean-confirmation-course", "target", "dependent", "other")
+	course = withCurriculumTestEdges(course, []Edge{{From: "target", To: "dependent", Kind: EdgePrerequisite}})
+	graph, err := NewGraph(course)
+	if err != nil {
+		t.Fatal(err)
+	}
+	curriculum, err := NewCurriculumGraph(map[ID]Course{course.ID: course})
+	if err != nil {
+		t.Fatal(err)
+	}
+	profile := NewLearnerProfile("learner")
+	reference := setTestCapabilityState(&profile, course, "target-kp", now, func(state *CapabilityState) {
+		state.ReadyToLayer = false
+		state.IndependentlyConfirmed = false
+		state.RecoveryRequired = false
+		state.NeedsCleanConfirmation = true
+		state.ReviewIntervalHours = 24
+		state.NextReviewAt = now.Add(24 * time.Hour)
+	})
+
+	items, err := selectLocalQueueItems(course, graph, curriculum, profile, now, 7, 5)
+	if err != nil {
+		t.Fatalf("selection during confirmation cooldown = %v", err)
+	}
+	if len(items) != 1 || items[0].Type != QueueLesson || items[0].NodeID != "other" {
+		t.Fatalf("cooldown selection = %+v, want independent work", items)
+	}
+
+	items, err = selectLocalQueueItems(course, graph, curriculum, profile, now.Add(24*time.Hour), 7, 5)
+	if err != nil {
+		t.Fatalf("selection when clean confirmation is due = %v", err)
+	}
+	if len(items) != 1 || items[0].Type != QueueReview || items[0].NodeID != "target" ||
+		len(items[0].ReviewOf) != 1 || items[0].ReviewOf[0] != reference {
+		t.Fatalf("due clean-confirmation selection = %+v, want fresh target review", items)
 	}
 }
 

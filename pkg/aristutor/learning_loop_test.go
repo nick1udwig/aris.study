@@ -124,8 +124,8 @@ func TestFailedLessonBetRestoresSavedLessonScreen(t *testing.T) {
 	}
 	if serviceProfile, err := service.Learner("learner"); err != nil {
 		t.Fatal(err)
-	} else if serviceProfile.Mastery["active-learning"].IsMastered || len(serviceProfile.LessonBets) != 0 {
-		t.Fatalf("profile after failed bet = mastery=%+v bets=%+v", serviceProfile.Mastery["active-learning"], serviceProfile.LessonBets)
+	} else if serviceProfile.CapabilityState[CapabilityRef{CourseID: "tmaw", ReleaseID: "tmaw@test", CapabilityID: "active-learning-core"}.QualifiedID()].ReadyToLayer || len(serviceProfile.LessonBets) != 0 {
+		t.Fatalf("profile after failed bet = capability_state=%+v bets=%+v", serviceProfile.CapabilityState, serviceProfile.LessonBets)
 	}
 
 	events, err := service.Events("learner")
@@ -150,7 +150,7 @@ func TestFailedLessonBetRestoresSavedLessonScreen(t *testing.T) {
 func TestPassingLessonBetCompletesLessonAndRecordsProblems(t *testing.T) {
 	store := newTestStore(t)
 	service := NewService(store, stubPlanner{items: []QueueItem{{Type: QueueLesson, NodeID: "active-learning"}}})
-	service.Evaluator = &recordingAnswerEvaluator{evaluation: AnswerEvaluation{Satisfactory: true, Evaluator: "test"}}
+	service.Evaluator = &recordingAnswerEvaluator{evaluation: satisfactoryTestAnswerEvaluation()}
 	if _, err := service.CreateLearner("learner"); err != nil {
 		t.Fatal(err)
 	}
@@ -201,8 +201,8 @@ func TestPassingLessonBetCompletesLessonAndRecordsProblems(t *testing.T) {
 	if err != nil {
 		t.Fatalf("FinishQueueItemWithEvidence() bet error = %v", err)
 	}
-	if !profile.Mastery["active-learning"].IsMastered {
-		t.Fatalf("passing lesson bet did not master lesson: %+v", profile.Mastery["active-learning"])
+	if !profile.CapabilityState[CapabilityRef{CourseID: "tmaw", ReleaseID: "tmaw@test", CapabilityID: "active-learning-core"}.QualifiedID()].ReadyToLayer {
+		t.Fatalf("passing lesson bet did not establish capability: %+v", profile.CapabilityState)
 	}
 	if len(profile.LessonBets) != 0 {
 		t.Fatalf("passing lesson bet remained active: %+v", profile.LessonBets)
@@ -296,17 +296,19 @@ func TestFailedOneProblemBetDoesNotPoisonOrdinaryLessonScore(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ordinary finish after failed bet error = %v", err)
 	}
-	if !profile.Mastery["single-check"].IsMastered {
-		t.Fatalf("correct ordinary attempt after failed bet did not master lesson: %+v", profile.Mastery["single-check"])
+	state := profile.CapabilityState[CapabilityRef{CourseID: "compact", ReleaseID: "compact@test", CapabilityID: "single-check-core"}.QualifiedID()]
+	if state.ReadyToLayer || !state.NeedsCleanConfirmation {
+		t.Fatalf("hinted retry should require a fresh clean confirmation: %+v", state)
 	}
 }
 
 func TestGraphRequiresExplicitAcquisitionAndReviewPartitions(t *testing.T) {
 	course := Course{ID: "strict", Nodes: []LessonNode{{
-		ID: "node", KnowledgePoints: []KnowledgePoint{{
-			ID: "point", Problems: []Problem{{ID: "one"}, {ID: "two"}},
+		ID: "node", Title: "Node", KnowledgePoints: []KnowledgePoint{{
+			ID: "point", Title: "Point", Problems: []Problem{{ID: "one"}, {ID: "two"}},
 		}},
 	}}}
+	course = finalizeTestCourse(course, "strict@test")
 	if _, err := NewGraph(course); err == nil || !strings.Contains(err.Error(), "explicitly set reserved_for_review") {
 		t.Fatalf("NewGraph() error = %v, want explicit partition requirement", err)
 	}
@@ -330,7 +332,7 @@ func TestNonAssessableCourseOrientationMayOmitExamplesAndProblems(t *testing.T) 
 			Exposition: "This course builds a practical capability and connects it to the learner's broader goals.",
 		}},
 	}
-	course := Course{ID: "motivation-course", Nodes: []LessonNode{orientation}}
+	course := finalizeTestCourse(Course{ID: "motivation-course", Nodes: []LessonNode{orientation}}, "motivation-course@test")
 	if _, err := NewGraph(course); err != nil {
 		t.Fatalf("NewGraph() non-assessable orientation error = %v", err)
 	}
@@ -379,17 +381,26 @@ func TestNonAssessableCourseOrientationCompletesWithoutPracticeOrReview(t *testi
 	if err != nil {
 		t.Fatalf("FinishQueueItemWithEvidence() motivation error = %v", err)
 	}
-	if !profile.Mastery[orientation.ID].IsMastered {
+	loadedCourse, err := service.Course(course.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	definition, _ := lessonActivityForNode(loadedCourse, orientation.ID)
+	if profile.ActivityProgress[ActivityRef{ID: definition.ID, Version: definition.Version}.QualifiedID()].Completions != 1 {
 		t.Fatal("reading the motivation node did not complete it")
 	}
-	if _, scheduled := profile.Reviews[orientation.ID]; scheduled {
-		t.Fatal("non-assessable motivation node was scheduled for review")
+	if len(profile.CapabilityState) != 0 {
+		t.Fatal("non-assessable motivation node created knowledge or review state")
+	}
+	rollup := nodeLearningState(loadedCourse, orientation.ID, profile)
+	if !rollup.ActivityCompleted || rollup.ReadyToLayer || rollup.IndependentlyConfirmed || rollup.Durable || rollup.Automatic {
+		t.Fatalf("orientation rollup manufactured capability levels: %+v", rollup)
 	}
 	if profile.Rewards.ExperiencePoints != 0 {
 		t.Fatalf("motivation reading awarded %d practice XP, want 0", profile.Rewards.ExperiencePoints)
 	}
 
-	graph, err := NewGraph(course)
+	graph, err := NewGraph(loadedCourse)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -486,8 +497,9 @@ func TestFinishUsesStoredAttemptsInsteadOfClientMasteryClaim(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if profile.Mastery["active-learning"].IsMastered {
-		t.Fatal("client-reported 2/2 mastered a lesson with only one evidenced problem")
+	state := profile.CapabilityState[CapabilityRef{CourseID: "tmaw", ReleaseID: "tmaw@test", CapabilityID: "active-learning-core"}.QualifiedID()]
+	if state.EvidenceCount != 1 {
+		t.Fatalf("client summary altered evidence count: %+v", state)
 	}
 	if profile.Rewards.ExperiencePoints != 0 {
 		t.Fatalf("unmastered work awarded %d XP", profile.Rewards.ExperiencePoints)
@@ -497,7 +509,7 @@ func TestFinishUsesStoredAttemptsInsteadOfClientMasteryClaim(t *testing.T) {
 func TestFailedLessonRetryUsesFreshQueueAttemptScope(t *testing.T) {
 	store := newTestStore(t)
 	service := NewService(store, stubPlanner{items: []QueueItem{{Type: QueueLesson, NodeID: "active-learning"}}})
-	service.Evaluator = &recordingAnswerEvaluator{evaluation: AnswerEvaluation{Satisfactory: true, Evaluator: "test"}}
+	service.Evaluator = &recordingAnswerEvaluator{evaluation: satisfactoryTestAnswerEvaluation()}
 	if _, err := service.CreateLearner("learner"); err != nil {
 		t.Fatal(err)
 	}
@@ -533,7 +545,7 @@ func TestFailedLessonRetryUsesFreshQueueAttemptScope(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if profile.Mastery["active-learning"].LastFailure == nil {
+	if nodeActivityProgress(profile, "tmaw", "active-learning").LastFailureAt.IsZero() {
 		t.Fatal("weak attempt should record a lesson failure")
 	}
 
@@ -549,19 +561,18 @@ func TestFailedLessonRetryUsesFreshQueueAttemptScope(t *testing.T) {
 	}
 }
 
-func TestReviewFluencyAndRewardsRequireVerifiedClosedBookSuccess(t *testing.T) {
+func TestReviewSummaryAwardsPracticeButCannotManufactureFluency(t *testing.T) {
 	at := time.Date(2026, 7, 10, 12, 0, 0, 0, time.UTC)
 	profile := NewLearnerProfile("learner")
-	profile.Mastery["topic"] = MasteryRecord{IsMastered: true, Confidence: 1}
-	applyReview(&profile, nil, "course", "topic", at, ReviewCompletedPayload{
+	applyReview(&profile, "course", "topic", at, ReviewCompletedPayload{
 		Correct: 1, Total: 1, Attempts: 1, TrailingSatisfactory: 1,
 		AverageDurationMS: 30_000, TimedAttempts: 1, AutomaticityThresholdMS: 45_000,
 	})
-	if !profile.Mastery["topic"].Fluent || profile.Rewards.ExperiencePoints == 0 || profile.Rewards.CurrentStreak != 1 {
-		t.Fatalf("verified review state = %+v rewards=%+v", profile.Mastery["topic"], profile.Rewards)
+	if profile.Rewards.ExperiencePoints == 0 || profile.Rewards.CurrentStreak != 1 || len(profile.CapabilityState) != 0 {
+		t.Fatalf("review summary manufactured knowledge state; rewards=%+v state=%+v", profile.Rewards, profile.CapabilityState)
 	}
 	before := profile.Rewards
-	applyReview(&profile, nil, "course", "topic", at.Add(time.Hour), ReviewCompletedPayload{
+	applyReview(&profile, "course", "topic", at.Add(time.Hour), ReviewCompletedPayload{
 		Correct: 1, Total: 1, Attempts: 1, TrailingSatisfactory: 1, LookedUp: true,
 		AverageDurationMS: 20_000, TimedAttempts: 1, AutomaticityThresholdMS: 45_000,
 	})
@@ -570,7 +581,7 @@ func TestReviewFluencyAndRewardsRequireVerifiedClosedBookSuccess(t *testing.T) {
 	}
 }
 
-func TestDiagnosticCreatesProvisionalPlacementEvidence(t *testing.T) {
+func TestDiagnosticCreatesPlacementHypothesesWithoutEvidence(t *testing.T) {
 	store := newTestStore(t)
 	service := NewService(store, stubPlanner{})
 	if _, err := service.CreateLearner("learner"); err != nil {
@@ -594,12 +605,71 @@ func TestDiagnosticCreatesProvisionalPlacementEvidence(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	mastery := profile.Mastery[queue.Items[0].NodeID]
-	if !mastery.IsMastered || !mastery.Provisional || mastery.Confidence >= 1 {
-		t.Fatalf("diagnostic mastery = %+v, want provisional inference", mastery)
+	course, _ := service.Course("tmaw")
+	state := nodeLearningState(course, queue.Items[0].NodeID, profile)
+	if !state.ConditionalReady || !state.ReadyToLayer {
+		t.Fatalf("diagnostic state = %+v, want conditional readiness", state)
+	}
+	if status, _ := knowledgeMapNodeStatus(profile, course, NodeRef{CourseID: course.ID, NodeID: queue.Items[0].NodeID}, false, false); status != "conditional_ready" {
+		t.Fatalf("placement knowledge-map status = %q, want conditional_ready", status)
+	}
+	if len(profile.PlacementHypotheses) == 0 || len(profile.CapabilityState) != 0 {
+		t.Fatalf("placement hypothesis leaked into capability knowledge state: placements=%+v capabilities=%+v", profile.PlacementHypotheses, profile.CapabilityState)
 	}
 	if profile.Rewards.ExperiencePoints != 0 {
 		t.Fatal("diagnostic awarded gamification points")
+	}
+	report, err := service.PlacementReport("learner", "tmaw")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(report.PassedProbes) != 1 || len(report.FailedProbes) != 0 || len(report.DirectHypotheses) == 0 {
+		t.Fatalf("placement report did not separate probe history from current hypotheses: %+v", report)
+	}
+	for _, hypothesis := range report.DirectHypotheses {
+		if hypothesis.Basis != PlacementDiagnosticDirect || hypothesis.Capability == (CapabilityRef{}) {
+			t.Fatalf("direct placement report hypothesis = %+v", hypothesis)
+		}
+	}
+	for _, hypothesis := range report.InferredHypotheses {
+		if hypothesis.Basis != PlacementPrerequisiteInference || hypothesis.Capability == (CapabilityRef{}) {
+			t.Fatalf("inferred placement report hypothesis = %+v", hypothesis)
+		}
+	}
+}
+
+func TestDiagnosticCannotOverrideCapabilityRecovery(t *testing.T) {
+	course := MathAcademyWayCourse()
+	profile := NewLearnerProfile("learner")
+	reference := testCapabilityReference(course, "active-learning-core")
+	capability, _ := courseCapability(course, reference)
+	state := newCapabilityStateFromDefinition(capability)
+	state.RecoveryRequired = true
+	profile.CapabilityState[reference.QualifiedID()] = state
+	profile.Diagnostics[course.ID] = DiagnosticRecord{
+		CourseID: course.ID, Status: "active", MaxQuestions: 1,
+		Tested: map[ID]bool{}, Passed: map[ID]bool{},
+	}
+
+	applyDiagnosticAnswer(&profile, map[ID]Course{course.ID: course}, course.ID, "active-learning", time.Now(), DiagnosticAnsweredPayload{Passed: true, Complete: true})
+	if _, placed := profile.PlacementHypotheses[reference.QualifiedID()]; placed {
+		t.Fatal("diagnostic pass overrode an unresolved capability recovery")
+	}
+	if capabilitySatisfied(profile, reference, CapabilityReadyToLayer) {
+		t.Fatal("diagnostic pass reopened a recovery-blocked capability gate")
+	}
+}
+
+func TestDiagnosticCompletesWhenNoUsefulProbeRemains(t *testing.T) {
+	course := curriculumTestCourse("single", "only-node")
+	profile := NewLearnerProfile("learner")
+	profile.Diagnostics[course.ID] = DiagnosticRecord{
+		CourseID: course.ID, Status: "active", MaxQuestions: 6,
+		Tested: map[ID]bool{}, Passed: map[ID]bool{},
+	}
+	applyDiagnosticAnswer(&profile, map[ID]Course{course.ID: course}, course.ID, "only-node", time.Now(), DiagnosticAnsweredPayload{Passed: true})
+	if diagnostic := profile.Diagnostics[course.ID]; diagnostic.Status != "completed" || diagnostic.QuestionsAnswered != 1 {
+		t.Fatalf("diagnostic = %+v, want completion after the only useful probe", diagnostic)
 	}
 }
 
@@ -628,5 +698,18 @@ func TestDiagnosticCanBeCancelledWithoutBlockingCourseWork(t *testing.T) {
 	}
 	if work.Item.Type != QueueLesson {
 		t.Fatalf("next work type = %q, want ordinary lesson", work.Item.Type)
+	}
+}
+
+func TestDiagnosticCannotBeRestartedWhileActive(t *testing.T) {
+	service := NewService(newTestStore(t), stubPlanner{})
+	if _, err := service.CreateLearner("learner"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.StartDiagnostic("learner", "tmaw", 3); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.StartDiagnostic("learner", "tmaw", 3); err == nil || !strings.Contains(err.Error(), "already active") {
+		t.Fatalf("second StartDiagnostic() error = %v", err)
 	}
 }

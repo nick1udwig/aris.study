@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="724" viewBox="0 0 1200 724" role="img" aria-labelledby="title desc">
+  <title id="title">One graph supports new work, targeted remediation, and implicit review</title>
+  <desc id="desc">A graph shows mastered integer multiplication opening an algebra node independent of fractions, unmastered fraction multiplication blocking rational expressions, and a failed rational-expression step pointing remediation specifically to fractions.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L12,6 L0,12 z" fill="#15211f"/></marker>
+    <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#aab8b3" stroke-width="3"/></pattern>
+  </defs>
+  <rect width="1200" height="724" fill="#f8f6ef"/>
+  <style>
+    text { font-family: "DejaVu Sans", Arial, sans-serif; fill: #15211f; }
+    .title { font-size: 31px; font-weight: 700; }
+    .subtitle { font-size: 17px; fill: #50615d; }
+    .label { font-size: 18px; font-weight: 650; }
+    .small { font-size: 15px; fill: #50615d; }
+    .tiny { font-size: 13px; fill: #50615d; }
+    .code { font-family: "DejaVu Sans Mono", monospace; font-size: 16px; }
+    .value { font-size: 18px; font-weight: 750; }
+  </style>
+  <text class="title" x="52" y="52">One graph supports new work, targeted remediation, and implicit review</text>
+  <text class="subtitle" x="52" y="82">Ana&#x27;s mastered integer branch remains usable while the fraction branch blocks only fraction-dependent work</text>
+  <path d="M 304.0 200.0 L 475.2 200.0" fill="none" stroke="#15211f" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <path d="M 304.0 500.0 L 475.2 500.0" fill="none" stroke="#15211f" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <path d="M 739.0 500.0 L 875.3 500.0" fill="none" stroke="#15211f" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <rect x="341.0" y="188.0" width="97.2" height="42.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="389.6" y="205.0" text-anchor="middle"><tspan x="389.6" dy="0">prerequisite</tspan><tspan x="389.6" dy="17">complete</tspan></text>
+  <rect x="319.7" y="488.0" width="139.8" height="25.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="389.6" y="505.0" text-anchor="middle"><tspan x="389.6" dy="0">unmet prerequisite</tspan></text>
+  <rect x="744.3" y="488.0" width="125.6" height="25.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="807.1" y="505.0" text-anchor="middle"><tspan x="807.1" dy="0">localize failure</tspan></text>
+  <rect x="50.0" y="153.0" width="250.0" height="94.0" rx="14" fill="#ccfbf1" stroke="#0f766e" stroke-width="3"/><text class="label" x="175.0" y="182.0" text-anchor="middle"><tspan x="175.0" dy="0">Integer</tspan><tspan x="175.0" dy="22">multiplication</tspan></text><text class="tiny" x="175.0" y="226.0" text-anchor="middle"><tspan x="175.0" dy="0">mastered</tspan></text>
+  <rect x="50.0" y="453.0" width="250.0" height="94.0" rx="14" fill="#fee2e2" stroke="#b91c1c" stroke-width="3"/><text class="label" x="175.0" y="482.0" text-anchor="middle"><tspan x="175.0" dy="0">Fraction</tspan><tspan x="175.0" dy="22">multiplication</tspan></text><text class="tiny" x="175.0" y="526.0" text-anchor="middle"><tspan x="175.0" dy="0">unmastered</tspan></text>
+  <rect x="485.0" y="159.0" width="250.0" height="82.0" rx="14" fill="#fef3c7" stroke="#b45309" stroke-width="3"/><text class="label" x="610.0" y="193.0" text-anchor="middle"><tspan x="610.0" dy="0">Integer-only algebra</tspan></text><text class="tiny" x="610.0" y="215.0" text-anchor="middle"><tspan x="610.0" dy="0">eligible</tspan></text>
+  <rect x="485.0" y="459.0" width="250.0" height="82.0" rx="14" fill="#e2e8f0" stroke="#50615d" stroke-width="3"/><text class="label" x="610.0" y="493.0" text-anchor="middle"><tspan x="610.0" dy="0">Rational expressions</tspan></text><text class="tiny" x="610.0" y="515.0" text-anchor="middle"><tspan x="610.0" dy="0">failed fraction step</tspan></text>
+  <rect x="885.0" y="459.0" width="250.0" height="82.0" rx="14" fill="#fef3c7" stroke="#b45309" stroke-width="3"/><text class="label" x="1010.0" y="495.0" text-anchor="middle"><tspan x="1010.0" dy="0">Targeted fraction</tspan><tspan x="1010.0" dy="22">practice</tspan></text>
+  <text class="small" x="600.0" y="608.0" text-anchor="middle"><tspan x="600.0" dy="0">The graph need not freeze all progress: independent frontier work can continue while the failed</tspan><tspan x="600.0" dy="22">prerequisite is remediated.</tspan></text>
+  <line x1="52" y1="674" x2="1148" y2="674" stroke="#aab8b3"/>
+  <text class="tiny" x="52" y="701">Separate frontier eligibility from remediation localization in the learner-specific graph.</text>
+</svg>

@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700" role="img" aria-labelledby="title desc">
+  <title id="title">Tutor help and evaluator judgment have different evidence boundaries</title>
+  <desc id="desc">The tutor receives learner-visible lesson context and attempts and returns hints without answers. The evaluator receives the exact prompt, rubric, and answer and returns a fair judgment that accepts defensible interpretations.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L12,6 L0,12 z" fill="#15211f"/></marker>
+    <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#aab8b3" stroke-width="3"/></pattern>
+  </defs>
+  <rect width="1200" height="700" fill="#f8f6ef"/>
+  <style>
+    text { font-family: "DejaVu Sans", Arial, sans-serif; fill: #15211f; }
+    .title { font-size: 31px; font-weight: 700; }
+    .subtitle { font-size: 17px; fill: #50615d; }
+    .label { font-size: 18px; font-weight: 650; }
+    .small { font-size: 15px; fill: #50615d; }
+    .tiny { font-size: 13px; fill: #50615d; }
+    .code { font-family: "DejaVu Sans Mono", monospace; font-size: 16px; }
+    .value { font-size: 18px; font-weight: 750; }
+  </style>
+  <text class="title" x="52" y="52">Tutor help and evaluator judgment have different evidence boundaries</text>
+  <text class="subtitle" x="52" y="82">Both must stay grounded; neither may leak hidden answer intent into the learner interaction</text>
+  <rect x="52.0" y="145" width="349.3" height="440" rx="16" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+  <text class="label" x="226.7" y="190.0" text-anchor="middle"><tspan x="226.7" dy="0">Tutor lane</tspan></text>
+  <circle cx="80.0" cy="243.0" r="5" fill="#2563eb"/>
+  <text class="small" x="96.0" y="248.0">Inputs: visible lesson +</text>
+  <text class="small" x="96.0" y="269.0">learner attempt</text>
+  <circle cx="80.0" cy="303.0" r="5" fill="#2563eb"/>
+  <text class="small" x="96.0" y="308.0">Output: grounded hint or</text>
+  <text class="small" x="96.0" y="329.0">explanation</text>
+  <circle cx="80.0" cy="363.0" r="5" fill="#2563eb"/>
+  <text class="small" x="96.0" y="368.0">Forbidden: answer/rubric</text>
+  <text class="small" x="96.0" y="389.0">leakage</text>
+  <rect x="425.3" y="145" width="349.3" height="440" rx="16" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/>
+  <text class="label" x="600.0" y="190.0" text-anchor="middle"><tspan x="600.0" dy="0">Evaluator lane</tspan></text>
+  <circle cx="453.3" cy="243.0" r="5" fill="#0f766e"/>
+  <text class="small" x="469.3" y="248.0">Inputs: exact prompt + rubric +</text>
+  <text class="small" x="469.3" y="269.0">answer</text>
+  <circle cx="453.3" cy="303.0" r="5" fill="#0f766e"/>
+  <text class="small" x="469.3" y="308.0">Output: evidence-based judgment</text>
+  <text class="small" x="469.3" y="329.0">+ feedback</text>
+  <circle cx="453.3" cy="363.0" r="5" fill="#0f766e"/>
+  <text class="small" x="469.3" y="368.0">Accepts every defensible</text>
+  <text class="small" x="469.3" y="389.0">reading</text>
+  <rect x="798.7" y="145" width="349.3" height="440" rx="16" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+  <text class="label" x="973.3" y="190.0" text-anchor="middle"><tspan x="973.3" dy="0">Shared guardrails</tspan></text>
+  <circle cx="826.7" cy="243.0" r="5" fill="#b45309"/>
+  <text class="small" x="842.7" y="248.0">No invented facts or hidden</text>
+  <text class="small" x="842.7" y="269.0">context</text>
+  <circle cx="826.7" cy="303.0" r="5" fill="#b45309"/>
+  <text class="small" x="842.7" y="308.0">Ambiguous prompt is a content</text>
+  <text class="small" x="842.7" y="329.0">defect</text>
+  <circle cx="826.7" cy="363.0" r="5" fill="#b45309"/>
+  <text class="small" x="842.7" y="368.0">Backend owns state-changing</text>
+  <text class="small" x="842.7" y="389.0">decisions</text>
+  <line x1="52" y1="650" x2="1148" y2="650" stroke="#aab8b3"/>
+  <text class="tiny" x="52" y="677">Compare the allowed inputs and outputs of the tutor and evaluator lanes.</text>
+</svg>

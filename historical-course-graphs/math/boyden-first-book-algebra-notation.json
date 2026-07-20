@@ -1,0 +1,921 @@
+{
+  "id": "boyden-first-book-algebra-notation",
+  "title": "A First Book in Algebra: Algebraic Notation",
+  "description": "A course graph generated from the opening Algebraic Notation chapter of Wallace C. Boyden's A First Book in Algebra using the current course-graph-builder rubric.",
+  "source": "../math/a-sources/algebra-boyden-first-book-13309.tex; scoped to the Algebraic Notation chapter, articles 1-8 and Exercises I-XIV.",
+  "nodes": [
+    {
+      "id": "letters-as-numbers",
+      "title": "Letters as Numbers",
+      "summary": "Use a letter to represent an unknown or varying number in a problem.",
+      "knowledge_points": [
+        {
+          "id": "letters-as-numbers-core",
+          "title": "A letter can stand for the number being sought",
+          "exposition": "Algebra continues arithmetic by letting a letter represent a number. The letter may stand for an unknown value in a particular problem or for a number whose value can vary. Once a letter is chosen, related quantities can be written in terms of it.",
+          "example": "Rule consequences: if x is the less number, four times it is 4x. If x is the price of one book, three such books cost 3x. If the problem says the greater number is 8 more than the smaller, then the greater is x + 8, not 8x. The expression must match the stated relation.",
+          "problems": [
+            {
+              "id": "letters-as-numbers-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "A problem says one length is 5 more than another. If the smaller length is x, which expression represents the larger length?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "5x"
+                },
+                {
+                  "id": "B",
+                  "text": "x + 5"
+                },
+                {
+                  "id": "C",
+                  "text": "x - 5"
+                },
+                {
+                  "id": "D",
+                  "text": "5 - x"
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "The answer should distinguish '5 more than' from '5 times'."
+            },
+            {
+              "id": "letters-as-numbers-core-written1",
+              "type": "written",
+              "prompt": "Let x represent the number of notebooks. Write an expression for the cost, in cents, if each notebook costs 7 cents, and explain why the operation is multiplication.",
+              "rubric": "A satisfactory answer gives 7x and explains it as 7 cents taken once for each notebook.",
+              "sample_answer": "The cost is 7x cents, because there are x notebooks and each contributes 7 cents."
+            }
+          ],
+          "key_prerequisites": []
+        }
+      ],
+      "tags": [
+        "algebra",
+        "notation"
+      ]
+    },
+    {
+      "id": "choosing-a-base-variable",
+      "title": "Choosing a Base Variable",
+      "summary": "Choose one unknown quantity and express related quantities from it.",
+      "knowledge_points": [
+        {
+          "id": "choosing-a-base-variable-core",
+          "title": "Represent related quantities from one base",
+          "exposition": "Many word problems become simpler when the easiest or smallest related quantity is represented by x. Other quantities can then be written from the stated ratios or differences. This keeps one unknown at the center of the equation.",
+          "example": "Rule consequences: if the greater number is four times the less, let x be the less and 4x the greater. If one part is 8 more than the other, let x be the smaller and x + 8 the larger. If the first is five times the second and the second is three times the third, letting x be the third gives 3x and 15x. Choosing the wrong base is not fatal, but it can make expressions less direct.",
+          "problems": [
+            {
+              "id": "choosing-a-base-variable-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "A problem says the second amount is three times the first, and the third is two more than the second. If x is the first amount, which list is correct?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "first x, second x + 3, third x + 5"
+                },
+                {
+                  "id": "B",
+                  "text": "first x, second 3x, third 3x + 2"
+                },
+                {
+                  "id": "C",
+                  "text": "first x, second 3x, third 2x"
+                },
+                {
+                  "id": "D",
+                  "text": "first x, second x/3, third x/3 + 2"
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "The answer should apply the two stated relations in sequence from the chosen base."
+            },
+            {
+              "id": "choosing-a-base-variable-core-written1",
+              "type": "written",
+              "prompt": "A father is three times as old as his son, and their ages differ by 28 years. Choose a base variable and write expressions for both ages.",
+              "rubric": "A satisfactory answer chooses a variable for one age and expresses the other from the relation, such as son x and father 3x.",
+              "sample_answer": "Let x be the son's age. Then the father's age is 3x, and the later equation would use 3x - x = 28."
+            }
+          ],
+          "key_prerequisites": [
+            "letters-as-numbers"
+          ]
+        }
+      ],
+      "tags": [
+        "algebra",
+        "modeling"
+      ]
+    },
+    {
+      "id": "equations-from-relations",
+      "title": "Equations from Relations",
+      "summary": "Turn a word relation such as a sum or difference into an equation.",
+      "knowledge_points": [
+        {
+          "id": "equations-from-relations-core",
+          "title": "Equations encode constraints",
+          "exposition": "After related quantities are represented with expressions, the stated condition becomes an equation. Sum conditions add the expressions. Difference conditions subtract them in the order described. The equation is the bridge from the words to solving.",
+          "example": "Rule consequences: if the sum of x and 4x is 60, write x + 4x = 60. If the difference between 5x and x is 48, write 5x - x = 48. If a problem states both a sum and a ratio, use the ratio to write the expressions and the sum to write the equation. Using a difference equation for a sum problem changes the condition.",
+          "problems": [
+            {
+              "id": "equations-from-relations-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "A number and six times the number have sum 84. Which equation represents the condition?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "6x - x = 84"
+                },
+                {
+                  "id": "B",
+                  "text": "x + 6x = 84"
+                },
+                {
+                  "id": "C",
+                  "text": "x + 6 = 84"
+                },
+                {
+                  "id": "D",
+                  "text": "x/6 = 84"
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "The answer should use a sum equation and represent six times the number as 6x."
+            },
+            {
+              "id": "equations-from-relations-core-written1",
+              "type": "written",
+              "prompt": "A larger number is 9 more than a smaller number, and their sum is 51. Let x be the smaller number. Write the equation and state which condition each part represents.",
+              "rubric": "A satisfactory answer gives x + (x + 9) = 51 and explains x + 9 from the difference condition and the full equation from the sum condition.",
+              "sample_answer": "The larger number is x + 9. The sum condition gives x + (x + 9) = 51."
+            }
+          ],
+          "key_prerequisites": [
+            "choosing-a-base-variable"
+          ]
+        }
+      ],
+      "tags": [
+        "algebra",
+        "equations"
+      ]
+    },
+    {
+      "id": "coefficients-as-repeated-addition",
+      "title": "Coefficients as Repeated Addition",
+      "summary": "Read a coefficient as the number of additive copies of the following quantity.",
+      "knowledge_points": [
+        {
+          "id": "coefficients-as-repeated-addition-core",
+          "title": "A coefficient counts copies",
+          "exposition": "A coefficient shows how many times the following quantity is taken additively. The sum y + y + y + y + y + y + y is 7y. If no coefficient is written, 1 is understood. A coefficient may itself be a letter, as in xm, meaning m taken x times in this early notation.",
+          "example": "Rule consequences: 6a means six copies of a. a means one copy of a. xy can mean y taken x times in coefficient language, while x + y means x and y are added as separate quantities. A coefficient applies to the quantity immediately following unless grouping says otherwise.",
+          "problems": [
+            {
+              "id": "coefficients-as-repeated-addition-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "Which expression represents b + b + b + b + b?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "b + 5"
+                },
+                {
+                  "id": "B",
+                  "text": "5b"
+                },
+                {
+                  "id": "C",
+                  "text": "b^5"
+                },
+                {
+                  "id": "D",
+                  "text": "5 + b"
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "The answer should interpret a coefficient as repeated addition, not a power or separate addend."
+            },
+            {
+              "id": "coefficients-as-repeated-addition-core-written1",
+              "type": "written",
+              "prompt": "A learner says x and 1x must be different because one has a visible coefficient. Repair the statement.",
+              "rubric": "A satisfactory answer says an omitted coefficient is understood to be 1, so x and 1x are the same quantity.",
+              "sample_answer": "They are the same. If no coefficient is written, one copy is understood, so x means 1x."
+            }
+          ],
+          "key_prerequisites": [
+            "letters-as-numbers"
+          ]
+        }
+      ],
+      "tags": [
+        "algebra",
+        "notation"
+      ]
+    },
+    {
+      "id": "plus-versus-coefficient",
+      "title": "Plus Sign versus Coefficient",
+      "summary": "Choose coefficient notation for repeated identical addends and plus notation for joined quantities.",
+      "knowledge_points": [
+        {
+          "id": "plus-versus-coefficient-core",
+          "title": "Two ways addition is expressed",
+          "exposition": "Boyden distinguishes addition expressed by coefficient and addition expressed by the plus sign. Use a coefficient when the same quantity is repeated. Use plus when different quantities, or quantities not known to be the same, are joined.",
+          "example": "Rule consequences: y + y + y becomes 3y because the same quantity repeats. x miles plus 9 miles is x + 9 because the addends are not identical. x dolls plus y dolls is x + y unless the problem tells us y is the same as x. Writing 2x for x + y falsely assumes y = x.",
+          "problems": [
+            {
+              "id": "plus-versus-coefficient-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "Mary has x dolls and receives y more dolls. Which expression is justified without assuming x = y?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "2x"
+                },
+                {
+                  "id": "B",
+                  "text": "xy"
+                },
+                {
+                  "id": "C",
+                  "text": "x + y"
+                },
+                {
+                  "id": "D",
+                  "text": "x^y"
+                }
+              ],
+              "correct_answer": "C",
+              "rubric": "The answer should use plus for possibly different quantities."
+            },
+            {
+              "id": "plus-versus-coefficient-core-written1",
+              "type": "written",
+              "prompt": "Write the sum of m taken b times, and write the sum of m and b. Explain why the notations differ.",
+              "rubric": "A satisfactory answer gives bm or mb for repeated m, and m + b for joining m and b as separate quantities.",
+              "sample_answer": "m taken b times is bm. The sum of m and b is m + b because those are two quantities being added, not b copies of m."
+            }
+          ],
+          "key_prerequisites": [
+            "coefficients-as-repeated-addition"
+          ]
+        }
+      ],
+      "tags": [
+        "algebra",
+        "notation"
+      ]
+    },
+    {
+      "id": "minus-and-negative-relation",
+      "title": "Minus and Negative Relation",
+      "summary": "Distinguish subtraction from a negative number's opposite direction or subtractive relation.",
+      "knowledge_points": [
+        {
+          "id": "minus-and-negative-relation-core",
+          "title": "Minus can mark operation or relation",
+          "exposition": "The minus sign can express subtraction between quantities, as in m - y. Before a single number, it can mark a negative number: a quantity in the opposite direction from the chosen positive direction, or a value with a subtractive relation to what it is joined to.",
+          "example": "Rule consequences: if a farmer sells for m dollars and gains y dollars, the cost is m - y because gain is subtracted from selling price. If east is positive, west b miles is -b. A trip east x, west b, east m, east y, west z is x - b + m + y - z. If west had been chosen positive instead, the signs of the direction terms would reverse.",
+          "problems": [
+            {
+              "id": "minus-and-negative-relation-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "If east is positive, which expression represents traveling east 12 miles, west b miles, then east x miles?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "12 + b + x"
+                },
+                {
+                  "id": "B",
+                  "text": "12 - b + x"
+                },
+                {
+                  "id": "C",
+                  "text": "-12 + b - x"
+                },
+                {
+                  "id": "D",
+                  "text": "12 - bx"
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "The answer should mark west as negative relative to the chosen positive east direction."
+            },
+            {
+              "id": "minus-and-negative-relation-core-written1",
+              "type": "written",
+              "prompt": "A man sells an item for s dollars and loses l dollars. Express the original cost and explain why it is not s - l.",
+              "rubric": "A satisfactory answer gives s + l and explains that a loss means the cost exceeded the selling price by l.",
+              "sample_answer": "The cost was s + l. If he lost l dollars, the selling price is l less than the cost, so we add l back to recover the cost."
+            }
+          ],
+          "key_prerequisites": [
+            "plus-versus-coefficient"
+          ]
+        }
+      ],
+      "tags": [
+        "algebra",
+        "negative-numbers"
+      ]
+    },
+    {
+      "id": "multiplication-notation",
+      "title": "Multiplication Notation",
+      "summary": "Read multiplication written by signs or by writing factors successively.",
+      "knowledge_points": [
+        {
+          "id": "multiplication-notation-core",
+          "title": "Products can be written compactly",
+          "exposition": "Multiplication can be written with a cross, with a dot, or by writing factors successively. Writing factors successively is common in algebra because letters do not merge into multi-digit numerals the way digits can.",
+          "example": "Rule consequences: a * b, a dot b, and ab can all represent the product of a and b. The product 4 * 5 * a * b * c may be written 20abc after multiplying the numerical factors. But 23 is a numeral, not normally the product of 2 and 3; with digits the multiplication sign is needed to avoid confusion.",
+          "problems": [
+            {
+              "id": "multiplication-notation-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "Which expression is the compact algebraic product of a, b, and c?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "a + b + c"
+                },
+                {
+                  "id": "B",
+                  "text": "abc"
+                },
+                {
+                  "id": "C",
+                  "text": "a^b^c"
+                },
+                {
+                  "id": "D",
+                  "text": "a - b - c"
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "The answer should use successive factors for multiplication."
+            },
+            {
+              "id": "multiplication-notation-core-written1",
+              "type": "written",
+              "prompt": "Rewrite 6 * a * 4 * b as a compact product, and explain what happened to the numerical factors.",
+              "rubric": "A satisfactory answer gives 24ab and explains that 6 and 4 were multiplied while a and b remain literal factors.",
+              "sample_answer": "6 * a * 4 * b = 24ab. The numerical factors 6 and 4 combine to 24, and a and b remain as factors."
+            }
+          ],
+          "key_prerequisites": [
+            "coefficients-as-repeated-addition"
+          ]
+        }
+      ],
+      "tags": [
+        "algebra",
+        "multiplication"
+      ]
+    },
+    {
+      "id": "powers-and-exponents",
+      "title": "Powers and Exponents",
+      "summary": "Use exponents to show repeated equal factors.",
+      "knowledge_points": [
+        {
+          "id": "powers-and-exponents-core",
+          "title": "An exponent counts equal factors",
+          "exposition": "A power is a product of like factors. The exponent is written above and to the right of a base to show how many times that base is taken as a factor. Exponent notation should be used for repeated factors, not repeated addition.",
+          "example": "Rule consequences: x * x is x^2, and x * x * x is x^3. a added to itself five times is 5a, not a^5. a multiplied by itself five times is a^5. In 3x^2, only x is squared unless grouping says otherwise.",
+          "problems": [
+            {
+              "id": "powers-and-exponents-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "Which expression represents d multiplied by itself 7 times?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "7d"
+                },
+                {
+                  "id": "B",
+                  "text": "d + 7"
+                },
+                {
+                  "id": "C",
+                  "text": "d^7"
+                },
+                {
+                  "id": "D",
+                  "text": "7^d"
+                }
+              ],
+              "correct_answer": "C",
+              "rubric": "The answer should use exponent notation for repeated equal factors."
+            },
+            {
+              "id": "powers-and-exponents-core-written1",
+              "type": "written",
+              "prompt": "A learner writes a^5 for a + a + a + a + a. Diagnose the rule error and give the correct notation.",
+              "rubric": "A satisfactory answer says exponents count factors, not addends, and gives 5a.",
+              "sample_answer": "a^5 means five factors of a multiplied. Five additive copies are 5a."
+            }
+          ],
+          "key_prerequisites": [
+            "multiplication-notation",
+            "plus-versus-coefficient"
+          ]
+        }
+      ],
+      "tags": [
+        "algebra",
+        "powers"
+      ]
+    },
+    {
+      "id": "division-and-fraction-form",
+      "title": "Division and Fraction Form",
+      "summary": "Write division using the division sign or as a fraction, and group numerators when needed.",
+      "knowledge_points": [
+        {
+          "id": "division-and-fraction-form-core",
+          "title": "Fractions can represent division",
+          "exposition": "Division can be represented by the division sign or by writing the dividend over the divisor in fractional form. A fraction bar groups the whole numerator over the denominator, so a + b over c differs from a plus b over c.",
+          "example": "Rule consequences: x divided by y can be written x/y. Five times a divided by three times c is 5a/(3c). (a + b)/c means the sum a + b is divided by c. a + b/c means only b is divided by c before being added to a.",
+          "problems": [
+            {
+              "id": "division-and-fraction-form-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "Which expression means 'a plus b, divided by c'?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "a + b/c"
+                },
+                {
+                  "id": "B",
+                  "text": "(a + b)/c"
+                },
+                {
+                  "id": "C",
+                  "text": "a/(b + c)"
+                },
+                {
+                  "id": "D",
+                  "text": "ab/c"
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "The answer should group the whole sum as the numerator."
+            },
+            {
+              "id": "division-and-fraction-form-core-written1",
+              "type": "written",
+              "prompt": "Express 'five times x divided by twice y' in fraction form. Then explain how your notation prevents a reader from dividing by only y.",
+              "rubric": "A satisfactory answer gives 5x/(2y) or equivalent grouping and explains the denominator is the whole product 2y.",
+              "sample_answer": "5x/(2y). The parentheses or fraction bar show that the whole product 2y is the divisor."
+            }
+          ],
+          "key_prerequisites": [
+            "multiplication-notation"
+          ]
+        }
+      ],
+      "tags": [
+        "algebra",
+        "division"
+      ]
+    },
+    {
+      "id": "expressions-and-terms",
+      "title": "Expressions and Terms",
+      "summary": "Identify algebraic expressions and the signed terms separated by plus or minus.",
+      "knowledge_points": [
+        {
+          "id": "expressions-and-terms-core",
+          "title": "Terms are signed parts of expressions",
+          "exposition": "An algebraic expression is a representation of a number by algebraic notation. A term is an expression not connected to another by plus or minus, or one signed part of a larger expression. If no sign is written before the first term, plus is understood.",
+          "example": "Rule consequences: -3a^2b is one term. In 2x + a^2z^3 - 5d^4, the terms are +2x, +a^2z^3, and -5d^4. In ab/c, the fraction is one term because no plus or minus separates it. In a - b + c, b is a negative term when kept with its sign.",
+          "problems": [
+            {
+              "id": "expressions-and-terms-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "Which list gives the terms of 4x^2 - 3xy + y?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "4, x^2, 3, x, y, y"
+                },
+                {
+                  "id": "B",
+                  "text": "+4x^2, -3xy, +y"
+                },
+                {
+                  "id": "C",
+                  "text": "4x^2 - 3, xy + y"
+                },
+                {
+                  "id": "D",
+                  "text": "x^2, xy, y"
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "The answer should keep each term's sign and split only at plus or minus signs."
+            },
+            {
+              "id": "expressions-and-terms-core-written1",
+              "type": "written",
+              "prompt": "A learner calls -7a^2b three terms because it contains -7, a^2, and b. Explain why Boyden's term rule gives a different answer.",
+              "rubric": "A satisfactory answer says multiplication within a product does not split terms; plus or minus between parts does.",
+              "sample_answer": "-7a^2b is one term because its factors are multiplied together. Terms are separated by plus or minus signs in an expression."
+            }
+          ],
+          "key_prerequisites": [
+            "minus-and-negative-relation",
+            "powers-and-exponents",
+            "division-and-fraction-form"
+          ]
+        }
+      ],
+      "tags": [
+        "algebra",
+        "expressions"
+      ]
+    },
+    {
+      "id": "similar-and-dissimilar-terms",
+      "title": "Similar and Dissimilar Terms",
+      "summary": "Classify terms by whether they have the same letters with the same exponents.",
+      "knowledge_points": [
+        {
+          "id": "similar-and-dissimilar-terms-core",
+          "title": "Similarity ignores coefficient but not letters or exponents",
+          "exposition": "Similar terms have the same letters affected by the same exponents. They may differ in coefficient or sign. Dissimilar terms differ in letters, exponents, or both.",
+          "example": "Rule consequences: 3a^2bc and -7a^2bc are similar because the literal part a^2bc matches. 3x^2y and 3xy are dissimilar because the exponent of x differs. 3ab and 3a^2b are dissimilar, even though the letters look nearly the same, because the exponent differs.",
+          "problems": [
+            {
+              "id": "similar-and-dissimilar-terms-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "Which pair is similar?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "5x^2y and -3x^2y"
+                },
+                {
+                  "id": "B",
+                  "text": "5x^2y and 5xy^2"
+                },
+                {
+                  "id": "C",
+                  "text": "5x^2y and 5x^2z"
+                },
+                {
+                  "id": "D",
+                  "text": "5x^2y and 5xy"
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should ignore coefficient/sign differences but require the same letters and exponents."
+            },
+            {
+              "id": "similar-and-dissimilar-terms-core-written1",
+              "type": "written",
+              "prompt": "A learner says 2ab and 7a^2b are similar because both contain a and b. Diagnose the missing condition.",
+              "rubric": "A satisfactory answer says the exponents must also match; a has exponent 1 in ab and exponent 2 in a^2b.",
+              "sample_answer": "They are not similar. The letters are both a and b, but the exponent on a is different."
+            }
+          ],
+          "key_prerequisites": [
+            "expressions-and-terms"
+          ]
+        }
+      ],
+      "tags": [
+        "algebra",
+        "expressions"
+      ]
+    },
+    {
+      "id": "degree-and-homogeneity",
+      "title": "Degree and Homogeneity",
+      "summary": "Find term degree by summing exponents and classify expressions by the degrees of their terms.",
+      "knowledge_points": [
+        {
+          "id": "degree-and-homogeneity-core",
+          "title": "Degree counts literal factors",
+          "exposition": "The degree of a term is the number of literal factors, found by adding the exponents of its letters. Terms of the same degree are homogeneous. The degree of a polynomial is the degree of its highest-degree term.",
+          "example": "Rule consequences: 7x^2y^2 has degree 4 because 2 + 2 = 4. abc has degree 3 because each letter has exponent 1. 2a^2bx^3 has degree 6 because 2 + 1 + 3 = 6. In x^5 + 3x^2y + y, the polynomial degree is 5, and the terms are not homogeneous.",
+          "problems": [
+            {
+              "id": "degree-and-homogeneity-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "What is the degree of 4a^3bc^2?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "3"
+                },
+                {
+                  "id": "B",
+                  "text": "4"
+                },
+                {
+                  "id": "C",
+                  "text": "6"
+                },
+                {
+                  "id": "D",
+                  "text": "10"
+                }
+              ],
+              "correct_answer": "C",
+              "rubric": "The answer should add exponents of literal factors: 3 + 1 + 2."
+            },
+            {
+              "id": "degree-and-homogeneity-core-written1",
+              "type": "written",
+              "prompt": "Decide whether 2x^3 + 5x^2y - 7xy^2 is homogeneous, and state the degree of the polynomial.",
+              "rubric": "A satisfactory answer computes each term degree as 3 and says the polynomial is homogeneous of degree 3.",
+              "sample_answer": "It is homogeneous. The degrees are 3, 2 + 1 = 3, and 1 + 2 = 3, so the polynomial has degree 3."
+            }
+          ],
+          "key_prerequisites": [
+            "similar-and-dissimilar-terms",
+            "powers-and-exponents"
+          ]
+        }
+      ],
+      "tags": [
+        "algebra",
+        "expressions"
+      ]
+    },
+    {
+      "id": "monomials-and-polynomials",
+      "title": "Monomials and Polynomials",
+      "summary": "Classify expressions by number of terms and identify binomials and trinomials.",
+      "knowledge_points": [
+        {
+          "id": "monomials-and-polynomials-core",
+          "title": "Names by term count",
+          "exposition": "A monomial is an algebraic expression of one term. A polynomial has more than one term. A polynomial of two terms is a binomial, and one of three terms is a trinomial. Term count is determined after splitting by plus and minus signs, not by counting letters or factors.",
+          "example": "Rule consequences: 3x^2y is a monomial because it is one term. 7x^3 - 2xy is a binomial because it has two terms. 3y^4 - z^2 + 3yz^2 is a trinomial. 4ab is not a binomial merely because it has two letters; it is one product term.",
+          "problems": [
+            {
+              "id": "monomials-and-polynomials-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "Which expression is a binomial?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "5ab"
+                },
+                {
+                  "id": "B",
+                  "text": "x^2 - 3y"
+                },
+                {
+                  "id": "C",
+                  "text": "a + b - c"
+                },
+                {
+                  "id": "D",
+                  "text": "7x^3yz"
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "The answer should classify by two signed terms, not number of factors."
+            },
+            {
+              "id": "monomials-and-polynomials-core-written1",
+              "type": "written",
+              "prompt": "Create a homogeneous trinomial of degree 4 and explain why it satisfies both conditions.",
+              "rubric": "A satisfactory answer gives three terms, each of degree 4, and names both the term-count and degree conditions.",
+              "sample_answer": "x^4 + 2x^2y^2 - 3y^4 is a homogeneous trinomial: it has three terms, and each term has degree 4."
+            }
+          ],
+          "key_prerequisites": [
+            "expressions-and-terms",
+            "degree-and-homogeneity"
+          ]
+        }
+      ],
+      "tags": [
+        "algebra",
+        "expressions"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "letters-as-numbers",
+      "to": "choosing-a-base-variable",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Choosing a variable depends on understanding letters as numbers."
+      }
+    },
+    {
+      "from": "choosing-a-base-variable",
+      "to": "equations-from-relations",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Equations are formed from expressions for related quantities."
+      }
+    },
+    {
+      "from": "letters-as-numbers",
+      "to": "coefficients-as-repeated-addition",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Coefficients count copies of a represented quantity."
+      }
+    },
+    {
+      "from": "coefficients-as-repeated-addition",
+      "to": "plus-versus-coefficient",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Learners must know coefficient meaning before deciding between coefficient and plus notation."
+      }
+    },
+    {
+      "from": "plus-versus-coefficient",
+      "to": "minus-and-negative-relation",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Minus notation extends expression writing with opposite or subtractive relations."
+      }
+    },
+    {
+      "from": "coefficients-as-repeated-addition",
+      "to": "multiplication-notation",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Compact product notation builds on repeated copies and coefficients."
+      }
+    },
+    {
+      "from": "multiplication-notation",
+      "to": "powers-and-exponents",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Exponents abbreviate repeated multiplication."
+      }
+    },
+    {
+      "from": "plus-versus-coefficient",
+      "to": "powers-and-exponents",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Learners must distinguish repeated addition from repeated multiplication."
+      }
+    },
+    {
+      "from": "multiplication-notation",
+      "to": "division-and-fraction-form",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Fraction-form division often contains product denominators."
+      }
+    },
+    {
+      "from": "minus-and-negative-relation",
+      "to": "expressions-and-terms",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Terms carry plus or minus signs."
+      }
+    },
+    {
+      "from": "powers-and-exponents",
+      "to": "expressions-and-terms",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Terms can include powers."
+      }
+    },
+    {
+      "from": "division-and-fraction-form",
+      "to": "expressions-and-terms",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Terms can include fractional forms."
+      }
+    },
+    {
+      "from": "expressions-and-terms",
+      "to": "similar-and-dissimilar-terms",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Similarity is a classification of terms."
+      }
+    },
+    {
+      "from": "similar-and-dissimilar-terms",
+      "to": "degree-and-homogeneity",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Degree and homogeneity use term structure and exponents."
+      }
+    },
+    {
+      "from": "powers-and-exponents",
+      "to": "degree-and-homogeneity",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Degree is computed from exponents."
+      }
+    },
+    {
+      "from": "expressions-and-terms",
+      "to": "monomials-and-polynomials",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Monomial and polynomial names depend on term count."
+      }
+    },
+    {
+      "from": "degree-and-homogeneity",
+      "to": "monomials-and-polynomials",
+      "kind": "prerequisite",
+      "metadata": {
+        "label": "Homogeneous polynomial tasks require degree."
+      }
+    },
+    {
+      "from": "choosing-a-base-variable",
+      "to": "coefficients-as-repeated-addition",
+      "kind": "association",
+      "metadata": {
+        "label": "Both involve expressions like 4x for related quantities."
+      }
+    },
+    {
+      "from": "minus-and-negative-relation",
+      "to": "plus-versus-coefficient",
+      "kind": "association",
+      "metadata": {
+        "label": "Both contrast notation choices in expression writing."
+      }
+    },
+    {
+      "from": "equations-from-relations",
+      "to": "choosing-a-base-variable",
+      "kind": "encompassing",
+      "weight": 0.8,
+      "metadata": {
+        "label": "Equation-modeling practice exercises base-variable choices."
+      }
+    },
+    {
+      "from": "plus-versus-coefficient",
+      "to": "coefficients-as-repeated-addition",
+      "kind": "encompassing",
+      "weight": 0.7,
+      "metadata": {
+        "label": "Choosing plus versus coefficient exercises coefficient meaning."
+      }
+    },
+    {
+      "from": "powers-and-exponents",
+      "to": "multiplication-notation",
+      "kind": "encompassing",
+      "weight": 0.7,
+      "metadata": {
+        "label": "Exponent practice exercises product notation."
+      }
+    },
+    {
+      "from": "similar-and-dissimilar-terms",
+      "to": "expressions-and-terms",
+      "kind": "encompassing",
+      "weight": 0.7,
+      "metadata": {
+        "label": "Term-similarity classification requires term parsing."
+      }
+    },
+    {
+      "from": "degree-and-homogeneity",
+      "to": "powers-and-exponents",
+      "kind": "encompassing",
+      "weight": 0.7,
+      "metadata": {
+        "label": "Degree practice exercises exponent interpretation."
+      }
+    },
+    {
+      "from": "monomials-and-polynomials",
+      "to": "expressions-and-terms",
+      "kind": "encompassing",
+      "weight": 0.8,
+      "metadata": {
+        "label": "Classifying expressions by term count strongly exercises term parsing."
+      }
+    }
+  ]
+}

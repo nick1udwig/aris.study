@@ -26,6 +26,7 @@ type TutorTrajectory struct {
 	CourseID  ID                    `json:"course_id"`
 	LearnerID ID                    `json:"learner_id,omitempty"`
 	Learner   *LearnerProfile       `json:"learner,omitempty"`
+	Events    []Event               `json:"events,omitempty"`
 	Steps     []TutorTrajectoryStep `json:"steps"`
 }
 
@@ -104,6 +105,15 @@ func (trajectory TutorTrajectory) Validate(course Course) error {
 	if err != nil {
 		return err
 	}
+	learnerID := harnessLearner(trajectory).LearnerID
+	for index, event := range trajectory.Events {
+		if event.LearnerID != learnerID {
+			return fmt.Errorf("event %d learner %q does not match trajectory learner %q", index+1, event.LearnerID, learnerID)
+		}
+		if event.CourseID != "" && event.CourseID != course.ID {
+			return fmt.Errorf("event %d course %q is unavailable in the single-course harness", index+1, event.CourseID)
+		}
+	}
 	seen := map[string]bool{}
 	for index, step := range trajectory.Steps {
 		location := fmt.Sprintf("step %d", index+1)
@@ -177,7 +187,7 @@ func RunTutorHarness(ctx context.Context, config TutorHarnessConfig) (TutorHarne
 			if err := ctx.Err(); err != nil {
 				return report, err
 			}
-			result := runTutorHarnessStep(ctx, config, learner, model, effort, step)
+			result := runTutorHarnessStep(ctx, config, learner, model, effort, step, report.GeneratedAt)
 			modelResult.Steps = append(modelResult.Steps, result)
 			if result.Error != "" {
 				config.Logger.Warnf("tutor harness step failed model=%s step=%s error=%s", model, step.ID, result.Error)
@@ -189,13 +199,14 @@ func RunTutorHarness(ctx context.Context, config TutorHarnessConfig) (TutorHarne
 	return report, nil
 }
 
-func runTutorHarnessStep(ctx context.Context, config TutorHarnessConfig, learner LearnerProfile, model, effort string, step TutorTrajectoryStep) TutorHarnessStepResult {
+func runTutorHarnessStep(ctx context.Context, config TutorHarnessConfig, learner LearnerProfile, model, effort string, step TutorTrajectoryStep, snapshotAt time.Time) TutorHarnessStepResult {
 	result := TutorHarnessStepResult{StepID: step.ID, Action: step.Action, Input: step.Text}
 	switch step.Action {
 	case TutorHarnessAsk, TutorHarnessGeneralAsk:
 		request := TutorRequest{
-			Course:  config.Course,
-			Learner: learner,
+			Course:        config.Course,
+			Learner:       learner,
+			Introspection: newSnapshotTutorContextReader(learner, []Course{config.Course}, config.Trajectory.Events, snapshotAt),
 			Question: TutorQuestion{
 				LearnerID:   learner.LearnerID,
 				CourseID:    config.Course.ID,
@@ -237,10 +248,18 @@ func runTutorHarnessStep(ctx context.Context, config TutorHarnessConfig, learner
 			result.Error = err.Error()
 			return result
 		}
+		capability, ok := courseCapability(config.Course, CapabilityRef{
+			CourseID: config.Course.ID, ReleaseID: config.Course.ReleaseID, CapabilityID: knowledgePoint.ID,
+		})
+		if !ok {
+			result.Error = fmt.Sprintf("knowledge point %q has no authored capability", knowledgePoint.ID)
+			return result
+		}
 		request := AnswerEvaluationRequest{
 			Course:         config.Course,
 			Node:           node,
 			KnowledgePoint: knowledgePoint,
+			Capability:     capability,
 			Problem:        problem,
 			Answer:         step.Text,
 			Learner:        learner,
@@ -299,11 +318,11 @@ func harnessLearner(trajectory TutorTrajectory) LearnerProfile {
 			learner.LearnerID = learnerID
 		}
 	}
-	if learner.Mastery == nil {
-		learner.Mastery = map[ID]MasteryRecord{}
+	if learner.CapabilityState == nil {
+		learner.CapabilityState = map[string]CapabilityState{}
 	}
-	if learner.Reviews == nil {
-		learner.Reviews = map[ID]ReviewRecord{}
+	if learner.ActivityProgress == nil {
+		learner.ActivityProgress = map[string]ActivityProgress{}
 	}
 	if learner.Queues == nil {
 		learner.Queues = map[ID]LessonQueue{}

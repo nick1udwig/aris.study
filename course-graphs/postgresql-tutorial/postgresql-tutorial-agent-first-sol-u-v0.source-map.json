@@ -1,0 +1,1805 @@
+{
+  "schema_version": 2,
+  "course_id": "postgresql-tutorial-agent-first",
+  "release_id": "postgresql-tutorial-agent-first@0",
+  "candidate_version": "sol-u-af-v0",
+  "scope": [
+    "Beginner PostgreSQL SQL for shaping, filtering, ordering, aggregating, grouping, and joining small relational tables, then creating a constrained schema and making guarded atomic changes.",
+    "The two user-named local Markdown files are navigation indexes; technical claims are grounded in the version-pinned PostgreSQL 18 pages to which those indexes lead, plus narrowly required PostgreSQL 18 reference sections."
+  ],
+  "target_learner": "An adult beginner comfortable with spreadsheet-like rows and columns but new to SQL and programming.",
+  "available_modalities": [
+    "concise text",
+    "PostgreSQL SQL code",
+    "small source and result tables",
+    "exact SVG process and relationship diagrams"
+  ],
+  "tools_required": [
+    "a PostgreSQL-compatible query client or practice environment"
+  ],
+  "assumed_knowledge": [
+    "basic computer use",
+    "whole-number and decimal arithmetic",
+    "spreadsheet-like rows, columns, and column headings"
+  ],
+  "promise": "Turn raw PostgreSQL tables into trustworthy answers and safe changes, culminating in an overdue-loans report and a verified all-or-nothing return workflow.",
+  "frozen_blueprint": "postgresql-tutorial-agent-first-sol-u-v0.blueprint.yaml",
+  "source_manifest": [
+    {
+      "path": "course-sources/tutorial.md",
+      "sha256": "d7534f9c918e6962b7986cde93b0f0a8cc30bc3bccf3935ec9b4452a08e28474",
+      "bytes": 3160
+    },
+    {
+      "path": "course-sources/tutorial-sql.md",
+      "sha256": "474c8db854deb6ccf4c48b83cb993c604e82ee2971b4b511943c1c031d5511d8",
+      "bytes": 973
+    }
+  ],
+  "corpus_routing": [
+    {
+      "source_anchor": "course-sources/tutorial.md:5-7",
+      "source_atom": "The supplied tutorial declares an introductory, hands-on, non-comprehensive scope and routes learners onward to the SQL-language documentation.",
+      "use": "Learner-contract scope and authorization path to the linked PostgreSQL documentation; not used alone to entail SQL behavior."
+    },
+    {
+      "source_anchor": "course-sources/tutorial-sql.md:5-15",
+      "source_atom": "The supplied Chapter 2 index links the official pages for concepts, tables, insertion, querying, joins, aggregates, updates, and deletions.",
+      "use": "Stable local routing inventory for the user-named material; each taught claim cites the resolved version-pinned page."
+    },
+    {
+      "source_anchor": "course-sources/tutorial.md:26-31",
+      "source_atom": "The supplied Part I index links advanced tutorial pages including foreign keys and transactions.",
+      "use": "Stable local route for the two frozen beginner safety capabilities; unrelated advanced links were not converted into lessons."
+    }
+  ],
+  "external_sources": [
+    "https://www.postgresql.org/docs/18/datatype-character.html",
+    "https://www.postgresql.org/docs/18/datatype-datetime.html",
+    "https://www.postgresql.org/docs/18/datatype-datetime.html#DATATYPE-DATETIME-INPUT",
+    "https://www.postgresql.org/docs/18/datatype-numeric.html",
+    "https://www.postgresql.org/docs/18/ddl-constraints.html",
+    "https://www.postgresql.org/docs/18/ddl-constraints.html#DDL-CONSTRAINTS-FK",
+    "https://www.postgresql.org/docs/18/ddl-constraints.html#DDL-CONSTRAINTS-NOT-NULL",
+    "https://www.postgresql.org/docs/18/ddl-constraints.html#DDL-CONSTRAINTS-PRIMARY-KEYS",
+    "https://www.postgresql.org/docs/18/dml-update.html#DML-UPDATE",
+    "https://www.postgresql.org/docs/18/functions-aggregate.html#FUNCTIONS-AGGREGATE-TABLE",
+    "https://www.postgresql.org/docs/18/functions-comparison.html",
+    "https://www.postgresql.org/docs/18/functions-comparison.html#FUNCTIONS-COMPARISON",
+    "https://www.postgresql.org/docs/18/functions-math.html#FUNCTIONS-MATH-OP-TABLE",
+    "https://www.postgresql.org/docs/18/queries-limit.html#QUERIES-LIMIT",
+    "https://www.postgresql.org/docs/18/queries-order.html#QUERIES-ORDER",
+    "https://www.postgresql.org/docs/18/queries-select-lists.html#QUERIES-SELECT-LIST-ITEMS",
+    "https://www.postgresql.org/docs/18/queries-table-expressions.html",
+    "https://www.postgresql.org/docs/18/queries-table-expressions.html#QUERIES-GROUP",
+    "https://www.postgresql.org/docs/18/queries-table-expressions.html#QUERIES-JOIN",
+    "https://www.postgresql.org/docs/18/queries-table-expressions.html#QUERIES-WHERE",
+    "https://www.postgresql.org/docs/18/sql-delete.html#SQL-DELETE",
+    "https://www.postgresql.org/docs/18/sql-expressions.html#SQL-SYNTAX-COLLATE-EXPRS",
+    "https://www.postgresql.org/docs/18/sql-insert.html",
+    "https://www.postgresql.org/docs/18/sql-insert.html#SQL-INSERT",
+    "https://www.postgresql.org/docs/18/sql-select.html",
+    "https://www.postgresql.org/docs/18/sql-select.html#SQL-SELECT-OMITTED-FROM",
+    "https://www.postgresql.org/docs/18/sql-syntax-lexical.html#SQL-PRECEDENCE",
+    "https://www.postgresql.org/docs/18/sql-syntax-lexical.html#SQL-SYNTAX-CONSTANTS-GENERIC",
+    "https://www.postgresql.org/docs/18/sql-syntax-lexical.html#SQL-SYNTAX-CONSTANTS-NUMERIC",
+    "https://www.postgresql.org/docs/18/sql-syntax-lexical.html#SQL-SYNTAX-STRINGS",
+    "https://www.postgresql.org/docs/18/sql-update.html#SQL-UPDATE",
+    "https://www.postgresql.org/docs/18/transaction-iso.html#XACT-READ-COMMITTED",
+    "https://www.postgresql.org/docs/18/tutorial-agg.html#TUTORIAL-AGG",
+    "https://www.postgresql.org/docs/18/tutorial-concepts.html",
+    "https://www.postgresql.org/docs/18/tutorial-delete.html#TUTORIAL-DELETE",
+    "https://www.postgresql.org/docs/18/tutorial-fk.html",
+    "https://www.postgresql.org/docs/18/tutorial-join.html",
+    "https://www.postgresql.org/docs/18/tutorial-join.html#TUTORIAL-JOIN",
+    "https://www.postgresql.org/docs/18/tutorial-populate.html",
+    "https://www.postgresql.org/docs/18/tutorial-populate.html#TUTORIAL-POPULATE",
+    "https://www.postgresql.org/docs/18/tutorial-select.html#TUTORIAL-SELECT",
+    "https://www.postgresql.org/docs/18/tutorial-table.html",
+    "https://www.postgresql.org/docs/18/tutorial-transactions.html#TUTORIAL-TRANSACTIONS",
+    "https://www.postgresql.org/docs/18/tutorial-update.html#TUTORIAL-UPDATE",
+    "https://www.postgresql.org/docs/18/typeconv-oper.html"
+  ],
+  "entries": [
+    {
+      "source_anchor": "course-sources/tutorial-sql.md:11 → PostgreSQL 18 SELECT, “Omitted FROM Clauses” (https://www.postgresql.org/docs/18/sql-select.html#SQL-SELECT-OMITTED-FROM)",
+      "source_atom": "PostgreSQL permits an omitted FROM clause for computing simple expressions and shows SELECT 2+2 producing one result row.",
+      "learner_action": "Compute one literal numeric expression with SELECT and give its result column a useful name.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-expression-result",
+      "knowledge_point_id": "pg-sql-expression-result-core",
+      "verdict": "supported"
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §7.3.1–7.3.2 (https://www.postgresql.org/docs/18/queries-select-lists.html#QUERIES-SELECT-LIST-ITEMS)",
+      "source_atom": "A select list can contain constant arithmetic expressions, and AS assigns output-column labels.",
+      "learner_action": "Compute one literal numeric expression with SELECT and give its result column a useful name.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-expression-result",
+      "knowledge_point_id": "pg-sql-expression-result-core",
+      "verdict": "supported"
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §9.3 (https://www.postgresql.org/docs/18/functions-math.html#FUNCTIONS-MATH-OP-TABLE)",
+      "source_atom": "PostgreSQL provides arithmetic operators for numeric expressions, including addition, subtraction, multiplication, and division.",
+      "learner_action": "Compute one literal numeric expression with SELECT and give its result column a useful name.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-expression-result",
+      "knowledge_point_id": "pg-sql-expression-result-core",
+      "verdict": "supported"
+    },
+    {
+      "source_anchor": "course-sources/tutorial-sql.md:11 → PostgreSQL 18 §2.5 (https://www.postgresql.org/docs/18/tutorial-select.html#TUTORIAL-SELECT)",
+      "source_atom": "The tutorial defines the select list as the columns to return, shows an explicit ordered column list, and defines * as all columns.",
+      "learner_action": "Use the SELECT list to choose result columns and put them in the required order.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-project-columns",
+      "knowledge_point_id": "pg-sql-project-columns-core",
+      "verdict": "supported"
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §7.3.1 (https://www.postgresql.org/docs/18/queries-select-lists.html#QUERIES-SELECT-LIST-ITEMS)",
+      "source_atom": "The select list determines output columns and is an ordered comma-separated list of value expressions or column names.",
+      "learner_action": "Use the SELECT list to choose result columns and put them in the required order.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-project-columns",
+      "knowledge_point_id": "pg-sql-project-columns-core",
+      "verdict": "supported",
+      "conditions": "A bare table name can be a valid whole-row composite expression in PostgreSQL, but it does not satisfy a contract for separate named columns."
+    },
+    {
+      "source_anchor": "course-sources/tutorial-sql.md:11 → PostgreSQL 18 §2.5 (https://www.postgresql.org/docs/18/tutorial-select.html#TUTORIAL-SELECT)",
+      "source_atom": "A WHERE qualification contains a Boolean expression and returns only rows for which it is true.",
+      "learner_action": "Use one WHERE comparison to retain exactly the rows that satisfy a stated cutoff or category.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-filter-rows",
+      "knowledge_point_id": "pg-sql-filter-rows-core",
+      "verdict": "supported"
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §7.2.2 (https://www.postgresql.org/docs/18/queries-table-expressions.html#QUERIES-WHERE)",
+      "source_atom": "Each row from FROM is checked against the search condition and qualifying rows are retained.",
+      "learner_action": "Use one WHERE comparison to retain exactly the rows that satisfy a stated cutoff or category.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-filter-rows",
+      "knowledge_point_id": "pg-sql-filter-rows-core",
+      "verdict": "supported",
+      "conditions": "Example column types are stated; integer due_day comparisons cannot be silently transferred to date columns. Exact quoted text tokens appear in complete examples or multiple-choice options, so learners are not asked to construct their quoting."
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §10.2, operator type resolution (https://www.postgresql.org/docs/18/typeconv-oper.html)",
+      "source_atom": "During operator resolution, an unknown-type literal can be assumed to have the same type as the known operand, which explains why a quoted numeric constant can be coerced in a numeric comparison.",
+      "learner_action": "Use one WHERE comparison to retain exactly the rows that satisfy a stated cutoff or category.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-filter-rows",
+      "knowledge_point_id": "pg-sql-filter-rows-core",
+      "verdict": "supported",
+      "conditions": "The coercion depends on operator/type context; writing numeric constants as numeric literals communicates intent directly."
+    },
+    {
+      "source_anchor": "course-sources/tutorial-sql.md:11 → PostgreSQL 18 §2.5 (https://www.postgresql.org/docs/18/tutorial-select.html#TUTORIAL-SELECT)",
+      "source_atom": "The tutorial permits AND, OR, and NOT in a WHERE qualification.",
+      "learner_action": "Translate a multi-part rule into an explicitly grouped PostgreSQL WHERE predicate.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-combine-predicates",
+      "knowledge_point_id": "pg-sql-combine-predicates-core",
+      "verdict": "supported"
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §4.1.6 (https://www.postgresql.org/docs/18/sql-syntax-lexical.html#SQL-PRECEDENCE)",
+      "source_atom": "PostgreSQL precedence places NOT above AND and AND above OR; parentheses request a different explicit grouping.",
+      "learner_action": "Translate a multi-part rule into an explicitly grouped PostgreSQL WHERE predicate.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-combine-predicates",
+      "knowledge_point_id": "pg-sql-combine-predicates-core",
+      "verdict": "supported",
+      "conditions": "Every instructional operand has an explicitly supplied concrete value, so the acquisition cases require only two-valued Boolean reasoning. Exact text and Boolean predicate tokens are supplied in construction prompts; grading targets Boolean grouping rather than literal syntax."
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §9.2 (https://www.postgresql.org/docs/18/functions-comparison.html#FUNCTIONS-COMPARISON)",
+      "source_atom": "Ordinary comparisons with a null input yield unknown; scalar missingness is tested with IS NULL or IS NOT NULL.",
+      "learner_action": "Use IS NULL and IS NOT NULL instead of ordinary equality to classify missing scalar values.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-test-null",
+      "knowledge_point_id": "pg-sql-test-null-core",
+      "verdict": "supported",
+      "conditions": "The introductory inverse relationship is restricted to scalar columns; row-valued expressions have additional documented behavior."
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §4.1.2.1 (https://www.postgresql.org/docs/18/sql-syntax-lexical.html#SQL-SYNTAX-STRINGS)",
+      "source_atom": "Single quotes delimit a string constant, including the distinct zero-character string written as two adjacent quotes.",
+      "learner_action": "Use IS NULL and IS NOT NULL instead of ordinary equality to classify missing scalar values.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "pg-sql-test-null",
+      "knowledge_point_id": "pg-sql-test-null-core",
+      "verdict": "supported",
+      "conditions": "Meanings such as “not returned” or “unresolved” are explicitly stipulated by each hypothetical schema rather than inferred from SQL NULL itself. The exact empty-string token is supplied where needed; grading targets the missing-versus-empty distinction rather than quote construction."
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §7.2.2, WHERE clause (https://www.postgresql.org/docs/18/queries-table-expressions.html#QUERIES-WHERE)",
+      "source_atom": "A WHERE search condition retains a row only when its result is true; rows producing false or null are discarded.",
+      "learner_action": "Use IS NULL and IS NOT NULL instead of ordinary equality to classify missing scalar values.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-test-null",
+      "knowledge_point_id": "pg-sql-test-null-core",
+      "verdict": "supported"
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §4.1.2.7 typed constants (https://www.postgresql.org/docs/18/sql-syntax-lexical.html#SQL-SYNTAX-CONSTANTS-GENERIC) and §8.5 date/time types (https://www.postgresql.org/docs/18/datatype-datetime.html)",
+      "source_atom": "DATE followed by a single-quoted value is an explicit typed date constant used by the supplied rows.",
+      "learner_action": "Use IS NULL and IS NOT NULL instead of ordinary equality to classify missing scalar values.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-test-null",
+      "knowledge_point_id": "pg-sql-test-null-core",
+      "verdict": "supported",
+      "conditions": "The exact DATE literal tokens are supplied; learners are assessed on NULL predicates rather than typed-literal syntax."
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §7.5 (https://www.postgresql.org/docs/18/queries-order.html#QUERIES-ORDER)",
+      "source_atom": "Without ORDER BY row order is unspecified; later sort expressions order rows tied on earlier expressions, and each direction and null placement can be stated.",
+      "learner_action": "Sort with explicit directions and a unique tie-break key before applying LIMIT.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-top-n",
+      "knowledge_point_id": "pg-sql-top-n-core",
+      "verdict": "supported",
+      "conditions": "Text order depends on collation, and DESC defaults to NULLS FIRST unless NULLS LAST is stated or the course data guarantees every value is present."
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §7.6 (https://www.postgresql.org/docs/18/queries-limit.html#QUERIES-LIMIT)",
+      "source_atom": "LIMIT returns only part of the result and needs an ORDER BY that constrains rows into a unique order to avoid an unpredictable subset.",
+      "learner_action": "Sort with explicit directions and a unique tie-break key before applying LIMIT.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-top-n",
+      "knowledge_point_id": "pg-sql-top-n-core",
+      "verdict": "supported",
+      "conditions": "The tie-break key must actually be unique, and repeatability assumes the compared data have not changed between executions."
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §4.2.10, collation expressions (https://www.postgresql.org/docs/18/sql-expressions.html#SQL-SYNTAX-COLLATE-EXPRS)",
+      "source_atom": "A COLLATE clause overrides the collation used by an order-sensitive expression, including an ORDER BY expression.",
+      "learner_action": "Sort with explicit directions and a unique tie-break key before applying LIMIT.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-top-n",
+      "knowledge_point_id": "pg-sql-top-n-core",
+      "verdict": "supported"
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §4.1.2.7 typed constants (https://www.postgresql.org/docs/18/sql-syntax-lexical.html#SQL-SYNTAX-CONSTANTS-GENERIC) and §8.5 date/time types (https://www.postgresql.org/docs/18/datatype-datetime.html)",
+      "source_atom": "DATE and TIMESTAMP followed by single-quoted values are explicit typed constants, and PostgreSQL defines date and timestamp ordering over their respective data types.",
+      "learner_action": "Sort with explicit directions and a unique tie-break key before applying LIMIT.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-top-n",
+      "knowledge_point_id": "pg-sql-top-n-core",
+      "verdict": "supported",
+      "conditions": "Prompts supply the exact DATE and TIMESTAMP literal tokens; learners are assessed on ordering and tie-breaking rather than literal syntax."
+    },
+    {
+      "source_anchor": "course-sources/tutorial-sql.md:13 → PostgreSQL 18 §2.7 (https://www.postgresql.org/docs/18/tutorial-agg.html#TUTORIAL-AGG)",
+      "source_atom": "An aggregate computes one result from multiple input rows; PostgreSQL supplies count, sum, avg, max, and min.",
+      "learner_action": "Choose COUNT, SUM, AVG, MIN, or MAX to answer a one-value question about the rows entering an aggregate.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-aggregate-rows",
+      "knowledge_point_id": "pg-sql-aggregate-rows-core",
+      "verdict": "supported"
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §9.21 (https://www.postgresql.org/docs/18/functions-aggregate.html#FUNCTIONS-AGGREGATE-TABLE)",
+      "source_atom": "COUNT(*) counts input rows, SUM totals a numeric input, AVG computes its mean, and MIN or MAX selects an extreme.",
+      "learner_action": "Choose COUNT, SUM, AVG, MIN, or MAX to answer a one-value question about the rows entering an aggregate.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-aggregate-rows",
+      "knowledge_point_id": "pg-sql-aggregate-rows-core",
+      "verdict": "supported",
+      "conditions": "All column inputs in this lesson are explicitly stipulated present; missing-input and empty-input behavior is deferred. The one text row-filter fragment is supplied exactly, so grading targets aggregate selection and application rather than literal syntax."
+    },
+    {
+      "source_anchor": "course-sources/tutorial-sql.md:13 → PostgreSQL 18 §2.7 (https://www.postgresql.org/docs/18/tutorial-agg.html#TUTORIAL-AGG)",
+      "source_atom": "GROUP BY with aggregates produces one output row per key, and each aggregate uses rows matching that key.",
+      "learner_action": "Partition input rows by a group key and compute a separate aggregate for each distinct key.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-group-summaries",
+      "knowledge_point_id": "pg-sql-group-summaries-core",
+      "verdict": "supported"
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §7.2.3 (https://www.postgresql.org/docs/18/queries-table-expressions.html#QUERIES-GROUP)",
+      "source_atom": "Rows sharing grouped values become one group row; grouped select lists use grouping columns or aggregate expressions.",
+      "learner_action": "Partition input rows by a group key and compute a separate aggregate for each distinct key.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-group-summaries",
+      "knowledge_point_id": "pg-sql-group-summaries-core",
+      "verdict": "supported",
+      "conditions": "This introduction supplies every group-key value and requires ordinary selected labels to appear explicitly in GROUP BY; advanced dependency exceptions are deferred. Any Boolean row-filter token in a construction prompt is supplied exactly, so grading remains on partitioning."
+    },
+    {
+      "source_anchor": "course-sources/tutorial-sql.md:13 → PostgreSQL 18 §2.7 (https://www.postgresql.org/docs/18/tutorial-agg.html#TUTORIAL-AGG)",
+      "source_atom": "WHERE selects aggregate input rows before grouping; HAVING selects group rows after groups and aggregates are computed.",
+      "learner_action": "Place source-row conditions in WHERE and aggregate-result thresholds in HAVING.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-filter-groups",
+      "knowledge_point_id": "pg-sql-filter-groups-core",
+      "verdict": "supported"
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §7.2.3 (https://www.postgresql.org/docs/18/queries-table-expressions.html#QUERIES-GROUP)",
+      "source_atom": "After WHERE, GROUP BY forms groups and HAVING eliminates group rows that do not satisfy its condition.",
+      "learner_action": "Place source-row conditions in WHERE and aggregate-result thresholds in HAVING.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-filter-groups",
+      "knowledge_point_id": "pg-sql-filter-groups-core",
+      "verdict": "supported",
+      "conditions": "Nonaggregate group-key conditions can be legal in HAVING, but ungrouped source columns cannot be referenced there; HAVING need not always contain an aggregate. Construction prompts supply exact text, Boolean, or NULL row-filter fragments, so grading targets WHERE-versus-HAVING placement."
+    },
+    {
+      "source_anchor": "PostgreSQL 18 SELECT, HAVING clause (https://www.postgresql.org/docs/18/sql-select.html)",
+      "source_atom": "HAVING filters group rows and can turn a query into a grouped query even without explicit GROUP BY.",
+      "learner_action": "Place source-row conditions in WHERE and aggregate-result thresholds in HAVING.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-filter-groups",
+      "knowledge_point_id": "pg-sql-filter-groups-core",
+      "verdict": "supported",
+      "conditions": "The introductory decision rule intentionally excludes advanced implicit-single-group HAVING forms."
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §4.1.2.7 typed constants (https://www.postgresql.org/docs/18/sql-syntax-lexical.html#SQL-SYNTAX-CONSTANTS-GENERIC) and §8.5 date/time types (https://www.postgresql.org/docs/18/datatype-datetime.html)",
+      "source_atom": "DATE followed by a single-quoted value is an explicit typed date constant used by the supplied row data.",
+      "learner_action": "Place source-row conditions in WHERE and aggregate-result thresholds in HAVING.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-filter-groups",
+      "knowledge_point_id": "pg-sql-filter-groups-core",
+      "verdict": "supported",
+      "conditions": "The exact DATE literal tokens are supplied in prompts; learners use them only as fixed row values while deciding WHERE and HAVING placement."
+    },
+    {
+      "source_anchor": "course-sources/tutorial.md:22; course-sources/tutorial-sql.md:12; PostgreSQL 18 §2.6 “Joins Between Tables”, paragraphs 1-8 and footnote 4; https://www.postgresql.org/docs/18/tutorial-join.html",
+      "source_atom": "A join combines rows according to a pairing expression; an inner join omits unmatched rows, duplicate source names need qualification, and pairwise tracing is a conceptual result model rather than a physical-algorithm claim.",
+      "learner_action": "Write and trace an explicit INNER JOIN whose ON equality keeps only related row pairs.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-inner-join",
+      "knowledge_point_id": "pg-sql-inner-join-core",
+      "verdict": "supported",
+      "conditions": "Teach every matching pair, including duplicate matches; label the row-pair diagram conceptual and not an execution plan."
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §7.2.1.1 “Joined Tables”, Cross join and Qualified joins; https://www.postgresql.org/docs/18/queries-table-expressions.html",
+      "source_atom": "CROSS JOIN, INNER JOIN ON TRUE, and a two-table comma list are Cartesian forms, while a qualified INNER JOIN requires ON, USING, or NATURAL.",
+      "learner_action": "Write and trace an explicit INNER JOIN whose ON equality keeps only related row pairs.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-inner-join",
+      "knowledge_point_id": "pg-sql-inner-join-core",
+      "verdict": "supported",
+      "conditions": "Do not claim that simply omitting ON from qualified INNER JOIN creates a Cartesian product; that fragment is a syntax error."
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §2.6 governing join rule synthesized with the hypothetical tool-library throughline; https://www.postgresql.org/docs/18/tutorial-join.html",
+      "source_atom": "The generic equality-pairing rule can be applied to constructed loans, members, tools, and other supplied schemas without treating those invented records as source facts.",
+      "learner_action": "Write and trace an explicit INNER JOIN whose ON equality keeps only related row pairs.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "pg-sql-inner-join",
+      "knowledge_point_id": "pg-sql-inner-join-core",
+      "verdict": "supported",
+      "conditions": "Keep all domain tables and rows explicitly hypothetical or supplied in the task."
+    },
+    {
+      "source_anchor": "course-sources/tutorial.md:22; course-sources/tutorial-sql.md:12; PostgreSQL 18 §2.6 “Joins Between Tables”, outer-join paragraphs; https://www.postgresql.org/docs/18/tutorial-join.html",
+      "source_atom": "A left outer join emits every left row at least once and substitutes nulls for the right-side columns when no match exists.",
+      "learner_action": "Use LEFT JOIN to keep every left-table row and trace matching multiplicity or null-extension.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-left-join",
+      "knowledge_point_id": "pg-sql-left-join-core",
+      "verdict": "supported",
+      "conditions": "State “at least once” and preserve every duplicate match in the result trace."
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §7.2.1.1 “Joined Tables”, left outer join definition; https://www.postgresql.org/docs/18/queries-table-expressions.html#QUERIES-JOIN",
+      "source_atom": "LEFT OUTER JOIN first performs the inner join and then adds one null-extended result for each unmatched row of the left source; OUTER is optional syntax.",
+      "learner_action": "Use LEFT JOIN to keep every left-table row and trace matching multiplicity or null-extension.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-left-join",
+      "knowledge_point_id": "pg-sql-left-join-core",
+      "verdict": "supported",
+      "conditions": "Keep the capability to left-side preservation, matching multiplicity, and null-extension."
+    },
+    {
+      "source_anchor": "PostgreSQL 18 outer-join preservation rule synthesized with hypothetical inventories and rosters; https://www.postgresql.org/docs/18/tutorial-join.html; https://www.postgresql.org/docs/18/queries-table-expressions.html#QUERIES-JOIN",
+      "source_atom": "The preservation rule can support complete constructed inventories when the prompt identifies which source is the guaranteed left population.",
+      "learner_action": "Use LEFT JOIN to keep every left-table row and trace matching multiplicity or null-extension.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "pg-sql-left-join",
+      "knowledge_point_id": "pg-sql-left-join-core",
+      "verdict": "supported",
+      "conditions": "Mark the domain records as hypothetical and state which population the result must preserve."
+    },
+    {
+      "source_anchor": "course-sources/tutorial.md:18-19; course-sources/tutorial-sql.md:8-9; PostgreSQL 18 §2.2 “Concepts”, paragraph 2, and §2.3 “Creating a New Table”, paragraphs 1-6; https://www.postgresql.org/docs/18/tutorial-concepts.html; https://www.postgresql.org/docs/18/tutorial-table.html",
+      "source_atom": "Every table row has the same named typed columns, and CREATE TABLE defines a table by listing its column names and data types.",
+      "learner_action": "Translate a supplied record specification into a CREATE TABLE statement with named, correctly typed columns.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-create-table",
+      "knowledge_point_id": "pg-sql-create-table-core",
+      "verdict": "supported",
+      "conditions": "Keep the capability to translating supplied field requirements; do not imply that one observed value is enough to infer a durable type."
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §8.1 “Numeric Types”, Table 8.2 and §§8.1.1-8.1.3; https://www.postgresql.org/docs/18/datatype-numeric.html",
+      "source_atom": "integer stores whole numbers, numeric stores exact selectable-precision decimals and is recommended when exactness is required, while real and double precision are inexact.",
+      "learner_action": "Translate a supplied record specification into a CREATE TABLE statement with named, correctly typed columns.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-create-table",
+      "knowledge_point_id": "pg-sql-create-table-core",
+      "verdict": "supported",
+      "conditions": "When precision and scale are assessed, supply both as part of the field requirement."
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §8.3 “Character Types”, Table 8.4 and paragraphs 1-4; https://www.postgresql.org/docs/18/datatype-character.html",
+      "source_atom": "PostgreSQL text is a general-purpose variable-length character type without a declared length limit.",
+      "learner_action": "Translate a supplied record specification into a CREATE TABLE statement with named, correctly typed columns.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-create-table",
+      "knowledge_point_id": "pg-sql-create-table-core",
+      "verdict": "supported",
+      "conditions": "Use text when the supplied field is character data; the documentation does not itself prescribe every domain-specific identifier choice."
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §8.5 “Date/Time Types”, Table 8.9; https://www.postgresql.org/docs/18/datatype-datetime.html",
+      "source_atom": "The PostgreSQL date type stores a calendar date with one-day resolution and no time-of-day field.",
+      "learner_action": "Translate a supplied record specification into a CREATE TABLE statement with named, correctly typed columns.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-create-table",
+      "knowledge_point_id": "pg-sql-create-table-core",
+      "verdict": "supported",
+      "conditions": "Use date only when the supplied requirement is a calendar date without a time; do not generalize it to timestamp requirements."
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §§8.1 and 8.3 synthesized with an explicitly supplied leading-zero, no-arithmetic requirement; https://www.postgresql.org/docs/18/datatype-numeric.html; https://www.postgresql.org/docs/18/datatype-character.html",
+      "source_atom": "When a supplied code must preserve leading zeros and will not participate in arithmetic, a character type preserves the required representation more directly than an integer type.",
+      "learner_action": "Translate a supplied record specification into a CREATE TABLE statement with named, correctly typed columns.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "pg-sql-create-table",
+      "knowledge_point_id": "pg-sql-create-table-core",
+      "verdict": "supported",
+      "conditions": "Require the prompt to state that leading zeros are meaningful and arithmetic is not needed; do not present digit-only appearance as sufficient evidence."
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §5.5 “Constraints”, opening paragraphs; https://www.postgresql.org/docs/18/ddl-constraints.html",
+      "source_atom": "A PostgreSQL constraint gives the database a rule to enforce when data is inserted or updated.",
+      "learner_action": "Mark the supplied row identifier with PRIMARY KEY and predict rejection of duplicate or missing identifiers.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-enforce-table-rules",
+      "knowledge_point_id": "pg-sql-enforce-table-rules-core",
+      "verdict": "supported",
+      "conditions": "Limit this lesson to the primary-key guarantee chosen for a supplied row identity."
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §5.5.4 “Primary Keys”; https://www.postgresql.org/docs/18/ddl-constraints.html#DDL-CONSTRAINTS-PRIMARY-KEYS",
+      "source_atom": "A primary key identifies rows and requires constrained values to be unique and not null; a table can have at most one primary key.",
+      "learner_action": "Mark the supplied row identifier with PRIMARY KEY and predict rejection of duplicate or missing identifiers.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-enforce-table-rules",
+      "knowledge_point_id": "pg-sql-enforce-table-rules-core",
+      "verdict": "supported",
+      "conditions": "Use a supplied single-column identity in this beginner lesson; do not infer identity merely from sample distinctness."
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §5.5.2 “Not-Null Constraints”; https://www.postgresql.org/docs/18/ddl-constraints.html#DDL-CONSTRAINTS-NOT-NULL",
+      "source_atom": "A not-null constraint forbids a column from assuming the null value and is written after the column type.",
+      "learner_action": "Attach NOT NULL to a supplied column that must have a value and distinguish missing values from present values such as zero or empty text.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-require-values",
+      "knowledge_point_id": "pg-sql-require-values-core",
+      "verdict": "supported",
+      "conditions": "Attach the constraint only when the supplied schema rule requires a value."
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §§4.1.2.1 and 4.1.2.6 “String Constants” and “Numeric Constants”, plus §9.2 “Comparison Functions and Operators”; https://www.postgresql.org/docs/18/sql-syntax-lexical.html#SQL-SYNTAX-STRINGS; https://www.postgresql.org/docs/18/sql-syntax-lexical.html#SQL-SYNTAX-CONSTANTS-NUMERIC; https://www.postgresql.org/docs/18/functions-comparison.html",
+      "source_atom": "PostgreSQL has ordinary string and numeric literal values distinct from NULL’s missing-or-unknown meaning, so zero and empty text are present values for a NOT NULL test.",
+      "learner_action": "Attach NOT NULL to a supplied column that must have a value and distinguish missing values from present values such as zero or empty text.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-require-values",
+      "knowledge_point_id": "pg-sql-require-values-core",
+      "verdict": "supported",
+      "conditions": "Keep the assessed rule to presence. Do not imply that NOT NULL validates content, range, or distinctness."
+    },
+    {
+      "source_anchor": "course-sources/tutorial.md:29; PostgreSQL 18 §3.3 “Foreign Keys”, complete section; https://www.postgresql.org/docs/18/tutorial-fk.html",
+      "source_atom": "A primary-key parent and child REFERENCES declaration let PostgreSQL maintain referential integrity by rejecting a child key absent from the parent.",
+      "learner_action": "Declare a PostgreSQL foreign key in the child, point it at a supplied primary-key parent, and preserve the stated nullability.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-enforce-relationships",
+      "knowledge_point_id": "pg-sql-enforce-relationships-core",
+      "verdict": "supported",
+      "conditions": "Keep the lesson focused on parent/child references; the tutorial’s simple example does not cover all other constraint families or advanced referential actions."
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §5.5.5 “Foreign Keys”, opening through parent-key eligibility and nullability paragraphs; https://www.postgresql.org/docs/18/ddl-constraints.html#DDL-CONSTRAINTS-FK",
+      "source_atom": "A foreign key requires non-null referencing values to match referenced values; referenced columns need an eligible parent guarantee, while nullable child keys ordinarily need not match unless NOT NULL separately requires a value.",
+      "learner_action": "Declare a PostgreSQL foreign key in the child, point it at a supplied primary-key parent, and preserve the stated nullability.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-enforce-relationships",
+      "knowledge_point_id": "pg-sql-enforce-relationships-core",
+      "verdict": "supported",
+      "conditions": "Teach child-to-parent direction, use the supplied primary-key parent form, and distinguish nullable from required child references."
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §3.3 and §5.5.5 synthesized with constructed member, loan, reservation, and other parent/child schemas; https://www.postgresql.org/docs/18/tutorial-fk.html; https://www.postgresql.org/docs/18/ddl-constraints.html#DDL-CONSTRAINTS-FK",
+      "source_atom": "The generic referential-integrity rule transfers to hypothetical schemas when parent keys, child keys, and nullability are all supplied.",
+      "learner_action": "Declare a PostgreSQL foreign key in the child, point it at a supplied primary-key parent, and preserve the stated nullability.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "pg-sql-enforce-relationships",
+      "knowledge_point_id": "pg-sql-enforce-relationships-core",
+      "verdict": "supported",
+      "conditions": "Do not claim a foreign key automatically executes a join or copies parent data into the child."
+    },
+    {
+      "source_anchor": "course-sources/tutorial.md:20; course-sources/tutorial-sql.md:10; PostgreSQL 18 §2.4 “Populating a Table With Rows”, paragraphs 1-6; https://www.postgresql.org/docs/18/tutorial-populate.html",
+      "source_atom": "INSERT adds rows, and an explicit column list allows the named target order to differ from the table-definition order.",
+      "learner_action": "Write one-row INSERT statements whose explicit column lists align every supplied value deliberately.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-insert-rows",
+      "knowledge_point_id": "pg-sql-insert-rows-core",
+      "verdict": "supported",
+      "conditions": "Require the explicit list as a course convention without claiming that omission is invalid PostgreSQL syntax."
+    },
+    {
+      "source_anchor": "PostgreSQL 18 INSERT reference, Synopsis and Description paragraphs 1-3; https://www.postgresql.org/docs/18/sql-insert.html",
+      "source_atom": "For INSERT, each expression in a VALUES row is associated left-to-right with the corresponding explicitly named target column.",
+      "learner_action": "Write one-row INSERT statements whose explicit column lists align every supplied value deliberately.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-insert-rows",
+      "knowledge_point_id": "pg-sql-insert-rows-core",
+      "verdict": "supported",
+      "conditions": "Scope every lesson task to exactly one VALUES tuple with every named target supplied; do not assess defaults, multiple rows, or conversion behavior here."
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §§4.1.2.1, 4.1.2.6, and 4.1.2.7 “String Constants”, “Numeric Constants”, and “Constants of Other Types”, plus §8.5.1 “Date/Time Input”; https://www.postgresql.org/docs/18/sql-syntax-lexical.html#SQL-SYNTAX-STRINGS; https://www.postgresql.org/docs/18/sql-syntax-lexical.html#SQL-SYNTAX-CONSTANTS-NUMERIC; https://www.postgresql.org/docs/18/sql-syntax-lexical.html#SQL-SYNTAX-CONSTANTS-GENERIC; https://www.postgresql.org/docs/18/datatype-datetime.html#DATATYPE-DATETIME-INPUT",
+      "source_atom": "PostgreSQL defines quoted string constants, numeric constants, and typed constants in the form `type 'string'`; `DATE 'YYYY-MM-DD'` supplies explicit date intent using the recommended ISO date order.",
+      "learner_action": "Write one-row INSERT statements whose explicit column lists align every supplied value deliberately.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-insert-rows",
+      "knowledge_point_id": "pg-sql-insert-rows-core",
+      "verdict": "supported",
+      "conditions": "Supply the complete SQL literal tokens in every assessment and grade only their positional association with named columns, not literal construction or type conversion."
+    },
+    {
+      "source_anchor": "course-sources/tutorial.md:24; course-sources/tutorial-sql.md:14; PostgreSQL 18 §2.8 “Updates”; https://www.postgresql.org/docs/18/tutorial-update.html#TUTORIAL-UPDATE",
+      "source_atom": "UPDATE changes existing rows, SET expressions provide replacement values, WHERE restricts the selected rows, and a later SELECT can inspect the new state.",
+      "learner_action": "Write and trace an UPDATE whose single WHERE condition changes exactly the supplied row set.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-target-data-changes",
+      "knowledge_point_id": "pg-sql-target-data-changes-core",
+      "verdict": "supported-after-revision",
+      "conditions": "This successor is narrowed to guarded UPDATE only; DELETE has an independently assessed sibling."
+    },
+    {
+      "source_anchor": "course-sources/tutorial.md:7; PostgreSQL 18 §6.2 “Updating Data”; https://www.postgresql.org/docs/18/dml-update.html#DML-UPDATE",
+      "source_atom": "An UPDATE can affect an individual row, a subset, or all rows, and omitting WHERE updates all rows.",
+      "learner_action": "Write and trace an UPDATE whose single WHERE condition changes exactly the supplied row set.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-target-data-changes",
+      "knowledge_point_id": "pg-sql-target-data-changes-core",
+      "verdict": "supported",
+      "conditions": "Exact-target problems separately stipulate that every listed ID is present and no two supplied rows share one."
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §2.5 WHERE semantics synthesized with §2.8 UPDATE and the constructed examples; https://www.postgresql.org/docs/18/tutorial-select.html#TUTORIAL-SELECT",
+      "source_atom": "The Boolean row-selection rule already used by SELECT can be applied before SET to trace exactly which hypothetical rows change.",
+      "learner_action": "Write and trace an UPDATE whose single WHERE condition changes exactly the supplied row set.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "pg-sql-target-data-changes",
+      "knowledge_point_id": "pg-sql-target-data-changes-core",
+      "verdict": "supported",
+      "conditions": "All schemas, rows, dates, and operational requests in the lesson are explicitly hypothetical."
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §4.1.2.7 “Constants of Other Types”; https://www.postgresql.org/docs/18/sql-syntax-lexical.html#SQL-SYNTAX-CONSTANTS-GENERIC",
+      "source_atom": "A typed date constant can be written as DATE followed by a quoted string, as in the exact DATE tokens supplied by the construction task.",
+      "learner_action": "Write and trace an UPDATE whose single WHERE condition changes exactly the supplied row set.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-target-data-changes",
+      "knowledge_point_id": "pg-sql-target-data-changes-core",
+      "verdict": "supported",
+      "conditions": "Learners receive the complete date and text literal tokens; the assessed target is UPDATE targeting, not literal construction."
+    },
+    {
+      "source_anchor": "course-sources/tutorial.md:30; PostgreSQL 18 §3.4 “Transactions”, atomicity and BEGIN/COMMIT/ROLLBACK paragraphs; https://www.postgresql.org/docs/18/tutorial-transactions.html#TUTORIAL-TRANSACTIONS",
+      "source_atom": "A transaction bundles multiple steps into one all-or-nothing operation; BEGIN and COMMIT delimit a kept block, while ROLLBACK cancels all updates made so far in the block.",
+      "learner_action": "Place two guarded updates between BEGIN and exactly one terminal command so they are kept or canceled as one unit.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-atomic-transactions",
+      "knowledge_point_id": "pg-sql-atomic-transactions-core",
+      "verdict": "supported"
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §3.4 transaction-boundary rules synthesized with the constructed two-update cases; https://www.postgresql.org/docs/18/tutorial-transactions.html#TUTORIAL-TRANSACTIONS",
+      "source_atom": "Placing two related UPDATE statements after one BEGIN and before one terminal command lets the constructed pair be kept by COMMIT or canceled by ROLLBACK as one unit.",
+      "learner_action": "Place two guarded updates between BEGIN and exactly one terminal command so they are kept or canceled as one unit.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "pg-sql-atomic-transactions",
+      "knowledge_point_id": "pg-sql-atomic-transactions-core",
+      "verdict": "supported",
+      "conditions": "The cases are bounded and supply valid guarded updates; atomicity is not presented as proof that their targets or values are correct."
+    },
+    {
+      "source_anchor": "course-sources/tutorial.md:7; PostgreSQL 18 UPDATE “Outputs”; https://www.postgresql.org/docs/18/sql-update.html#SQL-UPDATE",
+      "source_atom": "Successful UPDATE reports an UPDATE count, and count zero means no rows were updated but is not itself an error.",
+      "learner_action": "Compare write command tags with keyed in-transaction state, then choose COMMIT only for the supplied valid outcome.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-verify-tentative-changes",
+      "knowledge_point_id": "pg-sql-verify-tentative-changes-core",
+      "verdict": "supported",
+      "conditions": "A count proves affected-row cardinality, not that the intended key or resulting value was correct."
+    },
+    {
+      "source_anchor": "course-sources/tutorial.md:7; PostgreSQL 18 §13.2.1 “Read Committed Isolation Level”; https://www.postgresql.org/docs/18/transaction-iso.html#XACT-READ-COMMITTED",
+      "source_atom": "A SELECT sees effects of previous updates executed inside its own transaction even before those updates are committed.",
+      "learner_action": "Compare write command tags with keyed in-transaction state, then choose COMMIT only for the supplied valid outcome.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-verify-tentative-changes",
+      "knowledge_point_id": "pg-sql-verify-tentative-changes-core",
+      "verdict": "supported",
+      "conditions": "The lesson uses this only for in-block verification and makes no broad concurrency-safety claim."
+    },
+    {
+      "source_anchor": "course-sources/tutorial.md:30; PostgreSQL 18 §3.4 “Transactions”; https://www.postgresql.org/docs/18/tutorial-transactions.html#TUTORIAL-TRANSACTIONS",
+      "source_atom": "COMMIT keeps all changes in the open transaction, while ROLLBACK cancels the changes made so far.",
+      "learner_action": "Compare write command tags with keyed in-transaction state, then choose COMMIT only for the supplied valid outcome.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-verify-tentative-changes",
+      "knowledge_point_id": "pg-sql-verify-tentative-changes-core",
+      "verdict": "supported"
+    },
+    {
+      "source_anchor": "PostgreSQL 18 transaction-control, UPDATE-output, and own-visibility rules synthesized with bounded hypothetical two-row invariants; https://www.postgresql.org/docs/18/tutorial-transactions.html#TUTORIAL-TRANSACTIONS; https://www.postgresql.org/docs/18/sql-update.html#SQL-UPDATE; https://www.postgresql.org/docs/18/transaction-iso.html#XACT-READ-COMMITTED",
+      "source_atom": "Given supplied required counts and values, the learner can compare affected-row counts with keyed tentative state before choosing COMMIT for a fully valid outcome or ROLLBACK otherwise.",
+      "learner_action": "Compare write command tags with keyed in-transaction state, then choose COMMIT only for the supplied valid outcome.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "pg-sql-verify-tentative-changes",
+      "knowledge_point_id": "pg-sql-verify-tentative-changes-core",
+      "verdict": "supported",
+      "conditions": "Every case supplies the bounded guarantee that listed IDs are present and no two rows share one, plus starting state, required tentative state, command tags, keyed observations, and absence of competing changes when that assumption matters."
+    },
+    {
+      "source_anchor": "course-sources/tutorial.md:25; course-sources/tutorial-sql.md:15; PostgreSQL 18 §2.9 “Deletions”; https://www.postgresql.org/docs/18/tutorial-delete.html#TUTORIAL-DELETE",
+      "source_atom": "DELETE removes rows selected by its WHERE qualification; without a qualification it removes every row, leaves the table empty, and requests no confirmation.",
+      "learner_action": "Write and trace a DELETE whose single WHERE condition removes exactly the supplied row set.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-delete-rows",
+      "knowledge_point_id": "pg-sql-delete-rows-core",
+      "verdict": "supported"
+    },
+    {
+      "source_anchor": "course-sources/tutorial.md:7; PostgreSQL 18 DELETE, Description and condition parameter; https://www.postgresql.org/docs/18/sql-delete.html#SQL-DELETE",
+      "source_atom": "Only rows for which the Boolean DELETE condition is true are removed, and the table remains valid when all rows are deleted.",
+      "learner_action": "Write and trace a DELETE whose single WHERE condition removes exactly the supplied row set.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-delete-rows",
+      "knowledge_point_id": "pg-sql-delete-rows-core",
+      "verdict": "supported"
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §2.9 governing deletion rule synthesized with constructed row ledgers; https://www.postgresql.org/docs/18/tutorial-delete.html#TUTORIAL-DELETE; https://www.postgresql.org/docs/18/sql-delete.html#SQL-DELETE",
+      "source_atom": "The generic qualification rule can be used to partition hypothetical rows into removed and survivor sets.",
+      "learner_action": "Write and trace a DELETE whose single WHERE condition removes exactly the supplied row set.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "pg-sql-delete-rows",
+      "knowledge_point_id": "pg-sql-delete-rows-core",
+      "verdict": "supported",
+      "conditions": "All schemas, records, dates, and deletion requests are explicitly hypothetical."
+    },
+    {
+      "source_anchor": "course-sources/tutorial.md:21-23; course-sources/tutorial-sql.md:11-13; PostgreSQL 18 §§2.5-2.7; https://www.postgresql.org/docs/18/tutorial-select.html#TUTORIAL-SELECT; https://www.postgresql.org/docs/18/tutorial-join.html#TUTORIAL-JOIN; https://www.postgresql.org/docs/18/tutorial-agg.html#TUTORIAL-AGG",
+      "source_atom": "SELECT and WHERE shape rows, an explicit equality join combines matching table rows, GROUP BY produces per-key summaries, and HAVING filters completed groups after aggregation.",
+      "learner_action": "Join, filter, group, threshold, rank, and limit supplied loan data into an actionable overdue-member report.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "pg-sql-report-capstone",
+      "knowledge_point_id": "pg-sql-report-capstone-core",
+      "verdict": "supported",
+      "conditions": "Every prompt supplies member IDs that are present and do not repeat plus exactly one member match per loan, so count(*) counts loans rather than duplicated join matches."
+    },
+    {
+      "source_anchor": "course-sources/tutorial.md:7; PostgreSQL 18 §9.2 “Comparison Functions and Operators”; https://www.postgresql.org/docs/18/functions-comparison.html#FUNCTIONS-COMPARISON",
+      "source_atom": "IS NULL tests whether a value is null, and ordinary less-than comparison supplies the strict due-date boundary.",
+      "learner_action": "Join, filter, group, threshold, rank, and limit supplied loan data into an actionable overdue-member report.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-report-capstone",
+      "knowledge_point_id": "pg-sql-report-capstone-core",
+      "verdict": "supported",
+      "conditions": "The hypothetical schema defines a null return date as still open and every task supplies the cutoff date."
+    },
+    {
+      "source_anchor": "course-sources/tutorial.md:7; PostgreSQL 18 §7.2.3 “The GROUP BY and HAVING Clauses”; https://www.postgresql.org/docs/18/queries-table-expressions.html#QUERIES-GROUP",
+      "source_atom": "Grouped selected columns must have one value per group; grouping by both identity and label keeps distinct identities separate and makes the selected label valid.",
+      "learner_action": "Join, filter, group, threshold, rank, and limit supplied loan data into an actionable overdue-member report.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-report-capstone",
+      "knowledge_point_id": "pg-sql-report-capstone-core",
+      "verdict": "supported-after-revision",
+      "conditions": "The capstone uses the beginner-explicit `GROUP BY id, name` form rather than relying on PostgreSQL functional-dependency inference."
+    },
+    {
+      "source_anchor": "course-sources/tutorial.md:7; PostgreSQL 18 §§7.5-7.6; https://www.postgresql.org/docs/18/queries-order.html#QUERIES-ORDER; https://www.postgresql.org/docs/18/queries-limit.html#QUERIES-LIMIT",
+      "source_atom": "Later ORDER BY expressions resolve earlier ties; LIMIT returns no more than its count and needs a fully determined order for a predictable subset.",
+      "learner_action": "Join, filter, group, threshold, rank, and limit supplied loan data into an actionable overdue-member report.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-report-capstone",
+      "knowledge_point_id": "pg-sql-report-capstone-core",
+      "verdict": "supported-after-revision",
+      "conditions": "Every task uses descending aggregate count plus an ascending supplied ID that is present and does not repeat, and describes LIMIT as “up to N,” not exactly N."
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §4.1.2.7 “Constants of Other Types”; https://www.postgresql.org/docs/18/sql-syntax-lexical.html#SQL-SYNTAX-CONSTANTS-GENERIC",
+      "source_atom": "A typed date constant can be written as DATE followed by a quoted string, matching the complete cutoff tokens supplied in query-construction tasks.",
+      "learner_action": "Join, filter, group, threshold, rank, and limit supplied loan data into an actionable overdue-member report.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-report-capstone",
+      "knowledge_point_id": "pg-sql-report-capstone-core",
+      "verdict": "supported",
+      "conditions": "Learners receive every complete cutoff token; the assessed target is query-stage composition rather than literal construction."
+    },
+    {
+      "source_anchor": "PostgreSQL 18 query-stage rules synthesized with the hypothetical community-report invariant; https://www.postgresql.org/docs/18/tutorial-select.html#TUTORIAL-SELECT; https://www.postgresql.org/docs/18/tutorial-join.html#TUTORIAL-JOIN; https://www.postgresql.org/docs/18/tutorial-agg.html#TUTORIAL-AGG; https://www.postgresql.org/docs/18/queries-order.html#QUERIES-ORDER; https://www.postgresql.org/docs/18/queries-limit.html#QUERIES-LIMIT",
+      "source_atom": "The grounded clauses can be composed to rank constructed identities by counts of rows satisfying both supplied overdue conditions.",
+      "learner_action": "Join, filter, group, threshold, rank, and limit supplied loan data into an actionable overdue-member report.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "pg-sql-report-capstone",
+      "knowledge_point_id": "pg-sql-report-capstone-core",
+      "verdict": "supported",
+      "conditions": "The operational schemas, names, rows, thresholds, and cutoffs are explicitly hypothetical or supplied within each problem."
+    },
+    {
+      "source_anchor": "course-sources/tutorial.md:24,30; course-sources/tutorial-sql.md:14; PostgreSQL 18 §§2.8 and 3.4; https://www.postgresql.org/docs/18/tutorial-update.html#TUTORIAL-UPDATE; https://www.postgresql.org/docs/18/tutorial-transactions.html#TUTORIAL-TRANSACTIONS",
+      "source_atom": "A WHERE-qualified UPDATE changes selected existing rows, and a transaction can bundle related statements so COMMIT keeps all changes or ROLLBACK cancels them.",
+      "learner_action": "Update one still-open keyed loan, insert its explicit audit row, verify both tentative records, and choose one transaction outcome.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "pg-sql-safe-change-capstone",
+      "knowledge_point_id": "pg-sql-safe-change-capstone-core",
+      "verdict": "supported",
+      "conditions": "Atomic completion is taught separately from correct targeting; every case supplies the required business-state check."
+    },
+    {
+      "source_anchor": "course-sources/tutorial.md:20; course-sources/tutorial-sql.md:10; PostgreSQL 18 §2.4 “Populating a Table With Rows”; https://www.postgresql.org/docs/18/tutorial-populate.html#TUTORIAL-POPULATE",
+      "source_atom": "INSERT adds rows, and an explicit column list makes the left-to-right mapping from supplied values to target columns visible.",
+      "learner_action": "Update one still-open keyed loan, insert its explicit audit row, verify both tentative records, and choose one transaction outcome.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-safe-change-capstone",
+      "knowledge_point_id": "pg-sql-safe-change-capstone-core",
+      "verdict": "supported"
+    },
+    {
+      "source_anchor": "course-sources/tutorial.md:7; PostgreSQL 18 UPDATE and INSERT “Outputs”; https://www.postgresql.org/docs/18/sql-update.html#SQL-UPDATE; https://www.postgresql.org/docs/18/sql-insert.html#SQL-INSERT",
+      "source_atom": "UPDATE count reports rows updated and permits count zero without an error; INSERT oid count reports rows inserted, with oid zero in PostgreSQL 18.",
+      "learner_action": "Update one still-open keyed loan, insert its explicit audit row, verify both tentative records, and choose one transaction outcome.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-safe-change-capstone",
+      "knowledge_point_id": "pg-sql-safe-change-capstone-core",
+      "verdict": "supported",
+      "conditions": "The workflow expects one-row VALUES inserts and interprets `INSERT 0 1`; command counts are paired with value checks rather than treated as semantic proof."
+    },
+    {
+      "source_anchor": "course-sources/tutorial.md:7; PostgreSQL 18 §13.2.1 “Read Committed Isolation Level”; https://www.postgresql.org/docs/18/transaction-iso.html#XACT-READ-COMMITTED",
+      "source_atom": "Queries in a transaction see effects of previous updates from that same transaction before commit.",
+      "learner_action": "Update one still-open keyed loan, insert its explicit audit row, verify both tentative records, and choose one transaction outcome.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-safe-change-capstone",
+      "knowledge_point_id": "pg-sql-safe-change-capstone-core",
+      "verdict": "supported",
+      "conditions": "This supports keyed tentative verification only; the lesson expressly excludes a general production-concurrency guarantee."
+    },
+    {
+      "source_anchor": "PostgreSQL 18 update, insert, transaction, output, and own-visibility rules synthesized with the bounded hypothetical return invariant; https://www.postgresql.org/docs/18/tutorial-update.html#TUTORIAL-UPDATE; https://www.postgresql.org/docs/18/tutorial-populate.html#TUTORIAL-POPULATE; https://www.postgresql.org/docs/18/tutorial-transactions.html#TUTORIAL-TRANSACTIONS; https://www.postgresql.org/docs/18/sql-update.html#SQL-UPDATE; https://www.postgresql.org/docs/18/sql-insert.html#SQL-INSERT; https://www.postgresql.org/docs/18/transaction-iso.html#XACT-READ-COMMITTED",
+      "source_atom": "When the prompt defines the required relationship between one loan row and one event row, counts plus keyed tentative values can gate the mutually exclusive COMMIT or ROLLBACK choice.",
+      "learner_action": "Update one still-open keyed loan, insert its explicit audit row, verify both tentative records, and choose one transaction outcome.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "pg-sql-safe-change-capstone",
+      "knowledge_point_id": "pg-sql-safe-change-capstone-core",
+      "verdict": "supported",
+      "conditions": "Every problem supplies bounded, nonrepeating IDs, starting state, unused event identity, expected date and relationship, and absence of competing changes."
+    },
+    {
+      "source_anchor": "PostgreSQL 18 §4.1.2.7 “Constants of Other Types”; https://www.postgresql.org/docs/18/sql-syntax-lexical.html#SQL-SYNTAX-CONSTANTS-GENERIC",
+      "source_atom": "A typed date constant can be written as DATE followed by a quoted string, matching the complete date tokens supplied in the safe-change construction and repair tasks.",
+      "learner_action": "Update one still-open keyed loan, insert its explicit audit row, verify both tentative records, and choose one transaction outcome.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "pg-sql-safe-change-capstone",
+      "knowledge_point_id": "pg-sql-safe-change-capstone-core",
+      "verdict": "supported",
+      "conditions": "Learners receive every complete text and date token; the assessed target is workflow composition and verification rather than literal construction."
+    }
+  ],
+  "blueprint_change_log": [
+    {
+      "change": "Expanded evidence anchors from the two local tutorial indexes to version-pinned PostgreSQL 18 documentation.",
+      "reason": "The local Markdown files contain only scope prose and linked tables of contents; they route to but do not entail SQL semantics. The user explicitly allowed PostgreSQL documentation when required.",
+      "learner_effect": "No lesson was added from the documentation outline; every external page was opened to satisfy an already frozen claim packet."
+    },
+    {
+      "change": "Split pg-sql-enforce-relationships into pg-sql-enforce-table-rules plus a narrowed foreign-key pg-sql-enforce-relationships successor.",
+      "reason": "Single-table rule selection and cross-table key direction have independent failure signatures, representations, prerequisites, and remediation.",
+      "learner_effect": "Constraint discrimination can be remediated separately from parent-child relationship tracing."
+    },
+    {
+      "change": "Further narrowed pg-sql-enforce-table-rules to PRIMARY KEY identity and added pg-sql-require-values for NOT NULL presence; UNIQUE and CHECK were deferred from this introductory graph.",
+      "reason": "Identity, required-value presence, duplicate-value policy, and arbitrary Boolean checks have different failure signatures. Keeping only the two constraints consumed by later foreign-key work and the beginner schema-design promise avoids bundling four remediation targets.",
+      "learner_effect": "A learner can remediate row identity separately from missing required values, while UNIQUE and CHECK remain explicit out-of-scope follow-ons."
+    },
+    {
+      "change": "Split pg-sql-target-data-changes into a narrowed guarded-UPDATE node plus pg-sql-delete-rows.",
+      "reason": "UPDATE assignment and retained-row reasoning diverge from DELETE removal semantics and its unqualified whole-table hazard.",
+      "learner_effect": "A learner who can target one write form but not the other receives focused practice without blocking transaction work unnecessarily."
+    },
+    {
+      "change": "Narrowed the orientation to computing and naming one literal numeric expression, and narrowed INSERT to one explicit-column single-row mapping.",
+      "reason": "String-literal boundaries, integer-division behavior, defaults, multi-row VALUES, and conversion failures were independently assessable topics that were not required by the promised destination.",
+      "learner_effect": "The first lesson now establishes one clean success model, and insertion practice measures column/value mapping without hidden default or bulk-insert subskills."
+    },
+    {
+      "change": "Split pg-sql-atomic-transactions into atomic transaction control plus pg-sql-verify-tentative-changes for command-tag and keyed-state verification.",
+      "reason": "Opening and finishing an all-or-nothing block has a different failure signature from interpreting affected-row counts and inspecting tentative values before that finish.",
+      "learner_effect": "A learner can remediate transaction boundaries separately from the evidence gate that the final safe-change workflow consumes."
+    },
+    {
+      "change": "Added direct NULL prerequisites to top-N ordering, group filtering, LEFT JOIN preservation, presence constraints, and the safe-change capstone.",
+      "reason": "The final task bank directly assesses explicit NULL placement, an IS NULL pre-group filter, NULL-extended join rows, missing required values, and an IS NULL write guard. The frozen blueprint treated some of these as optional associations or omitted them.",
+      "learner_effect": "Learners encounter scalar NULL reasoning before any task that uses NULL as ordering, grouping input, preservation, presence, or targeting evidence."
+    },
+    {
+      "change": "Revised prerequisite witnesses after grounding: project→top-N became NULL→top-N; project→aggregate became filter→aggregate; NULL became a direct prerequisite of group filtering and safe-change; and compound-predicate prerequisites were added to both capstones.",
+      "reason": "The authored tasks—not outline adjacency—determine the smallest prior capability actually consumed. Projecting columns reaches both top-N and aggregation transitively, while the direct edges protect the NULL ordering, selected aggregate input set, active-row group filter, and compound capstone guards that are assessed.",
+      "learner_effect": "The graph prevents learners from reaching assessed NULL placement, input-set reduction, active-row grouping, or compound guards without the needed prior reasoning."
+    },
+    {
+      "change": "Narrowed LEFT JOIN to left-row preservation, match multiplicity, and NULL extension, and separated PRIMARY KEY and NOT NULL prerequisites before foreign-key work.",
+      "reason": "ON-versus-WHERE placement is a distinct outer-join filtering target and was not required by the promised capstones, while foreign-key tasks independently consume eligible parent identity and optional-versus-required child presence.",
+      "learner_effect": "The outer-join node now has one coherent trace target, and no learner is assessed on a required child reference before both of its prerequisite decisions have been practiced."
+    },
+    {
+      "change": "Narrowed scalar aggregation and grouped summaries to choosing one aggregate over present inputs; deferred aggregate NULL-skipping and mixed grouped-versus-ungrouped select-list diagnosis.",
+      "reason": "Function choice, NULL-input policy, and select-list validity have different error signatures. Only function choice and one-row/per-group reduction are required by the report destination.",
+      "learner_effect": "Beginners practice COUNT, SUM, AVG, MIN, and MAX as single-purpose reductions without an unannounced NULL or query-validity subtest."
+    },
+    {
+      "change": "Narrowed the report representative case from members with open loans to members with truly overdue loans.",
+      "reason": "“Overdue” requires both an unreturned row and a due date strictly before a supplied cutoff; open status alone did not entail the promised operational report.",
+      "learner_effect": "Every report case now states and checks both overdue conditions before grouping, ranking, and limiting."
+    },
+    {
+      "change": "Reframed the safe-change representative case from a loan plus tool-availability update to one guarded loan update plus one explicit audit-event insert.",
+      "reason": "The frozen two-update story did not exercise the promised insert dependency consistently. A keyed return event gives both statements a concrete relationship that can be verified before one finish.",
+      "learner_effect": "Every capstone case verifies one update tag, one insert tag, and both keyed tentative records before choosing COMMIT or ROLLBACK."
+    }
+  ],
+  "representation_ledger": [
+    {
+      "node_id": "pg-sql-expression-result",
+      "knowledge_point_id": "pg-sql-expression-result-core",
+      "source_anchor": "PostgreSQL 18 SELECT “Omitted FROM Clauses” and §7.3 “Select Lists”",
+      "relationship": "The one numeric expression becomes one result value, and its alias supplies the result-column heading.",
+      "decision": "structured-text",
+      "reason": "A separate diagram would duplicate the direct expression-to-value-to-heading trace already visible in each one-column result table.",
+      "learner_action": "Trace the numeric operation to its value and then to its alias in the one-row result.",
+      "text_alternative": "Each short worked query is paired with a one-column result and prose naming its operation, value, and heading."
+    },
+    {
+      "node_id": "pg-sql-project-columns",
+      "knowledge_point_id": "pg-sql-project-columns-core",
+      "source_anchor": "PostgreSQL 18 §2.5 “Querying a Table” and §7.3.1 “Select-List Items”",
+      "relationship": "Many source columns map through an ordered select list into a smaller ordered result.",
+      "decision": "instructional-svg",
+      "asset_id": "pg-sql-project-columns-flow",
+      "learner_action": "Mark each surviving source column and trace its select-list position into the result.",
+      "text_alternative": "The worked examples show complete source schemas, exact select lists, and resulting headings in prose and tables."
+    },
+    {
+      "node_id": "pg-sql-filter-rows",
+      "knowledge_point_id": "pg-sql-filter-rows-core",
+      "source_anchor": "PostgreSQL 18 §2.5 “Querying a Table” and §7.2.2 “The WHERE Clause”",
+      "relationship": "One source row enters one predicate evaluation, which decides whether that row reaches the result.",
+      "decision": "instructional-svg",
+      "asset_id": "pg-sql-filter-rows-flow",
+      "learner_action": "Evaluate the predicate against every supplied row and mark each row kept or discarded.",
+      "text_alternative": "The worked examples and exercises list every source row, the exact comparison, and the surviving IDs."
+    },
+    {
+      "node_id": "pg-sql-combine-predicates",
+      "knowledge_point_id": "pg-sql-combine-predicates-core",
+      "source_anchor": "PostgreSQL 18 §2.5 and §4.1.6 “Operator Precedence”",
+      "relationship": "Parentheses bind alternatives into one sub-rule before AND enforces the mandatory condition.",
+      "decision": "structured-text",
+      "reason": "A separate visual would add little beyond the parenthesized SQL and supplied truth cases, which expose the grouping boundary directly.",
+      "learner_action": "Translate the prose rule into grouped Boolean parts and test each supplied row against the complete predicate.",
+      "text_alternative": "Worked row lists explicitly compare the parenthesized rule with the broader unparenthesized interpretation."
+    },
+    {
+      "node_id": "pg-sql-test-null",
+      "knowledge_point_id": "pg-sql-test-null-core",
+      "source_anchor": "PostgreSQL 18 §9.2 “Comparison Functions and Operators”",
+      "relationship": "Each scalar value state—missing, empty text, or present nonempty value—maps to different null and equality test outcomes.",
+      "decision": "structured-text",
+      "reason": "The three-state row tables and explicit returned-ID traces make NULL, empty text, and present text distinguishable without a separate diagram.",
+      "learner_action": "Classify each supplied scalar state and predict which null test retains its row.",
+      "text_alternative": "The examples spell out the three stored states and name the exact IDs returned by each predicate."
+    },
+    {
+      "node_id": "pg-sql-top-n",
+      "knowledge_point_id": "pg-sql-top-n-core",
+      "source_anchor": "PostgreSQL 18 §7.5 “Sorting Rows” and §7.6 “LIMIT and OFFSET”",
+      "relationship": "Primary sort keys establish rank, later keys resolve ties, and LIMIT cuts the uniquely ordered sequence.",
+      "decision": "structured-text",
+      "reason": "The small row lists and explicit key-by-key traces expose tie, null, and LIMIT boundaries more precisely than an additional diagram would.",
+      "learner_action": "Sort the supplied rows key by key, confirm uniqueness, then draw the LIMIT boundary.",
+      "text_alternative": "Each example lists every source row and gives the exact final ID order after all sort keys and LIMIT."
+    },
+    {
+      "node_id": "pg-sql-aggregate-rows",
+      "knowledge_point_id": "pg-sql-aggregate-rows-core",
+      "source_anchor": "PostgreSQL 18 §2.7 and §9.21 “Aggregate Functions”",
+      "relationship": "An optional row filter forms the aggregate input set, then one aggregate function compresses it into one result value.",
+      "decision": "instructional-svg",
+      "asset_id": "pg-sql-aggregate-rows-flow",
+      "learner_action": "Circle the input rows, name the aggregate operation, and compute the single output.",
+      "text_alternative": "Each worked example enumerates the input rows and calculates the exact one-row aggregate result in prose."
+    },
+    {
+      "node_id": "pg-sql-group-summaries",
+      "knowledge_point_id": "pg-sql-group-summaries-core",
+      "source_anchor": "PostgreSQL 18 §2.7 and §7.2.3 “GROUP BY and HAVING”",
+      "relationship": "Distinct key values partition one input set into buckets, and each bucket produces one aggregate summary row.",
+      "decision": "instructional-svg",
+      "asset_id": "pg-sql-group-summaries-flow",
+      "learner_action": "Assign every input row to a key bucket, compute the aggregate in each bucket, and list the summary rows.",
+      "text_alternative": "The worked example enumerates every input loan, bucket membership, and resulting key/count pair."
+    },
+    {
+      "node_id": "pg-sql-filter-groups",
+      "knowledge_point_id": "pg-sql-filter-groups-core",
+      "source_anchor": "PostgreSQL 18 §2.7 and §7.2.3 “GROUP BY and HAVING”",
+      "relationship": "WHERE changes the rows inside each future group; HAVING later removes complete group summaries by aggregate result.",
+      "decision": "instructional-svg",
+      "asset_id": "pg-sql-filter-groups-flow",
+      "learner_action": "Place each stated condition at its valid stage and compute the intermediate rows and groups.",
+      "text_alternative": "The worked example traces all seven loans through row removal, member grouping, count computation, and final group removal."
+    },
+    {
+      "node_id": "pg-sql-inner-join",
+      "knowledge_point_id": "pg-sql-inner-join-core",
+      "source_anchor": "PostgreSQL 18 §2.6 inner-join example and footnote 4; https://www.postgresql.org/docs/18/tutorial-join.html",
+      "relationship": "Rows from two sources form semantic candidate pairs, and the ON equality retains every matching pair while unmatched rows contribute nothing.",
+      "decision": "instructional-svg",
+      "asset_id": "postgresql-inner-join-pairing-map",
+      "learner_action": "Trace each equality connector, enumerate one result per connector, and identify the unmatched source row with no result.",
+      "text_alternative": "The exposition and first two examples enumerate all source rows, both duplicate matches, and the unmatched row in text."
+    },
+    {
+      "node_id": "pg-sql-left-join",
+      "knowledge_point_id": "pg-sql-left-join-core",
+      "source_anchor": "PostgreSQL 18 §2.6 left-outer-join example plus §7.2.1.1 multiplicity semantics; https://www.postgresql.org/docs/18/tutorial-join.html",
+      "relationship": "A left row follows one output path for each match, or one null-extended path when it has no match.",
+      "decision": "instructional-svg",
+      "asset_id": "postgresql-outer-join-preservation-map",
+      "learner_action": "Count connectors per left row, then trace the unconnected left row to its null-extended result.",
+      "text_alternative": "The first example enumerates the three source tools, three loans, and all four result rows explicitly."
+    },
+    {
+      "node_id": "pg-sql-create-table",
+      "knowledge_point_id": "pg-sql-create-table-core",
+      "source_anchor": "PostgreSQL 18 §§2.2-2.3 plus §§8.1, 8.3, and 8.5; version-pinned URLs in source entries.",
+      "relationship": "Each field specification maps line by line to one `column_name data_type` entry inside the CREATE TABLE definition.",
+      "decision": "structured-text",
+      "reason": "Literal SQL and a requirement-to-type table expose the exact names, type tokens, punctuation, and one-to-one mapping; an image would add no further spatial or temporal relationship.",
+      "learner_action": "Match each supplied requirement to one typed column, then audit separators and the enclosing statement.",
+      "text_alternative": "The complete mapping and CREATE TABLE code are already available as structured text."
+    },
+    {
+      "node_id": "pg-sql-enforce-table-rules",
+      "knowledge_point_id": "pg-sql-enforce-table-rules-core",
+      "source_anchor": "PostgreSQL 18 §5.5.4; https://www.postgresql.org/docs/18/ddl-constraints.html#DDL-CONSTRAINTS-PRIMARY-KEYS",
+      "relationship": "The supplied identity field maps to one PRIMARY KEY declaration, which is tested against new, duplicate, and missing key cases.",
+      "decision": "structured-text",
+      "reason": "A separate image would duplicate a one-column declaration and a three-case key trace without exposing any additional spatial relationship.",
+      "learner_action": "Locate the stated row identifier, attach PRIMARY KEY, then compare each proposed value with the stored non-null key set.",
+      "text_alternative": "The examples enumerate the stored key set and all three acceptance boundaries directly."
+    },
+    {
+      "node_id": "pg-sql-require-values",
+      "knowledge_point_id": "pg-sql-require-values-core",
+      "source_anchor": "PostgreSQL 18 §5.5.2 and null semantics; version-pinned URLs in source entries.",
+      "relationship": "Each field card marked required maps to the NOT NULL token after its type; optional cards do not.",
+      "decision": "structured-text",
+      "reason": "A diagram would not clarify the one-token column mapping or the binary null-versus-present test beyond the structured declarations and value cases.",
+      "learner_action": "Mark supplied required fields, add NOT NULL only there, then classify null versus present proposed values.",
+      "text_alternative": "The DDL and examples explicitly pair required and optional fields and enumerate null, zero, and empty-text cases."
+    },
+    {
+      "node_id": "pg-sql-enforce-relationships",
+      "knowledge_point_id": "pg-sql-enforce-relationships-core",
+      "source_anchor": "PostgreSQL 18 §3.3 and §5.5.5; version-pinned URLs in source entries.",
+      "relationship": "A child key points toward the supplied primary-key parent; NOT NULL controls whether the pointer may be absent, while REFERENCES controls non-null parent existence.",
+      "decision": "instructional-svg",
+      "asset_id": "postgresql-foreign-key-map",
+      "learner_action": "Start at the child value, decide whether absence is permitted, and trace each non-null value to the eligible parent key set.",
+      "text_alternative": "The exposition’s two CREATE TABLE statements and the first example name the child, parent, valid match, absent key, and null boundary explicitly."
+    },
+    {
+      "node_id": "pg-sql-insert-rows",
+      "knowledge_point_id": "pg-sql-insert-rows-core",
+      "source_anchor": "PostgreSQL 18 §2.4, INSERT Description, §§4.1.2.1/4.1.2.6/4.1.2.7, and §8.5.1; version-pinned URLs in source entries.",
+      "relationship": "Each position in the explicit INSERT column list maps left-to-right to the same position in its single VALUES tuple.",
+      "decision": "structured-text",
+      "reason": "Aligned SQL preserves the exact positional evidence better than an image, while the written arrow trace supplies an equivalent structured representation.",
+      "learner_action": "Draw one arrow from each named position to the value in the same position, then verify the counts and intended meanings.",
+      "text_alternative": "The exposition and examples spell out every positional arrow and show complete single-row lists and tuples."
+    },
+    {
+      "node_id": "pg-sql-target-data-changes",
+      "knowledge_point_id": "pg-sql-target-data-changes-core",
+      "source_anchor": "PostgreSQL 18 §2.8 and §6.2; https://www.postgresql.org/docs/18/tutorial-update.html#TUTORIAL-UPDATE",
+      "relationship": "A single WHERE predicate partitions supplied rows into changed and unchanged sets, after which SET transforms only the selected values.",
+      "decision": "structured-text",
+      "reason": "Exact SQL and before/after row ledgers expose a one-predicate target set more precisely than an additional image.",
+      "learner_action": "Evaluate the guard for every row, then calculate the assignment only for true rows.",
+      "text_alternative": "Every example explicitly lists the original rows, the selected set, and all resulting rows."
+    },
+    {
+      "node_id": "pg-sql-atomic-transactions",
+      "knowledge_point_id": "pg-sql-atomic-transactions-core",
+      "source_anchor": "PostgreSQL 18 §3.4; https://www.postgresql.org/docs/18/tutorial-transactions.html#TUTORIAL-TRANSACTIONS",
+      "relationship": "One BEGIN and one terminal boundary enclose both related updates, while a terminal command placed between them splits the intended unit.",
+      "decision": "structured-text",
+      "reason": "The target is literal SQL boundary placement; a diagram would duplicate the same four-line sequence less precisely.",
+      "learner_action": "Mark the BEGIN-to-terminal span and verify that both related writes fall inside it.",
+      "text_alternative": "The exposition, examples, and problems show the complete statement order and compute committed state after each terminal command."
+    },
+    {
+      "node_id": "pg-sql-verify-tentative-changes",
+      "knowledge_point_id": "pg-sql-verify-tentative-changes-core",
+      "source_anchor": "PostgreSQL 18 §3.4 plus UPDATE Outputs and §13.2.1 own-transaction visibility",
+      "relationship": "Two command counts and two keyed tentative values pass through one four-part verification gate before a mutually exclusive finish.",
+      "decision": "instructional-svg",
+      "asset_id": "postgresql-atomic-transaction-flow",
+      "learner_action": "Trace the four observations, mark the first failed or missing gate cell, and choose one finish only after the comparison.",
+      "text_alternative": "The exposition numbers all four checks; every example enumerates both tags, both keyed records, and the justified terminal outcome."
+    },
+    {
+      "node_id": "pg-sql-delete-rows",
+      "knowledge_point_id": "pg-sql-delete-rows-core",
+      "source_anchor": "PostgreSQL 18 §2.9; https://www.postgresql.org/docs/18/tutorial-delete.html#TUTORIAL-DELETE",
+      "relationship": "A single WHERE predicate partitions original rows into a removed set and a survivor set; an omitted predicate makes the removed set the whole table.",
+      "decision": "structured-text",
+      "reason": "Literal DELETE code and exact survivor ledgers show a one-predicate partition more precisely than an additional image.",
+      "learner_action": "Evaluate the condition for each original row and enumerate every survivor before accepting the statement.",
+      "text_alternative": "Each example names every original row or row count, the removed set, and the survivor set."
+    },
+    {
+      "node_id": "pg-sql-report-capstone",
+      "knowledge_point_id": "pg-sql-report-capstone-core",
+      "source_anchor": "PostgreSQL 18 §§2.5-2.7 and §§7.2.3, 7.5, 7.6",
+      "relationship": "Joined rows pass through a two-part row filter, identity grouping, aggregate threshold, completely specified ranking, and maximum-row cutoff.",
+      "decision": "instructional-svg",
+      "asset_id": "postgresql-overdue-report-pipeline",
+      "learner_action": "Predict the intermediate rows or groups at each card and locate the first stage where a broken report diverges.",
+      "text_alternative": "The exposition numbers both overdue conditions and describes every JOIN-through-LIMIT transformation; examples enumerate input counts and ordered outputs."
+    },
+    {
+      "node_id": "pg-sql-safe-change-capstone",
+      "knowledge_point_id": "pg-sql-safe-change-capstone-core",
+      "source_anchor": "PostgreSQL 18 §§2.4, 2.8, 3.4; UPDATE/INSERT Outputs; §13.2.1",
+      "relationship": "A guarded update and explicit audit insert remain tentative while two command counts and two keyed records pass through one verification gate.",
+      "decision": "instructional-svg",
+      "asset_id": "postgresql-safe-change-verification-gate",
+      "learner_action": "Trace the intended loan and event through every stage, reject the block at the first failed count or value check, and choose one finish.",
+      "text_alternative": "The exposition supplies the complete SQL skeleton, numbers the four checks, and states both terminal outcomes; each example enumerates tags, keyed records, and committed result."
+    }
+  ],
+  "terminology_ledger": [
+    {
+      "node_id": "pg-sql-expression-result",
+      "knowledge_point_id": "pg-sql-expression-result-core",
+      "term": "literal",
+      "first_use": "Lesson summary",
+      "classification": "defined-locally",
+      "definition_or_anchor": "A number written directly in SQL for this orientation lesson."
+    },
+    {
+      "node_id": "pg-sql-expression-result",
+      "knowledge_point_id": "pg-sql-expression-result-core",
+      "term": "expression",
+      "first_use": "Lesson summary",
+      "classification": "defined-locally",
+      "definition_or_anchor": "A combination of values and operators that produces another value."
+    },
+    {
+      "node_id": "pg-sql-expression-result",
+      "knowledge_point_id": "pg-sql-expression-result-core",
+      "term": "alias",
+      "first_use": "Exposition after the first result table",
+      "classification": "defined-locally",
+      "definition_or_anchor": "A result-column heading chosen for this query with AS."
+    },
+    {
+      "node_id": "pg-sql-project-columns",
+      "knowledge_point_id": "pg-sql-project-columns-core",
+      "term": "select list",
+      "first_use": "Lesson summary",
+      "classification": "defined-locally",
+      "definition_or_anchor": "The comma-separated output expressions written after SELECT."
+    },
+    {
+      "node_id": "pg-sql-project-columns",
+      "knowledge_point_id": "pg-sql-project-columns-core",
+      "term": "composite value",
+      "first_use": "Final exposition paragraph",
+      "classification": "defined-locally",
+      "definition_or_anchor": "One row-shaped value containing a table row’s fields rather than several separate result columns."
+    },
+    {
+      "node_id": "pg-sql-filter-rows",
+      "knowledge_point_id": "pg-sql-filter-rows-core",
+      "term": "predicate",
+      "first_use": "Opening exposition sentence",
+      "classification": "defined-locally",
+      "definition_or_anchor": "A condition whose outcome determines whether a row is kept."
+    },
+    {
+      "node_id": "pg-sql-filter-rows",
+      "knowledge_point_id": "pg-sql-filter-rows-core",
+      "term": "WHERE",
+      "first_use": "Lesson summary",
+      "classification": "defined-locally",
+      "definition_or_anchor": "The query clause that applies a predicate to source rows and retains those satisfying it; defined in the opening exposition."
+    },
+    {
+      "node_id": "pg-sql-combine-predicates",
+      "knowledge_point_id": "pg-sql-combine-predicates-core",
+      "term": "precedence",
+      "first_use": "Opening exposition paragraph",
+      "classification": "defined-locally",
+      "definition_or_anchor": "The built-in grouping order PostgreSQL uses when an expression has no overriding parentheses."
+    },
+    {
+      "node_id": "pg-sql-combine-predicates",
+      "knowledge_point_id": "pg-sql-combine-predicates-core",
+      "term": "Boolean predicate",
+      "first_use": "Opening exposition sentence",
+      "classification": "defined-locally",
+      "definition_or_anchor": "A true-or-false condition in this lesson’s practice data, where every tested field has a supplied value."
+    },
+    {
+      "node_id": "pg-sql-test-null",
+      "knowledge_point_id": "pg-sql-test-null-core",
+      "term": "NULL",
+      "first_use": "Lesson summary",
+      "classification": "defined-locally",
+      "definition_or_anchor": "A marker for an unknown or missing value, distinct from zero and empty text."
+    },
+    {
+      "node_id": "pg-sql-test-null",
+      "knowledge_point_id": "pg-sql-test-null-core",
+      "term": "unknown",
+      "first_use": "Opening exposition paragraph",
+      "classification": "defined-locally",
+      "definition_or_anchor": "The third logical result produced when an ordinary comparison cannot determine truth because an operand is NULL."
+    },
+    {
+      "node_id": "pg-sql-test-null",
+      "knowledge_point_id": "pg-sql-test-null-core",
+      "term": "empty string",
+      "first_use": "Final exposition paragraph",
+      "classification": "defined-locally",
+      "definition_or_anchor": "A present text value of length zero, written as two single quotes."
+    },
+    {
+      "node_id": "pg-sql-top-n",
+      "knowledge_point_id": "pg-sql-top-n-core",
+      "term": "tie-breaker",
+      "first_use": "Second exposition paragraph",
+      "classification": "defined-locally",
+      "definition_or_anchor": "A later sort key that orders rows equal on earlier keys; the final one is unique here."
+    },
+    {
+      "node_id": "pg-sql-top-n",
+      "knowledge_point_id": "pg-sql-top-n-core",
+      "term": "collation",
+      "first_use": "Final exposition paragraph",
+      "classification": "defined-locally",
+      "definition_or_anchor": "The database rule used to compare and order text values."
+    },
+    {
+      "node_id": "pg-sql-top-n",
+      "knowledge_point_id": "pg-sql-top-n-core",
+      "term": "deterministic",
+      "first_use": "Lesson title and opening exposition paragraph",
+      "classification": "defined-locally",
+      "definition_or_anchor": "For unchanged input, the complete unique sort order yields the same ordered top-N rows."
+    },
+    {
+      "node_id": "pg-sql-aggregate-rows",
+      "knowledge_point_id": "pg-sql-aggregate-rows-core",
+      "term": "aggregate function",
+      "first_use": "Opening exposition sentence",
+      "classification": "defined-locally",
+      "definition_or_anchor": "A function that combines many input rows into one result value."
+    },
+    {
+      "node_id": "pg-sql-aggregate-rows",
+      "knowledge_point_id": "pg-sql-aggregate-rows-core",
+      "term": "input set",
+      "first_use": "Lesson title",
+      "classification": "defined-locally",
+      "definition_or_anchor": "The exact rows reaching an aggregate after any earlier row filter."
+    },
+    {
+      "node_id": "pg-sql-aggregate-rows",
+      "knowledge_point_id": "pg-sql-aggregate-rows-core",
+      "term": "COUNT(*)",
+      "first_use": "Opening exposition paragraph",
+      "classification": "defined-locally",
+      "definition_or_anchor": "The aggregate form that counts every input row."
+    },
+    {
+      "node_id": "pg-sql-group-summaries",
+      "knowledge_point_id": "pg-sql-group-summaries-core",
+      "term": "group key",
+      "first_use": "Lesson summary",
+      "classification": "defined-locally",
+      "definition_or_anchor": "The value used by GROUP BY to partition input rows."
+    },
+    {
+      "node_id": "pg-sql-group-summaries",
+      "knowledge_point_id": "pg-sql-group-summaries-core",
+      "term": "group",
+      "first_use": "Lesson title",
+      "classification": "defined-locally",
+      "definition_or_anchor": "The bucket of input rows sharing one group-key value and receiving one aggregate computation."
+    },
+    {
+      "node_id": "pg-sql-filter-groups",
+      "knowledge_point_id": "pg-sql-filter-groups-core",
+      "term": "HAVING",
+      "first_use": "Lesson summary",
+      "classification": "defined-locally",
+      "definition_or_anchor": "The clause that evaluates and filters group rows after aggregate values have been computed."
+    },
+    {
+      "node_id": "pg-sql-filter-groups",
+      "knowledge_point_id": "pg-sql-filter-groups-core",
+      "term": "row-filter stage",
+      "first_use": "Exposition error-model paragraph",
+      "classification": "defined-locally",
+      "definition_or_anchor": "The WHERE stage before groups and aggregate results exist."
+    },
+    {
+      "node_id": "pg-sql-inner-join",
+      "knowledge_point_id": "pg-sql-inner-join-core",
+      "term": "inner join",
+      "first_use": "Lesson title",
+      "classification": "defined-locally",
+      "definition_or_anchor": "Defined as emitting a combined row for every source-row pair whose ON expression is true; PostgreSQL 18 §2.6."
+    },
+    {
+      "node_id": "pg-sql-inner-join",
+      "knowledge_point_id": "pg-sql-inner-join-core",
+      "term": "conceptual result model",
+      "first_use": "Final exposition paragraph",
+      "classification": "defined-locally",
+      "definition_or_anchor": "A semantic pairing-grid account of which rows belong in the result, explicitly not a claim about PostgreSQL’s physical execution plan."
+    },
+    {
+      "node_id": "pg-sql-left-join",
+      "knowledge_point_id": "pg-sql-left-join-core",
+      "term": "left join",
+      "first_use": "Lesson title",
+      "classification": "defined-locally",
+      "definition_or_anchor": "Defined as inner matches plus preservation of unmatched left rows with null right fields; PostgreSQL 18 §2.6."
+    },
+    {
+      "node_id": "pg-sql-create-table",
+      "knowledge_point_id": "pg-sql-create-table-core",
+      "term": "data type",
+      "first_use": "Opening paragraph of the exposition",
+      "classification": "defined-locally",
+      "definition_or_anchor": "A declaration controlling the kind of value a column stores; PostgreSQL 18 §§2.2-2.3 and Chapter 8."
+    },
+    {
+      "node_id": "pg-sql-create-table",
+      "knowledge_point_id": "pg-sql-create-table-core",
+      "term": "precision",
+      "first_use": "Requirement-to-type table",
+      "classification": "defined-locally",
+      "definition_or_anchor": "For numeric, the total count of significant digits; PostgreSQL 18 §8.1.2."
+    },
+    {
+      "node_id": "pg-sql-create-table",
+      "knowledge_point_id": "pg-sql-create-table-core",
+      "term": "scale",
+      "first_use": "Requirement-to-type table",
+      "classification": "defined-locally",
+      "definition_or_anchor": "For numeric, the count of fractional digits to the right of the decimal point; PostgreSQL 18 §8.1.2."
+    },
+    {
+      "node_id": "pg-sql-enforce-table-rules",
+      "knowledge_point_id": "pg-sql-enforce-table-rules-core",
+      "term": "primary key",
+      "first_use": "Lesson title",
+      "classification": "defined-locally",
+      "definition_or_anchor": "A row identifier whose constrained values are unique and not null; PostgreSQL 18 §5.5.4."
+    },
+    {
+      "node_id": "pg-sql-require-values",
+      "knowledge_point_id": "pg-sql-require-values-core",
+      "term": "not-null constraint",
+      "first_use": "Opening paragraph of the exposition",
+      "classification": "defined-locally",
+      "definition_or_anchor": "A column constraint that rejects the null value; PostgreSQL 18 §5.5.2."
+    },
+    {
+      "node_id": "pg-sql-enforce-relationships",
+      "knowledge_point_id": "pg-sql-enforce-relationships-core",
+      "term": "foreign key",
+      "first_use": "Lesson summary",
+      "classification": "defined-locally",
+      "definition_or_anchor": "A child-table constraint requiring its non-null key values to match an eligible parent target; PostgreSQL 18 §§3.3 and 5.5.5."
+    },
+    {
+      "node_id": "pg-sql-enforce-relationships",
+      "knowledge_point_id": "pg-sql-enforce-relationships-core",
+      "term": "referencing table",
+      "first_use": "Opening paragraph of the exposition",
+      "classification": "defined-locally",
+      "definition_or_anchor": "The child table that stores the foreign-key value; PostgreSQL 18 §5.5.5."
+    },
+    {
+      "node_id": "pg-sql-enforce-relationships",
+      "knowledge_point_id": "pg-sql-enforce-relationships-core",
+      "term": "referenced table",
+      "first_use": "Opening paragraph of the exposition",
+      "classification": "defined-locally",
+      "definition_or_anchor": "The parent table that owns the eligible target key; PostgreSQL 18 §5.5.5."
+    },
+    {
+      "node_id": "pg-sql-insert-rows",
+      "knowledge_point_id": "pg-sql-insert-rows-core",
+      "term": "explicit column list",
+      "first_use": "Lesson summary",
+      "classification": "defined-locally",
+      "definition_or_anchor": "The parenthesized target-column names after the INSERT table name, aligned left-to-right with VALUES; PostgreSQL 18 §2.4 and INSERT Description."
+    },
+    {
+      "node_id": "pg-sql-target-data-changes",
+      "knowledge_point_id": "pg-sql-target-data-changes-core",
+      "term": "guard",
+      "first_use": "Knowledge-point title; defined in the second exposition paragraph",
+      "classification": "defined-locally",
+      "definition_or_anchor": "Defined as the UPDATE WHERE condition evaluated before assignments to determine the affected row set."
+    },
+    {
+      "node_id": "pg-sql-atomic-transactions",
+      "knowledge_point_id": "pg-sql-atomic-transactions-core",
+      "term": "transaction",
+      "first_use": "Lesson title; defined in the opening exposition sentence",
+      "classification": "defined-locally",
+      "definition_or_anchor": "Defined as several statements bundled into one all-or-nothing unit; PostgreSQL 18 §3.4."
+    },
+    {
+      "node_id": "pg-sql-atomic-transactions",
+      "knowledge_point_id": "pg-sql-atomic-transactions-core",
+      "term": "tentative",
+      "first_use": "Opening exposition paragraph",
+      "classification": "defined-locally",
+      "definition_or_anchor": "Defined as statements in the still-open unit that have not yet been kept by COMMIT."
+    },
+    {
+      "node_id": "pg-sql-atomic-transactions",
+      "knowledge_point_id": "pg-sql-atomic-transactions-core",
+      "term": "atomicity",
+      "first_use": "Third exposition paragraph",
+      "classification": "defined-locally",
+      "definition_or_anchor": "Defined as keeping or canceling the complete unit rather than preserving only part of it; PostgreSQL 18 §3.4."
+    },
+    {
+      "node_id": "pg-sql-verify-tentative-changes",
+      "knowledge_point_id": "pg-sql-verify-tentative-changes-core",
+      "term": "command tag",
+      "first_use": "Lesson summary; defined in the opening exposition sentence",
+      "classification": "defined-locally",
+      "definition_or_anchor": "Defined as PostgreSQL command output whose UPDATE number reports affected rows; PostgreSQL 18 UPDATE Outputs."
+    },
+    {
+      "node_id": "pg-sql-verify-tentative-changes",
+      "knowledge_point_id": "pg-sql-verify-tentative-changes-core",
+      "term": "verification gate",
+      "first_use": "Knowledge-point title; defined in the paragraph before the numbered checks",
+      "classification": "defined-locally",
+      "definition_or_anchor": "Defined by two required affected-row counts and two required keyed tentative values that must all pass before COMMIT."
+    },
+    {
+      "node_id": "pg-sql-delete-rows",
+      "knowledge_point_id": "pg-sql-delete-rows-core",
+      "term": "qualification",
+      "first_use": "Final exposition paragraph",
+      "classification": "defined-locally",
+      "definition_or_anchor": "Used as the source term for the DELETE WHERE condition that restricts removal; PostgreSQL 18 §2.9."
+    },
+    {
+      "node_id": "pg-sql-delete-rows",
+      "knowledge_point_id": "pg-sql-delete-rows-core",
+      "term": "survivor set",
+      "first_use": "Second exposition paragraph",
+      "classification": "defined-locally",
+      "definition_or_anchor": "Defined as the original rows whose DELETE condition is not true and which therefore remain."
+    },
+    {
+      "node_id": "pg-sql-report-capstone",
+      "knowledge_point_id": "pg-sql-report-capstone-core",
+      "term": "overdue loan",
+      "first_use": "Lesson title; defined in the opening exposition paragraph",
+      "classification": "defined-locally",
+      "definition_or_anchor": "Defined for each supplied scenario as returned_on IS NULL together with due_on strictly earlier than the supplied cutoff."
+    },
+    {
+      "node_id": "pg-sql-report-capstone",
+      "knowledge_point_id": "pg-sql-report-capstone-core",
+      "term": "cutoff",
+      "first_use": "Opening exposition paragraph",
+      "classification": "defined-locally",
+      "definition_or_anchor": "A prompt-supplied comparison date; the numbered rule explicitly excludes equality."
+    },
+    {
+      "node_id": "pg-sql-safe-change-capstone",
+      "knowledge_point_id": "pg-sql-safe-change-capstone-core",
+      "term": "audit row",
+      "first_use": "Lesson summary; defined in the opening exposition sentence",
+      "classification": "defined-locally",
+      "definition_or_anchor": "Defined immediately as a new event record describing the supplied return."
+    },
+    {
+      "node_id": "pg-sql-safe-change-capstone",
+      "knowledge_point_id": "pg-sql-safe-change-capstone-core",
+      "term": "verification gate",
+      "first_use": "Lesson title; defined in the exposition before the numbered checks",
+      "classification": "defined-locally",
+      "definition_or_anchor": "Defined by the four required command-count and keyed-value checks that must all pass before COMMIT."
+    }
+  ],
+  "prerequisite_witnesses": [
+    {
+      "from": "pg-sql-expression-result",
+      "to": "pg-sql-project-columns",
+      "witness": "Selecting stored columns reuses the SELECT target-list mapping first practiced with literal expressions."
+    },
+    {
+      "from": "pg-sql-project-columns",
+      "to": "pg-sql-filter-rows",
+      "witness": "A filtering task first forms a SELECT-FROM result whose source rows the WHERE predicate tests."
+    },
+    {
+      "from": "pg-sql-filter-rows",
+      "to": "pg-sql-combine-predicates",
+      "witness": "A compound WHERE rule combines individual row predicates that the learner must already evaluate."
+    },
+    {
+      "from": "pg-sql-filter-rows",
+      "to": "pg-sql-test-null",
+      "witness": "IS NULL and IS NOT NULL are used as predicates in the established WHERE row-filtering procedure."
+    },
+    {
+      "from": "pg-sql-test-null",
+      "to": "pg-sql-top-n",
+      "witness": "The authored top-N tasks impose explicit NULL placement before applying a unique multi-key order and LIMIT."
+    },
+    {
+      "from": "pg-sql-filter-rows",
+      "to": "pg-sql-aggregate-rows",
+      "witness": "The authored aggregate tasks first establish the exact input set, then choose one aggregate that reduces those rows to the requested scalar measure."
+    },
+    {
+      "from": "pg-sql-aggregate-rows",
+      "to": "pg-sql-group-summaries",
+      "witness": "Each GROUP BY bucket is reduced with an aggregate operation already understood on one input set."
+    },
+    {
+      "from": "pg-sql-group-summaries",
+      "to": "pg-sql-filter-groups",
+      "witness": "HAVING can be interpreted only after groups and their aggregate results have been formed."
+    },
+    {
+      "from": "pg-sql-test-null",
+      "to": "pg-sql-filter-groups",
+      "witness": "The authored group-filter tasks use IS NULL to remove completed rows before forming and testing current-record groups."
+    },
+    {
+      "from": "pg-sql-project-columns",
+      "to": "pg-sql-inner-join",
+      "witness": "A join report still has to project qualified output columns from its two table sources."
+    },
+    {
+      "from": "pg-sql-inner-join",
+      "to": "pg-sql-left-join",
+      "witness": "Outer-join preservation extends the already mastered equality-pairing model of an inner join."
+    },
+    {
+      "from": "pg-sql-test-null",
+      "to": "pg-sql-left-join",
+      "witness": "Interpreting NULL-extended right-side columns for an unmatched left row requires distinguishing SQL NULL from an ordinary value."
+    },
+    {
+      "from": "pg-sql-create-table",
+      "to": "pg-sql-enforce-table-rules",
+      "witness": "A PRIMARY KEY identity rule is declared on a column or table inside a CREATE TABLE definition."
+    },
+    {
+      "from": "pg-sql-create-table",
+      "to": "pg-sql-require-values",
+      "witness": "A NOT NULL presence rule is declared on a column inside a CREATE TABLE definition."
+    },
+    {
+      "from": "pg-sql-test-null",
+      "to": "pg-sql-require-values",
+      "witness": "The learner must distinguish a missing SQL NULL from an ordinary supplied value before requiring column presence."
+    },
+    {
+      "from": "pg-sql-enforce-table-rules",
+      "to": "pg-sql-enforce-relationships",
+      "witness": "The introductory foreign-key tasks always target a supplied PRIMARY KEY, so parent row identity comes first."
+    },
+    {
+      "from": "pg-sql-require-values",
+      "to": "pg-sql-enforce-relationships",
+      "witness": "The foreign-key tasks distinguish optional child references from required references declared NOT NULL."
+    },
+    {
+      "from": "pg-sql-create-table",
+      "to": "pg-sql-insert-rows",
+      "witness": "An explicit INSERT mapping uses the supplied table columns and types established by a table definition."
+    },
+    {
+      "from": "pg-sql-filter-rows",
+      "to": "pg-sql-target-data-changes",
+      "witness": "An UPDATE WHERE guard targets the same evaluated row set as a SELECT WHERE filter before assigning new values."
+    },
+    {
+      "from": "pg-sql-filter-rows",
+      "to": "pg-sql-delete-rows",
+      "witness": "A DELETE WHERE guard targets the same evaluated row set as a SELECT WHERE filter before removing it."
+    },
+    {
+      "from": "pg-sql-target-data-changes",
+      "to": "pg-sql-atomic-transactions",
+      "witness": "The transaction tasks bundle multiple guarded UPDATE statements whose intended row effects must already be understood."
+    },
+    {
+      "from": "pg-sql-atomic-transactions",
+      "to": "pg-sql-verify-tentative-changes",
+      "witness": "Tentative command tags and keyed values can gate a finish only after the learner understands the open transaction and its mutually exclusive outcomes."
+    },
+    {
+      "from": "pg-sql-inner-join",
+      "to": "pg-sql-report-capstone",
+      "witness": "The capstone must pair loan rows with member rows to return human-readable member names."
+    },
+    {
+      "from": "pg-sql-filter-groups",
+      "to": "pg-sql-report-capstone",
+      "witness": "The capstone first filters source rows and then keeps groups by their aggregate count."
+    },
+    {
+      "from": "pg-sql-combine-predicates",
+      "to": "pg-sql-report-capstone",
+      "witness": "An overdue-loan input set must require both an unreturned row and a due date before the supplied cutoff."
+    },
+    {
+      "from": "pg-sql-top-n",
+      "to": "pg-sql-report-capstone",
+      "witness": "The final report must impose a unique ranking and return only the requested number of groups."
+    },
+    {
+      "from": "pg-sql-verify-tentative-changes",
+      "to": "pg-sql-safe-change-capstone",
+      "witness": "The safe-change workflow must read both command tags and keyed tentative records before choosing its single transaction finish."
+    },
+    {
+      "from": "pg-sql-insert-rows",
+      "to": "pg-sql-safe-change-capstone",
+      "witness": "Every safe-change case inserts an audit row with an explicit column-to-value mapping inside the transaction."
+    },
+    {
+      "from": "pg-sql-combine-predicates",
+      "to": "pg-sql-safe-change-capstone",
+      "witness": "The guarded return update must match both the supplied loan key and its still-open state before recording a return."
+    },
+    {
+      "from": "pg-sql-test-null",
+      "to": "pg-sql-safe-change-capstone",
+      "witness": "The guarded return workflow tests returned_on IS NULL before changing the loan and inserting its audit row."
+    }
+  ],
+  "encompassing_witnesses": [
+    {
+      "from": "pg-sql-report-capstone",
+      "to": "pg-sql-inner-join",
+      "weight": 0.8,
+      "witness": "Every capstone report pairs related rows with an explicit ON condition, substantially rehearsing inner-join construction."
+    },
+    {
+      "from": "pg-sql-report-capstone",
+      "to": "pg-sql-filter-groups",
+      "weight": 0.8,
+      "witness": "Every capstone report separates pre-group WHERE filtering from an aggregate HAVING threshold."
+    },
+    {
+      "from": "pg-sql-report-capstone",
+      "to": "pg-sql-top-n",
+      "weight": 0.7,
+      "witness": "Every capstone report ends with a deterministic multi-key order and a requested LIMIT."
+    },
+    {
+      "from": "pg-sql-safe-change-capstone",
+      "to": "pg-sql-atomic-transactions",
+      "weight": 0.9,
+      "witness": "Every safe-change problem opens one transaction, verifies tentative state, and chooses COMMIT or ROLLBACK."
+    },
+    {
+      "from": "pg-sql-safe-change-capstone",
+      "to": "pg-sql-verify-tentative-changes",
+      "weight": 0.9,
+      "witness": "Every safe-change problem combines command-tag evidence with keyed tentative-state checks before its finish."
+    },
+    {
+      "from": "pg-sql-safe-change-capstone",
+      "to": "pg-sql-target-data-changes",
+      "weight": 0.8,
+      "witness": "Every safe-change problem performs a guarded UPDATE and reasons about its exact target rows."
+    },
+    {
+      "from": "pg-sql-safe-change-capstone",
+      "to": "pg-sql-insert-rows",
+      "weight": 0.7,
+      "witness": "Every safe-change problem inserts a related audit row with an explicit column list, though insertion is not the main decision."
+    }
+  ],
+  "problem_bank": {
+    "knowledge_points": 22,
+    "acquisition_per_knowledge_point": 4,
+    "reserved_review_per_knowledge_point": 2,
+    "total_acquisition": 88,
+    "total_reserved_review": 44,
+    "policy": "Reserved cases use new schemas, values, traces, or failure modes and are absent from exposition, examples, and acquisition prompts."
+  },
+  "asset_manifest": [
+    {
+      "path": "course-graphs/postgresql-tutorial/assets-sol-u-af-v0/pg-sql-project-columns-flow.svg",
+      "sha256": "7e5258983139374571a71aeace82c7a8b596a6d9b301627aade6a32a7b3b785c",
+      "bytes": 3577
+    },
+    {
+      "path": "course-graphs/postgresql-tutorial/assets-sol-u-af-v0/pg-sql-filter-rows-flow.svg",
+      "sha256": "dae7dd743784a96858c4349f42fcb407eb61506b55376f00428deef5010eaf4c",
+      "bytes": 3613
+    },
+    {
+      "path": "course-graphs/postgresql-tutorial/assets-sol-u-af-v0/pg-sql-aggregate-rows-flow.svg",
+      "sha256": "6bd8b5ccc012cbd7e3c23e8aa925d4155d522cc673267dccfd155ec099dbe890",
+      "bytes": 3995
+    },
+    {
+      "path": "course-graphs/postgresql-tutorial/assets-sol-u-af-v0/pg-sql-group-summaries-flow.svg",
+      "sha256": "e4d7a728198d51475838a0fcd0e7f432db637cb5b5cee33fb00dcdbdaacca642",
+      "bytes": 4153
+    },
+    {
+      "path": "course-graphs/postgresql-tutorial/assets-sol-u-af-v0/pg-sql-filter-groups-flow.svg",
+      "sha256": "298aa02c0f2d4d1b7b7532e9b12af6579d3030e629b455de9c06c88d3f8c12e8",
+      "bytes": 4631
+    },
+    {
+      "path": "course-graphs/postgresql-tutorial/assets-sol-u-af-v0/postgresql-inner-join-pairing-map.svg",
+      "sha256": "2df6e685a4c305a7d42bdfa51811a04217ba47e5a0669a272134c68589490879",
+      "bytes": 3304
+    },
+    {
+      "path": "course-graphs/postgresql-tutorial/assets-sol-u-af-v0/postgresql-outer-join-preservation-map.svg",
+      "sha256": "1368f66ed6e2fe1800f0996ba4903fba422b14ba0c99ccd83926a87ac040ca34",
+      "bytes": 3827
+    },
+    {
+      "path": "course-graphs/postgresql-tutorial/assets-sol-u-af-v0/postgresql-foreign-key-map.svg",
+      "sha256": "03465c79a77e598c494692f96b114eec27bd3dfdf0200c43cfc8b8f5b08c12f4",
+      "bytes": 4305
+    },
+    {
+      "path": "course-graphs/postgresql-tutorial/assets-sol-u-af-v0/postgresql-atomic-transaction-flow.svg",
+      "sha256": "bd4bd9874c40a7af3fff2ec9393259eeefd2af0f98918e177899a8c4df6f2c50",
+      "bytes": 5250
+    },
+    {
+      "path": "course-graphs/postgresql-tutorial/assets-sol-u-af-v0/postgresql-overdue-report-pipeline.svg",
+      "sha256": "12ebec7a3de67a819f003aecdbc3f59da9958dbc56854aaac31f2b0cd20b8ddb",
+      "bytes": 5275
+    },
+    {
+      "path": "course-graphs/postgresql-tutorial/assets-sol-u-af-v0/postgresql-safe-change-verification-gate.svg",
+      "sha256": "9b07c2d874ef1d74f80b50c2b6d7fd67d02c14297c6119e5d0b44ff75c678650",
+      "bytes": 5328
+    }
+  ],
+  "exclusions": [
+    "installation, server administration, roles, permissions, backup, replication, and performance tuning",
+    "indexes, query plans, views, recursive queries, window functions, inheritance, and procedural SQL",
+    "production migrations, concurrency-control design beyond beginner transaction boundaries, and application-language APIs",
+    "UNIQUE and CHECK constraint design, column-default semantics, multi-row INSERT, and bulk data loading",
+    "independent construction or escaping of text, date, timestamp, and Boolean literal tokens; every such token needed by an assessed query is supplied",
+    "aggregate NULL-skipping and mixed grouped-versus-ungrouped select-list diagnosis, plus ON-versus-WHERE outer-join filtering"
+  ],
+  "unresolved_uncertainty": []
+}

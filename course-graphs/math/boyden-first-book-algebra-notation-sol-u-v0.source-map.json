@@ -1,0 +1,871 @@
+{
+  "schema_version": 2,
+  "course_id": "boyden-first-book-algebra-notation",
+  "release_id": "boyden-first-book-algebra-notation@0",
+  "scope": [
+    "../math/a-sources/algebra-boyden-first-book-13309.tex, chapter ALGEBRAIC NOTATION, lines 95-1504; stops before OPERATIONS at line 1505"
+  ],
+  "target_learner": "A beginning algebra learner who can perform the declared arithmetic but has not yet learned letter-number notation or signed-number notation.",
+  "available_modalities": [
+    "text",
+    "inline algebraic notation",
+    "high-contrast static diagrams and illustrations with text alternatives"
+  ],
+  "tools_required": [],
+  "assumed_knowledge": [
+    "Add, subtract, multiply, and divide nonnegative whole numbers and terminating decimals.",
+    "Compute with common fractions and mixed numbers, including finding a common denominator and dividing by a nonzero fraction.",
+    "Interpret equality as two quantities having the same value and preserve equality by applying the same arithmetic operation to both quantities.",
+    "Use inverse arithmetic operations to recover an unknown in a numerical one-step or two-step arithmetic relation.",
+    "Calculate ordinary whole-number ratios, unit rates, and simple percentages such as 6 percent.",
+    "Use standard arithmetic order of operations and parentheses after variables have been replaced by numbers.",
+    "Interpret the familiar units explicitly supplied in a problem, including dollars and cents, hours, distance, area, and item counts."
+  ],
+  "entries": [
+    {
+      "source_anchor": "ALGEBRAIC NOTATION introduction, lines 100-103",
+      "source_atom": "Prior arithmetic addition, subtraction, multiplication, division, familiar signs, and arithmetic problem-solving methods are available.",
+      "learner_action": "Use fluent nonnegative-number arithmetic and familiar equality-preserving arithmetic moves while learning algebraic notation.",
+      "disposition": "assumed",
+      "source_role": "direct"
+    },
+    {
+      "source_anchor": "Exercise 3 worked solution footnote, lines 319-331",
+      "source_atom": "The inverse arithmetic principle used to remove an added 8 is recalled from arithmetic rather than introduced as unexplained transposition.",
+      "learner_action": "Apply the same inverse arithmetic operation to equal quantities before extending that action to symbolic linear equations.",
+      "disposition": "assumed",
+      "source_role": "direct"
+    },
+    {
+      "source_anchor": "Exercises 5-9, lines 532-981",
+      "source_atom": "The problem sets presuppose arithmetic with money, rates, whole-number ratios, decimals, common fractions, and ordinary measurement units.",
+      "learner_action": "Calculate with supplied numerical rates and units after the algebraic relationship has been represented.",
+      "disposition": "assumed",
+      "source_role": "direct"
+    },
+    {
+      "source_anchor": "Introduction and Exercise I worked solution, lines 100-126",
+      "source_atom": "Letters represent numbers, and a solution states the number represented by the chosen letter.",
+      "learner_action": "Define a letter's quantitative referent and use it consistently through a solution.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "variables-as-numbers",
+      "knowledge_point_id": "variable-referent"
+    },
+    {
+      "source_anchor": "Addition coefficient definition and reading list, lines 989-1009",
+      "source_atom": "A coefficient counts additive copies; it may be a numeral or letter in Boyden's convention, and an omitted coefficient is one.",
+      "learner_action": "Read explicit numerical or literal coefficients and supply the understood coefficient one.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "coefficient-notation",
+      "knowledge_point_id": "read-coefficient"
+    },
+    {
+      "source_anchor": "Exercise I worked solutions and Exercise 2 worked solution, lines 121-126, 166-171, 223-230",
+      "source_atom": "Repeated variable addends are collected by counting their coefficient copies before solving.",
+      "learner_action": "Combine only addends that are copies of the same variable quantity.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "like-addend-collection",
+      "knowledge_point_id": "collect-variable-addends"
+    },
+    {
+      "source_anchor": "Exercise I and Exercise 2 worked solutions, lines 123-126, 226-230",
+      "source_atom": "A scaled equation such as 5x = 60 is resolved by finding one of the equal copies and checking the resulting quantity.",
+      "learner_action": "Solve kx = T through equality-preserving division and verify by multiplication.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "scaled-equation-solving",
+      "knowledge_point_id": "solve-scaled-equation"
+    },
+    {
+      "source_anchor": "Exercise I first worked example and items 1-7, lines 112-155",
+      "source_atom": "Two quantities in a whole-number ratio are combined to a stated total and recovered through one ratio unit.",
+      "learner_action": "Model and solve a total of multiplicatively related parts.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "multiplicative-total-modeling",
+      "knowledge_point_id": "model-multiplicative-total"
+    },
+    {
+      "source_anchor": "Exercise I second worked example and items 8-17, lines 157-209",
+      "source_atom": "Two quantities in a whole-number ratio are separated by a stated difference.",
+      "learner_action": "Model the larger-minus-smaller gap of multiplicatively related parts and solve both quantities.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "multiplicative-difference-modeling",
+      "knowledge_point_id": "model-multiplicative-difference"
+    },
+    {
+      "source_anchor": "Exercise 2 worked example and multi-part items 1-5 and 8-13, lines 213-290",
+      "source_atom": "Three quantities may be direct multiples, chained multiples, or combinations of earlier quantities before a total or difference is applied.",
+      "learner_action": "Express every linked quantity in one base variable before forming the constraint.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "chained-quantity-modeling",
+      "knowledge_point_id": "model-chained-quantities"
+    },
+    {
+      "source_anchor": "Exercise 2 item 6, lines 260-261",
+      "source_atom": "Two whole-number-multiple quantities have a supplied difference.",
+      "learner_action": "Model and solve the difference between multiplicatively related quantities.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "multiplicative-difference-modeling",
+      "knowledge_point_id": "model-multiplicative-difference"
+    },
+    {
+      "source_anchor": "Exercise 2 item 7, lines 263-264",
+      "source_atom": "A company total is split into men and women in a stated whole-number ratio.",
+      "learner_action": "Model and solve the total of multiplicatively related groups.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "multiplicative-total-modeling",
+      "knowledge_point_id": "model-multiplicative-total"
+    },
+    {
+      "source_anchor": "Exercise 2 items 14 and 16, lines 292-295 and 301-303",
+      "source_atom": "Related hourly discharges or unit prices contribute differently weighted amounts to a supplied total.",
+      "learner_action": "Convert to a common hourly or monetary total and weight every related quantity by its rate or count.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "weighted-total-modeling",
+      "knowledge_point_id": "model-weighted-total"
+    },
+    {
+      "source_anchor": "Exercise 2 items 15 and 17, lines 297-299 and 305-307",
+      "source_atom": "A larger amount is a whole-number multiple of a smaller one and their difference is supplied.",
+      "learner_action": "Represent the multiplicative gap and solve both amounts.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "multiplicative-difference-modeling",
+      "knowledge_point_id": "model-multiplicative-difference"
+    },
+    {
+      "source_anchor": "Exercise 2 worked display, line 227",
+      "source_atom": "The display prints 8x = 90 even though the stated total is 96 and the following value x = 12 requires 8x = 96.",
+      "learner_action": "Detect the internal inconsistency rather than treating the printed 90 as a valid mathematical step.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "This is a source transcription or printing defect. The graph uses fresh consistent cases and does not teach the erroneous equality."
+    },
+    {
+      "source_anchor": "Exercise 3 worked example and comparison language, lines 312-331",
+      "source_atom": "A quantity a fixed amount greater or less than x is represented as x plus or minus that offset.",
+      "learner_action": "Translate more-than and less-than relations with the correct base and sign.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "additive-offset-notation",
+      "knowledge_point_id": "represent-additive-offset"
+    },
+    {
+      "source_anchor": "Exercise 3 and Exercise 4 equation steps, lines 319-326, 416-423",
+      "source_atom": "Equations of the form ax plus or minus c equals T are solved by undoing the offset equally and then the scaling.",
+      "learner_action": "Use equality-preserving inverse operations to isolate a variable in a one-offset equation.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "affine-equation-solving",
+      "knowledge_point_id": "solve-affine-equation"
+    },
+    {
+      "source_anchor": "Exercise 3 items 1-18, lines 333-404",
+      "source_atom": "Two or three quantities with fixed additive differences are combined to a stated total.",
+      "learner_action": "Choose one base quantity, represent all offsets, solve their total, and recover each part.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "offset-total-modeling",
+      "knowledge_point_id": "model-offset-total"
+    },
+    {
+      "source_anchor": "Exercise 4 first example and items 1-9, lines 408-463",
+      "source_atom": "A related quantity may be a whole-number multiple of x adjusted by a fixed amount.",
+      "learner_action": "Translate phrases such as three less than three times x as 3x - 3.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "affine-relation-modeling",
+      "knowledge_point_id": "model-affine-relation"
+    },
+    {
+      "source_anchor": "Exercise 4 second example and items 10-17, lines 464-524",
+      "source_atom": "A later quantity can be a multiple or offset of an already-derived affine quantity, requiring substitution of the whole expression.",
+      "learner_action": "Compose linked affine relationships without dropping or under-scaling an offset.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "affine-relation-modeling",
+      "knowledge_point_id": "compose-affine-relations"
+    },
+    {
+      "source_anchor": "Exercise 4 item 18, lines 526-527",
+      "source_atom": "Three stamp counts differ from one another by fixed additive offsets and have a stated total.",
+      "learner_action": "Represent all counts from one base amount and solve the offset total.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "offset-total-modeling",
+      "knowledge_point_id": "model-offset-total"
+    },
+    {
+      "source_anchor": "Exercise 5 worked example and weighted or rate items 1 and 3-12 and 16, lines 532-617",
+      "source_atom": "Counts or durations multiplied by different unit prices or rates contribute to one total value or distance.",
+      "learner_action": "Form and solve a weighted total with a common resulting unit.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "weighted-total-modeling",
+      "knowledge_point_id": "model-weighted-total"
+    },
+    {
+      "source_anchor": "Exercise 5 item 2, lines 560-561",
+      "source_atom": "Several whole-number multiples of one unknown combine to a scaled equation.",
+      "learner_action": "Collect every copy of the unknown and solve the resulting equation kx = T.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "scaled-equation-solving",
+      "knowledge_point_id": "solve-scaled-equation"
+    },
+    {
+      "source_anchor": "Exercise 5 item 13, lines 602-604",
+      "source_atom": "One profit is four times another and exceeds it by a fixed amount.",
+      "learner_action": "Solve a difference between multiplicatively related profits.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "multiplicative-difference-modeling",
+      "knowledge_point_id": "model-multiplicative-difference"
+    },
+    {
+      "source_anchor": "Exercise 5 item 14, lines 606-608",
+      "source_atom": "Three car counts differ by fixed offsets and have a supplied total.",
+      "learner_action": "Represent all three counts from one base and solve their offset total.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "offset-total-modeling",
+      "knowledge_point_id": "model-offset-total"
+    },
+    {
+      "source_anchor": "Exercise 5 item 15, lines 610-612",
+      "source_atom": "A three-part total composes a scaled-and-offset second part with a third part that is a multiple of the whole second expression.",
+      "learner_action": "Preserve the nested affine relation while solving the partition.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "mixed-linear-modeling",
+      "knowledge_point_id": "model-mixed-linear-relations"
+    },
+    {
+      "source_anchor": "Exercise 5 item 17, lines 619-621",
+      "source_atom": "Three parts follow a chain of whole-number multiples before their stated total is applied.",
+      "learner_action": "Express the three chained parts in one ratio unit and solve their total.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "chained-quantity-modeling",
+      "knowledge_point_id": "model-chained-quantities"
+    },
+    {
+      "source_anchor": "Exercise 5 item 18, lines 623-624",
+      "source_atom": "Two numbers are constrained by both their sum and their fixed difference.",
+      "learner_action": "Represent one number as an additive offset of the other and solve their total.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "offset-total-modeling",
+      "knowledge_point_id": "model-offset-total"
+    },
+    {
+      "source_anchor": "Exercise 6 worked example and items 1-6, lines 629-670",
+      "source_atom": "An unknown, an offset, and multiples of that unknown occur on opposite sides of one equality.",
+      "learner_action": "Collect variable terms through equal changes to both sides and solve the balance.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "two-sided-linear-solving",
+      "knowledge_point_id": "solve-variable-both-sides"
+    },
+    {
+      "source_anchor": "Exercise 6 comparison items 10-17, lines 683-709",
+      "source_atom": "Problems equate different multiples of related ages, counts, prices, or amounts and supply an additive difference.",
+      "learner_action": "Translate equal-multiple language and combine it with an offset relation.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "balanced-multiple-modeling",
+      "knowledge_point_id": "model-equal-multiples"
+    },
+    {
+      "source_anchor": "Exercise 6 item 18, lines 711-713",
+      "source_atom": "Fixed counts of two item types have related unit prices and one total purchase price.",
+      "learner_action": "Weight each unit price by its item count and combine the affine price relation in the total.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "weighted-total-modeling",
+      "knowledge_point_id": "model-weighted-total"
+    },
+    {
+      "source_anchor": "Exercise 7 first worked example and ratio items 1-5 and 7, lines 718-759",
+      "source_atom": "A quantity described as a stated fraction of another is represented by a fractional coefficient on the chosen whole.",
+      "learner_action": "Represent and interpret a fraction of a variable without reversing the referent.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "fractional-part-notation",
+      "knowledge_point_id": "represent-fractional-part"
+    },
+    {
+      "source_anchor": "Exercise 7 item 6, lines 754-755; Exercise 14 item 20, lines 1501-1502",
+      "source_atom": "A whole may be reduced by one fractional part, or two fractional parts of the same whole may have a stated difference.",
+      "learner_action": "Subtract fractional coefficients on one whole and solve the remainder or gap equation.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "fractional-difference-modeling",
+      "knowledge_point_id": "model-fractional-difference"
+    },
+    {
+      "source_anchor": "Exercise 7 second worked example and items 8-14, lines 760-802",
+      "source_atom": "Several fractional parts of the same whole are added to a given amount and used to recover the whole.",
+      "learner_action": "Combine fractional coefficients and solve the resulting fractional total.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "fractional-total-modeling",
+      "knowledge_point_id": "solve-fractional-total"
+    },
+    {
+      "source_anchor": "Exercise 7 item 15, lines 804-806",
+      "source_atom": "The phrase 'two-fifths more' does not unambiguously identify whether two-fifths is of the original tree, the remainder, or another base.",
+      "learner_action": "Recognize that a fractional comparison needs an explicit whole before it can be represented.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "The prompt is under-specified. No assessment case reuses it; fresh cases name the common whole explicitly."
+    },
+    {
+      "source_anchor": "Exercise 8 worked example and items 1 and 4-11, lines 822-883",
+      "source_atom": "A whole, fractional parts of itself, constants, and a multiple of the whole may share one equation.",
+      "learner_action": "Combine fractional copies and solve a fractional variable balance.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "fractional-balance-modeling",
+      "knowledge_point_id": "solve-fractional-balance"
+    },
+    {
+      "source_anchor": "Exercise 8 item 2, lines 846-848; Exercise 9 item 14, lines 964-966",
+      "source_atom": "Problems distinguish initial holdings and changes from final holdings, including changes to more than one person.",
+      "learner_action": "Represent each initial amount, apply additions or losses, and use the resulting final condition.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "state-change-modeling",
+      "knowledge_point_id": "model-state-change"
+    },
+    {
+      "source_anchor": "Exercise 8 item 3, lines 850-852",
+      "source_atom": "Three quantities include a whole-number multiple and a fractional multiple before their total is used.",
+      "learner_action": "Express all three pasture counts in one base variable and solve the fractional total.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "mixed-linear-modeling",
+      "knowledge_point_id": "model-mixed-linear-relations"
+    },
+    {
+      "source_anchor": "Exercise 8 items 12-14, lines 885-896",
+      "source_atom": "Multi-part partitions combine fractional and chained multiples before a total is applied.",
+      "learner_action": "Build a closed mixed linear model and verify every stated relationship.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "mixed-linear-modeling",
+      "knowledge_point_id": "model-mixed-linear-relations"
+    },
+    {
+      "source_anchor": "Addition rule and Exercise 10 items 1-14, lines 1011-1065",
+      "source_atom": "Addition is shown by a coefficient for repeated identical addends and by plus for distinct addends, including successor expressions.",
+      "learner_action": "Choose coefficient notation or plus notation from the addends' relationship.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "symbolic-addition",
+      "knowledge_point_id": "choose-addition-form"
+    },
+    {
+      "source_anchor": "Subtraction rule and Exercise 11 items 1-7, 9-10, and 20, lines 1074-1085, 1143-1168, 1202-1203",
+      "source_atom": "Symbolic subtraction expresses ordered differences, comparative amounts, offset sequences, and a complement to a fixed total.",
+      "learner_action": "Translate difference language with correct order and represent a complement as total minus one part.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "ordered-subtraction",
+      "knowledge_point_id": "translate-ordered-difference"
+    },
+    {
+      "source_anchor": "Subtraction examples and Exercise 11 items 8, 11-16, and 19, lines 1074-1080, 1162-1188, 1199-1200",
+      "source_atom": "Original cost, gain, loss, amount due, and final amount are related through reversible addition or subtraction.",
+      "learner_action": "Recover an original amount by writing and reversing the stated change relation.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "reverse-change-modeling",
+      "knowledge_point_id": "recover-original-amount"
+    },
+    {
+      "source_anchor": "Exercise 11 item 17, lines 1190-1192",
+      "source_atom": "Two candidates' vote counts have a fixed difference and a supplied total.",
+      "learner_action": "Represent the winner as an additive offset from the other candidate and solve the total.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "offset-total-modeling",
+      "knowledge_point_id": "model-offset-total"
+    },
+    {
+      "source_anchor": "Opposite-direction discussion and convention, lines 1088-1120",
+      "source_atom": "Opposite spatial, temporal, and financial directions are encoded by first choosing one direction as positive.",
+      "learner_action": "Declare a positive orientation and assign consistent signs to opposite quantities.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "directed-number-notation",
+      "knowledge_point_id": "choose-positive-orientation"
+    },
+    {
+      "source_anchor": "Negative-number definition and debt example, lines 1110-1139",
+      "source_atom": "Negative numbers lie in the direction opposite positive numbers and can represent a net amount below zero, such as debts exceeding assets.",
+      "learner_action": "Order and interpret a negative value relative to zero in its declared context.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "directed-number-notation",
+      "knowledge_point_id": "interpret-negative-value"
+    },
+    {
+      "source_anchor": "Minus-sign distinction, lines 1122-1126",
+      "source_atom": "A minus sign before one number marks a negative relation, rather than serving as a binary subtraction instruction.",
+      "learner_action": "Distinguish unary negative notation from subtraction between two expressions.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "unary-minus-notation",
+      "knowledge_point_id": "distinguish-unary-minus"
+    },
+    {
+      "source_anchor": "Directed-travel examples and symbolic net, lines 1088-1120; Exercise 11 item 18, lines 1194-1197",
+      "source_atom": "A sequence of opposite movements, gains, and losses is combined as a signed net expression even when some magnitudes are letters.",
+      "learner_action": "Build and interpret a numeric or symbolic signed net change.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "signed-net-modeling",
+      "knowledge_point_id": "build-signed-net-expression"
+    },
+    {
+      "source_anchor": "Multiplication illustrations and rule, lines 1210-1238",
+      "source_atom": "Multiplication is represented by dot, cross, successive factors, or exponent when factors repeat; successive factors are common for differing symbolic factors.",
+      "learner_action": "Translate a product among multiplication marks and juxtaposition without changing factors.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "symbolic-multiplication",
+      "knowledge_point_id": "choose-product-notation"
+    },
+    {
+      "source_anchor": "Power and exponent definitions, lines 1216-1238",
+      "source_atom": "A power is a product of like factors, and its exponent records how many times the base occurs as a factor; square and cube name exponents two and three.",
+      "learner_action": "Translate between a repeated-factor product and base-exponent notation.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "power-notation",
+      "knowledge_point_id": "translate-power-notation"
+    },
+    {
+      "source_anchor": "Exercise 12 items 1-7, 13, and 15, lines 1242-1257, 1271-1272, 1277-1278",
+      "source_atom": "Symbolic products represent unit conversions, unit-price totals, distance, arrays, simple interest, and constant-work products.",
+      "learner_action": "Choose factors from their units and write the required symbolic product.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "symbolic-product-modeling",
+      "knowledge_point_id": "model-symbolic-products"
+    },
+    {
+      "source_anchor": "Division illustration and rule, lines 1295-1303",
+      "source_atom": "Division is represented by the division sign or by a fractional form with dividend over divisor.",
+      "learner_action": "Write equivalent quotient forms in the stated order.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "symbolic-division",
+      "knowledge_point_id": "choose-quotient-notation"
+    },
+    {
+      "source_anchor": "Division notation, lines 1299-1303",
+      "source_atom": "A numerical evaluation of a symbolic quotient requires a nonzero divisor, an arithmetic domain condition implicit in the notation.",
+      "learner_action": "Reject a substituted quotient whose denominator becomes zero.",
+      "disposition": "inferred-prerequisite",
+      "source_role": "inferred",
+      "node_id": "symbolic-division",
+      "knowledge_point_id": "choose-quotient-notation"
+    },
+    {
+      "source_anchor": "Exercise 13 items 6-7, lines 1321-1323",
+      "source_atom": "The sum a plus b divided by c and a plus the quotient b/c have different grouping and generally different values.",
+      "learner_action": "Use a fraction bar or parentheses to show the intended numerator scope.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "quotient-grouping",
+      "knowledge_point_id": "group-quotient-numerator"
+    },
+    {
+      "source_anchor": "Exercise 13 items 1-5, 11, and 14-15, lines 1307-1319, 1334-1336, 1343-1346",
+      "source_atom": "Quotients express per-unit price, affordable count, work rate, ratio, and the value of one unit.",
+      "learner_action": "Model a per-unit amount, item count, comparison ratio, or reciprocal rate with a quotient.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "symbolic-quotient-modeling",
+      "knowledge_point_id": "model-symbolic-quotients"
+    },
+    {
+      "source_anchor": "Exercise 12 items 11-12, 14, and 18-19; Exercise 13 items 8-10 and 13, lines 1266-1269, 1273-1275, 1284-1291, 1325-1332, 1340-1341",
+      "source_atom": "Multi-operation symbolic expressions combine powers, products, sums, differences, rates, conversions, and grouped parts.",
+      "learner_action": "Compose a unit-consistent expression while preserving grouping around a related quantity.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "mixed-symbolic-modeling",
+      "knowledge_point_id": "compose-mixed-operation-expression"
+    },
+    {
+      "source_anchor": "Exercise 12 items 16-17, lines 1280-1282, contrasted with Exercise 7 fractional-part language",
+      "source_atom": "Counting how many fractional units fit in x divides by that fraction, unlike taking that fraction of x.",
+      "learner_action": "Distinguish a fractional product from division by a fractional unit.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "fraction-division-contrast",
+      "knowledge_point_id": "distinguish-fraction-product-quotient"
+    },
+    {
+      "source_anchor": "Algebraic expression definition and illustrations, lines 1353-1362",
+      "source_atom": "Any algebraic-notation representation of a number is an algebraic expression, from a single letter to a compound form.",
+      "learner_action": "Recognize expressions and distinguish an expression from an equation containing two expressions.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "algebraic-expression-recognition",
+      "knowledge_point_id": "recognize-algebraic-expression"
+    },
+    {
+      "source_anchor": "Term illustrations and definition, lines 1364-1375",
+      "source_atom": "Terms are separated by top-level plus or minus signs and retain their own written or understood sign.",
+      "learner_action": "Partition an expression into complete signed terms without splitting internal products or grouped quantities.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "signed-term-parsing",
+      "knowledge_point_id": "parse-signed-terms"
+    },
+    {
+      "source_anchor": "Similar-term and dissimilar-term examples and definitions, lines 1377-1398",
+      "source_atom": "Similar terms have the same letters affected by the same exponents and may differ in numerical coefficient or sign; other literal parts are dissimilar.",
+      "learner_action": "Classify terms by exact literal-part agreement.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "term-similarity",
+      "knowledge_point_id": "classify-similar-terms"
+    },
+    {
+      "source_anchor": "Term-degree examples and definition, lines 1400-1408",
+      "source_atom": "Term degree counts literal factors and is calculated by summing the exponents while ignoring the coefficient.",
+      "learner_action": "Calculate total literal degree for a term.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "term-degree",
+      "knowledge_point_id": "calculate-term-degree"
+    },
+    {
+      "source_anchor": "Homogeneous-term examples and prompt, lines 1410-1419",
+      "source_atom": "Terms with the same total degree are homogeneous even when their literal parts differ.",
+      "learner_action": "Distinguish equal-degree homogeneity from exact-literal-part similarity.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "homogeneous-terms",
+      "knowledge_point_id": "classify-homogeneous-terms"
+    },
+    {
+      "source_anchor": "Monomial and polynomial definitions, lines 1421-1438",
+      "source_atom": "In Boyden's convention a monomial has one term, a polynomial has more than one, and two- and three-term polynomials are binomial and trinomial.",
+      "learner_action": "Classify an expression by its top-level term count using the source's historical convention.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "polynomial-forms",
+      "knowledge_point_id": "classify-polynomial-form"
+    },
+    {
+      "source_anchor": "Degree-of-expression rule, lines 1440-1443",
+      "source_atom": "The degree of an algebraic expression is the degree of its highest-degree term.",
+      "learner_action": "Compute every term's total degree and select the maximum.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "polynomial-degree",
+      "knowledge_point_id": "determine-polynomial-degree"
+    },
+    {
+      "source_anchor": "Homogeneous-polynomial prompt and Exercise 14 construction items, lines 1440-1459",
+      "source_atom": "A homogeneous polynomial has terms sharing one total degree, which is also the polynomial's degree.",
+      "learner_action": "Classify and construct a polynomial with one common term degree.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "homogeneous-polynomials",
+      "knowledge_point_id": "classify-homogeneous-polynomial"
+    },
+    {
+      "source_anchor": "Exercise 14 ordering items 7 and 9, lines 1461-1474",
+      "source_atom": "Polynomial terms are arranged by ascending or descending powers of a named letter, not by coefficient or total degree.",
+      "learner_action": "Reorder signed terms using the selected variable's exponent, treating an absent variable as exponent zero.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "term-ordering",
+      "knowledge_point_id": "arrange-terms-by-power"
+    },
+    {
+      "source_anchor": "Exercise 14 construction items 1-4, 6, and 8, lines 1447-1453, 1458-1459, 1467",
+      "source_atom": "Learners construct expressions satisfying simultaneous term-count, degree, and homogeneity requirements.",
+      "learner_action": "Build a polynomial meeting explicit structural constraints and verify each constraint.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "constrained-expression-construction",
+      "knowledge_point_id": "construct-polynomial-constraints"
+    },
+    {
+      "source_anchor": "Exercise 14 item 5, lines 1455-1456",
+      "source_atom": "Similar monomials of a fixed degree may vary in coefficient, but maximizing their difference requires a bounded coefficient domain.",
+      "learner_action": "Construct maximally separated similar monomials after finite coefficient bounds are supplied.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "similar-monomial-construction",
+      "knowledge_point_id": "construct-bounded-similar-monomials"
+    },
+    {
+      "source_anchor": "Exercise 14 item 5, lines 1455-1456",
+      "source_atom": "The instruction to make two similar monomials 'differ as much as possible' gives no bounds on coefficients.",
+      "learner_action": "Determine whether an optimization request has a finite maximum under its stated domain.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "With unbounded coefficients there is no greatest possible difference. The graph teaches the issue and assesses a corrected bounded form."
+    },
+    {
+      "source_anchor": "Exercise 14 value assignments and items 10-18, lines 1476-1495",
+      "source_atom": "Assigned letter values are substituted throughout symbolic expressions before arithmetic evaluation, including an intended zero value for x.",
+      "learner_action": "Replace each letter by its assigned value while preserving signs, exponents, and grouping.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "value-substitution",
+      "knowledge_point_id": "substitute-letter-values"
+    },
+    {
+      "source_anchor": "Exercise 14 assignment list, line 1476",
+      "source_atom": "The source prints x = O with a capital letter O where the evaluation block evidently intends the numeral zero.",
+      "learner_action": "Detect the glyph inconsistency rather than treating O as an additional undefined algebraic symbol.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "The graph records the defect and uses x = 0 only in fresh examples; it does not teach the literal O assignment as valid data."
+    },
+    {
+      "source_anchor": "Exercise 14 powered evaluations, lines 1479-1489",
+      "source_atom": "Substitution problems require evaluating powers as repeated factors before coefficients and signed sums are combined.",
+      "learner_action": "Evaluate a substituted expression while distinguishing exponent repetition from coefficient repetition.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "expression-evaluation",
+      "knowledge_point_id": "evaluate-powered-expression"
+    },
+    {
+      "source_anchor": "Exercise 14 fractional and rational evaluations, lines 1489-1495",
+      "source_atom": "Fraction bars group numerators and denominators that must be evaluated before the final quotient.",
+      "learner_action": "Evaluate a rational expression and reject a zero denominator.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "rational-expression-evaluation",
+      "knowledge_point_id": "evaluate-rational-expression"
+    },
+    {
+      "source_anchor": "Exercise 6 item 7, lines 672-673",
+      "source_atom": "A total is partitioned into two whole-number-multiple parts.",
+      "learner_action": "Model and solve a multiplicative total without forcing a two-sided equation.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "multiplicative-total-modeling",
+      "knowledge_point_id": "model-multiplicative-total"
+    },
+    {
+      "source_anchor": "Exercise 6 item 8, lines 675-676",
+      "source_atom": "Two whole-number-multiple parts have a supplied difference.",
+      "learner_action": "Model and solve the multiplicative difference.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "multiplicative-difference-modeling",
+      "knowledge_point_id": "model-multiplicative-difference"
+    },
+    {
+      "source_anchor": "Exercise 6 item 9, lines 678-681",
+      "source_atom": "Three monthly amounts combine a scaled offset relation with a later multiple and a total.",
+      "learner_action": "Compose the affine monthly relations in one variable before solving their total.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "mixed-linear-modeling",
+      "knowledge_point_id": "model-mixed-linear-relations"
+    },
+    {
+      "source_anchor": "Exercise 7 item 16, lines 808-810",
+      "source_atom": "Two fractional parts of one garden total a supplied area.",
+      "learner_action": "Combine the fractional parts and solve for the whole garden.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "fractional-total-modeling",
+      "knowledge_point_id": "solve-fractional-total"
+    },
+    {
+      "source_anchor": "Exercise 7 item 17, lines 812-814",
+      "source_atom": "One investment is three times another and exceeds it by a fixed amount.",
+      "learner_action": "Solve the difference of multiplicatively related investments.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "multiplicative-difference-modeling",
+      "knowledge_point_id": "model-multiplicative-difference"
+    },
+    {
+      "source_anchor": "Exercise 7 item 18, lines 816-817",
+      "source_atom": "Equal counts of coins with four unit values form a weighted total in one currency unit.",
+      "learner_action": "Convert denominations to one unit and multiply each by the shared count.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "weighted-total-modeling",
+      "knowledge_point_id": "model-weighted-total"
+    },
+    {
+      "source_anchor": "Exercise 8 item 15, lines 898-900",
+      "source_atom": "Three category amounts differ by successive fixed offsets and have a common total.",
+      "learner_action": "Represent the offset chain from one base and solve the total.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "offset-total-modeling",
+      "knowledge_point_id": "model-offset-total"
+    },
+    {
+      "source_anchor": "Exercise 8 item 16, lines 902-904",
+      "source_atom": "A total value, a double relation, and a fixed third value constrain three related house values.",
+      "learner_action": "Translate the supplied total comparison and related values into one closed linear model.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "mixed-linear-modeling",
+      "knowledge_point_id": "model-mixed-linear-relations"
+    },
+    {
+      "source_anchor": "Exercise 8 item 17, lines 906-908",
+      "source_atom": "A fractional initial comparison becomes equality after a fixed amount is added to one holder.",
+      "learner_action": "Separate the initial amount, added amount, and final equality before solving.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "state-change-modeling",
+      "knowledge_point_id": "model-state-change"
+    },
+    {
+      "source_anchor": "Exercise 8 item 18, lines 910-912",
+      "source_atom": "Two fractional losses of one property total a supplied loss amount.",
+      "learner_action": "Combine the fractional losses and solve for the original property.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "fractional-total-modeling",
+      "knowledge_point_id": "solve-fractional-total"
+    },
+    {
+      "source_anchor": "Exercise 9 items 1-9, lines 918-945",
+      "source_atom": "Two quantities in a fractional ratio are combined to a stated total.",
+      "learner_action": "Represent both quantities from one whole and solve their fractional total.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "fractional-total-modeling",
+      "knowledge_point_id": "solve-fractional-total"
+    },
+    {
+      "source_anchor": "Exercise 9 item 10, lines 947-949",
+      "source_atom": "One stated fraction of a batch receives one price and the unlisted remainder receives another price.",
+      "learner_action": "Derive the remaining fraction, weight both parts, and solve the revenue total.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "partitioned-weighted-total-modeling",
+      "knowledge_point_id": "model-partitioned-weighted-total"
+    },
+    {
+      "source_anchor": "Exercise 9 item 11, lines 951-953",
+      "source_atom": "Two lots have a fixed difference while one multiple equals another multiple.",
+      "learner_action": "Combine the offset relation with equal multiples in a two-sided model.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "balanced-multiple-modeling",
+      "knowledge_point_id": "model-equal-multiples"
+    },
+    {
+      "source_anchor": "Exercise 9 items 12 and 17, lines 955-958 and 976-980",
+      "source_atom": "Sequential distance parts use fractions, a fixed amount, and chained line segments before a total is applied.",
+      "learner_action": "Build and solve the mixed distance relation in one base variable.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "mixed-linear-modeling",
+      "knowledge_point_id": "model-mixed-linear-relations"
+    },
+    {
+      "source_anchor": "Exercise 9 item 13, lines 960-962",
+      "source_atom": "Two fractional removals from one pile total a supplied volume.",
+      "learner_action": "Combine the removed fractions and recover the original pile.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "fractional-total-modeling",
+      "knowledge_point_id": "solve-fractional-total"
+    },
+    {
+      "source_anchor": "Exercise 9 items 15-16, lines 968-974",
+      "source_atom": "Three or four quantities differ from one base by fixed offsets and have a stated total.",
+      "learner_action": "Express every quantity with its signed offset and solve the total.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "offset-total-modeling",
+      "knowledge_point_id": "model-offset-total"
+    },
+    {
+      "source_anchor": "Exercise 10 item 15, lines 1067-1068",
+      "source_atom": "Two numbers are specified by their sum and difference as a review of offset-total modeling.",
+      "learner_action": "Represent the larger as an offset from the smaller and solve their total.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "offset-total-modeling",
+      "knowledge_point_id": "model-offset-total"
+    },
+    {
+      "source_anchor": "Exercise 12 items 8-12, lines 1259-1269",
+      "source_atom": "Power tasks use numeric and variable exponents, including d raised to a factor-count a and a sum x^(2m) + x^m.",
+      "learner_action": "Translate repeated like factors into powers with numeric or symbolic whole-number exponents.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "power-notation",
+      "knowledge_point_id": "translate-power-notation"
+    },
+    {
+      "source_anchor": "Exercise 13 item 16, lines 1348-1350",
+      "source_atom": "A total is divided into two parts having a fractional ratio.",
+      "learner_action": "Represent the fractional relation and solve the total of both parts.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "fractional-total-modeling",
+      "knowledge_point_id": "solve-fractional-total"
+    },
+    {
+      "source_anchor": "Exercise 13 item 12, line 1338",
+      "source_atom": "The area of a square with symbolic side length is the product of two equal side factors and therefore a square power.",
+      "learner_action": "Represent the area as a repeated-factor product and as a second power with square units.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "power-notation",
+      "knowledge_point_id": "translate-power-notation"
+    },
+    {
+      "source_anchor": "Exercise 14 items 7 and 9 form-name prompts, lines 1461-1474",
+      "source_atom": "After arranging terms, learners name each multi-term expression by its term-count form.",
+      "learner_action": "Count the arranged signed terms and classify the polynomial form under Boyden's convention.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "polynomial-forms",
+      "knowledge_point_id": "classify-polynomial-form"
+    },
+    {
+      "source_anchor": "Exercise 14 items 7 and 9 degree prompts, lines 1461-1474",
+      "source_atom": "The arranged expressions require both individual term degrees and the highest overall degree.",
+      "learner_action": "Calculate total term degrees and select the polynomial maximum independently of the selected ordering variable.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "polynomial-degree",
+      "knowledge_point_id": "determine-polynomial-degree"
+    },
+    {
+      "source_anchor": "Exercise 14 item 19, lines 1497-1499",
+      "source_atom": "Two related item counts have different unit prices and a supplied total cost.",
+      "learner_action": "Weight each count by its price and solve the total.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "weighted-total-modeling",
+      "knowledge_point_id": "model-weighted-total"
+    }
+  ]
+}

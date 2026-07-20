@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700" role="img" aria-labelledby="title desc">
+  <title id="title">Each run scanner stops on the first character of the next class</title>
+  <desc id="desc">A five-step trace scans sum as a letter run, stops at index 3 on character 4, emits name sum, scans 42 as a digit run, and emits number 42.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L12,6 L0,12 z" fill="#15211f"/></marker>
+    <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#aab8b3" stroke-width="3"/></pattern>
+  </defs>
+  <rect width="1200" height="700" fill="#f8f6ef"/>
+  <style>
+    text { font-family: "DejaVu Sans", Arial, sans-serif; fill: #15211f; }
+    .title { font-size: 31px; font-weight: 700; }
+    .subtitle { font-size: 17px; fill: #50615d; }
+    .label { font-size: 18px; font-weight: 650; }
+    .small { font-size: 15px; fill: #50615d; }
+    .tiny { font-size: 13px; fill: #50615d; }
+    .code { font-family: "DejaVu Sans Mono", monospace; font-size: 16px; }
+    .value { font-size: 18px; font-weight: 750; }
+  </style>
+  <text class="title" x="52" y="52">Each run scanner stops on the first character of the next class</text>
+  <text class="subtitle" x="52" y="82">`sum42` yields name:sum followed by number:42</text>
+  <rect x="56.0" y="245.0" width="190.4" height="150.0" rx="14" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/><text class="code" x="151.2" y="326.0" text-anchor="middle"><tspan x="151.2" dy="0">s u m 4 2</tspan></text>
+  <rect x="280.4" y="245.0" width="190.4" height="150.0" rx="14" fill="#ffffff" stroke="#15211f" stroke-width="2"/><text class="code" x="375.6" y="315.0" text-anchor="middle"><tspan x="375.6" dy="0">letter loop</tspan><tspan x="375.6" dy="22">consumes sum</tspan></text>
+  <rect x="504.8" y="245.0" width="190.4" height="150.0" rx="14" fill="#fef3c7" stroke="#b45309" stroke-width="2"/><text class="code" x="600.0" y="315.0" text-anchor="middle"><tspan x="600.0" dy="0">stop at index 3</tspan><tspan x="600.0" dy="22">on &#x27;4&#x27;</tspan></text>
+  <rect x="729.2" y="245.0" width="190.4" height="150.0" rx="14" fill="#ffffff" stroke="#15211f" stroke-width="2"/><text class="code" x="824.4" y="326.0" text-anchor="middle"><tspan x="824.4" dy="0">emit name:sum</tspan></text>
+  <rect x="953.6" y="245.0" width="190.4" height="150.0" rx="14" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/><text class="code" x="1048.8" y="304.0" text-anchor="middle"><tspan x="1048.8" dy="0">digit loop</tspan><tspan x="1048.8" dy="22">consumes 42 →</tspan><tspan x="1048.8" dy="22">number:42</tspan></text>
+  <line x1="251.4" y1="320.0" x2="272.4" y2="320.0" stroke="#15211f" stroke-width="3" marker-end="url(#arrow)"/>
+  <rect x="229.0" y="205.0" width="68.8" height="25.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="263.4" y="222.0" text-anchor="middle"><tspan x="263.4" dy="0">classify</tspan></text>
+  <line x1="475.8" y1="320.0" x2="496.8" y2="320.0" stroke="#15211f" stroke-width="3" marker-end="url(#arrow)"/>
+  <rect x="453.4" y="205.0" width="68.8" height="25.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="487.8" y="222.0" text-anchor="middle"><tspan x="487.8" dy="0">boundary</tspan></text>
+  <line x1="700.2" y1="320.0" x2="721.2" y2="320.0" stroke="#15211f" stroke-width="3" marker-end="url(#arrow)"/>
+  <rect x="692.0" y="205.0" width="40.4" height="25.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="712.2" y="222.0" text-anchor="middle"><tspan x="712.2" dy="0">emit</tspan></text>
+  <line x1="924.6" y1="320.0" x2="945.6" y2="320.0" stroke="#15211f" stroke-width="3" marker-end="url(#arrow)"/>
+  <rect x="895.1" y="205.0" width="83.0" height="25.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="936.6" y="222.0" text-anchor="middle"><tspan x="936.6" dy="0">outer loop</tspan></text>
+  <text class="small" x="600.0" y="592.0" text-anchor="middle"><tspan x="600.0" dy="0">The inner loop does not advance past the first nonmatching character; the outer loop owns the</tspan><tspan x="600.0" dy="22">next branch decision.</tspan></text>
+  <line x1="52" y1="650" x2="1148" y2="650" stroke="#aab8b3"/>
+  <text class="tiny" x="52" y="677">Mark the maximal letter run, leave the cursor on `4`, then let the digit branch consume the remaining run.</text>
+</svg>

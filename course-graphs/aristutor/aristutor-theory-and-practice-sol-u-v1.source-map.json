@@ -1,0 +1,540 @@
+{
+  "course_id": "aristutor-theory-and-practice",
+  "candidate_version": "sol-u-v1",
+  "publication_status": "comparison-only; noncanonical; requires an intentional learner-state reset or explicit migration before replacement",
+  "comparison_baseline": "course-graphs/aristutor/aristutor-theory-and-practice-sol-u-v0.json",
+  "source_revision": {
+    "repository": "aristutor",
+    "base_commit": "441aa543027711cf8592a39e420f030a4bc29b4b",
+    "snapshot_date": "2026-07-12",
+    "snapshot_kind": "dirty working tree",
+    "scope_sha256": "4438c0f00349191b224417bcc5477f7dce92393b0d10c7aebe9a077f9b389854",
+    "files": [
+      {
+        "path": "README.md",
+        "sha256": "c13f3a4efa56178a3a73758e9fe3aca553f07c794c081ac9d62c57b59fe192aa",
+        "bytes": 7961
+      },
+      {
+        "path": "cmd/aristutor/dev_serve.go",
+        "sha256": "33b4ad4c1bdef139ea66972fb6c9f0c20a45e82974bfad28fc8443a8a0c3e35e",
+        "bytes": 6066
+      },
+      {
+        "path": "cmd/aristutor/learner_trajectory.go",
+        "sha256": "38a0830b410d5092d7cac157d23ba1192cb6be8dec3df56071ba99cbb751fd99",
+        "bytes": 38273
+      },
+      {
+        "path": "cmd/aristutor/main.go",
+        "sha256": "00ef351c5abef851a2e1bc80ed52210b96ba4eb3044ad44df1c1d4cbbeae6971",
+        "bytes": 66260
+      },
+      {
+        "path": "docs/course-graph-authoring.md",
+        "sha256": "221190b2900d14bd67476979292d7ae5801797ef0b068c88306d4b4da32741f9",
+        "bytes": 4203
+      },
+      {
+        "path": "docs/learner-state.md",
+        "sha256": "845200a97b42692e7d33a4bb4dee710f76dfd52e4dc4932f729b2f3000d80926",
+        "bytes": 12953
+      },
+      {
+        "path": "docs/learner-trajectories.md",
+        "sha256": "34caa259e1bba9a8b0ac0d27659a51cc618cd3d23123e5777f168b66a901e231",
+        "bytes": 6394
+      },
+      {
+        "path": "docs/tutor-harness.md",
+        "sha256": "cdc30907e8c29d02c0763989062b7eb101cd9e4cd1734df44e07ac377e9ab32d",
+        "bytes": 2098
+      },
+      {
+        "path": "frontends/learn/src/api.js",
+        "sha256": "26c10185cc8cba1d73734346a4907ae900817c93348b4c459e94b9ee69dcb0c9",
+        "bytes": 3774
+      },
+      {
+        "path": "frontends/learn/src/main.js",
+        "sha256": "0b23cd46a54022c03fdbf43dcf7117f3a5f48531ea544359df3a7c47934a4cec",
+        "bytes": 70962
+      },
+      {
+        "path": "frontends/learn/src/model.js",
+        "sha256": "a02f2ecc4defe020bfad4675008cef432d19645ac16e2f7eafeed036b701f74c",
+        "bytes": 5573
+      },
+      {
+        "path": "pkg/aristutor/codex_app_server.go",
+        "sha256": "86898359715baf97f28bd6628888ecf968089a701c01efc7deb04fe62554c47a",
+        "bytes": 11505
+      },
+      {
+        "path": "pkg/aristutor/content_analytics.go",
+        "sha256": "dc1a3a30cac2b646cd9644d7f20364c31b5123fc52baf5716c44cb73260e765d",
+        "bytes": 21157
+      },
+      {
+        "path": "pkg/aristutor/curriculum_graph.go",
+        "sha256": "91781c2a7b034cc9ea6c5258d5cdb7932e9cfd2c40d9186eaed11589fd4b9f82",
+        "bytes": 13393
+      },
+      {
+        "path": "pkg/aristutor/evaluator.go",
+        "sha256": "d4285b2d7cb032d523a776acef9de1af43e5d19e955c5f269fd8f9e5ef163f5c",
+        "bytes": 10950
+      },
+      {
+        "path": "pkg/aristutor/events.go",
+        "sha256": "7429d98db5ed97d8e48e4a0c6abf0b66d08baa600c1791de5cb1c635bf2d54b5",
+        "bytes": 20194
+      },
+      {
+        "path": "pkg/aristutor/graph.go",
+        "sha256": "3c6dd02fc4bc7d01499df123fa3d35b3c5df7501c81739970b65568165a4d784",
+        "bytes": 16109
+      },
+      {
+        "path": "pkg/aristutor/planner.go",
+        "sha256": "d95a95f55d8c94f11022333fe79bc87c3721c1667a53045773cbc6bab54edd77",
+        "bytes": 7544
+      },
+      {
+        "path": "pkg/aristutor/queue_selector.go",
+        "sha256": "f19b416775579c32804447cc179f668515e2ad2549f010b1277d6dce7be7049d",
+        "bytes": 16833
+      },
+      {
+        "path": "pkg/aristutor/review_scheduler.go",
+        "sha256": "0cbeda674c2486d0708d380de8693d513c97e133f5530a68435f7cfa262f62ef",
+        "bytes": 5111
+      },
+      {
+        "path": "pkg/aristutor/server.go",
+        "sha256": "5e2acf7afdab992620020ca38c9f3eef450932f27ebb23f419b927b42a729643",
+        "bytes": 26389
+      },
+      {
+        "path": "pkg/aristutor/service.go",
+        "sha256": "5f92045761ee4b6f14f1ef8f6d085fa54c34b43f2fa076852b1534b1d12da533",
+        "bytes": 71976
+      },
+      {
+        "path": "pkg/aristutor/sqlite_store.go",
+        "sha256": "fe5adc220b9a7be1f7776b547251b4f280d5f92beac34b27df5c774b33f0b72d",
+        "bytes": 42158
+      },
+      {
+        "path": "pkg/aristutor/store.go",
+        "sha256": "b7ef5710dfee63b7f27a549bd432fc384d70cce52f81a484fa2cf26aaf9fdd35",
+        "bytes": 8591
+      },
+      {
+        "path": "pkg/aristutor/tutor.go",
+        "sha256": "8c48e19371f43c90f283f758fd70b1869ffae0d1f299d0ad79738eb437033fc3",
+        "bytes": 5303
+      },
+      {
+        "path": "pkg/aristutor/types.go",
+        "sha256": "2f6d2810d08685bdf3e7848f3dca71bfb5f1dab7394a8cacaafc96276305d5ef",
+        "bytes": 23745
+      },
+      {
+        "path": "skills/course-graph-builder/SKILL.md",
+        "sha256": "1c2639ad7ffce2e00fd8d07f6d8f4cd9edd5797ed1fb2fbb9e38bf35c0f3204e",
+        "bytes": 23092
+      },
+      {
+        "path": "skills/course-graph-builder/references/quality-rubric.md",
+        "sha256": "9fb18036df7b62386d59dcb5b09c5d62dd0b0d9ef791a0db212b3646e69c372e",
+        "bytes": 25546
+      },
+      {
+        "path": "skills/course-graph-builder/references/repository-guided-tour.md",
+        "sha256": "92c5518452a0c8b1f9d9ff2f093e302cc28b72b4614bbef910cca04bb6caf415",
+        "bytes": 8564
+      }
+    ]
+  },
+  "scope": [
+    "README.md (exact bytes pinned in source_revision.files)",
+    "docs/course-graph-authoring.md (exact bytes pinned in source_revision.files)",
+    "docs/learner-state.md (exact bytes pinned in source_revision.files)",
+    "docs/learner-trajectories.md (exact bytes pinned in source_revision.files)",
+    "docs/tutor-harness.md (exact bytes pinned in source_revision.files)",
+    "pkg/aristutor/types.go (exact bytes pinned in source_revision.files)",
+    "pkg/aristutor/store.go (exact bytes pinned in source_revision.files)",
+    "pkg/aristutor/graph.go (exact bytes pinned in source_revision.files)",
+    "pkg/aristutor/curriculum_graph.go (exact bytes pinned in source_revision.files)",
+    "pkg/aristutor/events.go (exact bytes pinned in source_revision.files)",
+    "pkg/aristutor/sqlite_store.go (exact bytes pinned in source_revision.files)",
+    "pkg/aristutor/service.go (exact bytes pinned in source_revision.files)",
+    "pkg/aristutor/review_scheduler.go (exact bytes pinned in source_revision.files)",
+    "pkg/aristutor/queue_selector.go (exact bytes pinned in source_revision.files)",
+    "pkg/aristutor/planner.go (exact bytes pinned in source_revision.files)",
+    "pkg/aristutor/tutor.go (exact bytes pinned in source_revision.files)",
+    "pkg/aristutor/evaluator.go (exact bytes pinned in source_revision.files)",
+    "pkg/aristutor/codex_app_server.go (exact bytes pinned in source_revision.files)",
+    "pkg/aristutor/content_analytics.go (exact bytes pinned in source_revision.files)",
+    "pkg/aristutor/server.go (exact bytes pinned in source_revision.files)",
+    "cmd/aristutor/main.go (exact bytes pinned in source_revision.files)",
+    "cmd/aristutor/dev_serve.go (exact bytes pinned in source_revision.files)",
+    "cmd/aristutor/learner_trajectory.go (exact bytes pinned in source_revision.files)",
+    "frontends/learn/src/api.js (exact bytes pinned in source_revision.files)",
+    "frontends/learn/src/model.js (exact bytes pinned in source_revision.files)",
+    "frontends/learn/src/main.js (exact bytes pinned in source_revision.files)",
+    "skills/course-graph-builder/SKILL.md (exact bytes pinned in source_revision.files)",
+    "skills/course-graph-builder/references/repository-guided-tour.md (exact bytes pinned in source_revision.files)",
+    "skills/course-graph-builder/references/quality-rubric.md (exact bytes pinned in source_revision.files)"
+  ],
+  "target_learner": "A new Aristutor maintainer who can read ordinary Go, JavaScript, JSON, HTTP, and SQL but has not studied this repository or adaptive tutoring architecture.",
+  "available_modalities": [
+    "owner-level architecture prose",
+    "small repository traces and supplied state artifacts",
+    "collision-preflight SVG flows",
+    "short numeric queue and review cases"
+  ],
+  "tools_required": [],
+  "assumed_knowledge": [
+    "Trace basic Go functions, interfaces, structs, maps, switch statements, errors, and transactions.",
+    "Read JavaScript modules, object and array operations, async HTTP calls, DOM events, and pointer events.",
+    "Interpret JSON records, HTTP request paths, SQL tables/transactions, directed edges, ratios, and timestamps."
+  ],
+  "terminology_ledger": [
+    {
+      "term": "course graph; lesson node; knowledge point; problem",
+      "first_use_node_id": "aristutor-owner-map",
+      "knowledge_point_id": "aristutor-system-contract",
+      "disposition": "defined-locally",
+      "definition_anchor": "The opening exposition defines all four content entities before using them to describe repository responsibilities."
+    },
+    {
+      "term": "boundary",
+      "first_use_node_id": "aristutor-golden-path",
+      "knowledge_point_id": "aristutor-request-trace",
+      "disposition": "defined-locally",
+      "definition_anchor": "Defined as a point where data changes owner or representation."
+    },
+    {
+      "term": "canonical course; prerequisite; encompassing; association",
+      "first_use_node_id": "aristutor-course-truth",
+      "knowledge_point_id": "aristutor-catalog-contract",
+      "disposition": "defined-locally",
+      "definition_anchor": "The exposition defines discovery precedence and all three behavioral edge meanings."
+    },
+    {
+      "term": "knowledge frontier",
+      "first_use_node_id": "aristutor-frontier-policy",
+      "knowledge_point_id": "aristutor-readiness-calculation",
+      "disposition": "defined-locally",
+      "definition_anchor": "Defined by an explicit two-condition readiness predicate."
+    },
+    {
+      "term": "event; projection",
+      "first_use_node_id": "aristutor-state-transaction",
+      "knowledge_point_id": "aristutor-event-projection-contract",
+      "disposition": "defined-locally",
+      "definition_anchor": "The exposition contrasts immutable historical facts with derived current state."
+    },
+    {
+      "term": "work item; retrieval-only; queue scope",
+      "first_use_node_id": "aristutor-work-delivery",
+      "knowledge_point_id": "aristutor-work-resume-contract",
+      "disposition": "defined-locally",
+      "definition_anchor": "The exposition defines the work bundle and its attempt identity before using it in resume cases."
+    },
+    {
+      "term": "remediation case",
+      "first_use_node_id": "aristutor-evidence-loop",
+      "knowledge_point_id": "aristutor-mastery-remediation-decision",
+      "disposition": "defined-locally",
+      "definition_anchor": "Defined as a tracked intervention with a target, prerequisite steps, and bounded retests."
+    },
+    {
+      "term": "review record; implicit review credit",
+      "first_use_node_id": "aristutor-review-memory",
+      "knowledge_point_id": "aristutor-review-transition",
+      "disposition": "defined-locally",
+      "definition_anchor": "The exposition enumerates the state and defines credit from encompassing practice."
+    },
+    {
+      "term": "lesson queue; interference",
+      "first_use_node_id": "aristutor-local-queue",
+      "knowledge_point_id": "aristutor-deterministic-selection",
+      "disposition": "defined-locally",
+      "definition_anchor": "The exposition defines the ordered plan and recent-concept similarity penalty."
+    },
+    {
+      "term": "planning revision; compare-and-swap",
+      "first_use_node_id": "aristutor-model-boundary",
+      "knowledge_point_id": "aristutor-planner-validation",
+      "disposition": "defined-locally",
+      "definition_anchor": "The exposition defines the persisted token and exact stale-result rejection behavior."
+    },
+    {
+      "term": "placement diagnostic; provisional mastery",
+      "first_use_node_id": "aristutor-placement-control",
+      "knowledge_point_id": "aristutor-diagnostic-lifecycle",
+      "disposition": "defined-locally",
+      "definition_anchor": "The exposition defines optional bounded probing and the provenance of inferred mastery."
+    },
+    {
+      "term": "tutor; evaluator; Socratic",
+      "first_use_node_id": "aristutor-guidance-grading",
+      "knowledge_point_id": "aristutor-role-separation",
+      "disposition": "defined-locally",
+      "definition_anchor": "The exposition defines role-specific inputs, outputs, and authority."
+    },
+    {
+      "term": "Go, JavaScript, JSON, HTTP, SQL, transaction, directed edge",
+      "first_use_node_id": "learner-contract",
+      "knowledge_point_id": "learner-contract",
+      "disposition": "explicitly-assumed",
+      "definition_anchor": "The assumed_knowledge list names the exact programming and data-reading background not retaught."
+    }
+  ],
+  "representation_ledger": [
+    {
+      "node_id": "aristutor-owner-map",
+      "relationship": "The repository at owner altitude",
+      "representation": "deterministic left-to-right SVG flow",
+      "placement": "canonical worked example for aristutor-system-contract",
+      "overlap_control": "fixed card geometry, wrapped-line limits, gutter-only connectors, and generation-time collision assertions"
+    },
+    {
+      "node_id": "aristutor-golden-path",
+      "relationship": "One answer, end to end",
+      "representation": "deterministic left-to-right SVG flow",
+      "placement": "canonical worked example for aristutor-request-trace",
+      "overlap_control": "fixed card geometry, wrapped-line limits, gutter-only connectors, and generation-time collision assertions"
+    },
+    {
+      "node_id": "aristutor-course-truth",
+      "relationship": "From JSON files to trusted curriculum",
+      "representation": "deterministic left-to-right SVG flow",
+      "placement": "canonical worked example for aristutor-catalog-contract",
+      "overlap_control": "fixed card geometry, wrapped-line limits, gutter-only connectors, and generation-time collision assertions"
+    },
+    {
+      "node_id": "aristutor-frontier-policy",
+      "relationship": "Readiness is a graph query",
+      "representation": "deterministic left-to-right SVG flow",
+      "placement": "canonical worked example for aristutor-readiness-calculation",
+      "overlap_control": "fixed card geometry, wrapped-line limits, gutter-only connectors, and generation-time collision assertions"
+    },
+    {
+      "node_id": "aristutor-state-transaction",
+      "relationship": "One fact, two durable views",
+      "representation": "deterministic left-to-right SVG flow",
+      "placement": "canonical worked example for aristutor-event-projection-contract",
+      "overlap_control": "fixed card geometry, wrapped-line limits, gutter-only connectors, and generation-time collision assertions"
+    },
+    {
+      "node_id": "aristutor-work-delivery",
+      "relationship": "A work item becomes resumable screens",
+      "representation": "deterministic left-to-right SVG flow",
+      "placement": "canonical worked example for aristutor-work-resume-contract",
+      "overlap_control": "fixed card geometry, wrapped-line limits, gutter-only connectors, and generation-time collision assertions"
+    },
+    {
+      "node_id": "aristutor-evidence-loop",
+      "relationship": "Evidence closes the loop",
+      "representation": "deterministic left-to-right SVG flow",
+      "placement": "canonical worked example for aristutor-mastery-remediation-decision",
+      "overlap_control": "fixed card geometry, wrapped-line limits, gutter-only connectors, and generation-time collision assertions"
+    },
+    {
+      "node_id": "aristutor-review-memory",
+      "relationship": "Evidence changes the next due time",
+      "representation": "deterministic left-to-right SVG flow",
+      "placement": "canonical worked example for aristutor-review-transition",
+      "overlap_control": "fixed card geometry, wrapped-line limits, gutter-only connectors, and generation-time collision assertions"
+    },
+    {
+      "node_id": "aristutor-local-queue",
+      "relationship": "The learner never waits for a model",
+      "representation": "deterministic left-to-right SVG flow",
+      "placement": "canonical worked example for aristutor-deterministic-selection",
+      "overlap_control": "fixed card geometry, wrapped-line limits, gutter-only connectors, and generation-time collision assertions"
+    },
+    {
+      "node_id": "aristutor-model-boundary",
+      "relationship": "A suggestion is not a queue item yet",
+      "representation": "deterministic left-to-right SVG flow",
+      "placement": "canonical worked example for aristutor-planner-validation",
+      "overlap_control": "fixed card geometry, wrapped-line limits, gutter-only connectors, and generation-time collision assertions"
+    },
+    {
+      "node_id": "aristutor-placement-control",
+      "relationship": "Placement is a cancellable state machine",
+      "representation": "deterministic left-to-right SVG flow",
+      "placement": "canonical worked example for aristutor-diagnostic-lifecycle",
+      "overlap_control": "fixed card geometry, wrapped-line limits, gutter-only connectors, and generation-time collision assertions"
+    },
+    {
+      "node_id": "aristutor-guidance-grading",
+      "relationship": "Tutor and evaluator have different authority",
+      "representation": "deterministic left-to-right SVG flow",
+      "placement": "canonical worked example for aristutor-role-separation",
+      "overlap_control": "fixed card geometry, wrapped-line limits, gutter-only connectors, and generation-time collision assertions"
+    },
+    {
+      "node_id": "aristutor-browser-shell",
+      "relationship": "The browser is a projection, not the policy engine",
+      "representation": "deterministic left-to-right SVG flow",
+      "placement": "canonical worked example for aristutor-frontend-state-flow",
+      "overlap_control": "fixed card geometry, wrapped-line limits, gutter-only connectors, and generation-time collision assertions"
+    },
+    {
+      "node_id": "aristutor-maintainer-change",
+      "relationship": "Change one contract, verify every boundary",
+      "representation": "deterministic left-to-right SVG flow",
+      "placement": "canonical worked example for aristutor-change-verification",
+      "overlap_control": "fixed card geometry, wrapped-line limits, gutter-only connectors, and generation-time collision assertions"
+    }
+  ],
+  "coverage_notes": [
+    "The progression is intentionally owner-first: product promise and a golden request path precede graph, persistence, scheduling, model, and frontend internals.",
+    "The source snapshot is an uncommitted working tree, so exact SHA-256 digests—not only the base commit—pin every scoped source file.",
+    "Generated course graphs and vendored course sources are excluded as implementation theory; this candidate and its baseline are referenced only for comparison metadata.",
+    "All problems supply their own setup and required action because placement and review may present them without lesson context.",
+    "No inter-course edge is declared: the repository-tour tasks do not require another loaded subject course as a learner prerequisite."
+  ],
+  "entries": [
+    {
+      "source_anchor": "README.md lines 3-15 and 141-181; repository directories named in those sections",
+      "source_atom": "The product is graph-grounded adaptive tutoring with deterministic learner policy, model assistance behind validation, file-backed courses, SQLite-backed learner state, and browser/CLI clients.",
+      "learner_action": "Explain the repository responsibility map and route a defect to its owning subsystem.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-owner-map",
+      "knowledge_point_id": "aristutor-system-contract"
+    },
+    {
+      "source_anchor": "frontends/learn/src/main.js lines 1391-1785; pkg/aristutor/server.go lines 391-610; pkg/aristutor/service.go lines 1166-1772",
+      "source_atom": "A submitted answer crosses browser, HTTP, service validation/evaluation, transactional persistence, and refreshed projection boundaries.",
+      "learner_action": "Trace a concrete submission and localize the first divergent boundary.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "aristutor-golden-path",
+      "knowledge_point_id": "aristutor-request-trace"
+    },
+    {
+      "source_anchor": "pkg/aristutor/types.go lines 7-130; pkg/aristutor/store.go lines 61-88 and 208-258; pkg/aristutor/graph.go lines 22-245; pkg/aristutor/curriculum_graph.go lines 34-214",
+      "source_atom": "Canonical discovery, strict decoding, local graph validation, and catalog assembly create trusted curriculum truth with distinct edge semantics.",
+      "learner_action": "Audit course files and relationships at the narrowest validator that can observe a defect.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-course-truth",
+      "knowledge_point_id": "aristutor-catalog-contract"
+    },
+    {
+      "source_anchor": "pkg/aristutor/curriculum_graph.go lines 224-245; pkg/aristutor/graph.go lines 334-365",
+      "source_atom": "The selected-course frontier is the sorted set of unmastered local nodes whose complete qualified prerequisite set is mastered.",
+      "learner_action": "Calculate readiness from a supplied graph and mastery map.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-frontier-policy",
+      "knowledge_point_id": "aristutor-readiness-calculation"
+    },
+    {
+      "source_anchor": "pkg/aristutor/service.go lines 30-43; pkg/aristutor/events.go lines 35-216; pkg/aristutor/sqlite_store.go lines 337-571; docs/learner-state.md lines 3-63",
+      "source_atom": "Immutable events and normalized learner projections commit together behind the Repository interface and must agree under replay.",
+      "learner_action": "Diagnose an event/projection mismatch and choose the correct persistence boundary.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "aristutor-state-transaction",
+      "knowledge_point_id": "aristutor-event-projection-contract"
+    },
+    {
+      "source_anchor": "pkg/aristutor/service.go lines 725-954 and 1924-2052; frontends/learn/src/model.js lines 10-97; pkg/aristutor/types.go lines 426-472",
+      "source_atom": "Work delivery sanitizes calibration, partitions acquisition from review, and scopes screen progress and completed problems to one queue attempt.",
+      "learner_action": "Derive screen order and determine whether saved work may resume across a supplied queue transition.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-work-delivery",
+      "knowledge_point_id": "aristutor-work-resume-contract"
+    },
+    {
+      "source_anchor": "pkg/aristutor/service.go lines 1556-1865; pkg/aristutor/events.go lines 264-430; docs/learner-state.md lines 208-224",
+      "source_atom": "Ordered attempts drive completion, failures localize to a knowledge point, retries rotate queue scope, and repeated failure opens bounded prerequisite remediation with escalation.",
+      "learner_action": "Decide mastery or the next remediation step from a concrete attempt and case history.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "aristutor-evidence-loop",
+      "knowledge_point_id": "aristutor-mastery-remediation-decision"
+    },
+    {
+      "source_anchor": "pkg/aristutor/review_scheduler.go lines 13-149; pkg/aristutor/events.go lines 333-368 and 543-571; docs/learner-state.md lines 114-152",
+      "source_atom": "Explicit retrieval, lookup, lapse, recovery, and weighted timing-discounted encompassing practice update review state deterministically.",
+      "learner_action": "Apply the correct qualitative review transition to supplied evidence.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-review-memory",
+      "knowledge_point_id": "aristutor-review-transition"
+    },
+    {
+      "source_anchor": "pkg/aristutor/queue_selector.go lines 28-445; docs/learner-state.md lines 154-206",
+      "source_atom": "The local selector prioritizes remediation, compresses due work by urgency-weighted coverage per cost, and chooses valid noninterfering frontier work before model planning.",
+      "learner_action": "Rank concrete candidates and justify the local queue head.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-local-queue",
+      "knowledge_point_id": "aristutor-deterministic-selection"
+    },
+    {
+      "source_anchor": "pkg/aristutor/service.go lines 207-526 and 689-723; pkg/aristutor/planner.go lines 11-215; pkg/aristutor/codex_app_server.go lines 29-88 and 348-455",
+      "source_atom": "Model queue suggestions use bounded context and structured output but must pass current semantic validation, deduplication, and planning-revision compare-and-swap.",
+      "learner_action": "Reject a well-formed suggestion that is stale or outside current policy.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "aristutor-model-boundary",
+      "knowledge_point_id": "aristutor-planner-validation"
+    },
+    {
+      "source_anchor": "pkg/aristutor/service.go lines 1015-1144; pkg/aristutor/events.go lines 145-172 and 439-501; pkg/aristutor/server.go lines 610-638; frontends/learn/src/main.js lines 1537-1588",
+      "source_atom": "Placement is a bounded cancellable lifecycle whose exit records cancellation, closes status, removes diagnostic queue/work, and returns the learner to normal navigation.",
+      "learner_action": "Trace start, probe, completion, and cancellation states without trapping the learner.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-placement-control",
+      "knowledge_point_id": "aristutor-diagnostic-lifecycle"
+    },
+    {
+      "source_anchor": "pkg/aristutor/tutor.go lines 12-158; pkg/aristutor/evaluator.go lines 12-362; pkg/aristutor/service.go lines 1166-1466",
+      "source_atom": "Tutor and evaluator roles receive different contexts and authority; the service sanitizes, validates, and records their constrained outputs.",
+      "learner_action": "Classify an allowed hint or judgment and reject answer leakage or model authority expansion.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "aristutor-guidance-grading",
+      "knowledge_point_id": "aristutor-role-separation"
+    },
+    {
+      "source_anchor": "frontends/learn/src/api.js lines 1-105; frontends/learn/src/model.js lines 1-175; frontends/learn/src/main.js lines 89-1309",
+      "source_atom": "The learner client projects API facts through pure screen helpers and stateful rendering, including a full-viewport click-to-close and drag-to-pan image viewer.",
+      "learner_action": "Place a frontend change in API, pure model, or state/render code and predict its interaction behavior.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-browser-shell",
+      "knowledge_point_id": "aristutor-frontend-state-flow"
+    },
+    {
+      "source_anchor": "docs/course-graph-authoring.md lines 36-91; docs/learner-trajectories.md; docs/tutor-harness.md; pkg/aristutor/content_analytics.go lines 416-661",
+      "source_atom": "Owner-first maintenance states an invariant, changes a narrow vertical slice, verifies each boundary, and separates content analytics by served-content fingerprint.",
+      "learner_action": "Design a focused-to-integrated verification path for a supplied change.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "aristutor-maintainer-change",
+      "knowledge_point_id": "aristutor-change-verification"
+    },
+    {
+      "source_anchor": "course-sources/** and course-graphs/** except the two Aristutor comparison artifacts",
+      "source_atom": "Vendored teaching sources and generated curriculum content are data consumed by Aristutor, not implementation authority for the repository tour.",
+      "learner_action": "Keep implementation claims anchored to runtime, docs, skill, and frontend sources.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "Including subject-matter course content would bury the owner-level repository architecture in unrelated domain details."
+    }
+  ]
+}

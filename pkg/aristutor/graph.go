@@ -10,31 +10,42 @@ import (
 )
 
 type Graph struct {
-	Course         Course
-	Nodes          map[ID]LessonNode
-	Prerequisites  map[ID]map[ID]Edge
-	Postrequisites map[ID]map[ID]Edge
-	Associations   map[ID]map[ID]Edge
-	Encompasses    map[ID]map[ID]Edge
-	EncompassedBy  map[ID]map[ID]Edge
+	Course               Course
+	Nodes                map[ID]LessonNode
+	Capabilities         map[CapabilityRef]Capability
+	IncomingRequirements map[CapabilityRef][]CapabilityRequirement
+	Prerequisites        map[ID]map[ID]Edge
+	Postrequisites       map[ID]map[ID]Edge
+	Associations         map[ID]map[ID]Edge
+	Encompasses          map[ID]map[ID]Edge
+	EncompassedBy        map[ID]map[ID]Edge
 }
 
 func NewGraph(course Course) (*Graph, error) {
 	if course.ID == "" {
 		return nil, errors.New("course id is required")
 	}
+	if err := ValidateCourseContract(course); err != nil {
+		return nil, err
+	}
 	mediaAssets, err := validateMediaAssets(course.MediaAssets)
 	if err != nil {
 		return nil, err
 	}
 	g := &Graph{
-		Course:         course,
-		Nodes:          map[ID]LessonNode{},
-		Prerequisites:  map[ID]map[ID]Edge{},
-		Postrequisites: map[ID]map[ID]Edge{},
-		Associations:   map[ID]map[ID]Edge{},
-		Encompasses:    map[ID]map[ID]Edge{},
-		EncompassedBy:  map[ID]map[ID]Edge{},
+		Course:               course,
+		Nodes:                map[ID]LessonNode{},
+		Capabilities:         map[CapabilityRef]Capability{},
+		IncomingRequirements: map[CapabilityRef][]CapabilityRequirement{},
+		Prerequisites:        map[ID]map[ID]Edge{},
+		Postrequisites:       map[ID]map[ID]Edge{},
+		Associations:         map[ID]map[ID]Edge{},
+		Encompasses:          map[ID]map[ID]Edge{},
+		EncompassedBy:        map[ID]map[ID]Edge{},
+	}
+	for _, capability := range course.Capabilities {
+		g.Capabilities[capability.Ref] = capability
+		g.IncomingRequirements[capability.Ref] = []CapabilityRequirement{}
 	}
 	for _, node := range course.Nodes {
 		if node.ID == "" {
@@ -80,12 +91,20 @@ func NewGraph(course Course) (*Graph, error) {
 		g.Encompasses[node.ID] = map[ID]Edge{}
 		g.EncompassedBy[node.ID] = map[ID]Edge{}
 	}
-	for _, edge := range course.Edges {
-		if _, ok := g.Nodes[edge.From]; !ok {
-			return nil, fmt.Errorf("edge references missing from node %q", edge.From)
+	for _, capabilityEdge := range course.CapabilityEdges {
+		fromCapability, fromLocal := g.Capabilities[capabilityEdge.From]
+		toCapability, toLocal := g.Capabilities[capabilityEdge.To]
+		if capabilityEdge.Kind == EdgePrerequisite && toLocal {
+			g.IncomingRequirements[capabilityEdge.To] = append(g.IncomingRequirements[capabilityEdge.To], CapabilityRequirement{
+				Capability: capabilityEdge.From, MinimumLevel: capabilityEdge.MinimumLevel,
+			})
 		}
-		if _, ok := g.Nodes[edge.To]; !ok {
-			return nil, fmt.Errorf("edge references missing to node %q", edge.To)
+		if !fromLocal || !toLocal || fromCapability.RollupNode.NodeID == toCapability.RollupNode.NodeID {
+			continue
+		}
+		edge := Edge{
+			From: fromCapability.RollupNode.NodeID, To: toCapability.RollupNode.NodeID,
+			Kind: capabilityEdge.Kind, Weight: capabilityEdge.Weight, Metadata: capabilityEdge.Metadata,
 		}
 		if edge.Weight == 0 {
 			edge.Weight = 1
@@ -103,9 +122,6 @@ func NewGraph(course Course) (*Graph, error) {
 		default:
 			return nil, fmt.Errorf("edge %q -> %q has unknown kind %q", edge.From, edge.To, edge.Kind)
 		}
-	}
-	if err := validateInterCourseEdgeDeclarations(course, g.Nodes); err != nil {
-		return nil, err
 	}
 	return g, nil
 }
@@ -161,46 +177,6 @@ func validateProblemPartition(knowledgePoint KnowledgePoint) error {
 			"knowledge point %q must contain both acquisition and review problems (got %d acquisition, %d review)",
 			knowledgePoint.ID, acquisition, review,
 		)
-	}
-	return nil
-}
-
-func validateInterCourseEdgeDeclarations(course Course, nodes map[ID]LessonNode) error {
-	seen := map[string]bool{}
-	for index, edge := range course.InterCourseEdges {
-		location := fmt.Sprintf("inter_course_edges[%d]", index)
-		if edge.From.CourseID == "" || edge.From.NodeID == "" || edge.To.CourseID == "" || edge.To.NodeID == "" {
-			return fmt.Errorf("%s must use non-empty course_id and node_id endpoints", location)
-		}
-		if edge.From.CourseID == edge.To.CourseID {
-			return fmt.Errorf("%s must connect different courses", location)
-		}
-		if edge.From.CourseID != course.ID && edge.To.CourseID != course.ID {
-			return fmt.Errorf("%s must include a node from declaring course %q", location, course.ID)
-		}
-		if edge.From.CourseID == course.ID {
-			if _, ok := nodes[edge.From.NodeID]; !ok {
-				return fmt.Errorf("%s references missing local from node %q", location, edge.From.NodeID)
-			}
-		}
-		if edge.To.CourseID == course.ID {
-			if _, ok := nodes[edge.To.NodeID]; !ok {
-				return fmt.Errorf("%s references missing local to node %q", location, edge.To.NodeID)
-			}
-		}
-		switch edge.Kind {
-		case EdgePrerequisite, EdgeAssociation, EdgeEncompassing:
-		default:
-			return fmt.Errorf("%s has unknown kind %q", location, edge.Kind)
-		}
-		if edge.Weight < 0 || (edge.Kind == EdgeEncompassing && edge.Weight > 1) {
-			return fmt.Errorf("%s has invalid weight %g", location, edge.Weight)
-		}
-		key := curriculumEdgeKey(curriculumEdge{From: edge.From, To: edge.To, Kind: edge.Kind})
-		if seen[key] {
-			return fmt.Errorf("%s duplicates an earlier inter-course edge", location)
-		}
-		seen[key] = true
 	}
 	return nil
 }
@@ -270,56 +246,21 @@ func validateMediaReferences(references []MediaReference, assets map[ID]MediaAss
 	return nil
 }
 
-func (g *Graph) ValidateQueue(queue LessonQueue, profile LearnerProfile, now timeProvider) error {
-	if now == nil {
-		now = realClock{}
+func nowCapabilityScheduled(profile LearnerProfile, references []CapabilityRef) bool {
+	if len(references) == 0 {
+		return false
 	}
-	frontier := setFromIDs(g.KnowledgeFrontier(profile))
-	due := setFromIDs(g.DueReviewIDs(profile, now.Now()))
-	for _, item := range queue.Items {
-		if _, ok := g.Nodes[item.NodeID]; !ok {
-			return fmt.Errorf("queue references unknown node %q", item.NodeID)
-		}
-		switch item.Type {
-		case QueueLesson:
-			if isUnresolvedRemediationTarget(profile, queue.CourseID, item.NodeID) {
-				return fmt.Errorf("lesson %q is blocked by an unresolved remediation case and must be completed through its retest", item.NodeID)
-			}
-			if !frontier[item.NodeID] {
-				return fmt.Errorf("lesson %q is not on the knowledge frontier", item.NodeID)
-			}
-			if item.RemediationID != "" {
-				if err := validateRemediationQueueReference(profile, queue.CourseID, item); err != nil {
-					return err
-				}
-			}
-		case QueueReview:
-			if !due[item.NodeID] {
-				return fmt.Errorf("review %q is not due", item.NodeID)
-			}
-		case QueueRemedy:
-			// Remediation may target a key prerequisite that is not due yet.
-			if item.RemediationID != "" {
-				if err := validateRemediationQueueReference(profile, queue.CourseID, item); err != nil {
-					return err
-				}
-			}
-		case QueueRetest:
-			if err := validateRemediationQueueReference(profile, queue.CourseID, item); err != nil {
-				return err
-			}
-		case QueueDiagnostic:
-			// Placement deliberately samples beyond the learner's current frontier.
-		default:
-			return fmt.Errorf("queue item %q has unknown type %q", item.NodeID, item.Type)
+	for _, reference := range references {
+		if !capabilityHasReviewSchedule(profile, reference) {
+			return false
 		}
 	}
-	return nil
+	return true
 }
 
 func isUnresolvedRemediationTarget(profile LearnerProfile, courseID, nodeID ID) bool {
 	for _, remediation := range profile.Remediations {
-		if remediation.Status != RemediationRecovered && remediation.Target.CourseID == courseID && remediation.Target.NodeID == nodeID {
+		if remediationIsUnresolved(remediation.Status) && remediation.Target.CourseID == courseID && remediation.Target.NodeID == nodeID {
 			return true
 		}
 	}
@@ -347,9 +288,13 @@ func validateRemediationQueueReference(profile LearnerProfile, courseID ID, item
 		return nil
 	}
 	for _, prerequisite := range remediation.Prerequisites {
-		if prerequisite.CourseID == courseID && prerequisite.NodeID == item.NodeID {
-			if remediation.CompletedPrerequisites[nodeRefKey(prerequisite)] {
+		state := profile.CapabilityState[prerequisite.QualifiedID()]
+		if prerequisite.CourseID == courseID && state.RollupNode.NodeID == item.NodeID {
+			if remediation.CompletedPrerequisites[prerequisite.QualifiedID()] {
 				return fmt.Errorf("remediation prerequisite %q is already complete", item.NodeID)
+			}
+			if item.Type == QueueRemedy && (len(item.ReviewOf) != 1 || item.ReviewOf[0] != prerequisite) {
+				return fmt.Errorf("remedy %q must review its exact remediation prerequisite %q", item.NodeID, prerequisite.QualifiedID())
 			}
 			return nil
 		}
@@ -358,89 +303,32 @@ func validateRemediationQueueReference(profile LearnerProfile, courseID ID, item
 }
 
 func (g *Graph) KnowledgeFrontier(profile LearnerProfile) []ID {
-	mastered := masteredSet(profile)
 	var frontier []ID
 	for id := range g.Nodes {
-		if mastered[id] {
+		if nodeProgressionSatisfied(nodeLearningState(g.Course, id, profile)) {
 			continue
 		}
-		prereqs := g.Prerequisites[id]
-		if len(prereqs) == 0 {
-			frontier = append(frontier, id)
-			continue
-		}
-		allMastered := true
-		adjacentMastered := false
-		for prereq := range prereqs {
-			if mastered[prereq] {
-				adjacentMastered = true
-				continue
-			}
-			allMastered = false
-			break
-		}
-		if allMastered && adjacentMastered {
+		definition, err := lessonActivityForNode(g.Course, id)
+		if err == nil && activityPrerequisitesSatisfied(profile, definition, g.IncomingRequirements) {
 			frontier = append(frontier, id)
 		}
-	}
-	if len(frontier) == 0 {
-		frontier = g.NearestUnmastered(profile)
 	}
 	sortIDs(frontier)
 	return frontier
 }
 
-func (g *Graph) NearestUnmastered(profile LearnerProfile) []ID {
-	mastered := masteredSet(profile)
-	if len(mastered) == 0 {
-		return g.Roots()
-	}
-	distance := map[ID]int{}
-	queue := make([]ID, 0, len(mastered))
-	for id := range mastered {
-		if _, ok := g.Nodes[id]; ok {
-			distance[id] = 0
-			queue = append(queue, id)
-		}
-	}
-	bestDistance := -1
-	var nearest []ID
-	for len(queue) > 0 {
-		id := queue[0]
-		queue = queue[1:]
-		for next := range g.neighbors(id) {
-			if _, seen := distance[next]; seen {
-				continue
-			}
-			distance[next] = distance[id] + 1
-			queue = append(queue, next)
-			if mastered[next] {
-				continue
-			}
-			if bestDistance == -1 || distance[next] < bestDistance {
-				bestDistance = distance[next]
-				nearest = nearest[:0]
-			}
-			if distance[next] == bestDistance {
-				nearest = append(nearest, next)
-			}
-		}
-	}
-	if len(nearest) == 0 {
-		for id := range g.Nodes {
-			if !mastered[id] {
-				nearest = append(nearest, id)
-			}
-		}
-	}
-	sortIDs(nearest)
-	return nearest
-}
-
 func (g *Graph) Roots() []ID {
 	var roots []ID
 	for id := range g.Nodes {
-		if len(g.Prerequisites[id]) == 0 {
+		definition, err := lessonActivityForNode(g.Course, id)
+		if err != nil {
+			continue
+		}
+		hasPrerequisite := len(definition.CompletionPrerequisites) > 0 || len(definition.PrerequisiteCapabilities) > 0
+		for _, target := range definition.CapabilityTargets {
+			hasPrerequisite = hasPrerequisite || len(g.IncomingRequirements[target]) > 0
+		}
+		if !hasPrerequisite {
 			roots = append(roots, id)
 		}
 	}
@@ -450,12 +338,23 @@ func (g *Graph) Roots() []ID {
 
 func (g *Graph) DueReviewIDs(profile LearnerProfile, now time.Time) []ID {
 	due := []ID{}
-	for id, review := range profile.Reviews {
-		if masteredSet(profile)[id] && !review.DueAt.IsZero() && !review.DueAt.After(now) {
+	for id := range g.Nodes {
+		if nodeCapabilityReviewDue(profile, g.Course.ID, g.Course.ReleaseID, id, now) {
 			due = append(due, id)
 		}
 	}
 	sortIDs(due)
+	return due
+}
+
+func (g *Graph) DueCapabilityRefs(profile LearnerProfile, now time.Time) []CapabilityRef {
+	var due []CapabilityRef
+	for reference := range g.Capabilities {
+		if capabilityReviewDue(profile, reference, now) {
+			due = append(due, reference)
+		}
+	}
+	sort.Slice(due, func(i, j int) bool { return due[i].QualifiedID() < due[j].QualifiedID() })
 	return due
 }
 
@@ -476,26 +375,26 @@ func (g *Graph) EncompassedClosure(id ID) map[ID]float64 {
 	return out
 }
 
-func (g *Graph) KeyPrerequisites(nodeID, kpID ID) []ID {
+func (g *Graph) KeyPrerequisites(nodeID, kpID ID) []CapabilityRef {
 	node, ok := g.Nodes[nodeID]
 	if !ok {
 		return nil
 	}
-	seen := map[ID]bool{}
-	var ids []ID
+	seen := map[string]bool{}
+	var references []CapabilityRef
 	for _, kp := range node.KnowledgePoints {
 		if kpID != "" && kp.ID != kpID {
 			continue
 		}
-		for _, id := range kp.KeyPrerequisites {
-			if !seen[id] {
-				seen[id] = true
-				ids = append(ids, id)
+		for _, reference := range kp.KeyPrerequisites {
+			if !seen[reference.QualifiedID()] {
+				seen[reference.QualifiedID()] = true
+				references = append(references, reference)
 			}
 		}
 	}
-	sortIDs(ids)
-	return ids
+	sort.Slice(references, func(i, j int) bool { return references[i].QualifiedID() < references[j].QualifiedID() })
+	return references
 }
 
 func (g *Graph) neighbors(id ID) map[ID]bool {
@@ -518,20 +417,18 @@ func (g *Graph) neighbors(id ID) map[ID]bool {
 	return out
 }
 
-func masteredSet(profile LearnerProfile) map[ID]bool {
-	out := map[ID]bool{}
-	for id, record := range profile.Mastery {
-		if record.IsMastered {
-			out[id] = true
-		}
-	}
-	return out
-}
-
 func setFromIDs(ids []ID) map[ID]bool {
 	out := map[ID]bool{}
 	for _, id := range ids {
 		out[id] = true
+	}
+	return out
+}
+
+func setFromCapabilityRefs(references []CapabilityRef) map[string]bool {
+	out := make(map[string]bool, len(references))
+	for _, reference := range references {
+		out[reference.QualifiedID()] = true
 	}
 	return out
 }

@@ -59,6 +59,11 @@ func (s Store) LoadCourses() (map[ID]Course, error) {
 }
 
 func loadCoursesFromRoot(courseRoot string) (map[ID]Course, error) {
+	if _, err := os.Stat(CatalogManifestPath(courseRoot)); err == nil {
+		return loadCoursesFromManifest(courseRoot)
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return nil, fmt.Errorf("inspect catalog manifest: %w", err)
+	}
 	courses := map[ID]Course{}
 	paths, err := discoverCourseFiles(courseRoot)
 	if err != nil {
@@ -83,8 +88,9 @@ func loadCoursesFromRoot(courseRoot string) (map[ID]Course, error) {
 }
 
 // LoadCourseCatalog validates every canonical course beneath a root together,
-// including catalog-wide node identity, inter-course endpoints, and global
-// prerequisite cycles, without opening learner storage.
+// including release-qualified capability endpoints and global prerequisite
+// cycles, without opening learner storage. Presentation node IDs are local to
+// their course and may be reused by unrelated courses.
 func LoadCourseCatalog(courseRoot string) (map[ID]Course, error) {
 	return loadCoursesFromRoot(courseRoot)
 }
@@ -96,8 +102,16 @@ func (s Store) SaveCourse(course Course) error {
 	if _, err := NewGraph(course); err != nil {
 		return err
 	}
+	if err := ValidateCourseContract(course); err != nil {
+		return err
+	}
 	if err := s.Ensure(); err != nil {
 		return err
+	}
+	if _, err := os.Stat(CatalogManifestPath(s.CourseRoot)); err == nil {
+		return errors.New("catalog is release-managed; publish a new immutable release instead of overwriting a course")
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("inspect catalog manifest: %w", err)
 	}
 	if !safeCourseID(course.ID) {
 		return fmt.Errorf("course id %q is not safe for a file name", course.ID)
@@ -249,7 +263,7 @@ func discoverCourseFiles(root string) ([]string, error) {
 }
 
 func isCourseArtifactFile(name string) bool {
-	return strings.HasSuffix(name, ".source-map.json") || name == "builtin-baseline.json"
+	return strings.HasSuffix(name, ".source-map.json") || name == "builtin-baseline.json" || name == CatalogManifestFilename
 }
 
 func isCanonicalCourseFile(name string) bool {
@@ -289,6 +303,9 @@ func LoadCourseFile(path string) (Course, error) {
 		return Course{}, fmt.Errorf("decode trailing course JSON: %w", err)
 	}
 	if _, err := NewGraph(course); err != nil {
+		return Course{}, err
+	}
+	if err := ValidateCourseContract(course); err != nil {
 		return Course{}, err
 	}
 	if err := validateCourseMediaFiles(path, course); err != nil {

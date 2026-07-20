@@ -1,0 +1,1092 @@
+{
+  "id": "tmaw-skill-v2",
+  "title": "The Math Academy Way: Skill-Generated Graph v2",
+  "description": "A second course graph generated from the Math Academy Way source after strengthening the problem-quality rubric for non-copyable application, plausible misconceptions, artifact interpretation, and confusable-concept discrimination.",
+  "source": "the-math-academy-way.md",
+  "nodes": [
+    {
+      "id": "two-sigma-target",
+      "title": "The Two-Sigma Target",
+      "summary": "One-on-one talent-development style instruction is the benchmark for large learning gains.",
+      "knowledge_points": [
+        {
+          "id": "two-sigma-target-core",
+          "title": "Tutoring as the performance benchmark",
+          "exposition": "Bloom's two-sigma result frames the goal: individualized tutoring can produce learning far beyond conventional classroom averages. Math Academy treats this as an engineering target, not as a vague aspiration.",
+          "example": "If a conventional class leaves most students moving at one pace, a tutor can adjust sequence, practice, and feedback to the learner's current state.",
+          "problems": [
+            {
+              "id": "two-sigma-target-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "Three pilots report results after eight weeks. Pilot A: students liked the lessons more, but delayed test scores were unchanged. Pilot B: students completed more worksheets, but only the already-advanced students improved. Pilot C: students with different starting points received different task sequences, and the lower half of the class moved close to the prior top-quartile delayed-test score. Which pilot is strongest evidence of progress toward the two-sigma target?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Pilot A, because student preference is the most direct evidence that tutoring quality improved."
+                },
+                {
+                  "id": "B",
+                  "text": "Pilot B, because more completed work is enough to show tutoring-level learning."
+                },
+                {
+                  "id": "C",
+                  "text": "Pilot C, because individualized sequencing produced large delayed learning gains across starting levels."
+                },
+                {
+                  "id": "D",
+                  "text": "None of them, because a two-sigma benchmark can only be evaluated by one-on-one human tutors."
+                }
+              ],
+              "correct_answer": "C",
+              "rubric": "The answer should use the benchmark as a learning-gain target, not as a preference, workload, or human-only requirement."
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "benchmark",
+        "tutoring"
+      ]
+    },
+    {
+      "id": "science-adoption-gap",
+      "title": "Science Adoption Gap",
+      "summary": "Learning science often fails to reach classrooms because its best strategies feel harder while they are working.",
+      "knowledge_points": [
+        {
+          "id": "science-adoption-gap-core",
+          "title": "Effective strategies can feel worse in the moment",
+          "exposition": "Cognitive learning strategies are underused partly because they create effort, slow the learner down, or expose errors. Those short-term signals can be mistaken for poor teaching even when long-term learning improves.",
+          "example": "A student who retrieves an idea from memory may feel less fluent than a student rereading notes, but retrieval gives the tutor better evidence and strengthens recall.",
+          "problems": [
+            {
+              "id": "science-adoption-gap-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "A teacher compares two review formats. Format A: average ease rating 4.8/5, immediate quiz 92%, two-week transfer 51%. Format B: average ease rating 3.1/5, immediate quiz 84%, two-week transfer 76%. Which interpretation best applies the adoption-gap idea?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Format A is better because learning should feel easy when instruction is clear."
+                },
+                {
+                  "id": "B",
+                  "text": "Format B may be better because lower ease and lower immediate score can coexist with stronger durable transfer."
+                },
+                {
+                  "id": "C",
+                  "text": "Neither format can be judged because immediate quiz scores and delayed transfer are unrelated."
+                },
+                {
+                  "id": "D",
+                  "text": "Format B should be rejected because any drop in immediate score means the practice is undesirable."
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "The answer should distinguish subjective ease and immediate fluency from delayed transfer."
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "learning-science",
+        "adoption"
+      ]
+    },
+    {
+      "id": "memory-system-model",
+      "title": "Memory System Model",
+      "summary": "Instruction must respect the difference between limited working memory and expandable long-term memory.",
+      "knowledge_points": [
+        {
+          "id": "memory-system-model-core",
+          "title": "Working memory constrains learning",
+          "exposition": "A learner can hold only a small amount of unfamiliar information in working memory. Long-term memory stores schemas and facts that can be retrieved later, reducing load during future tasks.",
+          "example": "A learner solving a multi-step arithmetic expression is overloaded if they must also consciously reconstruct every multiplication fact.",
+          "problems": [
+            {
+              "id": "memory-system-model-core-written1",
+              "type": "written",
+              "prompt": "Inspect this lesson sketch: introduce a new symbol, a new diagram convention, a new formula, and a word-problem format in the same worked example; then ask for independent practice. Diagnose the most likely memory-system failure and name one concrete redesign.",
+              "rubric": "A satisfactory answer identifies working-memory overload from too many unfamiliar elements and proposes reducing unfamiliar elements, sequencing them, or moving one prerequisite earlier.",
+              "sample_answer": "The lesson overloads working memory because the learner must coordinate several unfamiliar representations at once. I would teach the diagram convention and symbol first with a tiny example, then introduce the formula in a separate worked example before combining them in a word problem."
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "working-memory",
+        "cognition"
+      ]
+    },
+    {
+      "id": "desirable-difficulty",
+      "title": "Desirable Difficulty",
+      "summary": "Useful learning effort should be challenging enough to strengthen knowledge but not so hard that it blocks progress.",
+      "knowledge_points": [
+        {
+          "id": "desirable-difficulty-core",
+          "title": "Productive effort versus overload",
+          "exposition": "A desirable difficulty makes the learner retrieve, discriminate, or apply knowledge. It becomes undesirable when missing prerequisites or excessive load prevent meaningful progress.",
+          "example": "Asking a learner to classify a fresh example after instruction is desirable; asking them to solve a problem requiring untaught notation is not.",
+          "problems": [
+            {
+              "id": "desirable-difficulty-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "A learner just mastered how prerequisite arrows work in a three-node graph. Choose the next task that is most likely a desirable difficulty rather than mere recall or overload.",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Copy the definition of prerequisite arrow from the lesson."
+                },
+                {
+                  "id": "B",
+                  "text": "Given a new four-node graph with familiar notation, identify which unmastered node is ready."
+                },
+                {
+                  "id": "C",
+                  "text": "Analyze a 40-node graph using two new edge types that have not been explained."
+                },
+                {
+                  "id": "D",
+                  "text": "Read another paragraph about why graphs are useful."
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "The answer should choose a fresh application that uses taught prerequisites without adding excessive hidden load."
+            }
+          ],
+          "key_prerequisites": [
+            "memory-system-model"
+          ]
+        }
+      ],
+      "tags": [
+        "practice",
+        "difficulty"
+      ]
+    },
+    {
+      "id": "knowledge-graph-prerequisites",
+      "title": "Knowledge Graph Prerequisites",
+      "summary": "A course graph represents teachable topics and the prerequisite links that determine valid learning order.",
+      "knowledge_points": [
+        {
+          "id": "knowledge-graph-prerequisites-core",
+          "title": "Prerequisite links encode learning dependencies",
+          "exposition": "A knowledge graph breaks a course into topics and connects them when one topic must be known before another can be learned efficiently. These links let the system choose safe next lessons and diagnose prerequisite gaps.",
+          "example": "A topic on fractions can require whole-number multiplication; if the learner struggles with fractions, the graph points to the multiplication prerequisite as a possible cause.",
+          "problems": [
+            {
+              "id": "knowledge-graph-prerequisites-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "Mini graph: integer operations -> linear equations; fraction arithmetic -> rational equations; linear equations -> rational equations. A learner fails rational equations by distributing correctly but repeatedly adding fractions incorrectly. Which graph update or use is most justified?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Treat fraction arithmetic as a key prerequisite for rational equations and remediate it."
+                },
+                {
+                  "id": "B",
+                  "text": "Remove linear equations as a prerequisite because the current errors are in fractions."
+                },
+                {
+                  "id": "C",
+                  "text": "Add an association edge from rational equations to every earlier topic in the course."
+                },
+                {
+                  "id": "D",
+                  "text": "Ignore the graph because a single failure always means the current lesson is too advanced."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should use a specific prerequisite dependency to diagnose a local gap."
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "graph",
+        "prerequisites"
+      ]
+    },
+    {
+      "id": "mastery-learning",
+      "title": "Mastery Learning",
+      "summary": "Learners should advance when performance shows the prerequisite knowledge is usable.",
+      "knowledge_points": [
+        {
+          "id": "mastery-learning-core",
+          "title": "Performance gates advancement",
+          "exposition": "Mastery learning uses demonstrated performance to decide when a learner is ready to move on. It avoids pushing learners into downstream topics while gaps remain in required knowledge.",
+          "example": "A system can hold a learner on equation solving until they reliably apply inverse operations and handle signs.",
+          "problems": [
+            {
+              "id": "mastery-learning-core-written1",
+              "type": "written",
+              "prompt": "A learner self-rates 'ready' for the next unit. Their last five attempts on the prerequisite skill are: correct with hint, incorrect, correct independently, incorrect, correct with hint. Decide whether to unlock the dependent lesson and justify the decision using mastery learning rather than motivation or preference.",
+              "rubric": "A satisfactory answer uses performance evidence and should usually withhold the dependent lesson or assign targeted practice because independent reliable performance has not been shown.",
+              "sample_answer": "I would not unlock the dependent lesson yet. The pattern shows partial progress but not reliable independent mastery, since two attempts were incorrect and two correct attempts needed hints. I would assign targeted practice on the prerequisite and recheck independent performance."
+            }
+          ],
+          "key_prerequisites": [
+            "knowledge-graph-prerequisites",
+            "desirable-difficulty"
+          ]
+        }
+      ],
+      "tags": [
+        "mastery",
+        "state"
+      ]
+    },
+    {
+      "id": "knowledge-frontier",
+      "title": "Knowledge Frontier",
+      "summary": "The next lesson should usually come from the edge of what the learner has already mastered.",
+      "knowledge_points": [
+        {
+          "id": "knowledge-frontier-core",
+          "title": "Ready unmastered topics",
+          "exposition": "The knowledge frontier is the set of unmastered topics whose prerequisites are already mastered. It gives the system a principled search space for selecting next lessons.",
+          "example": "If a learner has mastered A and A is the only prerequisite for B and C, then B and C are frontier candidates.",
+          "problems": [
+            {
+              "id": "knowledge-frontier-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "Graph edges: A -> B, A -> C, B -> D, C -> D, C -> E. Mastered: A and C. Unmastered: B, D, E. Which frontier set is correct?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "B and E, because all their prerequisites are mastered."
+                },
+                {
+                  "id": "B",
+                  "text": "B, D, and E, because each is adjacent to a mastered node."
+                },
+                {
+                  "id": "C",
+                  "text": "D only, because it has the most prerequisites."
+                },
+                {
+                  "id": "D",
+                  "text": "E only, because it is farthest from A."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should compute frontier nodes by checking every prerequisite, not just adjacency."
+            }
+          ],
+          "key_prerequisites": [
+            "knowledge-graph-prerequisites",
+            "mastery-learning"
+          ]
+        }
+      ],
+      "tags": [
+        "graph",
+        "frontier"
+      ]
+    },
+    {
+      "id": "cognitive-load",
+      "title": "Cognitive Load",
+      "summary": "Lessons should minimize unnecessary working-memory load while preserving useful practice effort.",
+      "knowledge_points": [
+        {
+          "id": "cognitive-load-core",
+          "title": "Small steps protect working memory",
+          "exposition": "Cognitive load rises when too many unfamiliar pieces must be coordinated at once. Small lessons, worked examples, and scaffolding reduce unnecessary load so the learner can focus on the intended idea.",
+          "example": "Before asking for a full algebra word problem, a tutor may teach translating one sentence into one equation.",
+          "problems": [
+            {
+              "id": "cognitive-load-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "A novice lesson asks students to read a word problem, learn a new diagram notation, choose a formula, and calculate with decimals. Error log: most students choose the right formula when it is given, but fail when diagram notation and decimals are included. Which redesign best targets cognitive load rather than mastery or motivation?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Split notation and decimal computation into earlier scaffolded steps before the full word problem."
+                },
+                {
+                  "id": "B",
+                  "text": "Require ten more full word problems without changing the lesson."
+                },
+                {
+                  "id": "C",
+                  "text": "Unlock the next unit because formula choice is sometimes correct."
+                },
+                {
+                  "id": "D",
+                  "text": "Switch to a group project so students can divide up the work."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should reduce extraneous simultaneous demands, not merely add volume or change format."
+            }
+          ],
+          "key_prerequisites": [
+            "memory-system-model"
+          ]
+        }
+      ],
+      "tags": [
+        "working-memory",
+        "scaffolding"
+      ]
+    },
+    {
+      "id": "direct-instruction",
+      "title": "Direct Instruction",
+      "summary": "Beginners usually need clear explanations and worked examples before unguided exploration.",
+      "knowledge_points": [
+        {
+          "id": "direct-instruction-core",
+          "title": "Guidance before discovery",
+          "exposition": "When learners lack schemas, unguided discovery can waste effort and overload working memory. Direct instruction gives the learner a usable starting structure before practice.",
+          "example": "A tutor demonstrates how to apply a formula once before asking the learner to decide which formula fits a new case.",
+          "problems": [
+            {
+              "id": "direct-instruction-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "A class is learning a proof pattern they have never seen. Four lesson openings are proposed. Which best applies direct instruction while still leaving room for active learning?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Show a short worked example of the proof pattern, then ask students to adapt the next step in a similar case."
+                },
+                {
+                  "id": "B",
+                  "text": "Ask students to invent the proof pattern from scratch before seeing any example."
+                },
+                {
+                  "id": "C",
+                  "text": "Lecture through five proofs without asking students to make any decisions."
+                },
+                {
+                  "id": "D",
+                  "text": "Give only a vocabulary definition of proof and then start the assessment."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should combine initial guidance with a near-transfer task, distinguishing direct instruction from both unguided discovery and passive lecture."
+            }
+          ],
+          "key_prerequisites": [
+            "cognitive-load"
+          ]
+        }
+      ],
+      "tags": [
+        "instruction",
+        "worked-examples"
+      ]
+    },
+    {
+      "id": "deliberate-practice",
+      "title": "Deliberate Practice",
+      "summary": "Practice should target a specific weakness with effort, feedback, and adjustment.",
+      "knowledge_points": [
+        {
+          "id": "deliberate-practice-core",
+          "title": "Targeted strain with feedback",
+          "exposition": "Deliberate practice is not just doing many tasks. It is focused on improving a specific component of performance, requires effort, and uses feedback to guide the next attempt.",
+          "example": "If sign errors are blocking algebra, a short set isolating sign transformations is more deliberate than a broad mixed worksheet.",
+          "problems": [
+            {
+              "id": "deliberate-practice-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "Error log for a learner's last six algebra problems: four errors are from distributing a negative sign; one is a copying error; one is a fraction simplification error. Which practice assignment is most deliberate?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "A broad mixed worksheet covering all algebra skills equally."
+                },
+                {
+                  "id": "B",
+                  "text": "A focused set on distributing negative signs, with immediate correction after each attempt."
+                },
+                {
+                  "id": "C",
+                  "text": "A harder unit test to increase effort."
+                },
+                {
+                  "id": "D",
+                  "text": "Rereading the chapter section on algebra mistakes."
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "The answer should target the dominant performance weakness and include feedback."
+            }
+          ],
+          "key_prerequisites": [
+            "desirable-difficulty",
+            "direct-instruction"
+          ]
+        }
+      ],
+      "tags": [
+        "practice",
+        "feedback"
+      ]
+    },
+    {
+      "id": "automaticity",
+      "title": "Automaticity",
+      "summary": "Foundational skills must become fast enough that they stop consuming working memory.",
+      "knowledge_points": [
+        {
+          "id": "automaticity-core",
+          "title": "Fluency frees capacity",
+          "exposition": "A prerequisite that requires conscious effort consumes working memory during later tasks. Automaticity lets the learner use foundational knowledge while focusing on the new idea.",
+          "example": "A learner who instantly knows basic multiplication can focus on exponent structure rather than recalculating every product.",
+          "problems": [
+            {
+              "id": "automaticity-core-written1",
+              "type": "written",
+              "prompt": "Two learners both score 90% on single-step multiplication. On multi-step fraction problems, Learner A pauses 2 seconds per multiplication fact and makes few working-memory errors; Learner B pauses 12 seconds per fact and frequently loses track of the fraction procedure. Diagnose the difference and name one next instructional move for Learner B.",
+              "rubric": "A satisfactory answer identifies weak automaticity, not conceptual absence alone, and proposes fluency-building or prerequisite practice before or alongside higher-level fraction work.",
+              "sample_answer": "Learner B may know multiplication but lacks automaticity, so multiplication consumes working memory during fraction procedures. I would assign short, targeted fluency practice on the relevant facts and then return to fraction problems once retrieval is faster."
+            }
+          ],
+          "key_prerequisites": [
+            "memory-system-model",
+            "cognitive-load"
+          ]
+        }
+      ],
+      "tags": [
+        "fluency",
+        "working-memory"
+      ]
+    },
+    {
+      "id": "active-learning",
+      "title": "Active Learning",
+      "summary": "Learning tasks should require retrieval, decision-making, or problem solving rather than passive exposure.",
+      "knowledge_points": [
+        {
+          "id": "active-learning-core",
+          "title": "Use knowledge instead of recognizing it",
+          "exposition": "Active learning asks the learner to do something with the idea: retrieve it, classify a case, solve a problem, or explain a decision. This exposes whether knowledge is usable.",
+          "example": "Instead of rereading a definition of prerequisite, the learner marks the prerequisite edge in a small graph.",
+          "problems": [
+            {
+              "id": "active-learning-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "A learner studies a short passage about photosynthesis. Which follow-up most strongly tests active use of the idea rather than recognition?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Highlight every sentence that contains the word photosynthesis."
+                },
+                {
+                  "id": "B",
+                  "text": "Given a new plant-growth scenario, predict what changes if light is removed and justify the prediction."
+                },
+                {
+                  "id": "C",
+                  "text": "Read a second passage that says the same thing in different words."
+                },
+                {
+                  "id": "D",
+                  "text": "Copy the definition into a notebook."
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "The answer should require transfer to a new case and a decision, not recognition or copying."
+            }
+          ],
+          "key_prerequisites": [
+            "desirable-difficulty"
+          ]
+        }
+      ],
+      "tags": [
+        "retrieval",
+        "practice"
+      ]
+    },
+    {
+      "id": "layering",
+      "title": "Layering",
+      "summary": "New lessons should use earlier knowledge so progress also reinforces prerequisites.",
+      "knowledge_points": [
+        {
+          "id": "layering-core",
+          "title": "Build upward while reinforcing below",
+          "exposition": "Layering teaches new knowledge on top of mastered foundations. When designed well, a new task practices the new idea and gives meaningful repetitions of older ideas.",
+          "example": "A lesson on exponent notation can strengthen multiplication facts while teaching the new exponent representation.",
+          "problems": [
+            {
+              "id": "layering-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "A course has mastered topic P: plotting points. New topic L: slope as rate of change. Which task is the best example of layering rather than isolated review?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Plot five unrelated points, then stop before introducing slope."
+                },
+                {
+                  "id": "B",
+                  "text": "Use two plotted points to compute and interpret slope in a new context."
+                },
+                {
+                  "id": "C",
+                  "text": "Read the definition of slope twice without using coordinates."
+                },
+                {
+                  "id": "D",
+                  "text": "Skip plotting because slope is a later topic."
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "The answer should require the new concept while substantially exercising the mastered prerequisite."
+            }
+          ],
+          "key_prerequisites": [
+            "knowledge-graph-prerequisites",
+            "mastery-learning"
+          ]
+        }
+      ],
+      "tags": [
+        "graph",
+        "review"
+      ]
+    },
+    {
+      "id": "non-interference",
+      "title": "Non-Interference",
+      "summary": "Closely related concepts should be sequenced to reduce confusion instead of maximizing topical adjacency.",
+      "knowledge_points": [
+        {
+          "id": "non-interference-core",
+          "title": "Avoid confusable adjacency",
+          "exposition": "Associative interference happens when similar new items compete in memory. A tutor can reduce confusion by spacing or contrasting similar ideas instead of teaching a long run of near-neighbors.",
+          "example": "A queue may avoid teaching several similar graph scheduling rules back-to-back unless the lesson explicitly contrasts them.",
+          "problems": [
+            {
+              "id": "non-interference-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "A language course teaches three new verb endings that look similar. Next-day errors show students are choosing the right tense but swapping the endings. Which response best targets non-interference rather than mastery gating or spaced review?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Add an explicit contrast task and separate the most confusable endings across the next few lessons."
+                },
+                {
+                  "id": "B",
+                  "text": "Lock all future grammar until students can define the word tense."
+                },
+                {
+                  "id": "C",
+                  "text": "Schedule the exact same mixed quiz in three weeks without changing current sequencing."
+                },
+                {
+                  "id": "D",
+                  "text": "Teach the remaining similar endings immediately so the set is complete."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should address confusion among similar new items through spacing or contrast."
+            }
+          ],
+          "key_prerequisites": [
+            "memory-system-model"
+          ]
+        }
+      ],
+      "tags": [
+        "scheduling",
+        "memory"
+      ]
+    },
+    {
+      "id": "spaced-repetition",
+      "title": "Spaced Repetition",
+      "summary": "Reviews should occur after delays so retrieval restores and strengthens memory efficiently.",
+      "knowledge_points": [
+        {
+          "id": "spaced-repetition-core",
+          "title": "Timed retrieval beats massed repetition",
+          "exposition": "Spaced repetition schedules review after forgetting has begun but before knowledge is lost. The goal is durable retention with fewer total repetitions.",
+          "example": "A learner reviews a topic tomorrow, then later at longer intervals if recall succeeds.",
+          "problems": [
+            {
+              "id": "spaced-repetition-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "Four review schedules are proposed after a learner first succeeds on a topic. Schedule A: five reviews in the next ten minutes. Schedule B: one delayed review after some forgetting, then longer intervals after successful recall. Schedule C: no review unless the learner requests it. Schedule D: review only by rereading the lesson before each new unit. Which schedule best implements spaced repetition?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Schedule A, because dense practice maximizes total repetitions quickly."
+                },
+                {
+                  "id": "B",
+                  "text": "Schedule B, because delayed successful retrieval can strengthen retention efficiently."
+                },
+                {
+                  "id": "C",
+                  "text": "Schedule C, because learner preference is the best forgetting signal."
+                },
+                {
+                  "id": "D",
+                  "text": "Schedule D, because rereading avoids the discomfort of retrieval."
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "The answer should distinguish delayed retrieval scheduling from massed repetition, no scheduling, and passive rereading."
+            }
+          ],
+          "key_prerequisites": [
+            "active-learning",
+            "desirable-difficulty"
+          ]
+        }
+      ],
+      "tags": [
+        "review",
+        "retrieval"
+      ]
+    },
+    {
+      "id": "interleaving",
+      "title": "Interleaving",
+      "summary": "Mixed practice improves choosing the right method once learners have enough foundation.",
+      "knowledge_points": [
+        {
+          "id": "interleaving-core",
+          "title": "Practice discrimination across types",
+          "exposition": "Blocked practice can help initial learning, but interleaving improves the learner's ability to decide which method fits a problem. It is useful after enough foundation exists to avoid pure confusion.",
+          "example": "A review set can mix graph frontier, spaced review, and remediation questions so the learner must choose the right concept.",
+          "problems": [
+            {
+              "id": "interleaving-core-written1",
+              "type": "written",
+              "prompt": "Practice data: during blocked practice, a learner gets 90% on area problems and 88% on perimeter problems. During a mixed quiz, accuracy drops to 52%, mostly because the learner chooses the wrong method. Diagnose why interleaving is relevant and name one prerequisite condition before increasing mixed practice.",
+              "rubric": "A satisfactory answer says the learner needs discrimination practice between problem types, while also noting that basic area and perimeter procedures must be sufficiently learned before heavy interleaving.",
+              "sample_answer": "The blocked scores show the learner can often execute each procedure when the type is known. The mixed quiz reveals weak method selection, so interleaving is relevant. Before increasing mixed practice, I would check that each procedure is stable enough that the difficulty is discrimination, not missing basics."
+            }
+          ],
+          "key_prerequisites": [
+            "spaced-repetition",
+            "non-interference"
+          ]
+        }
+      ],
+      "tags": [
+        "review",
+        "mixed-practice"
+      ]
+    },
+    {
+      "id": "testing-effect",
+      "title": "Testing Effect",
+      "summary": "Retrieval practice is itself a learning event, not merely a measurement event.",
+      "knowledge_points": [
+        {
+          "id": "testing-effect-core",
+          "title": "Recall strengthens memory",
+          "exposition": "The testing effect says that trying to retrieve knowledge strengthens later recall more than restudying alone. A good test asks for retrieval or application, then uses feedback constructively.",
+          "example": "A review problem asking the learner to compute a frontier strengthens the frontier idea more than rereading the frontier definition.",
+          "problems": [
+            {
+              "id": "testing-effect-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "A history learner studied causes of a revolution yesterday. Which review task best uses the testing effect?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Reread the same paragraph and underline each cause."
+                },
+                {
+                  "id": "B",
+                  "text": "Look at a new timeline and, from memory, select which event most likely intensified an existing cause before checking feedback."
+                },
+                {
+                  "id": "C",
+                  "text": "Watch a video summary with captions."
+                },
+                {
+                  "id": "D",
+                  "text": "Copy the list of causes into a notebook."
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "The answer should require retrieval or application before feedback, not passive exposure."
+            }
+          ],
+          "key_prerequisites": [
+            "active-learning",
+            "spaced-repetition"
+          ]
+        }
+      ],
+      "tags": [
+        "retrieval",
+        "testing"
+      ]
+    },
+    {
+      "id": "targeted-remediation",
+      "title": "Targeted Remediation",
+      "summary": "Failure should trigger repair of the nearest relevant prerequisite rather than restarting broad units.",
+      "knowledge_points": [
+        {
+          "id": "targeted-remediation-core",
+          "title": "Repair the local cause",
+          "exposition": "A high-granularity graph lets the system respond to repeated failure by assigning the key prerequisite most likely responsible. This avoids both ignoring the gap and reteaching too much.",
+          "example": "If equation solving fails because of sign errors, remediation targets signed-number operations rather than the entire algebra course.",
+          "problems": [
+            {
+              "id": "targeted-remediation-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "A diagnostic trace for a chemistry learner shows: balances simple equations correctly; identifies reactants and products correctly; fails stoichiometry tasks when mole-ratio conversion is required. Which remediation is most targeted?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Restart the entire chemistry unit because stoichiometry is downstream."
+                },
+                {
+                  "id": "B",
+                  "text": "Assign practice on mole-ratio conversion, then return to stoichiometry tasks."
+                },
+                {
+                  "id": "C",
+                  "text": "Review reactant/product vocabulary because it appears in the same problems."
+                },
+                {
+                  "id": "D",
+                  "text": "Give only more full stoichiometry problems and wait for the gap to disappear."
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "The answer should use the error trace to target the nearest failed prerequisite, not the whole unit or an already-correct prerequisite."
+            }
+          ],
+          "key_prerequisites": [
+            "knowledge-graph-prerequisites",
+            "mastery-learning"
+          ]
+        }
+      ],
+      "tags": [
+        "remediation",
+        "graph"
+      ]
+    },
+    {
+      "id": "repetition-compression",
+      "title": "Repetition Compression",
+      "summary": "Some later tasks can count as review for earlier topics they substantially exercise.",
+      "knowledge_points": [
+        {
+          "id": "repetition-compression-core",
+          "title": "Implicit review through encompassing work",
+          "exposition": "When a later task necessarily uses an earlier skill, successful work can provide partial or full review credit for the earlier skill. This reduces redundant review while preserving retention.",
+          "example": "A lesson that requires solving equations can also give review credit for arithmetic prerequisites if those skills were truly used.",
+          "problems": [
+            {
+              "id": "repetition-compression-core-mc1",
+              "type": "multiple_choice",
+              "prompt": "A learner completes a task: read a graph of a line, compute its slope from two points, then interpret the slope in context. Which review-credit decision is most defensible?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "Give meaningful implicit credit to plotting/coordinate reading and slope computation, because both were required."
+                },
+                {
+                  "id": "B",
+                  "text": "Give full credit to every earlier algebra topic because all math topics are related."
+                },
+                {
+                  "id": "C",
+                  "text": "Give no credit to any prerequisite because the task was labeled as a slope lesson."
+                },
+                {
+                  "id": "D",
+                  "text": "Give credit only to the topic mentioned most often in the instructions, regardless of what was used."
+                }
+              ],
+              "correct_answer": "A",
+              "rubric": "The answer should grant implicit review only for prerequisite skills substantially exercised by the task."
+            }
+          ],
+          "key_prerequisites": [
+            "spaced-repetition",
+            "layering"
+          ]
+        }
+      ],
+      "tags": [
+        "review",
+        "compression"
+      ]
+    },
+    {
+      "id": "learning-efficiency-technology",
+      "title": "Technology for Learning Efficiency",
+      "summary": "Technology is needed to coordinate personalization, scheduling, feedback, and accountability at scale.",
+      "knowledge_points": [
+        {
+          "id": "learning-efficiency-technology-core",
+          "title": "Private-tutor decisions at scale",
+          "exposition": "The Math Academy argument is that many scientifically supported strategies require fine-grained state tracking and rapid adaptation. Technology can maintain a learner profile, select frontier lessons, schedule review, and adjust remediation more consistently than a single classroom teacher can do manually for many students.",
+          "example": "A system can simultaneously know that one learner needs a frontier lesson, another needs delayed review, and a third needs prerequisite remediation.",
+          "problems": [
+            {
+              "id": "learning-efficiency-technology-core-written1",
+              "type": "written",
+              "prompt": "A dashboard must choose one next task for each learner. Learner A: all prerequisites for Topic X mastered, no due reviews. Learner B: mastered Topic Y 10 days ago, first delayed review is due. Learner C: failed Topic Z twice, both failures trace to prerequisite P. Assign the next task type for each learner and explain why this is hard to coordinate manually at class scale.",
+              "rubric": "A satisfactory answer assigns A a frontier lesson, B a review, and C targeted remediation, then explains that fine-grained state and scheduling across many learners motivates technology.",
+              "sample_answer": "A should get the frontier lesson X. B should get the due review for Y. C should get remediation on prerequisite P before more Z. Coordinating this for many learners requires continuous state tracking, timing, prerequisite tracing, and task selection."
+            }
+          ],
+          "key_prerequisites": [
+            "two-sigma-target",
+            "knowledge-frontier",
+            "spaced-repetition",
+            "targeted-remediation"
+          ]
+        }
+      ],
+      "tags": [
+        "technology",
+        "personalization"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "two-sigma-target",
+      "to": "learning-efficiency-technology",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "science-adoption-gap",
+      "to": "desirable-difficulty",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "memory-system-model",
+      "to": "desirable-difficulty",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "memory-system-model",
+      "to": "cognitive-load",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "memory-system-model",
+      "to": "non-interference",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "knowledge-graph-prerequisites",
+      "to": "mastery-learning",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "desirable-difficulty",
+      "to": "mastery-learning",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "mastery-learning",
+      "to": "knowledge-frontier",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "knowledge-graph-prerequisites",
+      "to": "knowledge-frontier",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "cognitive-load",
+      "to": "direct-instruction",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "direct-instruction",
+      "to": "deliberate-practice",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "desirable-difficulty",
+      "to": "deliberate-practice",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "cognitive-load",
+      "to": "automaticity",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "desirable-difficulty",
+      "to": "active-learning",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "knowledge-graph-prerequisites",
+      "to": "layering",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "mastery-learning",
+      "to": "layering",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "active-learning",
+      "to": "spaced-repetition",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "desirable-difficulty",
+      "to": "spaced-repetition",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "spaced-repetition",
+      "to": "interleaving",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "non-interference",
+      "to": "interleaving",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "active-learning",
+      "to": "testing-effect",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "spaced-repetition",
+      "to": "testing-effect",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "mastery-learning",
+      "to": "targeted-remediation",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "knowledge-graph-prerequisites",
+      "to": "targeted-remediation",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "spaced-repetition",
+      "to": "repetition-compression",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "layering",
+      "to": "repetition-compression",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "knowledge-frontier",
+      "to": "learning-efficiency-technology",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "spaced-repetition",
+      "to": "learning-efficiency-technology",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "targeted-remediation",
+      "to": "learning-efficiency-technology",
+      "kind": "prerequisite",
+      "weight": 1
+    },
+    {
+      "from": "direct-instruction",
+      "to": "active-learning",
+      "kind": "association",
+      "weight": 1,
+      "metadata": {
+        "label": "Guided instruction and active problem solving are complementary, not opposites."
+      }
+    },
+    {
+      "from": "non-interference",
+      "to": "spaced-repetition",
+      "kind": "association",
+      "weight": 1,
+      "metadata": {
+        "label": "Both scheduling rules manage memory over time."
+      }
+    },
+    {
+      "from": "testing-effect",
+      "to": "spaced-repetition",
+      "kind": "association",
+      "weight": 1,
+      "metadata": {
+        "label": "Spaced reviews should usually be retrieval events."
+      }
+    },
+    {
+      "from": "testing-effect",
+      "to": "active-learning",
+      "kind": "encompassing",
+      "weight": 0.7
+    },
+    {
+      "from": "repetition-compression",
+      "to": "spaced-repetition",
+      "kind": "encompassing",
+      "weight": 0.8
+    },
+    {
+      "from": "repetition-compression",
+      "to": "layering",
+      "kind": "encompassing",
+      "weight": 0.7
+    },
+    {
+      "from": "learning-efficiency-technology",
+      "to": "knowledge-frontier",
+      "kind": "encompassing",
+      "weight": 0.5
+    },
+    {
+      "from": "learning-efficiency-technology",
+      "to": "targeted-remediation",
+      "kind": "encompassing",
+      "weight": 0.5
+    }
+  ]
+}

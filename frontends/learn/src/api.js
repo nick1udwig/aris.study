@@ -7,12 +7,43 @@ export class APIError extends Error {
   }
 }
 
+const accessToken = resolveAccessToken();
+
+function resolveAccessToken() {
+  if (typeof window === "undefined") {
+    return "";
+  }
+  const url = new URL(window.location.href);
+  const queryToken = (url.searchParams.get("access_token") || "").trim();
+  if (queryToken) {
+    window.sessionStorage.setItem("aristutor.access-token", queryToken);
+    url.searchParams.delete("access_token");
+    window.history.replaceState({}, "", url);
+    return queryToken;
+  }
+  return (window.sessionStorage.getItem("aristutor.access-token") || "").trim();
+}
+
+function mutationKey() {
+  if (globalThis.crypto?.randomUUID) {
+    return globalThis.crypto.randomUUID();
+  }
+  return `web-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
 /** @param {string} path @param {RequestInit} [options] */
 async function request(path, options = {}) {
   const headers = new Headers(options.headers || {});
   if (options.body !== undefined) {
     headers.set("Content-Type", "application/json");
   }
+	if (accessToken) {
+		headers.set("Authorization", `Bearer ${accessToken}`);
+	}
+	const method = (options.method || "GET").toUpperCase();
+	if (!["GET", "HEAD", "OPTIONS"].includes(method) && !headers.has("Idempotency-Key")) {
+		headers.set("Idempotency-Key", mutationKey());
+	}
   const response = await fetch(path, { ...options, headers });
   const text = await response.text();
   let body = null;
@@ -44,6 +75,96 @@ export const api = {
   courses: () => request("/catalog"),
   course: (courseID) => request(`/courses/${segment(courseID)}`),
   learner: (learnerID) => request(`/learners/${segment(learnerID)}`),
+  learningContract: (learnerID) => request(`/learners/${segment(learnerID)}/learning-contract`),
+  updateLearningContract: (learnerID, contract) =>
+    request(`/learners/${segment(learnerID)}/learning-contract`, {
+      method: "PUT",
+      body: JSON.stringify(contract),
+    }),
+  today: (learnerID, minutes = 0) =>
+    request(`/learners/${segment(learnerID)}/today${minutes ? `?minutes=${encodeURIComponent(minutes)}` : ""}`),
+  startToday: (learnerID, selection) =>
+    request(`/learners/${segment(learnerID)}/today/start`, {
+      method: "POST",
+      body: JSON.stringify(selection),
+    }),
+  knowledgeMap: (learnerID) => request(`/learners/${segment(learnerID)}/knowledge-map`),
+  debrief: (learnerID, sessionID = "") =>
+    request(`/learners/${segment(learnerID)}/debrief${sessionID ? `?session=${segment(sessionID)}` : ""}`),
+  weeklyOutlook: (learnerID) => request(`/learners/${segment(learnerID)}/weekly-outlook`),
+  placementReport: (learnerID, courseID) =>
+    request(`/learners/${segment(learnerID)}/courses/${segment(courseID)}/placement-report`),
+  works: () => request("/works"),
+  sourcePacket: (packetID) => request(`/source-packets/${segment(packetID)}`),
+  activities: () => request("/activities"),
+  readingGuides: () => request("/reading-guides"),
+  readingRecommendations: (learnerID) =>
+    request(`/learners/${segment(learnerID)}/reading-recommendations`),
+  search: (learnerID, query) =>
+    request(`/learners/${segment(learnerID)}/search?q=${encodeURIComponent(query)}`),
+  activityAttempts: (learnerID) => request(`/learners/${segment(learnerID)}/activity-attempts`),
+  activityAttempt: (learnerID, attemptID) =>
+    request(`/learners/${segment(learnerID)}/activity-attempts/${segment(attemptID)}`),
+  activitySourcePacket: (learnerID, attemptID) =>
+    request(`/learners/${segment(learnerID)}/activity-attempts/${segment(attemptID)}/source-packet`),
+  readingAnnotations: (learnerID, attemptID) =>
+    request(`/learners/${segment(learnerID)}/activity-attempts/${segment(attemptID)}/annotations`),
+  addReadingAnnotation: (learnerID, attemptID, annotation) =>
+    request(`/learners/${segment(learnerID)}/activity-attempts/${segment(attemptID)}/annotations`, {
+      method: "POST",
+      body: JSON.stringify(annotation),
+    }),
+  startActivityAttempt: (learnerID, activity) =>
+    request(`/learners/${segment(learnerID)}/activity-attempts`, {
+      method: "POST",
+      body: JSON.stringify(activity),
+    }),
+  submitActivityStage: (learnerID, attemptID, submission) =>
+    request(`/learners/${segment(learnerID)}/activity-attempts/${segment(attemptID)}/stages`, {
+      method: "POST",
+      body: JSON.stringify(submission),
+    }),
+  studioIntervention: (learnerID, attemptID, requestBody) =>
+    request(`/learners/${segment(learnerID)}/studio/${segment(attemptID)}/intervene`, {
+      method: "POST",
+      body: JSON.stringify(requestBody),
+    }),
+  completeActivityAttempt: (learnerID, attemptID) =>
+    request(`/learners/${segment(learnerID)}/activity-attempts/${segment(attemptID)}/complete`, {
+      method: "POST",
+      body: JSON.stringify({}),
+    }),
+  artifacts: (learnerID) => request(`/learners/${segment(learnerID)}/artifacts`),
+  artifact: (learnerID, artifactID) =>
+    request(`/learners/${segment(learnerID)}/artifacts/${segment(artifactID)}`),
+  createArtifact: (learnerID, artifact) =>
+    request(`/learners/${segment(learnerID)}/artifacts`, {
+      method: "POST",
+      body: JSON.stringify(artifact),
+    }),
+  reviseArtifact: (learnerID, artifactID, revision) =>
+    request(`/learners/${segment(learnerID)}/artifacts/${segment(artifactID)}/revisions`, {
+      method: "POST",
+      body: JSON.stringify(revision),
+    }),
+  startDialogue: (learnerID, dialogue) =>
+    request(`/learners/${segment(learnerID)}/dialogues`, {
+      method: "POST",
+      body: JSON.stringify(dialogue),
+    }),
+  addDialogueTurn: (learnerID, dialogueID, turn) =>
+    request(`/learners/${segment(learnerID)}/dialogues/${segment(dialogueID)}/turns`, {
+      method: "POST",
+      body: JSON.stringify(turn),
+    }),
+  assessments: (learnerID) => request(`/learners/${segment(learnerID)}/assessments`),
+  assessment: (learnerID, assessmentID) =>
+    request(`/learners/${segment(learnerID)}/assessments/${segment(assessmentID)}`),
+  queueAssessment: (learnerID, assessment) =>
+    request(`/learners/${segment(learnerID)}/assessments`, {
+      method: "POST",
+      body: JSON.stringify(assessment),
+    }),
   next: (learnerID, courseID) =>
     request(`/learners/${segment(learnerID)}/courses/${segment(courseID)}/next`),
   generateQueue: (learnerID, courseID) =>
@@ -75,6 +196,11 @@ export const api = {
       method: "POST",
       body: JSON.stringify(submission),
     }),
+  recordAssistance: (learnerID, courseID, assistance) =>
+    request(`/learners/${segment(learnerID)}/courses/${segment(courseID)}/assistance`, {
+      method: "POST",
+      body: JSON.stringify(assistance),
+    }),
   debugSkipProblem: (learnerID, courseID, submission) =>
     request(`/learners/${segment(learnerID)}/courses/${segment(courseID)}/debug-skip-problem`, {
       method: "POST",
@@ -93,7 +219,7 @@ export const api = {
   askGeneralTutor: (learnerID, question) =>
     request(`/learners/${segment(learnerID)}/ask`, {
       method: "POST",
-      body: JSON.stringify({ question }),
+      body: JSON.stringify(question),
     }),
   reportPage: (learnerID, courseID, report) =>
     request(`/learners/${segment(learnerID)}/courses/${segment(courseID)}/report`, {

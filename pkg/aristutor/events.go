@@ -46,11 +46,14 @@ func ReplayLearner(learnerID ID, courses map[ID]Course, events []Event) (Learner
 }
 
 func ApplyEvent(profile *LearnerProfile, courses map[ID]Course, event Event) error {
-	if profile.Mastery == nil {
-		profile.Mastery = map[ID]MasteryRecord{}
+	if profile.CapabilityState == nil {
+		profile.CapabilityState = map[string]CapabilityState{}
 	}
-	if profile.Reviews == nil {
-		profile.Reviews = map[ID]ReviewRecord{}
+	if profile.PlacementHypotheses == nil {
+		profile.PlacementHypotheses = map[string]PlacementHypothesis{}
+	}
+	if profile.ActivityProgress == nil {
+		profile.ActivityProgress = map[string]ActivityProgress{}
 	}
 	if profile.Queues == nil {
 		profile.Queues = map[ID]LessonQueue{}
@@ -75,6 +78,32 @@ func ApplyEvent(profile *LearnerProfile, courses map[ID]Course, event Event) err
 		if event.LearnerID != "" {
 			profile.LearnerID = event.LearnerID
 		}
+		var payload LearnerCreatedPayload
+		if err := decodePayload(event.Payload, &payload); err != nil {
+			return err
+		}
+		if payload.TenantID != "" {
+			profile.TenantID = payload.TenantID
+		}
+	case EventLearningContractUpdated:
+		var payload LearningContractUpdatedPayload
+		if err := decodePayload(event.Payload, &payload); err != nil {
+			return err
+		}
+		profile.LearningContract = payload.Contract
+		profile.Constraints = append([]string(nil), payload.Contract.Constraints...)
+	case EventTodayPlanOverridden:
+		var payload TodayPlanOverriddenPayload
+		if err := decodePayload(event.Payload, &payload); err != nil {
+			return err
+		}
+		profile.Metadata["last_today_override"] = map[string]any{
+			"policy_version": payload.PolicyVersion,
+			"recommended_id": payload.RecommendedID,
+			"selected_id":    payload.SelectedID,
+			"reason":         payload.Reason,
+			"at":             event.At.Format(time.RFC3339Nano),
+		}
 	case EventSessionStarted:
 		profile.Metadata["last_session_id"] = string(event.SessionID)
 		profile.Metadata["last_course_id"] = string(event.CourseID)
@@ -89,17 +118,42 @@ func ApplyEvent(profile *LearnerProfile, courses map[ID]Course, event Event) err
 		}
 		delete(profile.LessonBets, queue.CourseID)
 		clearServedContent(profile, queue.CourseID, queue.ID, false)
+		clearWorkSelections(profile, queue.CourseID)
 		profile.Queues[queue.CourseID] = queue
 	case EventContentServed:
 		var payload ContentServedPayload
 		if err := decodePayload(event.Payload, &payload); err != nil {
 			return err
 		}
+		queue, active := profile.Queues[event.CourseID]
+		if !active || payload.QueueID == "" || queue.ID != payload.QueueID {
+			return errors.New("content-served event does not belong to the active queue")
+		}
+		nodeInQueue := false
+		for _, item := range queue.Items {
+			if item.NodeID == event.NodeID {
+				nodeInQueue = true
+				break
+			}
+		}
+		if !nodeInQueue {
+			return errors.New("content-served node is not in the active queue")
+		}
 		clearServedContent(profile, event.CourseID, payload.QueueID, true)
 		for contextKey, version := range payload.Versions {
 			profile.Metadata[servedContentMetadataKey(event.CourseID, payload.QueueID, event.NodeID, contextKey)] = version
 		}
 		profile.Metadata[servedContentMetadataKey(event.CourseID, payload.QueueID, event.NodeID, "served_at")] = event.At.Format(time.RFC3339Nano)
+		selectionKey := workSelectionMetadataKey(event.CourseID, payload.QueueID, event.NodeID)
+		if payload.FreezeSelection {
+			if _, frozen := profile.Metadata[selectionKey]; !frozen {
+				encoded, err := json.Marshal(payload.SelectedProblems)
+				if err != nil {
+					return err
+				}
+				profile.Metadata[selectionKey] = string(encoded)
+			}
+		}
 	case EventWorkProgressed:
 		var payload WorkProgressPayload
 		if err := decodePayload(event.Payload, &payload); err != nil {
@@ -128,9 +182,16 @@ func ApplyEvent(profile *LearnerProfile, courses map[ID]Course, event Event) err
 		if err := decodePayload(event.Payload, &payload); err != nil {
 			return err
 		}
-		keyPrefix := fmt.Sprintf("problem:%s:%s:%s", event.NodeID, payload.KnowledgePointID, payload.ProblemID)
+		if err := validateEvidenceObservations(payload.Evidence); err != nil {
+			return fmt.Errorf("validate problem evidence: %w", err)
+		}
+		keyPrefix := problemHistoryPrefix(event.CourseID, event.NodeID, payload.KnowledgePointID, payload.ProblemID)
 		attemptsKey := keyPrefix + ":attempts"
 		profile.Metadata[attemptsKey] = intFromAny(profile.Metadata[attemptsKey]) + 1
+		if stringFromAny(profile.Metadata[keyPrefix+":first_attempt_at"]) == "" {
+			profile.Metadata[keyPrefix+":first_attempt_at"] = event.At.Format(time.RFC3339Nano)
+		}
+		profile.Metadata[keyPrefix+":last_attempt_at"] = event.At.Format(time.RFC3339Nano)
 		profile.Metadata[keyPrefix+":last_satisfactory"] = payload.Satisfactory
 		profile.Metadata[keyPrefix+":last_feedback"] = payload.Feedback
 		if payload.Satisfactory {
@@ -151,12 +212,39 @@ func ApplyEvent(profile *LearnerProfile, courses map[ID]Course, event Event) err
 				delete(profile.LessonBets, event.CourseID)
 			}
 		}
+		if err := applyEvidenceObservations(profile, event, payload.Evidence); err != nil {
+			return fmt.Errorf("apply problem evidence: %w", err)
+		}
+	case EventActivityAssessed:
+		var payload ActivityAssessedPayload
+		if err := decodePayload(event.Payload, &payload); err != nil {
+			return err
+		}
+		if err := validateEvidenceObservations(payload.Evidence); err != nil {
+			return fmt.Errorf("validate activity evidence: %w", err)
+		}
+		if err := applyEvidenceObservations(profile, event, payload.Evidence); err != nil {
+			return fmt.Errorf("apply activity evidence: %w", err)
+		}
+	case EventAssessmentAdjudicated:
+		var payload AssessmentAdjudicatedPayload
+		if err := decodePayload(event.Payload, &payload); err != nil {
+			return err
+		}
+		if err := validateEvidenceObservations(payload.Evidence); err != nil {
+			return fmt.Errorf("validate adjudicated evidence: %w", err)
+		}
+		if err := applyEvidenceObservations(profile, event, payload.Evidence); err != nil {
+			return fmt.Errorf("apply adjudicated evidence: %w", err)
+		}
 	case EventLessonCompleted:
 		var payload LessonCompletedPayload
 		if err := decodePayload(event.Payload, &payload); err != nil {
 			return err
 		}
-		applyCompletion(profile, courses, event.CourseID, event.NodeID, event.At, payload)
+		if err := applyCompletion(profile, courses, event.CourseID, event.NodeID, event.At, payload); err != nil {
+			return err
+		}
 		delete(profile.LessonBets, event.CourseID)
 		clearWorkProgress(profile, event.CourseID, event.NodeID)
 	case EventLessonFailed:
@@ -164,7 +252,9 @@ func ApplyEvent(profile *LearnerProfile, courses map[ID]Course, event Event) err
 		if err := decodePayload(event.Payload, &payload); err != nil {
 			return err
 		}
-		applyFailure(profile, courses, event.CourseID, event.NodeID, event.At, payload)
+		if err := applyFailure(profile, courses, event.CourseID, event.NodeID, event.At, payload); err != nil {
+			return err
+		}
 		delete(profile.LessonBets, event.CourseID)
 		clearWorkProgress(profile, event.CourseID, event.NodeID)
 	case EventReviewCompleted:
@@ -172,7 +262,7 @@ func ApplyEvent(profile *LearnerProfile, courses map[ID]Course, event Event) err
 		if err := decodePayload(event.Payload, &payload); err != nil {
 			return err
 		}
-		applyReview(profile, courses, event.CourseID, event.NodeID, event.At, payload)
+		applyReview(profile, event.CourseID, event.NodeID, event.At, payload)
 		delete(profile.LessonBets, event.CourseID)
 		clearWorkProgress(profile, event.CourseID, event.NodeID)
 	case EventDiagnosticStarted:
@@ -212,8 +302,24 @@ func ApplyEvent(profile *LearnerProfile, courses map[ID]Course, event Event) err
 		if payload.CaseID == "" {
 			return errors.New("remediation case id is required")
 		}
+		if err := validateCapabilityRef(payload.TargetCapability); err != nil {
+			return fmt.Errorf("remediation target capability: %w", err)
+		}
+		curriculum, err := NewCurriculumGraph(courses)
+		if err != nil {
+			return err
+		}
+		for _, reference := range append(append([]CapabilityRef(nil), payload.Prerequisites...), payload.TargetCapability) {
+			capability, ok := curriculum.Capabilities[reference]
+			if !ok {
+				return fmt.Errorf("remediation references unknown capability %q", reference.QualifiedID())
+			}
+			if profile.CapabilityState[reference.QualifiedID()].Capability == (CapabilityRef{}) {
+				profile.CapabilityState[reference.QualifiedID()] = newCapabilityStateFromDefinition(capability)
+			}
+		}
 		for _, existing := range profile.Remediations {
-			if existing.Status != RemediationRecovered && existing.Target == payload.Target {
+			if remediationIsUnresolved(existing.Status) && existing.Target == payload.Target {
 				// Concurrent failure handlers may both try to open the same case.
 				// Keep the projection idempotent while retaining both audit events.
 				return nil
@@ -221,21 +327,60 @@ func ApplyEvent(profile *LearnerProfile, courses map[ID]Course, event Event) err
 		}
 		completed := make(map[string]bool, len(payload.Prerequisites))
 		for _, prerequisite := range payload.Prerequisites {
-			completed[nodeRefKey(prerequisite)] = false
+			completed[prerequisite.QualifiedID()] = false
 		}
 		profile.Remediations[payload.CaseID] = RemediationCase{
 			ID:                     payload.CaseID,
 			Target:                 payload.Target,
-			KnowledgePointID:       payload.KnowledgePointID,
+			TargetCapability:       payload.TargetCapability,
 			Status:                 RemediationOpen,
 			TriggerReason:          payload.TriggerReason,
 			TriggerFailureCount:    payload.TriggerFailureCount,
-			Prerequisites:          append([]NodeRef(nil), payload.Prerequisites...),
+			Prerequisites:          append([]CapabilityRef(nil), payload.Prerequisites...),
 			CompletedPrerequisites: completed,
 			LastOutcome:            "remediation opened",
+			OwnerID:                "system-remediation-triage",
+			NextAction:             "complete prerequisite intervention and retest",
 			TriggeredAt:            event.At,
 			UpdatedAt:              event.At,
 		}
+	case EventRemediationResolved:
+		var payload RemediationResolvedPayload
+		if err := decodePayload(event.Payload, &payload); err != nil {
+			return err
+		}
+		remediation, ok := profile.Remediations[payload.CaseID]
+		if !ok {
+			return fmt.Errorf("remediation case %q not found", payload.CaseID)
+		}
+		remediation.OwnerID = payload.OwnerID
+		remediation.NextAction = strings.TrimSpace(payload.NextAction)
+		remediation.ResolutionKind = payload.Kind
+		remediation.ResolutionRationale = strings.TrimSpace(payload.Rationale)
+		remediation.ResolvedBy = payload.ResolvedBy
+		remediation.ResolvedAt = event.At
+		remediation.Replacement = payload.Replacement
+		remediation.BypassUntil = payload.BypassUntil
+		remediation.UpdatedAt = event.At
+		remediation.LastOutcome = "adjudicated: " + string(payload.Kind)
+		switch payload.Kind {
+		case ResolutionAlternateRepresentation, ResolutionPrerequisiteSplit:
+			remediation.Status = RemediationOpen
+			remediation.RetestAttempts = 0
+			remediation.CompletedAt = time.Time{}
+		case ResolutionContentDefect, ResolutionEvaluatorDispute, ResolutionHumanReview:
+			remediation.Status = RemediationEscalated
+			remediation.CompletedAt = time.Time{}
+		case ResolutionRecovered:
+			remediation.Status = RemediationRecovered
+			remediation.CompletedAt = event.At
+		case ResolutionTemporaryBypass, ResolutionCurriculumMigration:
+			remediation.Status = RemediationResolved
+			remediation.CompletedAt = event.At
+		default:
+			return fmt.Errorf("unsupported remediation resolution kind %q", payload.Kind)
+		}
+		profile.Remediations[payload.CaseID] = remediation
 	case EventNoteAdded:
 		var payload NoteAddedPayload
 		if err := decodePayload(event.Payload, &payload); err != nil {
@@ -358,46 +503,36 @@ func completedProblemPrefix(courseID, queueID, nodeID ID) string {
 	return fmt.Sprintf("%s:completed_problem:%s:%s:", workProgressKey(courseID), queueID, nodeID)
 }
 
-func applyCompletion(profile *LearnerProfile, courses map[ID]Course, courseID, nodeID ID, at time.Time, payload LessonCompletedPayload) {
-	record := profile.Mastery[nodeID]
-	record.Attempts++
-	record.Correct += payload.Correct
-	record.UpdatedAt = at
-	updateTimingEvidence(&record, payload.AverageDurationMS, payload.TimedAttempts)
-	if payload.Total <= 0 || payload.Correct*5 >= payload.Total*4 {
-		record.IsMastered = true
-		record.Confidence = 1
-		record.Provisional = false
-		record.LastFailure = nil
-		profile.Mastery[nodeID] = record
-		clearFailureCounters(profile, nodeID)
-		markRemediationSuccess(profile, courseID, nodeID, at, payload.RemediationID)
-		if catalogNodeIsNonAssessableOrientation(courses, courseID, nodeID) {
-			// Reading the motivation page completes it, but it is not verified
-			// practice and should never enter the spaced-review schedule.
-			delete(profile.Reviews, nodeID)
-			return
-		}
-		scheduleInitialReview(profile, nodeID, at, reviewPerformanceScore(payload.Correct, payload.Total, payload.Attempts))
-		applyImplicitReview(profile, courses, courseID, nodeID, at)
-		awardVerifiedPractice(profile, at, 10+qualityBonus(reviewPerformanceScore(payload.Correct, payload.Total, payload.Attempts)))
-		return
+func applyCompletion(profile *LearnerProfile, courses map[ID]Course, courseID, nodeID ID, at time.Time, payload LessonCompletedPayload) error {
+	course, ok := courses[courseID]
+	if !ok {
+		return fmt.Errorf("course %q not found while projecting activity completion", courseID)
 	}
-	record.IsMastered = false
-	record.Fluent = false
-	record.LastFailure = &at
-	profile.Mastery[nodeID] = record
+	definition, err := lessonActivityForNode(course, nodeID)
+	if err != nil {
+		return err
+	}
+	recordActivityAttempt(profile, definition, at, true, payload.AverageDurationMS)
+	clearFailureCounters(profile, courseID, nodeID)
+	markRemediationProgress(profile, courseID, nodeID, at, payload.RemediationID)
+	if len(definition.CapabilityTargets) > 0 && (payload.Total <= 0 || payload.Correct*5 >= payload.Total*4) {
+		awardVerifiedPractice(profile, at, 10+qualityBonus(reviewPerformanceScore(payload.Correct, payload.Total, payload.Attempts)))
+	}
+	return nil
 }
 
-func applyFailure(profile *LearnerProfile, courses map[ID]Course, courseID, nodeID ID, at time.Time, payload LessonFailedPayload) {
-	record := profile.Mastery[nodeID]
-	record.Attempts++
-	record.UpdatedAt = at
-	record.IsMastered = false
-	record.Fluent = false
-	record.LastFailure = &at
-	profile.Mastery[nodeID] = record
-	key := fmt.Sprintf("failure_count:%s:%s", nodeID, payload.KnowledgePointID)
+func applyFailure(profile *LearnerProfile, courses map[ID]Course, courseID, nodeID ID, at time.Time, payload LessonFailedPayload) error {
+	course, ok := courses[courseID]
+	if !ok {
+		return fmt.Errorf("course %q not found while projecting activity failure", courseID)
+	}
+	definition, err := lessonActivityForNode(course, nodeID)
+	if err != nil {
+		return err
+	}
+	recordActivityAttempt(profile, definition, at, false, 0)
+	reference := CapabilityRef{CourseID: courseID, ReleaseID: course.ReleaseID, CapabilityID: payload.KnowledgePointID}
+	key := "failure_count:" + reference.QualifiedID()
 	count := intFromAny(profile.Metadata[key]) + 1
 	profile.Metadata[key] = count
 	if payload.RemediationID != "" {
@@ -411,29 +546,23 @@ func applyFailure(profile *LearnerProfile, courses map[ID]Course, courseID, node
 					remediation.Status = RemediationEscalated
 					remediation.CompletedAt = at
 					remediation.LastOutcome = "escalated after two failed target retests"
+					remediation.OwnerID = "system-remediation-triage"
+					remediation.NextAction = "human adjudication required before another target retest"
 				}
 			} else {
 				remediation.LastOutcome = "prerequisite practice failed"
 			}
 			profile.Remediations[payload.RemediationID] = remediation
 		}
-		// The active case already owns the intervention. Do not also reopen the
-		// legacy key-prerequisite review path for a failed remedy or retest.
-		return
+		return nil
 	}
-	if count < 2 {
-		return
-	}
-	graph := graphFor(courses, courseID)
-	if graph == nil {
-		return
-	}
-	for _, prereq := range graph.KeyPrerequisites(nodeID, payload.KnowledgePointID) {
-		scheduleReviewAt(profile, prereq, at, at)
-	}
+	return nil
 }
 
-func applyReview(profile *LearnerProfile, courses map[ID]Course, courseID, nodeID ID, at time.Time, payload ReviewCompletedPayload) {
+func applyReview(profile *LearnerProfile, courseID, nodeID ID, at time.Time, payload ReviewCompletedPayload) {
+	if payload.QueueID != "" {
+		profile.Metadata[finishedQueueItemKey(courseID, payload.QueueID, nodeID)] = true
+	}
 	score := reviewPerformanceScore(payload.Correct, payload.Total, payload.Attempts)
 	success := (payload.Total <= 0 || payload.Correct*5 >= payload.Total*4) && !payload.LookedUp
 	if payload.Attempts > 0 {
@@ -446,26 +575,12 @@ func applyReview(profile *LearnerProfile, courses map[ID]Course, courseID, nodeI
 		}
 		success = success && score >= 0.6 && payload.TrailingSatisfactory >= minimumTrailing
 	}
-	scheduleExplicitReview(profile, nodeID, at, score, payload.LookedUp, success)
-	record := profile.Mastery[nodeID]
-	updateTimingEvidence(&record, payload.AverageDurationMS, payload.TimedAttempts)
-	if !success {
-		record.Fluent = false
-		if payload.RemediationID != "" {
-			record.IsMastered = false
-			record.Provisional = false
-			record.UpdatedAt = at
-			record.LastFailure = &at
-			markRemediationPrerequisiteFailure(profile, courseID, nodeID, at, payload.RemediationID)
-		}
-	} else if payload.AutomaticityThresholdMS > 0 && payload.AverageDurationMS > 0 {
-		record.Fluent = payload.AverageDurationMS <= payload.AutomaticityThresholdMS
+	if !success && payload.RemediationID != "" {
+		markRemediationPrerequisiteFailure(profile, courseID, nodeID, at, payload.RemediationID)
 	}
-	profile.Mastery[nodeID] = record
 	if success {
-		clearFailureCounters(profile, nodeID)
-		markRemediationSuccess(profile, courseID, nodeID, at, payload.RemediationID)
-		applyImplicitReview(profile, courses, courseID, nodeID, at)
+		clearFailureCounters(profile, courseID, nodeID)
+		markRemediationProgress(profile, courseID, nodeID, at, payload.RemediationID)
 		awardVerifiedPractice(profile, at, 6+qualityBonus(score))
 	}
 }
@@ -476,7 +591,8 @@ func markRemediationPrerequisiteFailure(profile *LearnerProfile, courseID, nodeI
 		return
 	}
 	for _, prerequisite := range remediation.Prerequisites {
-		if prerequisite.CourseID == courseID && prerequisite.NodeID == nodeID {
+		state := profile.CapabilityState[prerequisite.QualifiedID()]
+		if prerequisite.CourseID == courseID && state.RollupNode.NodeID == nodeID {
 			remediation.UpdatedAt = at
 			remediation.LastOutcome = "prerequisite retrieval failed; relearning required"
 			profile.Remediations[caseID] = remediation
@@ -485,19 +601,21 @@ func markRemediationPrerequisiteFailure(profile *LearnerProfile, courseID, nodeI
 	}
 }
 
-func markRemediationSuccess(profile *LearnerProfile, courseID, nodeID ID, at time.Time, preferredCaseID ID) {
+func markRemediationProgress(profile *LearnerProfile, courseID, nodeID ID, at time.Time, preferredCaseID ID) {
 	for caseID, remediation := range profile.Remediations {
-		if remediation.Status == RemediationRecovered {
+		if !remediationIsUnresolved(remediation.Status) {
 			continue
 		}
 		matchedPrerequisite := false
 		if remediation.Status == RemediationOpen {
 			for _, prerequisite := range remediation.Prerequisites {
-				if prerequisite.CourseID == courseID && prerequisite.NodeID == nodeID {
+				state := profile.CapabilityState[prerequisite.QualifiedID()]
+				if state.RollupNode.CourseID == courseID && state.RollupNode.NodeID == nodeID &&
+					capabilitySatisfied(*profile, prerequisite, CapabilityReadyToLayer) {
 					if remediation.CompletedPrerequisites == nil {
 						remediation.CompletedPrerequisites = map[string]bool{}
 					}
-					remediation.CompletedPrerequisites[nodeRefKey(prerequisite)] = true
+					remediation.CompletedPrerequisites[prerequisite.QualifiedID()] = true
 					matchedPrerequisite = true
 				}
 			}
@@ -506,8 +624,9 @@ func markRemediationSuccess(profile *LearnerProfile, courseID, nodeID ID, at tim
 			remediation.UpdatedAt = at
 			remediation.LastOutcome = "prerequisite practice succeeded"
 		}
-		isTarget := remediation.Target.CourseID == courseID && remediation.Target.NodeID == nodeID
-		if isTarget && remediationPrerequisitesComplete(remediation) && (preferredCaseID == "" || preferredCaseID == caseID) {
+		isTargetRecovered := remediation.Target.CourseID == courseID && remediation.Target.NodeID == nodeID &&
+			capabilitySatisfied(*profile, remediation.TargetCapability, CapabilityReadyToLayer)
+		if isTargetRecovered && remediationPrerequisitesComplete(remediation) && (preferredCaseID == "" || preferredCaseID == caseID) {
 			remediation.Status = RemediationRecovered
 			remediation.UpdatedAt = at
 			remediation.CompletedAt = at
@@ -517,24 +636,33 @@ func markRemediationSuccess(profile *LearnerProfile, courseID, nodeID ID, at tim
 	}
 }
 
+func remediationIsUnresolved(status RemediationStatus) bool {
+	return status == RemediationOpen || status == RemediationEscalated
+}
+
 func remediationPrerequisitesComplete(remediation RemediationCase) bool {
 	for _, prerequisite := range remediation.Prerequisites {
-		if !remediation.CompletedPrerequisites[nodeRefKey(prerequisite)] {
+		if !remediation.CompletedPrerequisites[prerequisite.QualifiedID()] {
 			return false
 		}
 	}
 	return true
 }
 
-func nodeRefKey(reference NodeRef) string {
-	return string(reference.CourseID) + "\x00" + string(reference.NodeID)
-}
-
-func clearFailureCounters(profile *LearnerProfile, nodeID ID) {
-	prefix := fmt.Sprintf("failure_count:%s:", nodeID)
-	for key := range profile.Metadata {
-		if strings.HasPrefix(key, prefix) {
-			delete(profile.Metadata, key)
+func clearFailureCounters(profile *LearnerProfile, courseID, nodeID ID) {
+	clear := func(reference CapabilityRef) {
+		if reference != (CapabilityRef{}) {
+			delete(profile.Metadata, "failure_count:"+reference.QualifiedID())
+		}
+	}
+	for _, state := range profile.CapabilityState {
+		if state.RollupNode.CourseID == courseID && state.RollupNode.NodeID == nodeID {
+			clear(state.Capability)
+		}
+	}
+	for _, remediation := range profile.Remediations {
+		if remediation.Target.CourseID == courseID && remediation.Target.NodeID == nodeID {
+			clear(remediation.TargetCapability)
 		}
 	}
 }
@@ -554,62 +682,87 @@ func applyDiagnosticAnswer(profile *LearnerProfile, courses map[ID]Course, cours
 	record.Passed[nodeID] = payload.Passed
 	graph := graphFor(courses, courseID)
 	if payload.Passed && graph != nil {
-		for _, inferred := range append([]ID{nodeID}, prerequisiteClosure(graph, nodeID)...) {
-			mastery := profile.Mastery[inferred]
-			if !mastery.IsMastered || mastery.Provisional {
-				mastery.IsMastered = true
-				mastery.UpdatedAt = at
-				mastery.Confidence = 0.65
-				mastery.Provisional = true
-				if inferred == nodeID {
-					updateTimingEvidence(&mastery, payload.AverageDurationMS, payload.TimedAttempts)
-				}
-				profile.Mastery[inferred] = mastery
-				scheduleReviewAt(profile, inferred, at.Add(24*time.Hour), at)
+		direct := map[CapabilityRef]bool{}
+		if definition, err := lessonActivityForNode(graph.Course, nodeID); err == nil {
+			for _, reference := range definition.CapabilityTargets {
+				direct[reference] = true
+			}
+		}
+		for _, inferred := range diagnosticCapabilityClosure(graph, nodeID) {
+			state := profile.CapabilityState[inferred.QualifiedID()]
+			if state.RecoveryRequired {
+				delete(profile.PlacementHypotheses, inferred.QualifiedID())
+				continue
+			}
+			if state.ReadyToLayer && !state.RecoveryRequired {
+				delete(profile.PlacementHypotheses, inferred.QualifiedID())
+				continue
+			}
+			capability := graph.Capabilities[inferred]
+			basis := PlacementPrerequisiteInference
+			confidence := 0.65
+			if direct[inferred] {
+				basis = PlacementDiagnosticDirect
+				confidence = 0.8
+			}
+			profile.PlacementHypotheses[inferred.QualifiedID()] = PlacementHypothesis{
+				Capability: inferred, RollupNode: capability.RollupNode,
+				SourceNode: NodeRef{CourseID: courseID, NodeID: nodeID},
+				Basis:      basis, Confidence: confidence, GrantedAt: at,
+				ConfirmBy: at.Add(24 * time.Hour),
 			}
 		}
 	} else if !payload.Passed {
-		mastery := profile.Mastery[nodeID]
-		mastery.IsMastered = false
-		mastery.UpdatedAt = at
-		mastery.LastFailure = &at
-		mastery.Provisional = false
-		profile.Mastery[nodeID] = mastery
+		if graph != nil {
+			definition, _ := lessonActivityForNode(graph.Course, nodeID)
+			for _, reference := range definition.CapabilityTargets {
+				delete(profile.PlacementHypotheses, reference.QualifiedID())
+			}
+		}
 	}
-	if payload.Complete || record.QuestionsAnswered >= record.MaxQuestions {
+	if payload.Complete || record.QuestionsAnswered >= record.MaxQuestions ||
+		(graph != nil && !diagnosticHasEligibleNode(graph, *profile, record)) {
 		record.Status = "completed"
 		record.CompletedAt = at
 	}
 	profile.Diagnostics[courseID] = record
 }
 
-func prerequisiteClosure(graph *Graph, nodeID ID) []ID {
-	seen := map[ID]bool{}
-	stack := []ID{nodeID}
+func diagnosticHasEligibleNode(graph *Graph, profile LearnerProfile, diagnostic DiagnosticRecord) bool {
+	for nodeID := range graph.Nodes {
+		if diagnosticNodeEligible(graph, profile, diagnostic, nodeID) {
+			return true
+		}
+	}
+	return false
+}
+
+func diagnosticCapabilityClosure(graph *Graph, nodeID ID) []CapabilityRef {
+	definition, err := lessonActivityForNode(graph.Course, nodeID)
+	if err != nil {
+		return nil
+	}
+	seen := map[CapabilityRef]bool{}
+	stack := append([]CapabilityRef(nil), definition.CapabilityTargets...)
 	for len(stack) > 0 {
 		current := stack[len(stack)-1]
 		stack = stack[:len(stack)-1]
-		for prerequisite := range graph.Prerequisites[current] {
-			if !seen[prerequisite] {
-				seen[prerequisite] = true
-				stack = append(stack, prerequisite)
+		if seen[current] {
+			continue
+		}
+		seen[current] = true
+		for _, prerequisite := range graph.IncomingRequirements[current] {
+			if !seen[prerequisite.Capability] {
+				stack = append(stack, prerequisite.Capability)
 			}
 		}
 	}
-	result := make([]ID, 0, len(seen))
-	for id := range seen {
-		result = append(result, id)
+	result := make([]CapabilityRef, 0, len(seen))
+	for reference := range seen {
+		result = append(result, reference)
 	}
+	sortCapabilityRefs(result)
 	return result
-}
-
-func updateTimingEvidence(record *MasteryRecord, averageMS int64, attempts int) {
-	if averageMS <= 0 || attempts <= 0 {
-		return
-	}
-	total := record.AverageDurationMS*int64(record.TimedAttempts) + averageMS*int64(attempts)
-	record.TimedAttempts += attempts
-	record.AverageDurationMS = total / int64(record.TimedAttempts)
 }
 
 func qualityBonus(score float64) int {
@@ -641,52 +794,6 @@ func awardVerifiedPractice(profile *LearnerProfile, at time.Time, points int) {
 		profile.Rewards.LongestStreak = profile.Rewards.CurrentStreak
 	}
 	profile.Rewards.LastPracticeDate = today
-}
-
-func applyImplicitReview(profile *LearnerProfile, courses map[ID]Course, courseID, nodeID ID, at time.Time) {
-	graph, err := NewCurriculumGraph(courses)
-	if err != nil {
-		return
-	}
-	for encompassed, weight := range graph.EncompassedClosure(nodeID) {
-		if catalogNodeIsNonAssessableOrientation(courses, courseID, encompassed) {
-			continue
-		}
-		record, ok := profile.Mastery[encompassed]
-		if !ok || !record.IsMastered {
-			continue
-		}
-		review := profile.Reviews[encompassed]
-		applyImplicitReviewCredit(&review, encompassed, at, weight)
-		profile.Reviews[encompassed] = review
-	}
-}
-
-func catalogNodeIsNonAssessableOrientation(courses map[ID]Course, courseID, nodeID ID) bool {
-	course, ok := courses[courseID]
-	if !ok {
-		return false
-	}
-	for _, node := range course.Nodes {
-		if node.ID == nodeID {
-			return isNonAssessableCourseOrientation(node)
-		}
-	}
-	return false
-}
-
-func scheduleReviewAt(profile *LearnerProfile, nodeID ID, dueAt, scheduledAt time.Time) {
-	review := profile.Reviews[nodeID]
-	review.NodeID = nodeID
-	review.DueAt = dueAt
-	if review.EaseFactor == 0 {
-		review.EaseFactor = defaultReviewEase
-	}
-	if review.IntervalHours == 0 && dueAt.After(scheduledAt) {
-		review.IntervalHours = dueAt.Sub(scheduledAt).Hours()
-	}
-	review.LastScheduledAt = scheduledAt
-	profile.Reviews[nodeID] = review
 }
 
 func graphFor(courses map[ID]Course, courseID ID) *Graph {

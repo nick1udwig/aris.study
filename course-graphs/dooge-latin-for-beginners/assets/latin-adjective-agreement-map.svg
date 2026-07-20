@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="702" viewBox="0 0 1200 702" role="img" aria-labelledby="title desc">
+  <title id="title">Adjective endings copy three noun features</title>
+  <desc id="desc">Silva and magna are connected through three feature badges: feminine, nominative, and singular. The adjective describes silva because all three agreement features match.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L12,6 L0,12 z" fill="#15211f"/></marker>
+    <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#aab8b3" stroke-width="3"/></pattern>
+  </defs>
+  <rect width="1200" height="702" fill="#f8f6ef"/>
+  <style>
+    text { font-family: "DejaVu Sans", Arial, sans-serif; fill: #15211f; }
+    .title { font-size: 31px; font-weight: 700; }
+    .subtitle { font-size: 17px; fill: #50615d; }
+    .label { font-size: 18px; font-weight: 650; }
+    .small { font-size: 15px; fill: #50615d; }
+    .tiny { font-size: 13px; fill: #50615d; }
+    .code { font-family: "DejaVu Sans Mono", monospace; font-size: 16px; }
+    .value { font-size: 18px; font-weight: 750; }
+  </style>
+  <text class="title" x="52" y="52">Adjective endings copy three noun features</text>
+  <text class="subtitle" x="52" y="82">In silva magna, both words are feminine nominative singular</text>
+  <path d="M 308.6 297.3 L 406.3 250.2" fill="none" stroke="#15211f" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <path d="M 319.0 340.0 L 402.9 340.0" fill="none" stroke="#15211f" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <path d="M 308.6 382.7 L 406.3 429.8" fill="none" stroke="#15211f" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <path d="M 591.2 242.3 L 726.0 297.4" fill="none" stroke="#15211f" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <path d="M 591.5 340.0 L 725.3 340.0" fill="none" stroke="#15211f" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <path d="M 591.2 437.7 L 726.0 382.6" fill="none" stroke="#15211f" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <rect x="340.8" y="261.7" width="33.3" height="25.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="357.4" y="278.7" text-anchor="middle"><tspan x="357.4" dy="0">has</tspan></text>
+  <rect x="344.3" y="328.0" width="33.3" height="25.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="361.0" y="345.0" text-anchor="middle"><tspan x="361.0" dy="0">has</tspan></text>
+  <rect x="340.8" y="394.3" width="33.3" height="25.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="357.4" y="411.3" text-anchor="middle"><tspan x="357.4" dy="0">has</tspan></text>
+  <rect x="627.7" y="257.9" width="61.7" height="25.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="658.6" y="274.9" text-anchor="middle"><tspan x="658.6" dy="0">matches</tspan></text>
+  <rect x="627.5" y="328.0" width="61.7" height="25.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="658.4" y="345.0" text-anchor="middle"><tspan x="658.4" dy="0">matches</tspan></text>
+  <rect x="627.7" y="398.1" width="61.7" height="25.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="658.6" y="415.1" text-anchor="middle"><tspan x="658.6" dy="0">matches</tspan></text>
+  <rect x="125.0" y="299.0" width="190.0" height="82.0" rx="14" fill="#ccfbf1" stroke="#0f766e" stroke-width="3"/><text class="label" x="220.0" y="333.0" text-anchor="middle"><tspan x="220.0" dy="0">silv-a</tspan></text><text class="tiny" x="220.0" y="355.0" text-anchor="middle"><tspan x="220.0" dy="0">noun: forest</tspan></text>
+  <rect x="412.5" y="164.0" width="175.0" height="82.0" rx="14" fill="#fef3c7" stroke="#b45309" stroke-width="3"/><text class="label" x="500.0" y="211.0" text-anchor="middle"><tspan x="500.0" dy="0">feminine</tspan></text>
+  <rect x="412.5" y="299.0" width="175.0" height="82.0" rx="14" fill="#fef3c7" stroke="#b45309" stroke-width="3"/><text class="label" x="500.0" y="346.0" text-anchor="middle"><tspan x="500.0" dy="0">nominative</tspan></text>
+  <rect x="412.5" y="434.0" width="175.0" height="82.0" rx="14" fill="#fef3c7" stroke="#b45309" stroke-width="3"/><text class="label" x="500.0" y="481.0" text-anchor="middle"><tspan x="500.0" dy="0">singular</tspan></text>
+  <rect x="735.0" y="299.0" width="190.0" height="82.0" rx="14" fill="#dbeafe" stroke="#2563eb" stroke-width="3"/><text class="label" x="830.0" y="333.0" text-anchor="middle"><tspan x="830.0" dy="0">magn-a</tspan></text><text class="tiny" x="830.0" y="355.0" text-anchor="middle"><tspan x="830.0" dy="0">adjective: large</tspan></text>
+  <text class="small" x="600.0" y="608.0" text-anchor="middle"><tspan x="600.0" dy="0">Agreement is a three-feature constraint. A matching final letter alone is not sufficient evidence.</tspan></text>
+  <line x1="52" y1="652" x2="1148" y2="652" stroke="#aab8b3"/>
+  <text class="tiny" x="52" y="679">Match case, number, and gender across the noun-adjective link; do not match only the final letters.</text>
+</svg>

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700" role="img" aria-labelledby="title desc">
+  <title id="title">Outer joins choose which unmatched rows to preserve</title>
+  <desc id="desc">A matrix compares inner, left, right, and full joins. It shows that every join keeps matched pairs, left keeps unmatched left rows with null right fields, right keeps unmatched right rows with null left fields, and full keeps both unmatched sides.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L12,6 L0,12 z" fill="#15211f"/></marker>
+    <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#aab8b3" stroke-width="3"/></pattern>
+  </defs>
+  <rect width="1200" height="700" fill="#f8f6ef"/>
+  <style>
+    text { font-family: "DejaVu Sans", Arial, sans-serif; fill: #15211f; }
+    .title { font-size: 31px; font-weight: 700; }
+    .subtitle { font-size: 17px; fill: #50615d; }
+    .label { font-size: 18px; font-weight: 650; }
+    .small { font-size: 15px; fill: #50615d; }
+    .tiny { font-size: 13px; fill: #50615d; }
+    .code { font-family: "DejaVu Sans Mono", monospace; font-size: 16px; }
+    .value { font-size: 18px; font-weight: 750; }
+  </style>
+  <text class="title" x="52" y="52">Outer joins choose which unmatched rows to preserve</text>
+  <text class="subtitle" x="52" y="82">Matches always survive; LEFT, RIGHT, and FULL add different null-extended rows</text>
+  <rect x="58.0" y="145" width="271.0" height="66" fill="#e2e8f0" stroke="#aab8b3"/>
+  <text class="label" x="193.5" y="181.0" text-anchor="middle"><tspan x="193.5" dy="0">Join form</tspan></text>
+  <rect x="329.0" y="145" width="271.0" height="66" fill="#e2e8f0" stroke="#aab8b3"/>
+  <text class="label" x="464.5" y="181.0" text-anchor="middle"><tspan x="464.5" dy="0">Unmatched left row</tspan></text>
+  <rect x="600.0" y="145" width="271.0" height="66" fill="#e2e8f0" stroke="#aab8b3"/>
+  <text class="label" x="735.5" y="181.0" text-anchor="middle"><tspan x="735.5" dy="0">Unmatched right row</tspan></text>
+  <rect x="871.0" y="145" width="271.0" height="66" fill="#e2e8f0" stroke="#aab8b3"/>
+  <text class="label" x="1006.5" y="181.0" text-anchor="middle"><tspan x="1006.5" dy="0">Matched pair</tspan></text>
+  <rect x="58.0" y="211" width="271.0" height="88" fill="#ffffff" stroke="#aab8b3"/>
+  <text class="small" x="193.5" y="255.0" text-anchor="middle"><tspan x="193.5" dy="0">INNER</tspan></text>
+  <rect x="329.0" y="211" width="271.0" height="88" fill="#ffffff" stroke="#aab8b3"/>
+  <text class="small" x="464.5" y="255.0" text-anchor="middle"><tspan x="464.5" dy="0">omit</tspan></text>
+  <rect x="600.0" y="211" width="271.0" height="88" fill="#ffffff" stroke="#aab8b3"/>
+  <text class="small" x="735.5" y="255.0" text-anchor="middle"><tspan x="735.5" dy="0">omit</tspan></text>
+  <rect x="871.0" y="211" width="271.0" height="88" fill="#ffffff" stroke="#aab8b3"/>
+  <text class="small" x="1006.5" y="255.0" text-anchor="middle"><tspan x="1006.5" dy="0">keep</tspan></text>
+  <rect x="58.0" y="299" width="271.0" height="88" fill="#f8f6ef" stroke="#aab8b3"/>
+  <text class="small" x="193.5" y="343.0" text-anchor="middle"><tspan x="193.5" dy="0">LEFT</tspan></text>
+  <rect x="329.0" y="299" width="271.0" height="88" fill="#f8f6ef" stroke="#aab8b3"/>
+  <text class="small" x="464.5" y="343.0" text-anchor="middle"><tspan x="464.5" dy="0">keep + null right</tspan></text>
+  <rect x="600.0" y="299" width="271.0" height="88" fill="#f8f6ef" stroke="#aab8b3"/>
+  <text class="small" x="735.5" y="343.0" text-anchor="middle"><tspan x="735.5" dy="0">omit</tspan></text>
+  <rect x="871.0" y="299" width="271.0" height="88" fill="#f8f6ef" stroke="#aab8b3"/>
+  <text class="small" x="1006.5" y="343.0" text-anchor="middle"><tspan x="1006.5" dy="0">keep</tspan></text>
+  <rect x="58.0" y="387" width="271.0" height="88" fill="#ffffff" stroke="#aab8b3"/>
+  <text class="small" x="193.5" y="431.0" text-anchor="middle"><tspan x="193.5" dy="0">RIGHT</tspan></text>
+  <rect x="329.0" y="387" width="271.0" height="88" fill="#ffffff" stroke="#aab8b3"/>
+  <text class="small" x="464.5" y="431.0" text-anchor="middle"><tspan x="464.5" dy="0">omit</tspan></text>
+  <rect x="600.0" y="387" width="271.0" height="88" fill="#ffffff" stroke="#aab8b3"/>
+  <text class="small" x="735.5" y="431.0" text-anchor="middle"><tspan x="735.5" dy="0">keep + null left</tspan></text>
+  <rect x="871.0" y="387" width="271.0" height="88" fill="#ffffff" stroke="#aab8b3"/>
+  <text class="small" x="1006.5" y="431.0" text-anchor="middle"><tspan x="1006.5" dy="0">keep</tspan></text>
+  <rect x="58.0" y="475" width="271.0" height="88" fill="#f8f6ef" stroke="#aab8b3"/>
+  <text class="small" x="193.5" y="519.0" text-anchor="middle"><tspan x="193.5" dy="0">FULL</tspan></text>
+  <rect x="329.0" y="475" width="271.0" height="88" fill="#f8f6ef" stroke="#aab8b3"/>
+  <text class="small" x="464.5" y="519.0" text-anchor="middle"><tspan x="464.5" dy="0">keep + null right</tspan></text>
+  <rect x="600.0" y="475" width="271.0" height="88" fill="#f8f6ef" stroke="#aab8b3"/>
+  <text class="small" x="735.5" y="519.0" text-anchor="middle"><tspan x="735.5" dy="0">keep + null left</tspan></text>
+  <rect x="871.0" y="475" width="271.0" height="88" fill="#f8f6ef" stroke="#aab8b3"/>
+  <text class="small" x="1006.5" y="519.0" text-anchor="middle"><tspan x="1006.5" dy="0">keep</tspan></text>
+  <text class="small" x="600.0" y="615.0" text-anchor="middle"><tspan x="600.0" dy="0">For requests LEFT JOIN responses, unmatched request R2 survives with null response fields.</tspan></text>
+  <line x1="52" y1="650" x2="1148" y2="650" stroke="#aab8b3"/>
+  <text class="tiny" x="52" y="677">Compare the four join guarantees before predicting the worked request/response output.</text>
+</svg>

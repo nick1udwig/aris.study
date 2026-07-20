@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="740" viewBox="0 0 1200 740" role="img" aria-labelledby="title desc">
+  <title id="title">A representative advanced probe can compress a diagnostic</title>
+  <desc id="desc">A prerequisite graph shows fraction facts and operations feeding an advanced fraction task. A successful advanced probe sends weighted evidence backward to exercised prerequisites, while an unrelated comparison skill remains untested.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L12,6 L0,12 z" fill="#15211f"/></marker>
+    <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#aab8b3" stroke-width="3"/></pattern>
+  </defs>
+  <rect width="1200" height="740" fill="#f8f6ef"/>
+  <style>
+    text { font-family: "DejaVu Sans", Arial, sans-serif; fill: #15211f; }
+    .title { font-size: 31px; font-weight: 700; }
+    .subtitle { font-size: 17px; fill: #50615d; }
+    .label { font-size: 18px; font-weight: 650; }
+    .small { font-size: 15px; fill: #50615d; }
+    .tiny { font-size: 13px; fill: #50615d; }
+    .code { font-family: "DejaVu Sans Mono", monospace; font-size: 16px; }
+    .value { font-size: 18px; font-weight: 750; }
+  </style>
+  <text class="title" x="52" y="52">A representative advanced probe can compress a diagnostic</text>
+  <text class="subtitle" x="52" y="82">Success supplies evidence for prerequisites the task necessarily exercises</text>
+  <path d="M 298.9 249.1 L 465.1 291.6" fill="none" stroke="#15211f" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <path d="M 308.9 422.0 L 471.8 378.5" fill="none" stroke="#15211f" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <rect x="333.4" y="258.3" width="97.2" height="25.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="382.0" y="275.3" text-anchor="middle"><tspan x="382.0" dy="0">prerequisite</tspan></text>
+  <rect x="341.7" y="388.2" width="97.2" height="25.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="390.3" y="405.2" text-anchor="middle"><tspan x="390.3" dy="0">prerequisite</tspan></text>
+  <rect x="75.0" y="179.0" width="220.0" height="82.0" rx="14" fill="#ccfbf1" stroke="#0f766e" stroke-width="3"/><text class="label" x="185.0" y="226.0" text-anchor="middle"><tspan x="185.0" dy="0">Fraction facts</tspan></text>
+  <rect x="65.0" y="414.0" width="240.0" height="82.0" rx="14" fill="#ccfbf1" stroke="#0f766e" stroke-width="3"/><text class="label" x="185.0" y="461.0" text-anchor="middle"><tspan x="185.0" dy="0">Fraction operations</tspan></text>
+  <rect x="455.0" y="294.0" width="360.0" height="82.0" rx="14" fill="#fef3c7" stroke="#b45309" stroke-width="3"/><text class="label" x="635.0" y="330.0" text-anchor="middle"><tspan x="635.0" dy="0">Advanced representative</tspan><tspan x="635.0" dy="22">fraction task</tspan></text>
+  <rect x="880.0" y="488.0" width="260.0" height="94.0" rx="14" fill="#e2e8f0" stroke="#50615d" stroke-width="3"/><text class="label" x="1010.0" y="517.0" text-anchor="middle"><tspan x="1010.0" dy="0">Unrelated comparison</tspan><tspan x="1010.0" dy="22">skill</tspan></text><text class="tiny" x="1010.0" y="561.0" text-anchor="middle"><tspan x="1010.0" dy="0">still untested</tspan></text>
+  <text class="small" x="600.0" y="624.0" text-anchor="middle"><tspan x="600.0" dy="0">A correct advanced response compresses only the prerequisite region it genuinely exercises;</tspan><tspan x="600.0" dy="22">unrelated nodes need separate evidence.</tspan></text>
+  <line x1="52" y1="690" x2="1148" y2="690" stroke="#aab8b3"/>
+  <text class="tiny" x="52" y="717">Trace which simpler skills receive evidence and which still require direct probes.</text>
+</svg>

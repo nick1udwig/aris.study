@@ -20,6 +20,8 @@ RECALL_STEM_RE = re.compile(
     re.IGNORECASE,
 )
 COURSE_ORIENTATION_TAG = "course-orientation"
+COURSE_SCHEMA_VERSION = 3
+SOURCE_MAP_SCHEMA_VERSION = 2
 DEFINITION_TARGET_RE = re.compile(
     r"(?:^|(?<=[.!?])\s+)(?:an?|the)\s+(?:\*\*)?"
     r"([A-Za-z][A-Za-z0-9 _/()\-]{1,45}?)(?:\*\*)?\s+"
@@ -101,6 +103,10 @@ class Auditor:
         self.referenced_media_assets: set[str] = set()
         self.definition_bundles: list[tuple[str, str, tuple[str, ...]]] = []
         self.inter_course_prerequisite_targets: set[str] = set()
+        self.course_id: str | None = None
+        self.release_id: str | None = None
+        self.capability_owner: dict[str, str] = {}
+        self.capability_criteria: dict[str, set[str]] = {}
 
     def error(self, location: str, message: str) -> None:
         self.diagnostics.append(Diagnostic("ERROR", location, message))
@@ -121,25 +127,36 @@ class Auditor:
         elif not nodes:
             self.error("$.nodes", "course must contain at least one lesson node")
 
+        self._audit_release_contract(data, nodes)
         self._collect_node_ids(nodes)
         for index, node in enumerate(nodes):
             self._audit_node(node, f"$.nodes[{index}]")
 
         self._audit_unused_media_assets()
 
-        edges = data.get("edges")
-        if not isinstance(edges, list):
-            self.error("$.edges", "must be an array")
-            edges = []
-        self._audit_edges(edges)
-        self._audit_inter_course_edges(data.get("inter_course_edges", []), data.get("id"))
+        if "edges" in data or "inter_course_edges" in data:
+            self.error("$", "v3 graphs must use capability_edges; convert obsolete node-edge fields")
+        capability_edges = data.get("capability_edges")
+        if not isinstance(capability_edges, list):
+            self.error("$.capability_edges", "must be an array")
+            capability_edges = []
+        self._audit_capability_edges(capability_edges)
         self._audit_graph_invariants()
         self._audit_course_orientation(nodes)
         self._audit_prerequisite_definition_bundles()
         self._audit_cross_node_templates()
 
     def _audit_course_fields(self, data: dict[str, Any]) -> None:
+        if data.get("schema_version") != COURSE_SCHEMA_VERSION:
+            self.error(
+                "$.schema_version",
+                f"must be {COURSE_SCHEMA_VERSION}; convert pre-v3 graphs before authoring",
+            )
         self._audit_id(data.get("id"), "$.id", "course")
+        self.course_id = data.get("id") if isinstance(data.get("id"), str) else None
+        if not _nonempty_string(data.get("release_id")):
+            self.error("$.release_id", "immutable release ID is required")
+        self.release_id = data.get("release_id") if isinstance(data.get("release_id"), str) else None
         if not _nonempty_string(data.get("title")):
             self.error("$.title", "course title is required")
         description = data.get("description")
@@ -151,6 +168,162 @@ class Auditor:
         elif not _nonempty_string(source):
             self.warn("$.source", "source path/citation and declared scope are missing")
         self._audit_media_assets(data.get("media_assets", []))
+
+    def _audit_release_contract(self, data: dict[str, Any], nodes: list[Any]) -> None:
+        course_id = data.get("id")
+        release_id = data.get("release_id")
+        expected: dict[str, tuple[str, Any]] = {}
+        node_targets: dict[str, list[dict[str, Any]]] = {}
+        for node in nodes:
+            if not isinstance(node, dict) or not _nonempty_string(node.get("id")):
+                continue
+            node_id = node["id"]
+            targets: list[dict[str, Any]] = []
+            points = node.get("knowledge_points", [])
+            if not isinstance(points, list):
+                continue
+            for point in points:
+                if not isinstance(point, dict) or not _nonempty_string(point.get("id")):
+                    continue
+                problems = point.get("problems", [])
+                if not isinstance(problems, list) or not problems:
+                    continue
+                point_id = point["id"]
+                expected[point_id] = (node_id, point.get("title"))
+                targets.append({
+                    "course_id": course_id,
+                    "release_id": release_id,
+                    "capability_id": point_id,
+                })
+            node_targets[node_id] = targets
+
+        capabilities = data.get("capabilities")
+        if not isinstance(capabilities, list):
+            self.error(
+                "$.capabilities",
+                "must explicitly declare one capability per knowledge point",
+            )
+            capabilities = []
+        if len(capabilities) != len(expected):
+            self.error(
+                "$.capabilities",
+                f"declares {len(capabilities)} capabilities for {len(expected)} knowledge points",
+            )
+        seen_capabilities: set[str] = set()
+        for index, capability in enumerate(capabilities):
+            location = f"$.capabilities[{index}]"
+            if not isinstance(capability, dict):
+                self.error(location, "capability must be an object")
+                continue
+            ref = capability.get("ref")
+            if not isinstance(ref, dict):
+                self.error(f"{location}.ref", "release-qualified capability reference is required")
+                continue
+            point_id = ref.get("capability_id")
+            if not isinstance(point_id, str):
+                self.error(f"{location}.ref.capability_id", "must be a string")
+                continue
+            if point_id in seen_capabilities:
+                self.error(f"{location}.ref.capability_id", f"duplicate capability {point_id!r}")
+            seen_capabilities.add(point_id)
+            owner = expected.get(point_id)
+            if owner is None:
+                self.error(f"{location}.ref.capability_id", "must name an authored knowledge point")
+                continue
+            if ref.get("course_id") != course_id or ref.get("release_id") != release_id:
+                self.error(f"{location}.ref", "must match the containing course release")
+            if capability.get("type") != "knowledge_point":
+                self.error(f"{location}.type", "must be 'knowledge_point'")
+            if capability.get("title") != owner[1]:
+                self.error(f"{location}.title", "must exactly match the knowledge-point title")
+            if capability.get("rollup_node") != {
+                "course_id": course_id,
+                "node_id": owner[0],
+            }:
+                self.error(f"{location}.rollup_node", "must match the containing lesson node")
+            criteria = capability.get("criteria")
+            if not isinstance(criteria, list) or not criteria:
+                self.error(f"{location}.criteria", "must declare at least one authored capability criterion")
+            else:
+                seen_criteria: set[str] = set()
+                for criterion_index, criterion in enumerate(criteria):
+                    criterion_location = f"{location}.criteria[{criterion_index}]"
+                    if not isinstance(criterion, dict):
+                        self.error(criterion_location, "criterion must be an object")
+                        continue
+                    criterion_id = criterion.get("id")
+                    self._audit_id(criterion_id, f"{criterion_location}.id", "criterion")
+                    if isinstance(criterion_id, str):
+                        if criterion_id in seen_criteria:
+                            self.error(f"{criterion_location}.id", f"duplicate criterion {criterion_id!r}")
+                        seen_criteria.add(criterion_id)
+                    for field in ("title", "description"):
+                        if not _nonempty_string(criterion.get(field)):
+                            self.error(f"{criterion_location}.{field}", "must be a non-empty string")
+                    minimum = criterion.get("minimum_score")
+                    if isinstance(minimum, bool) or not isinstance(minimum, (int, float)) or not 0 < minimum <= 1:
+                        self.error(f"{criterion_location}.minimum_score", "must be in (0, 1]")
+                self.capability_criteria[point_id] = seen_criteria
+            policy = capability.get("evidence_policy")
+            if not isinstance(policy, dict):
+                self.error(f"{location}.evidence_policy", "authored evidence policy is required")
+            else:
+                for field in ("minimum_ready_observations", "minimum_independent_confirmations"):
+                    value = policy.get(field)
+                    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+                        self.error(f"{location}.evidence_policy.{field}", "must be a positive integer")
+                for field in ("minimum_acquisition", "minimum_confidence", "minimum_retention", "minimum_transfer", "minimum_fluency"):
+                    value = policy.get(field)
+                    if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 < value <= 1:
+                        self.error(f"{location}.evidence_policy.{field}", "must be in (0, 1]")
+            self.capability_owner[point_id] = owner[0]
+
+        activities = data.get("activities")
+        if not isinstance(activities, list):
+            self.error(
+                "$.activities", "must explicitly declare one lesson activity per node"
+            )
+            activities = []
+        lessons: dict[str, list[tuple[int, dict[str, Any]]]] = defaultdict(list)
+        for index, activity in enumerate(activities):
+            if not isinstance(activity, dict):
+                self.error(f"$.activities[{index}]", "activity must be an object")
+                continue
+            if activity.get("kind") == "lesson":
+                node_id = activity.get("node_id")
+                if not isinstance(node_id, str):
+                    self.error(f"$.activities[{index}].node_id", "must be a string")
+                    continue
+                lessons[node_id].append((index, activity))
+        for node_id, targets in node_targets.items():
+            entries = lessons.get(node_id, [])
+            if len(entries) != 1:
+                self.error("$.activities", f"node {node_id!r} requires exactly one lesson activity")
+                continue
+            index, activity = entries[0]
+            location = f"$.activities[{index}]"
+            if activity.get("id") != f"lesson:{course_id}:{node_id}":
+                self.error(f"{location}.id", "must use lesson:<course-id>:<node-id>")
+            if (
+                activity.get("version") != release_id
+                or activity.get("release_id") != release_id
+            ):
+                self.error(location, "version and release_id must match the course release")
+            if activity.get("course_id") != course_id:
+                self.error(f"{location}.course_id", "must match the containing course")
+            activity_targets = activity.get("capability_targets")
+            if not isinstance(activity_targets, list) or sorted(
+                activity_targets, key=lambda item: str(item)
+            ) != sorted(targets, key=lambda item: str(item)):
+                self.error(
+                    f"{location}.capability_targets",
+                    "must target exactly the node's capabilities",
+                )
+            self._audit_activity_prerequisites(activity, location, node_id)
+        for node_id, entries in lessons.items():
+            if node_id not in node_targets:
+                for index, _ in entries:
+                    self.error(f"$.activities[{index}].node_id", "lesson activity names an unknown node")
 
     def _audit_media_assets(self, assets: Any) -> None:
         if not isinstance(assets, list):
@@ -399,13 +572,17 @@ class Auditor:
                 self._audit_media_references(attachment.get("media", []), f"{attachment_location}.media")
 
         key_prerequisites = kp.get("key_prerequisites", [])
-        if not isinstance(key_prerequisites, list) or not all(
-            isinstance(item, str) for item in key_prerequisites
-        ):
-            self.error(f"{location}.key_prerequisites", "must be an array of node IDs")
+        if not isinstance(key_prerequisites, list):
+            self.error(f"{location}.key_prerequisites", "must be an array of capability references")
         else:
-            for prereq in key_prerequisites:
-                self.key_prerequisites.append((prereq, node_id, f"{location}.key_prerequisites"))
+            for index, prerequisite in enumerate(key_prerequisites):
+                prerequisite_location = f"{location}.key_prerequisites[{index}]"
+                parsed = self._audit_capability_ref(prerequisite, prerequisite_location)
+                if parsed is None or parsed[0] != self.course_id:
+                    continue
+                prerequisite_node = self.capability_owner.get(parsed[2])
+                if prerequisite_node is not None:
+                    self.key_prerequisites.append((prerequisite_node, node_id, prerequisite_location))
 
         if "questions" in kp:
             self.error(
@@ -585,6 +762,194 @@ class Auditor:
                 _template_fingerprint(text, (node_title, kp_title)) for text in choice_texts
             )
             self.choice_sets[fingerprint].append(f"{location}.choices")
+
+    def _audit_capability_ref(
+        self, value: Any, location: str
+    ) -> tuple[str, str, str] | None:
+        if not isinstance(value, dict):
+            self.error(location, "must be a {course_id, release_id, capability_id} object")
+            return None
+        course_id = value.get("course_id")
+        release_id = value.get("release_id")
+        capability_id = value.get("capability_id")
+        self._audit_id(course_id, f"{location}.course_id", "course")
+        self._audit_id(capability_id, f"{location}.capability_id", "capability")
+        if not _nonempty_string(release_id):
+            self.error(f"{location}.release_id", "immutable release ID is required")
+        if not all(isinstance(item, str) and item for item in (course_id, release_id, capability_id)):
+            return None
+        if course_id == self.course_id:
+            if release_id != self.release_id:
+                self.error(location, "local capability reference must use the containing course release")
+            if capability_id not in self.capability_owner:
+                self.error(f"{location}.capability_id", f"references missing local capability {capability_id!r}")
+        return course_id, release_id, capability_id
+
+    def _audit_activity_prerequisites(
+        self, activity: dict[str, Any], location: str, target_node: str
+    ) -> None:
+        requirements = activity.get("prerequisite_capabilities", [])
+        if not isinstance(requirements, list):
+            self.error(f"{location}.prerequisite_capabilities", "must be an array")
+            requirements = []
+        for index, requirement in enumerate(requirements):
+            requirement_location = f"{location}.prerequisite_capabilities[{index}]"
+            if not isinstance(requirement, dict):
+                self.error(requirement_location, "must be a capability requirement object")
+                continue
+            parsed = self._audit_capability_ref(
+                requirement.get("capability"), f"{requirement_location}.capability"
+            )
+            if requirement.get("minimum_level") not in {
+                "ready_to_layer", "independently_confirmed", "durable", "automatic"
+            }:
+                self.error(
+                    f"{requirement_location}.minimum_level",
+                    "must name an authored capability level",
+                )
+            if parsed is None:
+                continue
+            source_course, _, source_capability = parsed
+            if source_course == self.course_id:
+                source_node = self.capability_owner.get(source_capability)
+                if source_node is not None:
+                    self._record_projected_edge(source_node, target_node, "prerequisite", requirement_location)
+            else:
+                self.inter_course_prerequisite_targets.add(target_node)
+
+        completions = activity.get("completion_prerequisites", [])
+        if not isinstance(completions, list):
+            self.error(f"{location}.completion_prerequisites", "must be an array")
+            completions = []
+        for index, completion in enumerate(completions):
+            completion_location = f"{location}.completion_prerequisites[{index}]"
+            if not isinstance(completion, dict):
+                self.error(completion_location, "must be an activity reference object")
+                continue
+            activity_id = completion.get("id")
+            version = completion.get("version")
+            if not _nonempty_string(activity_id) or not _nonempty_string(version):
+                self.error(completion_location, "completion prerequisite requires id and version")
+                continue
+            parts = activity_id.split(":")
+            if len(parts) != 3 or parts[0] != "lesson":
+                self.error(f"{completion_location}.id", "lesson completion prerequisite must use lesson:<course-id>:<node-id>")
+                continue
+            source_course, source_node = parts[1], parts[2]
+            if source_course == self.course_id:
+                if version != self.release_id:
+                    self.error(f"{completion_location}.version", "local completion prerequisite must use the containing release")
+                self._record_projected_edge(source_node, target_node, "prerequisite", completion_location)
+            else:
+                self.inter_course_prerequisite_targets.add(target_node)
+
+    def _record_projected_edge(
+        self, from_node: str, to_node: str, kind: str, location: str
+    ) -> None:
+        if from_node == to_node:
+            self.error(location, f"{kind} relation projects to a self-dependent lesson node")
+            return
+        if kind == "prerequisite":
+            if to_node not in self.prerequisites[from_node]:
+                self.prerequisites[from_node].add(to_node)
+                self.prerequisite_edges.append((from_node, to_node, location))
+        elif kind == "encompassing":
+            if not any(left == from_node and right == to_node for left, right, _ in self.encompassing_edges):
+                self.encompassing_edges.append((from_node, to_node, location))
+
+    def _audit_capability_edges(self, edges: list[Any]) -> None:
+        seen: set[tuple[str, str, str]] = set()
+        for index, edge in enumerate(edges):
+            location = f"$.capability_edges[{index}]"
+            if not isinstance(edge, dict):
+                self.error(location, "capability edge must be an object")
+                continue
+            source = self._audit_capability_ref(edge.get("from"), f"{location}.from")
+            target = self._audit_capability_ref(edge.get("to"), f"{location}.to")
+            kind = edge.get("kind")
+            if kind not in {"prerequisite", "association", "encompassing"}:
+                self.error(f"{location}.kind", f"unknown edge kind {kind!r}")
+                continue
+            if source is None or target is None:
+                continue
+            if source == target:
+                self.error(location, "self edge is not allowed")
+            if self.course_id not in {source[0], target[0]}:
+                self.error(location, "declaring course must contain one capability edge endpoint")
+            if source[0] != target[0]:
+                if kind == "prerequisite" and target[0] != self.course_id:
+                    self.error(location, "cross-course prerequisite belongs to the dependent target course")
+                elif kind == "encompassing" and source[0] != self.course_id:
+                    self.error(location, "cross-course encompassing edge belongs to the richer source course")
+                elif kind == "association" and self.course_id != min(source[0], target[0]):
+                    self.error(location, "cross-course association belongs to the lexicographically first course")
+
+            source_key = "\0".join(source)
+            target_key = "\0".join(target)
+            if kind == "association" and target_key < source_key:
+                source_key, target_key = target_key, source_key
+            key = (source_key, target_key, kind)
+            if key in seen:
+                self.error(location, f"duplicate capability edge {key!r}")
+            seen.add(key)
+
+            minimum_level = edge.get("minimum_level")
+            if kind == "prerequisite":
+                if minimum_level not in {
+                    "ready_to_layer", "independently_confirmed", "durable", "automatic"
+                }:
+                    self.error(f"{location}.minimum_level", "prerequisite edge requires a valid capability level")
+            elif minimum_level not in (None, ""):
+                self.error(f"{location}.minimum_level", "only prerequisite edges may declare minimum_level")
+
+            mappings = edge.get("criterion_mappings", [])
+            if kind != "encompassing":
+                if mappings not in (None, []):
+                    self.error(f"{location}.criterion_mappings", "only encompassing edges may map criteria")
+            elif not isinstance(mappings, list) or not mappings:
+                self.error(f"{location}.criterion_mappings", "encompassing edge requires criterion mappings")
+            else:
+                seen_targets: set[str] = set()
+                for mapping_index, mapping in enumerate(mappings):
+                    mapping_location = f"{location}.criterion_mappings[{mapping_index}]"
+                    if not isinstance(mapping, dict):
+                        self.error(mapping_location, "criterion mapping must be an object")
+                        continue
+                    from_criterion = mapping.get("from_criterion")
+                    to_criterion = mapping.get("to_criterion")
+                    if not _nonempty_string(from_criterion) or not _nonempty_string(to_criterion):
+                        self.error(mapping_location, "requires from_criterion and to_criterion")
+                        continue
+                    if to_criterion in seen_targets:
+                        self.error(f"{mapping_location}.to_criterion", "target criterion may be mapped only once")
+                    seen_targets.add(to_criterion)
+                    if source[0] == self.course_id and from_criterion not in self.capability_criteria.get(source[2], set()):
+                        self.error(f"{mapping_location}.from_criterion", "references an unknown source criterion")
+                    if target[0] == self.course_id and to_criterion not in self.capability_criteria.get(target[2], set()):
+                        self.error(f"{mapping_location}.to_criterion", "references an unknown target criterion")
+                if target[0] == self.course_id and seen_targets != self.capability_criteria.get(target[2], set()):
+                    self.error(f"{location}.criterion_mappings", "must cover every target criterion exactly once")
+
+            weight = edge.get("weight", 0)
+            if isinstance(weight, bool) or not isinstance(weight, (int, float)) or weight < 0:
+                self.error(f"{location}.weight", "must be a non-negative number")
+            elif kind == "encompassing" and weight > 1:
+                self.error(f"{location}.weight", "encompassing weight must be at most 1")
+            metadata = edge.get("metadata")
+            if metadata is not None and not isinstance(metadata, dict):
+                self.error(f"{location}.metadata", "must be an object when present")
+            if kind in {"prerequisite", "encompassing"} and not _edge_label(edge):
+                self.warn(f"{location}.metadata.label", f"{kind} edge lacks a dependency witness")
+
+            if source[0] == self.course_id and target[0] == self.course_id:
+                from_node = self.capability_owner.get(source[2])
+                to_node = self.capability_owner.get(target[2])
+                if from_node is not None and to_node is not None:
+                    self._record_projected_edge(from_node, to_node, kind, location)
+            elif kind == "prerequisite" and target[0] == self.course_id:
+                target_node = self.capability_owner.get(target[2])
+                if target_node is not None:
+                    self.inter_course_prerequisite_targets.add(target_node)
 
     def _audit_edges(self, edges: list[Any]) -> None:
         seen: set[tuple[str, str, str]] = set()
@@ -878,7 +1243,7 @@ class Auditor:
             suffix = "..." if len(targets) > 4 else ""
             self.warn(
                 location,
-                "root or prerequisite exposition defines multiple candidate mastery targets "
+                "root or prerequisite exposition defines multiple candidate capability targets "
                 f"({preview}{suffix}); apply the independent-failure test and give each split target its own examples and 4+2 problem bank",
             )
 
@@ -1044,8 +1409,12 @@ def _audit_source_map(path: Path, data: Any, course: dict[str, Any], auditor: Au
     if not isinstance(data, dict):
         auditor.error(location, "source map must be an object")
         return
+    if data.get("schema_version") != SOURCE_MAP_SCHEMA_VERSION:
+        auditor.error(f"{location}.schema_version", f"must be {SOURCE_MAP_SCHEMA_VERSION}")
     if data.get("course_id") != course.get("id"):
         auditor.error(f"{location}.course_id", "must match the course ID")
+    if data.get("release_id") != course.get("release_id"):
+        auditor.error(f"{location}.release_id", "must match the course release ID")
     if not isinstance(data.get("scope"), list) or not data.get("scope"):
         auditor.error(f"{location}.scope", "must be a non-empty array")
     learner_contract = data.get("learner_contract")

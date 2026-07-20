@@ -1,0 +1,956 @@
+{
+  "schema_version": 2,
+  "course_id": "dooge-latin-beginners-early",
+  "release_id": "dooge-latin-beginners-early@0",
+  "scope": [
+    "Part I §§1–13 (lines 550–778): alphabet, text-described sound values, syllables, vowel quantity, syllable quantity",
+    "Part II Lessons I–VIII §§19–69 (lines 913–1900): first principles, complete first declension, adjective agreement, early dialogue forms, word order"
+  ],
+  "target_learner": "A beginning Latin learner who can read short English sentences but is not assumed to know grammatical case terminology.",
+  "available_modalities": [
+    "text explanations",
+    "Unicode Latin with macrons and breves",
+    "short glossed Latin words, phrases, and sentences"
+  ],
+  "tools_required": [],
+  "assumed_knowledge": [
+    "Read ordinary English prose.",
+    "Distinguish one item from more than one item.",
+    "Follow a short table or labeled example."
+  ],
+  "entries": [
+    {
+      "source_anchor": "Part I, §§1–2 (lines 557–562)",
+      "source_atom": "The stated Latin alphabet omits w and j and classifies a, e, i, o, u, y as vowels.",
+      "learner_action": "Classify printed symbols as Latin vowels, Latin consonants, or letters absent from the stated inventory.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "latin-alphabet",
+      "knowledge_point_id": "latin-letter-inventory"
+    },
+    {
+      "source_anchor": "Part I, §3 (lines 563–568)",
+      "source_atom": "I is consonantal before a vowel in the same syllable and vocalic in other positions shown by Iū-li-us.",
+      "learner_action": "Classify a printed i as consonantal or vocalic from a supplied syllable division.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "latin-alphabet",
+      "knowledge_point_id": "latin-consonantal-i"
+    },
+    {
+      "source_anchor": "Part I, §§4–5 (lines 578–605)",
+      "source_atom": "The printed macron and breve distinguish the source's long and short vowel values, which generally differ in quality as well as quantity.",
+      "learner_action": "Match a marked vowel in a printed Latin word to the corresponding English sound description.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "latin-vowel-values",
+      "knowledge_point_id": "latin-vowel-length-quality"
+    },
+    {
+      "source_anchor": "Part I, §6 (lines 607–624)",
+      "source_atom": "The spellings ae, au, ei, eu, oe, ui are diphthongs whose two elements are heard in one syllable.",
+      "learner_action": "Recognize a printed diphthong and treat it as one syllable nucleus.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "latin-diphthong-nuclei",
+      "knowledge_point_id": "latin-diphthong-values"
+    },
+    {
+      "source_anchor": "Part I, §6 diphthong table (lines 607–624)",
+      "source_atom": "The six printed diphthongs have the specific English comparisons or ordered short-vowel descriptions supplied by the source.",
+      "learner_action": "Match each diphthong spelling to its text-described value.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "latin-vowel-values",
+      "knowledge_point_id": "latin-diphthong-sound-mapping"
+    },
+    {
+      "source_anchor": "Part I, §7, c and g rows (lines 626–641)",
+      "source_atom": "Classical c and g keep hard values before every vowel in the source's system.",
+      "learner_action": "Correct an English-softened reading of c or g in a printed Latin word.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "latin-consonant-values",
+      "knowledge_point_id": "latin-hard-stops"
+    },
+    {
+      "source_anchor": "Part I, §7, i consonant and v rows (lines 637–660)",
+      "source_atom": "Consonantal i has y value and v has w value in the source's pronunciation system.",
+      "learner_action": "Annotate the consonantal value of i or v in a printed Latin word.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "latin-consonantal-glides",
+      "knowledge_point_id": "latin-semivowel-values"
+    },
+    {
+      "source_anchor": "Part I, §7, qu/gu/su row (lines 641–650)",
+      "source_atom": "Before a vowel, qu, gu, and sometimes su have qw/gw/sw values and consonantal u does not count as a vowel.",
+      "learner_action": "Identify the group value and exclude consonantal u from a vowel-nucleus count.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "latin-consonantal-glides",
+      "knowledge_point_id": "latin-consonantal-u-groups"
+    },
+    {
+      "source_anchor": "Part I, §7, s and t rows (lines 650–656)",
+      "source_atom": "Latin s and t retain the source's invariant values even in environments where English changes them.",
+      "learner_action": "Diagnose English-style voicing or palatalization in a printed Latin word.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "latin-consonant-values",
+      "knowledge_point_id": "latin-stable-s-t"
+    },
+    {
+      "source_anchor": "Part I, §7, n/x/bs/bt/ch/ph/th rows and §7.a (lines 641–668)",
+      "source_atom": "Specified consonant groups and doubled consonants have distinct values that must not be simplified by English habits.",
+      "learner_action": "Select or repair a group-level consonant annotation for a concrete Latin spelling.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "latin-consonant-values",
+      "knowledge_point_id": "latin-consonant-groups"
+    },
+    {
+      "source_anchor": "Part I, §8 (lines 670–675)",
+      "source_atom": "A Latin word has one syllable per vowel or diphthong, with separated vowels remaining distinct.",
+      "learner_action": "Count syllable nuclei in a printed Latin word and justify the treatment of a diphthong or consonantal glide.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "latin-syllable-count",
+      "knowledge_point_id": "latin-syllable-nuclei"
+    },
+    {
+      "source_anchor": "Part I, §9.1 and footnote 3 (lines 677–686)",
+      "source_atom": "A single intervocalic consonant joins the following vowel in phonetic syllabification, even when print preserves a compound boundary.",
+      "learner_action": "Insert phonetic syllable boundaries around single intervocalic consonants and distinguish them from conventional compound spelling.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "latin-syllable-division",
+      "knowledge_point_id": "latin-single-consonant-division"
+    },
+    {
+      "source_anchor": "Part I, §9.2.a and exception (lines 687–695)",
+      "source_atom": "Consonant-plus-l/r groups stay together unless a prepositional compound or doubled ll/rr triggers the stated exception.",
+      "learner_action": "Choose a boundary for a stop-liquid group and diagnose an exception case.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "latin-syllable-division",
+      "knowledge_point_id": "latin-liquid-cluster-division"
+    },
+    {
+      "source_anchor": "Part I, §9.2.b and footnote 4 (lines 696–703)",
+      "source_atom": "Other consonant groups split after the first consonant, with nct specifically divided nc-t.",
+      "learner_action": "Divide a word containing an ordinary consonant cluster or nct.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "latin-syllable-division",
+      "knowledge_point_id": "latin-other-cluster-division"
+    },
+    {
+      "source_anchor": "Part I, §9.3 (lines 704–705)",
+      "source_atom": "Ultima, penult, and antepenult name the last three syllable positions counted backward.",
+      "learner_action": "Label the final three syllable positions in a supplied division.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "latin-syllable-division",
+      "knowledge_point_id": "latin-syllable-position-names"
+    },
+    {
+      "source_anchor": "Part I, §§11–12 opening (lines 723–730)",
+      "source_atom": "Quantity measures duration; macrons mark long vowels and unmarked vowels are treated as short in this edition.",
+      "learner_action": "Classify a vowel's quantity from the edition's printed marking convention.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "latin-vowel-quantity",
+      "knowledge_point_id": "latin-quantity-marks"
+    },
+    {
+      "source_anchor": "Part I, §12.1–2 (lines 731–738)",
+      "source_atom": "A vowel is short before another vowel or h and before the internal groups nt or nd.",
+      "learner_action": "Infer short vowel quantity from the following vowel/h, nt, or nd spelling.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "latin-vowel-quantity",
+      "knowledge_point_id": "latin-short-vowel-environments"
+    },
+    {
+      "source_anchor": "Part I, §12.2, final-consonant clauses (lines 734–738)",
+      "source_atom": "A vowel is short before final m or t and, outside monosyllables, before final l or r.",
+      "learner_action": "Infer short vowel quantity from a final consonant while applying the monosyllable boundary.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "latin-vowel-quantity",
+      "knowledge_point_id": "latin-final-short-vowel-environments"
+    },
+    {
+      "source_anchor": "Part I, §12.3–4 (lines 739–742)",
+      "source_atom": "Vowels before nf/ns/nx/nct are long, and diphthongs are inherently long without macron marking.",
+      "learner_action": "Infer long vowel quantity from a listed consonant group or diphthong spelling.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "latin-vowel-quantity",
+      "knowledge_point_id": "latin-long-vowel-environments"
+    },
+    {
+      "source_anchor": "Part I, §13.1 and note (lines 744–753)",
+      "source_atom": "A syllable ending in a short vowel is short, including the stated final-syllable consonant exception.",
+      "learner_action": "Classify a supplied open or final syllable as short and cite its ending.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "latin-syllable-quantity",
+      "knowledge_point_id": "latin-short-syllables"
+    },
+    {
+      "source_anchor": "Part I, §13.2.a (lines 754–757)",
+      "source_atom": "A syllable containing a long vowel or diphthong is long by its nucleus.",
+      "learner_action": "Classify a syllable as long from a macron-marked vowel or diphthong nucleus.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "latin-syllable-quantity",
+      "knowledge_point_id": "latin-long-syllable-nuclei"
+    },
+    {
+      "source_anchor": "Part I, §13.2.b–3 and notes (lines 758–778)",
+      "source_atom": "A syllable closed before another consonant is long; x counts as two consonants, h does not count, and vowel quality remains independent.",
+      "learner_action": "Diagnose long-by-position syllables and preserve the contained vowel's separate quantity.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "latin-syllable-quantity",
+      "knowledge_point_id": "latin-long-syllable-position"
+    },
+    {
+      "source_anchor": "Part I, §13 final note (lines 772–778)",
+      "source_atom": "Long syllables take about twice the time of short syllables, so short vowel plus consonant can equal long vowel or diphthong in total duration.",
+      "learner_action": "Compare syllable duration while keeping vowel quantity and syllable quantity distinct.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "latin-syllable-quantity",
+      "knowledge_point_id": "latin-quantity-duration-model"
+    },
+    {
+      "source_anchor": "Lesson I, §19 (lines 922–952)",
+      "source_atom": "A simple sentence divides into a subject and a verb-containing predicate.",
+      "learner_action": "Identify the subject and predicate in a glossed Latin sentence.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "sentence-subject-predicate",
+      "knowledge_point_id": "sentence-subject-predicate-core"
+    },
+    {
+      "source_anchor": "Lesson I, §20 (lines 954–969)",
+      "source_atom": "A transitive verb's action passes to a direct object, whereas an intransitive verb admits no direct object.",
+      "learner_action": "Identify or reject a direct object in a glossed sentence from the verb's action pattern.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "sentence-direct-object",
+      "knowledge_point_id": "sentence-direct-object-core"
+    },
+    {
+      "source_anchor": "Lesson I, §21 and §22.3/7 (lines 971–1003)",
+      "source_atom": "The copula links a subject to a predicate word and does not govern a direct object.",
+      "learner_action": "Distinguish a predicate complement after est from a direct object.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "sentence-copula",
+      "knowledge_point_id": "sentence-copula-core"
+    },
+    {
+      "source_anchor": "Lesson I, §22.a, article statement (lines 1004–1008)",
+      "source_atom": "Latin lacks definite and indefinite articles, so English articles are supplied from context.",
+      "learner_action": "Choose and justify an idiomatic English article for a bare Latin noun.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "latin-article-omission",
+      "knowledge_point_id": "latin-article-omission-core"
+    },
+    {
+      "source_anchor": "Lesson II, §23 (lines 1017–1021)",
+      "source_atom": "Inflection changes form; noun/adjective/pronoun inflection is declension and verb inflection is conjugation.",
+      "learner_action": "Classify a concrete form change as declension or conjugation from its word class.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "inflection-categories",
+      "knowledge_point_id": "inflection-categories-core"
+    },
+    {
+      "source_anchor": "Lesson II, §§24–26 (lines 1023–1055)",
+      "source_atom": "The early nominative noun pattern changes singular -a to plural -ae.",
+      "learner_action": "Convert an introductory -a noun between nominative singular and nominative plural.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "first-declension-number",
+      "knowledge_point_id": "first-declension-number-core"
+    },
+    {
+      "source_anchor": "Lesson II, §§27 and 29–30 (lines 1057–1091)",
+      "source_atom": "The active third-person singular ending is -t and the third-person plural ending is -nt, carrying recoverable pronoun information.",
+      "learner_action": "Infer person, number, and a context-neutral English subject pronoun from a verb ending.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "third-person-endings",
+      "knowledge_point_id": "third-person-endings-core"
+    },
+    {
+      "source_anchor": "Lesson II, §30, English present variants (lines 1076–1091)",
+      "source_atom": "One Latin present form can translate the English simple, progressive, or emphatic present according to context.",
+      "learner_action": "Render a concrete present form in three English present constructions without changing the Latin form.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "third-person-endings",
+      "knowledge_point_id": "latin-present-translation-range"
+    },
+    {
+      "source_anchor": "Lesson I, §22.a, pronoun statement and Lesson II, §30 (lines 1008–1011, 1076–1091)",
+      "source_atom": "Clear personal and possessive pronouns may be omitted, but a personal ending is not translated as a redundant pronoun beside an expressed subject.",
+      "learner_action": "Supply or suppress an English pronoun using verbal number and supplied discourse context.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "latin-pronoun-omission",
+      "knowledge_point_id": "latin-pronoun-omission-core"
+    },
+    {
+      "source_anchor": "Lesson II, §§27–31, especially §28 (lines 1057–1106)",
+      "source_atom": "A finite verb agrees with its subject in person and number, using -t versus -nt in the introduced third-person pattern.",
+      "learner_action": "Select or repair a third-person verb ending to match a singular or plural subject.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "subject-verb-agreement",
+      "knowledge_point_id": "subject-verb-agreement-core"
+    },
+    {
+      "source_anchor": "Lesson III, §32 (lines 1112–1148)",
+      "source_atom": "Case endings distinguish sentence roles independently of Latin word order.",
+      "learner_action": "Translate or permute a sentence while preserving roles encoded by noun endings.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "case-role-order",
+      "knowledge_point_id": "case-role-order-core"
+    },
+    {
+      "source_anchor": "Lesson III, §§32–33 English-case comparison (lines 1112–1195)",
+      "source_atom": "English who/whose/whom exposes subject, possessor, and object relations that Latin marks systematically with nominative, genitive, and accusative endings.",
+      "learner_action": "Map a concrete English role question to the corresponding Latin case form and use.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "case-role-order",
+      "knowledge_point_id": "english-latin-case-bridge"
+    },
+    {
+      "source_anchor": "Lesson III, §33, nominative rows and observations a/d (lines 1150–1195)",
+      "source_atom": "First-declension nominative singular uses -a and nominative plural uses -ae, with -ae formally ambiguous.",
+      "learner_action": "Produce or identify a nominative first-declension form for a specified number.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "first-declension-core-forms",
+      "knowledge_point_id": "first-declension-nominative-forms"
+    },
+    {
+      "source_anchor": "Lesson III, §33, genitive rows and observation b (lines 1150–1195)",
+      "source_atom": "First-declension genitive singular uses -ae and genitive plural uses -ārum.",
+      "learner_action": "Produce a genitive first-declension form for a singular or plural possessor.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "first-declension-core-forms",
+      "knowledge_point_id": "first-declension-genitive-forms"
+    },
+    {
+      "source_anchor": "Lesson III, §33, accusative rows and observation c; §34 exercise (lines 1150–1207)",
+      "source_atom": "First-declension accusative singular uses -am and accusative plural uses -ās.",
+      "learner_action": "Produce or classify an accusative first-declension form for a specified number.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "first-declension-core-forms",
+      "knowledge_point_id": "first-declension-accusative-forms"
+    },
+    {
+      "source_anchor": "Lesson IV, §§35–36 (lines 1239–1254)",
+      "source_atom": "The subject of a finite verb is nominative and answers who or what.",
+      "learner_action": "Identify the nominative subject in a reordered glossed sentence.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "nominative-subject-case",
+      "knowledge_point_id": "nominative-subject-case-core"
+    },
+    {
+      "source_anchor": "Lesson IV, §§35 and 37 (lines 1239–1257)",
+      "source_atom": "The direct object of a transitive verb is accusative and answers whom or what.",
+      "learner_action": "Identify or produce the accusative direct object of a concrete transitive clause.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "accusative-object-case",
+      "knowledge_point_id": "accusative-object-case-core"
+    },
+    {
+      "source_anchor": "Lesson IV, §§35 and 38–40 (lines 1239–1293)",
+      "source_atom": "The owner or possessor is expressed by the genitive case and answers whose.",
+      "learner_action": "Identify or form a singular or plural genitive possessor in a short noun phrase.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "genitive-possession-case",
+      "knowledge_point_id": "genitive-possession-case-core"
+    },
+    {
+      "source_anchor": "Lesson V, §§41–42 (lines 1321–1345)",
+      "source_atom": "First-declension dative singular is -ae and plural is -īs; -ae must be disambiguated from nominative/genitive uses.",
+      "learner_action": "Produce a dative form and resolve an -ae ambiguity from a concrete clause.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "first-declension-dative-forms",
+      "knowledge_point_id": "first-declension-dative-forms-core"
+    },
+    {
+      "source_anchor": "Lesson V, §43 (lines 1347–1364)",
+      "source_atom": "The dative expresses the nonspatial direction of a feeling or quality but not physical motion toward a destination.",
+      "learner_action": "Distinguish a dative-directed feeling or quality from spatial motion and repair a boundary error.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "dative-directed-relation",
+      "knowledge_point_id": "dative-feeling-quality-relation"
+    },
+    {
+      "source_anchor": "Lesson V, §43, benefit/injury clause (lines 1347–1364)",
+      "source_atom": "The dative can name the target toward which a benefit or injury is directed.",
+      "learner_action": "Classify a benefit/injury target and realize it with a first-declension dative form.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "dative-directed-relation",
+      "knowledge_point_id": "dative-benefit-injury-relation"
+    },
+    {
+      "source_anchor": "Lesson V, §43, purpose/fitness clause (lines 1347–1364)",
+      "source_atom": "The dative can name that for which something serves, exists, or is fitted.",
+      "learner_action": "Distinguish a purpose/fitness relation from spatial for and form the target dative.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "dative-directed-relation",
+      "knowledge_point_id": "dative-purpose-fitness-relation"
+    },
+    {
+      "source_anchor": "Lesson V, §§44–47 (lines 1366–1418)",
+      "source_atom": "The indirect object is dative and stands as recipient alongside an accusative direct object.",
+      "learner_action": "Parse or construct a give/tell/announce clause with distinct dative recipient and accusative item.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "dative-indirect-object",
+      "knowledge_point_id": "dative-indirect-object-core"
+    },
+    {
+      "source_anchor": "Lesson VI, §§48–49 (lines 1457–1473)",
+      "source_atom": "First-declension ablative singular is long -ā and plural -īs; plural -īs is shared with the dative.",
+      "learner_action": "Produce an ablative form and disambiguate -īs from a dative use by context.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "first-declension-ablative-forms",
+      "knowledge_point_id": "first-declension-ablative-forms-core"
+    },
+    {
+      "source_anchor": "Lesson VI, §50.1 (lines 1475–1485)",
+      "source_atom": "The ablative expresses a source of separation, departure, or deprivation, commonly translated from.",
+      "learner_action": "Identify the source/separation relation in a concrete ablative phrase.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "ablative-relations",
+      "knowledge_point_id": "ablative-separation-relation"
+    },
+    {
+      "source_anchor": "Lesson VI, §50.2 (lines 1486–1489)",
+      "source_atom": "The ablative can express association or accompaniment, commonly translated with.",
+      "learner_action": "Classify a cum phrase as accompaniment rather than source, setting, or destination.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "ablative-relations",
+      "knowledge_point_id": "ablative-association-relation"
+    },
+    {
+      "source_anchor": "Lesson VI, §50.2, means branch (lines 1486–1489)",
+      "source_atom": "The ablative can express the means by which an action is performed, commonly translated by or with.",
+      "learner_action": "Distinguish an instrumental means from accompaniment in a glossed Latin clause.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "ablative-relations",
+      "knowledge_point_id": "ablative-means-relation"
+    },
+    {
+      "source_anchor": "Lesson VI, §50.3 (lines 1490–1494)",
+      "source_atom": "The ablative can express the place where an event occurs, commonly translated in or at.",
+      "learner_action": "Distinguish an ablative setting from an accusative destination in supplied phrases.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "ablative-relations",
+      "knowledge_point_id": "ablative-place-setting-relation"
+    },
+    {
+      "source_anchor": "Lesson VI, §50.3, time-when branch (lines 1490–1494)",
+      "source_atom": "The ablative can express the time when an event occurs, commonly translated in or at.",
+      "learner_action": "Distinguish an ablative time setting from a place setting using supplied glosses.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "ablative-relations",
+      "knowledge_point_id": "ablative-time-setting-relation"
+    },
+    {
+      "source_anchor": "Lesson VI, §§51–53 and Lesson VII vocabulary entry ad (lines 1496–1520, 1615–1617)",
+      "source_atom": "Introduced prepositions govern accusative or ablative, with ā/ab, dē, ē/ex, cum, stationary in taking ablative and ad taking accusative for motion toward.",
+      "learner_action": "Select the governed case after an introduced preposition in a concrete phrase.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "latin-ablative-prepositions",
+      "knowledge_point_id": "preposition-case-government"
+    },
+    {
+      "source_anchor": "Lesson VI, §53 and footnote 1 (lines 1504–1520)",
+      "source_atom": "Ā/ē occur only before consonants, while ab/ex may occur before vowels or consonants.",
+      "learner_action": "Select ā versus ab or ē versus ex from the following word's initial sound.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "latin-ablative-prepositions",
+      "knowledge_point_id": "ablative-preposition-variants"
+    },
+    {
+      "source_anchor": "Lesson VI, §54 (lines 1521–1542)",
+      "source_atom": "An adjective belongs to a noun, and the scoped feminine forms reveal attachment through matching case and number.",
+      "learner_action": "Pair each adjective with its noun from matching first-declension case-number forms.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "latin-adjective-attachment",
+      "knowledge_point_id": "latin-adjective-attachment-core"
+    },
+    {
+      "source_anchor": "Lesson VI, §55 (lines 1544–1561)",
+      "source_atom": "An adjective may be attributive inside a noun phrase or predicate after a copula.",
+      "learner_action": "Classify an adjective's syntactic use in paired concrete clauses.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "latin-adjective-predication",
+      "knowledge_point_id": "latin-adjective-predication-core"
+    },
+    {
+      "source_anchor": "Lesson VI, §56.a and dialogue examples (lines 1563–1594)",
+      "source_atom": "Direct address uses the vocative, regularly nominative in form here and rarely first in Latin order.",
+      "learner_action": "Identify or insert a vocative addressee in a short dialogue line.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "latin-vocative-address",
+      "knowledge_point_id": "latin-vocative-address-core"
+    },
+    {
+      "source_anchor": "Lesson VI special vocabulary, -ne note (lines 1446–1455)",
+      "source_atom": "Enclitic -ne forms a yes-or-no question on the first word, usually the verb, but is not used when an interrogative word already marks the question.",
+      "learner_action": "Convert a statement into an unmarked yes-or-no question or reject redundant -ne.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "latin-polar-questions",
+      "knowledge_point_id": "latin-polar-question-formation"
+    },
+    {
+      "source_anchor": "Lesson VI, §56.b (lines 1595–1599)",
+      "source_atom": "A yes-or-no question is answered by repeating the verb or negating that repeated verb with nōn.",
+      "learner_action": "Produce affirmative and negative verb-echo answers with matching number.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "latin-polar-questions",
+      "knowledge_point_id": "latin-polar-question-response"
+    },
+    {
+      "source_anchor": "Lesson VII, §§58–59 (lines 1677–1687)",
+      "source_atom": "The base remains unchanged through inflection while terminations mark the forms.",
+      "learner_action": "Extract a first-declension noun base from several case forms.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "first-declension-base",
+      "knowledge_point_id": "first-declension-base-core"
+    },
+    {
+      "source_anchor": "Lesson VII, §57 opening classification (lines 1629–1675)",
+      "source_atom": "A noun whose nominative singular ends in -a belongs to the First or Ā-Declension.",
+      "learner_action": "Classify a noun's declension from its nominative singular headword rather than an oblique form.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "first-declension-classification",
+      "knowledge_point_id": "first-declension-membership"
+    },
+    {
+      "source_anchor": "Lesson VII, §57 and §59 (lines 1629–1687)",
+      "source_atom": "The complete first-declension paradigm maps five cases across singular and plural to their endings and general relations.",
+      "learner_action": "Inflect a first-declension noun across a specified set of case-number cells.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "first-declension-paradigm",
+      "knowledge_point_id": "first-declension-paradigm-core"
+    },
+    {
+      "source_anchor": "Lesson VII, §60 (lines 1688–1704)",
+      "source_atom": "Latin gender may reflect natural sex for living beings but grammatically classifies inanimate nouns as masculine, feminine, or neuter.",
+      "learner_action": "Explain whether a concrete noun's gender is naturally motivated or grammatical.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "latin-grammatical-gender",
+      "knowledge_point_id": "natural-grammatical-gender"
+    },
+    {
+      "source_anchor": "Lesson VII, §61 (lines 1706–1709)",
+      "source_atom": "First-declension nouns are feminine unless they denote males, as nauta and agricola do.",
+      "learner_action": "Assign gender to a scoped first-declension noun and justify an exception from meaning.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "first-declension-gender",
+      "knowledge_point_id": "first-declension-gender-rule"
+    },
+    {
+      "source_anchor": "Lesson VIII, §§64–65 (lines 1765–1772)",
+      "source_atom": "Adjectives agree with their nouns in gender, number, and case.",
+      "learner_action": "Select or repair an adjective form to match a concrete noun's three grammatical features.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "first-declension-adjectives",
+      "knowledge_point_id": "adjective-gender-number-case"
+    },
+    {
+      "source_anchor": "Lesson VIII, §66 (lines 1773–1796)",
+      "source_atom": "Feminine adjectives in -a use the same regular paradigm as feminine first-declension nouns.",
+      "learner_action": "Decline a feminine noun-adjective pair in specified case-number cells.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "first-declension-adjectives",
+      "knowledge_point_id": "feminine-adjective-inflection"
+    },
+    {
+      "source_anchor": "Lesson VIII, §67 (lines 1798–1811)",
+      "source_atom": "Dea and fīlia take -ābus in dative/ablative plural while their regular adjectives retain -īs.",
+      "learner_action": "Inflect an exceptional dea/fīlia phrase without extending -ābus to its adjective.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "first-declension-adjectives",
+      "knowledge_point_id": "dea-filia-abus-exception"
+    },
+    {
+      "source_anchor": "Lesson VIII, §68 opening and §68.1 (lines 1813–1855)",
+      "source_atom": "The working neutral order is subject-modifier-indirect object-direct object-adverb-verb, while endings preserve roles under reordering.",
+      "learner_action": "Arrange case-labeled constituents in neutral order and preserve their roles under a permutation.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "latin-clause-order",
+      "knowledge_point_id": "latin-default-clause-order"
+    },
+    {
+      "source_anchor": "Lesson VIII, §68.1 (lines 1832–1855)",
+      "source_atom": "First position carries greatest emphasis, final position next, while case-coded roles survive movement.",
+      "learner_action": "Diagnose or create positional emphasis without changing a constituent's syntactic role.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "latin-clause-order",
+      "knowledge_point_id": "latin-edge-emphasis"
+    },
+    {
+      "source_anchor": "Lesson VIII, §68.2 (lines 1856–1867)",
+      "source_atom": "Possessive pronouns and modifying genitives normally follow their nouns but become emphatic when preposed.",
+      "learner_action": "Choose or construct neutral versus emphatic possessor placement.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "latin-possessor-order",
+      "knowledge_point_id": "latin-possessor-placement"
+    },
+    {
+      "source_anchor": "Lesson VIII, §68.3 (lines 1868–1876)",
+      "source_atom": "Postposed adjectives are neutral, preposed adjectives more emphatic, and separated edge placement most emphatic.",
+      "learner_action": "Rank or construct adjective placements by emphasis while preserving agreement-based attachment.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "latin-adjective-order",
+      "knowledge_point_id": "latin-adjective-placement"
+    },
+    {
+      "source_anchor": "Lesson VIII, §68.4 and §69 examples (lines 1877–1900)",
+      "source_atom": "Interrogative words usually stand first in Latin questions while retaining their case roles.",
+      "learner_action": "Arrange a glossed content question with the interrogative first and parse its case.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "latin-interrogative-order",
+      "knowledge_point_id": "latin-interrogative-placement"
+    },
+    {
+      "source_anchor": "Lesson VIII, §68.5 and §69 examples (lines 1877–1900)",
+      "source_atom": "The low-emphasis copula may occur away from final verb position without altering subject-predicate linkage.",
+      "learner_action": "Recognize or produce a clause with nonfinal copula placement while preserving predication.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "latin-copula-order",
+      "knowledge_point_id": "latin-copula-placement"
+    },
+    {
+      "source_anchor": "Part I, §4 historical pronunciation framing (lines 578–581)",
+      "source_atom": "The sound system described is presented as substantially the pronunciation used by Romans near the beginning of the Christian era and differs from English.",
+      "learner_action": "Identify the historical pronunciation convention targeted by the printed reference tables.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "This sentence frames the reference convention historically but is not an independently assessed language operation in the early print-analysis contract."
+    },
+    {
+      "source_anchor": "Part I, §§4–7 footnote and sound tables (lines 578–668)",
+      "source_atom": "Accurate oral imitation of classical vowel, diphthong, and consonant sounds is best learned by hearing a correct model.",
+      "learner_action": "Pronounce the listed sounds aloud from an audio or live model.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "The available modality is text only. The graph teaches print-to-description discrimination but does not claim oral pronunciation performance without audio or a live model."
+    },
+    {
+      "source_anchor": "Lessons III and VII, §§34 and 59 oral-recitation directives (lines 1197–1207, 1683–1687)",
+      "source_atom": "Learners are directed to pronounce isolated forms and give noun declensions orally.",
+      "learner_action": "Produce the case forms aloud for a listener to evaluate.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "The graph assesses the same form analysis and paradigm production in writing; oral articulation cannot be observed in the available text-only modality."
+    },
+    {
+      "source_anchor": "Part I, §6 note after the diphthong table (lines 621–624)",
+      "source_atom": "Learners are told not to slur vowels or diphthongs in unaccented syllables.",
+      "learner_action": "Maintain the stated vowel qualities during oral reading even when a syllable is unaccented.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "The graph can test the printed value mapping but cannot observe slurring or oral vowel quality in its text-only modality."
+    },
+    {
+      "source_anchor": "Part I, §11, pronunciation/accent consequence (lines 723–725)",
+      "source_atom": "Correct pronunciation and accent depend on observing vowel and syllable quantity.",
+      "learner_action": "Use quantity while pronouncing and accenting a Latin word aloud.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "Quantity classification is taught, but oral pronunciation is unavailable and the accent-placement rules start outside scope at §14."
+    },
+    {
+      "source_anchor": "Part I, §13 final note, live timing instruction (lines 772–778)",
+      "source_atom": "Learners are instructed to give long syllables about twice the time of short syllables in speech.",
+      "learner_action": "Produce the approximate two-to-one duration contrast during oral reading.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "The conceptual duration relation is taught and assessed in text, but live duration production requires an audio modality."
+    },
+    {
+      "source_anchor": "Part I, §10 exercise (lines 707–721)",
+      "source_atom": "The exercise requires learners to divide a continuous Latin passage into syllables using the rules in §§8–9.",
+      "learner_action": "Insert syllable boundaries throughout an unfamiliar printed passage.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "latin-syllable-division",
+      "knowledge_point_id": "latin-continuous-syllabification"
+    },
+    {
+      "source_anchor": "Part I, §10 exercise, pronunciation/marked-accent component (lines 707–721)",
+      "source_atom": "The exercise also asks learners to pronounce the passage with displayed accents.",
+      "learner_action": "Read a marked Latin passage aloud with accurate sounds and prominence.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "Oral performance cannot be assessed from the available text-only modality, and the accent rules themselves begin outside the declared scope at §14."
+    },
+    {
+      "source_anchor": "Lesson I, §22 exercise (lines 977–1011)",
+      "source_atom": "Learners parse nouns, verbs, subjects, objects, predicates, and copulas in eight short Latin sentences.",
+      "learner_action": "Annotate sentence roles in glossed Latin clauses.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "sentence-direct-object",
+      "knowledge_point_id": "sentence-direct-object-core"
+    },
+    {
+      "source_anchor": "Lesson I, §19.2.a, pronoun definition (lines 938–943)",
+      "source_atom": "A pronoun can take the place of a noun to avoid repeating that noun.",
+      "learner_action": "Explain which contextual noun an omitted or expressed pronoun replaces.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "latin-pronoun-omission",
+      "knowledge_point_id": "latin-pronoun-omission-core"
+    },
+    {
+      "source_anchor": "Lesson I, §19.3.a, verb definition (lines 945–952)",
+      "source_atom": "A verb asserts something, usually an action, about a person, place, or thing.",
+      "learner_action": "Locate the word that supplies the predicate assertion in a simple clause.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "sentence-subject-predicate",
+      "knowledge_point_id": "sentence-subject-predicate-core"
+    },
+    {
+      "source_anchor": "Lesson II, §31 exercises (lines 1093–1106)",
+      "source_atom": "Learners convert paired singular and plural noun-verb clauses in both translation directions.",
+      "learner_action": "Coordinate noun number with third-person verb agreement in fresh clauses.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "subject-verb-agreement",
+      "knowledge_point_id": "subject-verb-agreement-core"
+    },
+    {
+      "source_anchor": "Lesson III, §34 exercise (lines 1197–1207)",
+      "source_atom": "Learners identify every possible nominative, genitive, or accusative analysis of isolated forms using only cases taught through §34.",
+      "learner_action": "Enumerate the taught nominative/genitive ambiguity of -ae without importing later dative or ablative cases.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "first-declension-core-forms",
+      "knowledge_point_id": "first-declension-form-ambiguity"
+    },
+    {
+      "source_anchor": "Lesson IV, §§39–40 exercises/conversation (lines 1264–1293)",
+      "source_atom": "Learners translate clauses using nominative subjects, accusative objects, genitive possessors, and content questions.",
+      "learner_action": "Parse and produce case-coded roles in short statements and answers.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "core-case-translation",
+      "knowledge_point_id": "core-case-translation-synthesis"
+    },
+    {
+      "source_anchor": "Lesson V, §47 exercises (lines 1392–1418)",
+      "source_atom": "Learners distinguish direct objects, indirect objects, and possessors while translating give/tell/announce clauses.",
+      "learner_action": "Construct and analyze a clause with an accusative item, dative recipient, and optional genitive possessor.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "dative-indirect-object",
+      "knowledge_point_id": "dative-indirect-object-core"
+    },
+    {
+      "source_anchor": "Lesson VI, §56 dialogue (lines 1563–1599)",
+      "source_atom": "The dialogue presents -ne questions whose affirmative or negative answers repeat the finite verb.",
+      "learner_action": "Respond to a fresh yes-or-no dialogue line by repeating or negating its number-matched verb.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "latin-polar-questions",
+      "knowledge_point_id": "latin-polar-question-response"
+    },
+    {
+      "source_anchor": "Lesson VII, §§59 and 62–63 exercises/conversation (lines 1683–1763)",
+      "source_atom": "Learners extract bases, decline nouns, translate first-declension clauses, and answer content or polar questions.",
+      "learner_action": "Combine first-declension morphology with sentence interpretation in a short exchange.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "first-declension-conversation",
+      "knowledge_point_id": "first-declension-conversation-synthesis"
+    },
+    {
+      "source_anchor": "Lesson VIII, §69 exercise (lines 1879–1900)",
+      "source_atom": "Learners translate varied word orders and identify which constituents receive positional emphasis.",
+      "learner_action": "Parse roles from endings and justify prominence from clause or modifier placement.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "latin-clause-order",
+      "knowledge_point_id": "latin-edge-emphasis"
+    },
+    {
+      "source_anchor": "Lesson II, §26 vocabulary list (lines 1036–1055)",
+      "source_atom": "The source asks for bidirectional memorization of thirteen introductory nouns.",
+      "learner_action": "Retrieve each noun's English meaning and Latin spelling from memory.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "This graph assesses transferable grammar rather than a standalone lexical deck; every non-target word needed by a task is glossed, so lexical recall is not a hidden prerequisite."
+    },
+    {
+      "source_anchor": "Lesson II, §30 vocabulary list (lines 1076–1091)",
+      "source_atom": "The source asks for memorization and plural conversion of five third-person verbs.",
+      "learner_action": "Retrieve each verb meaning and spelling from memory.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "The -t/-nt conversion is taught and assessed, but arbitrary lexical retrieval is excluded and verb meanings are supplied in prompts."
+    },
+    {
+      "source_anchor": "Lesson II, §30 footnote on nūntiō (lines 1086–1091)",
+      "source_atom": "The ū of nūntiō and its displayed forms is long by lexical exception.",
+      "learner_action": "Recall the exceptional vowel quantity in nūntiō without deriving it from a general environment rule.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "The graph preserves the macron whenever nūntiō forms appear, but arbitrary lexical quantity exceptions belong with the excluded vocabulary-retrieval deck rather than a transferable rule."
+    },
+    {
+      "source_anchor": "Lesson IV special vocabulary before §35 (lines 1213–1237)",
+      "source_atom": "The lesson assigns nouns, verbs, a conjunction, and interrogative pronouns for memorization.",
+      "learner_action": "Recall each listed lexeme and its English value without a gloss.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "Lexical memorization is outside this graph's grammar-focused learner contract; scoped tasks provide the meanings they do not assess."
+    },
+    {
+      "source_anchor": "Lesson V special vocabulary before §41 (lines 1299–1319)",
+      "source_atom": "The lesson assigns gift/story vocabulary, causal conjunctions, and interrogative cui for memorization.",
+      "learner_action": "Recall each listed form and meaning without support.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "Cui and all content words are glossed when used; only their grammatical behavior is assessed."
+    },
+    {
+      "source_anchor": "Lessons IV–V special-vocabulary footnotes defining conjunction (lines 1231–1237, 1313–1319)",
+      "source_atom": "A conjunction connects words, sentence parts, or sentences.",
+      "learner_action": "Classify et, quia, or quod as a conjunction from its connective function.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "Conjunction classification is not needed for any scoped morphology or case objective; connective meanings are supplied when used."
+    },
+    {
+      "source_anchor": "Lesson VI special vocabulary before §48 (lines 1424–1455)",
+      "source_atom": "The lesson assigns adjective, noun, adverb, pronoun, and -ne vocabulary for memorization.",
+      "learner_action": "Retrieve listed meanings and spellings from memory.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "The graph teaches the grammatical functions of adjectives, interrogatives, negation, and -ne but supplies incidental lexical meanings."
+    },
+    {
+      "source_anchor": "Lesson VI special-vocabulary footnote defining adverb (lines 1437–1444)",
+      "source_atom": "An adverb modifies a verb, adjective, or another adverb.",
+      "learner_action": "Classify cūr or nōn as an adverb from its modifying function.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "The scoped graph uses and glosses question/negation words but does not claim a general parts-of-speech lesson on adverbs."
+    },
+    {
+      "source_anchor": "Lesson V, §41 footnote and Lesson VI §§51–52 (lines 1324–1330, 1496–1503)",
+      "source_atom": "A preposition defines a relation between words and governs an accusative or ablative noun in the scoped material.",
+      "learner_action": "Identify the noun governed by an introduced preposition and choose its case.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "latin-ablative-prepositions",
+      "knowledge_point_id": "preposition-case-government"
+    },
+    {
+      "source_anchor": "Lesson VII special vocabulary before §57 (lines 1604–1627)",
+      "source_atom": "The lesson assigns cottage/dinner/island vocabulary, adverbs, ad, quem, and four verbs for memorization.",
+      "learner_action": "Recall each listed form and meaning unaided.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "The ad and quem constructions are taught through glossed artifacts; general vocabulary recall is not a prerequisite."
+    },
+    {
+      "source_anchor": "Lesson VIII special vocabulary before §64 (lines 1750–1763)",
+      "source_atom": "The lesson assigns place nouns and six feminine adjectives for memorization.",
+      "learner_action": "Recall the listed lexical items and meanings without support.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "Adjective agreement and placement are assessed with supplied meanings; independent word-list recall is excluded."
+    },
+    {
+      "source_anchor": "Lesson VII, §62 illustration prompt (lines 1728–1732)",
+      "source_atom": "Learners are asked to name Latin words suggested by an illustration whose visual content is absent from the plain-text source.",
+      "learner_action": "Inspect the original illustration and retrieve suitable Latin vocabulary.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "The source file contains only an illustration placeholder, so the visual evidence required by the prompt is unavailable; the task also targets excluded lexical recall."
+    },
+    {
+      "source_anchor": "Front matter and 'To the Student' through line 548",
+      "source_atom": "The source gives publishing matter, Latin's historical spread, Greek influence, modern legacy, English derivation, and reasons to study Latin.",
+      "learner_action": "Explain the historical orientation and motivational claims.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "The declared course boundary begins at Part I §1; the historical introduction is orientation rather than a prerequisite for the scoped language operations."
+    },
+    {
+      "source_anchor": "Part I §§14–18 (lines 783–911)",
+      "source_atom": "The source teaches accent placement, enclitic accent, phrase reading, and an oral reading exercise.",
+      "learner_action": "Place accents and read continuous Latin aloud.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "These sections lie immediately beyond the exact Part I §§1–13 boundary and include oral performance unsupported by the text-only modality."
+    },
+    {
+      "source_anchor": "Part II Lesson IX through Part III, Reading Matter, Appendices, Vocabularies, and Index (§70 onward)",
+      "source_atom": "The remainder of the textbook teaches later declensions, conjugations, syntax, readings, reviews, and reference vocabularies.",
+      "learner_action": "Perform the later-course morphology, syntax, translation, reading, and lexical retrieval tasks.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "The artifact is explicitly an early-unit graph ending with Lesson VIII §69; its title, description, source field, and scope do not claim full-textbook coverage."
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="734" viewBox="0 0 1200 734" role="img" aria-labelledby="title desc">
+  <title id="title">The frontier contains reachable next steps, not every nearby topic</title>
+  <desc id="desc">A prerequisite graph shows mastered fraction addition and variable isolation pointing to frontier fractional equations. Unmastered factoring points to blocked rational functions.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L12,6 L0,12 z" fill="#15211f"/></marker>
+    <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#aab8b3" stroke-width="3"/></pattern>
+  </defs>
+  <rect width="1200" height="734" fill="#f8f6ef"/>
+  <style>
+    text { font-family: "DejaVu Sans", Arial, sans-serif; fill: #15211f; }
+    .title { font-size: 31px; font-weight: 700; }
+    .subtitle { font-size: 17px; fill: #50615d; }
+    .label { font-size: 18px; font-weight: 650; }
+    .small { font-size: 15px; fill: #50615d; }
+    .tiny { font-size: 13px; fill: #50615d; }
+    .code { font-family: "DejaVu Sans Mono", monospace; font-size: 16px; }
+    .value { font-size: 18px; font-weight: 750; }
+  </style>
+  <text class="title" x="52" y="52">The frontier contains reachable next steps, not every nearby topic</text>
+  <text class="subtitle" x="52" y="82">Fractional equations are ready; rational functions remain locked by factoring</text>
+  <path d="M 298.9 238.6 L 435.5 271.5" fill="none" stroke="#15211f" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <path d="M 298.9 378.4 L 435.6 342.1" fill="none" stroke="#15211f" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <path d="M 706.7 347.2 L 830.7 387.0" fill="none" stroke="#15211f" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <path d="M 683.9 505.7 L 830.6 466.2" fill="none" stroke="#15211f" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <rect x="332.8" y="243.0" width="68.8" height="25.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="367.2" y="260.0" text-anchor="middle"><tspan x="367.2" dy="0">complete</tspan></text>
+  <rect x="332.8" y="348.2" width="68.8" height="25.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="367.2" y="365.2" text-anchor="middle"><tspan x="367.2" dy="0">complete</tspan></text>
+  <rect x="734.3" y="355.1" width="68.8" height="25.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="768.7" y="372.1" text-anchor="middle"><tspan x="768.7" dy="0">required</tspan></text>
+  <rect x="733.5" y="473.9" width="47.5" height="25.0" rx="4" fill="#f8f6ef"/><text class="tiny" x="757.2" y="490.9" text-anchor="middle"><tspan x="757.2" dy="0">unmet</tspan></text>
+  <rect x="65.0" y="169.0" width="230.0" height="82.0" rx="14" fill="#ccfbf1" stroke="#0f766e" stroke-width="3"/><text class="label" x="180.0" y="216.0" text-anchor="middle"><tspan x="180.0" dy="0">Fraction addition</tspan></text>
+  <rect x="65.0" y="369.0" width="230.0" height="82.0" rx="14" fill="#ccfbf1" stroke="#0f766e" stroke-width="3"/><text class="label" x="180.0" y="416.0" text-anchor="middle"><tspan x="180.0" dy="0">Variable isolation</tspan></text>
+  <rect x="445.0" y="264.0" width="260.0" height="82.0" rx="14" fill="#fef3c7" stroke="#b45309" stroke-width="3"/><text class="label" x="575.0" y="298.0" text-anchor="middle"><tspan x="575.0" dy="0">Fractional equations</tspan></text><text class="tiny" x="575.0" y="320.0" text-anchor="middle"><tspan x="575.0" dy="0">on frontier</tspan></text>
+  <rect x="470.0" y="494.0" width="210.0" height="82.0" rx="14" fill="#fee2e2" stroke="#b91c1c" stroke-width="3"/><text class="label" x="575.0" y="528.0" text-anchor="middle"><tspan x="575.0" dy="0">Factoring</tspan></text><text class="tiny" x="575.0" y="550.0" text-anchor="middle"><tspan x="575.0" dy="0">unmastered</tspan></text>
+  <rect x="840.0" y="389.0" width="250.0" height="82.0" rx="14" fill="#e2e8f0" stroke="#50615d" stroke-width="3"/><text class="label" x="965.0" y="423.0" text-anchor="middle"><tspan x="965.0" dy="0">Rational functions</tspan></text><text class="tiny" x="965.0" y="445.0" text-anchor="middle"><tspan x="965.0" dy="0">locked</tspan></text>
+  <text class="small" x="600.0" y="618.0" text-anchor="middle"><tspan x="600.0" dy="0">Only fractional equations has a complete mastered prerequisite set. Rational functions is not</tspan><tspan x="600.0" dy="22">frontier work yet.</tspan></text>
+  <line x1="52" y1="684" x2="1148" y2="684" stroke="#aab8b3"/>
+  <text class="tiny" x="52" y="711">Check every prerequisite of each candidate and keep step size manageable.</text>
+</svg>

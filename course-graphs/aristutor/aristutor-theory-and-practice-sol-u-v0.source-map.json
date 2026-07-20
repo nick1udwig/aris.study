@@ -1,0 +1,520 @@
+{
+  "schema_version": 2,
+  "course_id": "aristutor-theory-and-practice",
+  "release_id": "aristutor-theory-and-practice@0",
+  "source_revision": {
+    "repository": "aristutor",
+    "base_commit": "441aa543027711cf8592a39e420f030a4bc29b4b",
+    "working_tree": "dirty working-tree snapshot inspected on 2026-07-11"
+  },
+  "scope": [
+    "README.md: implementation focus, frontend/run/CLI workflow, course discovery, and state-model overview.",
+    "docs/course-graph-authoring.md: runtime graph convention, quality standard, iteration loop, and validation commands.",
+    "docs/learner-state.md: current SQLite/event projection, review policy, queue lifecycle, and content-quality queries; future PostgreSQL migration details excluded below.",
+    "docs/tutor-harness.md and docs/tutor-trajectory.example.json: fixed non-mutating tutor/evaluator comparison workflow.",
+    "pkg/aristutor/types.go and graph.go: course, learner, event, queue, media, and local graph structures plus validation/indexing.",
+    "pkg/aristutor/curriculum_graph.go: catalog assembly, qualified edges, global invariants, frontier, due review, encompassing closure, and queue validation.",
+    "pkg/aristutor/events.go and review_scheduler.go: event reduction, mastery/remediation/diagnostic effects, explicit review transitions, and implicit credit.",
+    "pkg/aristutor/queue_selector.go and planner.go: deterministic queue floor, urgency/cost compression, non-interference, and constrained planner context.",
+    "pkg/aristutor/service.go: repository boundary and representative queue, diagnostic, answer, tutor, report, finish, and work-position workflows.",
+    "pkg/aristutor/store.go and sqlite_store.go: canonical graph discovery, media confinement, transactional event/projection persistence, and queryable content evidence.",
+    "pkg/aristutor/evaluator.go, tutor.go, and Codex planner/evaluator/tutor adapter portions of codex_app_server.go: model authority, grounding, ambiguity, structured output, and Socratic leakage safeguards.",
+    "pkg/aristutor/server.go representative next/answer/finish/media/debug routes and cmd/aristutor/main.go serve/validation/harness boundaries.",
+    "cmd/aristutor/dev_serve.go and frontends/README.md: hot reload, backend restart, disk-loaded courses, and npm workspace conventions.",
+    "frontends/learn/src/api.js and model.js plus architecture-level flows in main.js: API mapping, content-to-screen order, progress, lookup, media, and learner-safe work data.",
+    "frontends/view-graph/src/graphModel.ts, layout.ts, and search.ts: graph normalization, prerequisite ranking, and nested content inspection.",
+    "skills/course-graph-builder/SKILL.md, references/course-graph-schema.md, references/quality-rubric.md, and scripts/audit_course_graph.py: source-grounded graph authoring and publication rules."
+  ],
+  "target_learner": "A software engineer who can read ordinary Go and JavaScript but has not yet studied mastery learning, curriculum graphs, event-sourced tutoring, or Aristutor's runtime.",
+  "available_modalities": [
+    "text explanations",
+    "short Go, JavaScript, JSON, SQL, graph-edge, event, and learner-state artifacts",
+    "small numeric scheduling and queue-selection calculations"
+  ],
+  "tools_required": [],
+  "assumed_knowledge": [
+    "Trace basic Go structs, maps, interfaces, functions, switch statements, and error returns.",
+    "Read JavaScript object/array transformations, async HTTP calls, and simple TypeScript declarations.",
+    "Interpret JSON objects, HTTP routes, SQL transactions/rows, directed graph edges, ratios, and elapsed time."
+  ],
+  "coverage_notes": [
+    "The scope covers the repository's architecture-defining production functions, docs, authoring skill, and representative frontend/CLI boundaries rather than treating vendored course sources or generated graphs as Aristutor implementation theory.",
+    "Source roles marked synthesis combine behavior that is explicit across adjacent implementation boundaries; no product capability is attributed to a source that merely motivates it.",
+    "The course is text-solvable. Go, npm, SQLite, and Codex are optional tools for reproducing the practical workflows after learning the concepts.",
+    "No inter-course edge is declared because existing catalog courses do not teach a task-level prerequisite needed to solve these supplied software-system artifacts; the course remains its own valid component.",
+    "The base commit identifies repository ancestry, but the course intentionally reflects the inspected dirty working tree described by the current README and source implementations."
+  ],
+  "entries": [
+    {
+      "source_anchor": "pkg/aristutor/types.go: Course, LessonNode, KnowledgePoint, and Problem type declarations",
+      "source_atom": "Authored curriculum is nested as courses containing scheduled lesson nodes, atomic knowledge points, and typed problems with stable IDs.",
+      "learner_action": "Place a supplied claim, example, or assessment artifact in the schema entity that owns its teaching and mastery behavior.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-course-model",
+      "knowledge_point_id": "aristutor-content-placement"
+    },
+    {
+      "source_anchor": "pkg/aristutor/service.go: normalizeExamples, normalizeProblems, and sanitizeNodeForWork; frontends/learn/src/model.js: buildWorkScreens",
+      "source_atom": "Runtime normalization deduplicates canonical examples, orders exposition before examples and problems, supports legacy questions, and removes calibration answers from work items.",
+      "learner_action": "Predict exact learner-facing screen order and identify which authored fields remain private during work.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "aristutor-course-model",
+      "knowledge_point_id": "aristutor-content-placement"
+    },
+    {
+      "source_anchor": "skills/course-graph-builder/SKILL.md sections 1-3; references/quality-rubric.md Minimum-Concept and Alignment Audit",
+      "source_atom": "A knowledge point is the smallest independently diagnosable objective, while a lesson node groups only a coherent schedulable progression with a useful shared mastery signal.",
+      "learner_action": "Split a supplied bundled target when independent failure, prerequisite, task, or remediation tests diverge.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-course-model",
+      "knowledge_point_id": "aristutor-content-placement"
+    },
+    {
+      "source_anchor": "pkg/aristutor/types.go: EdgeKind, Edge, NodeRef, and InterCourseEdge declarations",
+      "source_atom": "The runtime distinguishes prerequisite, association, and encompassing edges, with qualified references at course boundaries.",
+      "learner_action": "Classify and represent a supplied relationship using the edge kind and endpoint shape that match its learning behavior.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-edge-semantics",
+      "knowledge_point_id": "aristutor-edge-witnessing"
+    },
+    {
+      "source_anchor": "skills/course-graph-builder/SKILL.md section 4; references/quality-rubric.md Edge Audit",
+      "source_atom": "A hard prerequisite requires a target-task witness, while encompassing review points from a richer task to an earlier capability it necessarily performs.",
+      "learner_action": "Name the exact target-task step that proves or disproves a proposed edge and repair a reversed encompassing direction.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-edge-semantics",
+      "knowledge_point_id": "aristutor-edge-witnessing"
+    },
+    {
+      "source_anchor": "pkg/aristutor/graph.go: NewGraph edge indexing and neighbors",
+      "source_atom": "Prerequisites are indexed in opposite incoming/outgoing maps, associations become symmetric neighbors, and encompassing edges retain their later-to-earlier direction.",
+      "learner_action": "Trace how one declared edge changes readiness, graph neighborhood, or implicit-review traversal.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "aristutor-edge-semantics",
+      "knowledge_point_id": "aristutor-edge-witnessing"
+    },
+    {
+      "source_anchor": "pkg/aristutor/curriculum_graph.go: NewCurriculumGraph, addEdge, prerequisiteCycle, and curriculumEdgeKey",
+      "source_atom": "Catalog assembly validates every local course, enforces catalog-wide bare node-ID uniqueness, indexes local and inter-course edges once, and rejects global prerequisite cycles.",
+      "learner_action": "Audit a multi-course artifact for node collisions, duplicate relations, dangling endpoints, and a cycle visible only after assembly.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-catalog-assembly",
+      "knowledge_point_id": "aristutor-catalog-validation"
+    },
+    {
+      "source_anchor": "skills/course-graph-builder/references/course-graph-schema.md Inter-Course Edge",
+      "source_atom": "Inter-course prerequisite declarations belong to the dependent course, encompassing declarations to the richer source course, and associations to the lexicographically first course.",
+      "learner_action": "Choose the single owning file for a qualified cross-course relationship.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-catalog-assembly",
+      "knowledge_point_id": "aristutor-catalog-validation"
+    },
+    {
+      "source_anchor": "README.md Course Graphs; pkg/aristutor/store.go: loadCoursesFromRoot and LoadCourseCatalog",
+      "source_atom": "The loaded catalog may contain disconnected subjects, but duplicate course IDs and global graph invariant failures stop loading rather than silently overriding content.",
+      "learner_action": "Distinguish a valid disconnected catalog from an invalid collision or cross-course dependency failure.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-catalog-assembly",
+      "knowledge_point_id": "aristutor-catalog-validation"
+    },
+    {
+      "source_anchor": "pkg/aristutor/curriculum_graph.go: KnowledgeFrontier",
+      "source_atom": "A course-local frontier contains unmastered nodes for which every qualified prerequisite node is mastered.",
+      "learner_action": "Calculate the sorted frontier from a concrete catalog fragment and mastery map.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-knowledge-frontier",
+      "knowledge_point_id": "aristutor-frontier-calculation"
+    },
+    {
+      "source_anchor": "pkg/aristutor/curriculum_graph.go: CourseNodes, Prerequisites, and NodeRefs indexing",
+      "source_atom": "Frontier results remain scoped to the selected course even though external prerequisite records can gate its nodes.",
+      "learner_action": "Update a course-local frontier after a supplied cross-course mastery change without returning the external node.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "aristutor-knowledge-frontier",
+      "knowledge_point_id": "aristutor-frontier-calculation"
+    },
+    {
+      "source_anchor": "README.md implementation focus; docs/learner-state.md Queue lifecycle items 3-4",
+      "source_atom": "Knowledge-frontier membership constrains new lesson eligibility; associations and encompassing credit affect other policies without becoming readiness gates.",
+      "learner_action": "Diagnose an attempt to unlock a node from association or review-credit evidence alone.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-knowledge-frontier",
+      "knowledge_point_id": "aristutor-frontier-calculation"
+    },
+    {
+      "source_anchor": "pkg/aristutor/events.go: NewEvent, ReplayLearner, and ApplyEvent",
+      "source_atom": "Typed immutable events carry learner/course/session/node context and can be applied in order to rebuild learner mastery, reviews, queues, diagnostics, notes, rewards, and work progress.",
+      "learner_action": "Replay a mixed-learner event sequence and derive the selected learner's projected state.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-event-projection",
+      "knowledge_point_id": "aristutor-event-projection-trace"
+    },
+    {
+      "source_anchor": "pkg/aristutor/sqlite_store.go: AppendEvent, AppendEventIfPlanningVersion, and appendEvent",
+      "source_atom": "Event insertion, reducer application, normalized learner-state persistence, query projections, planning revision updates, and commit occur within one SQLite transaction.",
+      "learner_action": "Predict durable state when a supplied projection step fails before commit and explain the rollback invariant.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-event-projection",
+      "knowledge_point_id": "aristutor-event-projection-trace"
+    },
+    {
+      "source_anchor": "pkg/aristutor/sqlite_store.go: projectQueryableEvent; docs/learner-state.md SQLite layout",
+      "source_atom": "Sessions, problem attempts, tutor chats, and content reports receive relational rows in addition to the immutable event and current learner projection.",
+      "learner_action": "Map a concrete action to its event, learner effect, and analytics-oriented table row.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-event-projection",
+      "knowledge_point_id": "aristutor-event-projection-trace"
+    },
+    {
+      "source_anchor": "pkg/aristutor/service.go: FinishQueueItemWithEvidence and completionEvidencePasses",
+      "source_atom": "The production finish path replaces client totals with stored attempt statistics and requires complete problem coverage, sufficient attempt efficiency, and a final satisfactory run.",
+      "learner_action": "Judge a supplied ordered attempt summary and reject a forged client score without persisted evidence.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-mastery-evidence",
+      "knowledge_point_id": "aristutor-mastery-evidence-decision"
+    },
+    {
+      "source_anchor": "pkg/aristutor/types.go: ProblemAttemptStats and KnowledgePointAttemptStats; pkg/aristutor/sqlite_store.go: ProblemAttemptStats",
+      "source_atom": "Attempt evidence distinguishes total attempts, distinct completed problems, mistakes, trailing satisfactory answers, duration, and per-knowledge-point outcomes.",
+      "learner_action": "Calculate completion and efficiency without counting a repeated correct attempt as a new completed problem.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-mastery-evidence",
+      "knowledge_point_id": "aristutor-mastery-evidence-decision"
+    },
+    {
+      "source_anchor": "pkg/aristutor/events.go: applyCompletion and applyFailure; pkg/aristutor/service.go: weakestKnowledgePoint",
+      "source_atom": "Failed verified work clears mastery, localizes the weakest knowledge point, and schedules declared key prerequisites only after a repeated matching failure.",
+      "learner_action": "Trace per-knowledge-point failure counts and identify the exact node scheduled for remediation.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-mastery-evidence",
+      "knowledge_point_id": "aristutor-mastery-evidence-decision"
+    },
+    {
+      "source_anchor": "pkg/aristutor/service.go: StartDiagnostic and selectDiagnosticQueueItem",
+      "source_atom": "Diagnostic placement computes prerequisite depth, maintains deepest-pass and shallowest-fail bounds, and selects an untested node nearest their midpoint outside normal frontier restrictions.",
+      "learner_action": "Choose the next diagnostic depth from a supplied chain and prior results.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-diagnostic-placement",
+      "knowledge_point_id": "aristutor-diagnostic-boundary-search"
+    },
+    {
+      "source_anchor": "pkg/aristutor/events.go: applyDiagnosticAnswer and prerequisiteClosure",
+      "source_atom": "A diagnostic pass can provisionally master the tested node and its prerequisite closure at confidence 0.65, while a failure clears the tested node without inferring failures elsewhere.",
+      "learner_action": "Derive provisional mastery records after a concrete diagnostic pass or failure.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-diagnostic-placement",
+      "knowledge_point_id": "aristutor-diagnostic-boundary-search"
+    },
+    {
+      "source_anchor": "pkg/aristutor/service.go: diagnosticNode and nextWorkItemFromQueue diagnostic branch",
+      "source_atom": "A diagnostic work item presents the last problem of the last assessable knowledge point and remains actionable only while the course diagnostic is active and the node untested.",
+      "learner_action": "Distinguish diagnostic sampling and completion from a full lesson work item.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-diagnostic-placement",
+      "knowledge_point_id": "aristutor-diagnostic-boundary-search"
+    },
+    {
+      "source_anchor": "Learner contract (outside source)",
+      "source_atom": "The course assumes the learner can trace basic Go structs, maps, interfaces, functions, switch statements, and error returns.",
+      "learner_action": "Read supplied Go control and data flow while focusing assessment on Aristutor domain behavior.",
+      "disposition": "assumed",
+      "source_role": "inferred"
+    },
+    {
+      "source_anchor": "Learner contract (outside source)",
+      "source_atom": "The course assumes the learner can read JavaScript object/array operations, async HTTP calls, and simple TypeScript types.",
+      "learner_action": "Trace supplied frontend artifacts without a separate JavaScript language lesson.",
+      "disposition": "assumed",
+      "source_role": "inferred"
+    },
+    {
+      "source_anchor": "Learner contract (outside source)",
+      "source_atom": "The course assumes familiarity with JSON objects, HTTP request/response roles, SQL transactions and rows, directed graphs, ratios, and elapsed time.",
+      "learner_action": "Manipulate supplied JSON, route, table, graph, and interval artifacts without needing introductory notation instruction.",
+      "disposition": "assumed",
+      "source_role": "inferred"
+    },
+    {
+      "source_anchor": "course-sources/**, course-graphs/** other than this deliverable, and historical-course-graphs/**",
+      "source_atom": "The repository contains external textbooks/compiler sources plus generated subject-matter courses and historical comparison artifacts.",
+      "learner_action": "Use those artifacts as examples of Aristutor inputs without learning their Latin, algebra, compiler-tutorial, or Math Academy subject content in this course.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "They are authored curriculum inputs/outputs rather than implementation theory for the declared Aristutor repository course; importing their domain atoms would silently turn one systems course into several unrelated subject courses."
+    },
+    {
+      "source_anchor": "frontends/learn/src/styles.css, frontends/view-graph/src/styles.css, HTML shells, favicon, and generated dist/**",
+      "source_atom": "Presentation files define visual styling, responsive layout, icons, and compiled frontend bundles.",
+      "learner_action": "Recognize the frontend presentation layer without reproducing its aesthetic CSS declarations.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "Pixel-level styling and generated bundles do not change the graph, learner-state, queue, evaluator, or validation capabilities assessed here."
+    },
+    {
+      "source_anchor": "frontends/learn/src/main.js rendering details and frontends/view-graph/src/main.ts canvas interaction details",
+      "source_atom": "Large UI controllers implement DOM templates, overlays, pointer/zoom behavior, and component-specific rendering states.",
+      "learner_action": "Trace only the API, screen-order, sanitization, media, and debug contracts that cross the backend boundary.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "The declared course teaches architecture-level frontend integration; individual DOM/CSS interaction branches have distinct web-UI prerequisites and would require a separate frontend implementation course."
+    },
+    {
+      "source_anchor": "pkg/aristutor/sqlite_store.go migration DDL details and docs/learner-state.md PostgreSQL migration checklist",
+      "source_atom": "The store defines every SQL column/index and documents a future multi-tenant PostgreSQL migration boundary.",
+      "learner_action": "Use the transactional event/projection design without implementing each DDL statement or the future migration.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "Column-by-column schema administration and multi-tenant migration are separately assessable database-engineering topics; this course covers only the persistence invariants exercised by current runtime tasks."
+    },
+    {
+      "source_anchor": "pkg/aristutor/codex_app_server.go JSON-RPC stream parser below planner/evaluator adapters",
+      "source_atom": "The Codex client manages process pipes, JSON-RPC request IDs, message deltas, completed items, and transport errors.",
+      "learner_action": "Treat the client as the implementation of the structured planner/tutor/evaluator boundary rather than reproducing its wire protocol.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "Low-level app-server transport mechanics are not required to audit model authority, structured output, prompt safety, or stale queue behavior."
+    },
+    {
+      "source_anchor": "cmd/aristutor/main.go endpoint wrapper formatting and pkg/aristutor/server.go repetitive route decoding",
+      "source_atom": "The CLI and HTTP layer expose many parallel commands and handlers for the same service operations.",
+      "learner_action": "Trace representative next, answer, finish, validation, and harness paths without memorizing every flag or handler body.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "Repeated command plumbing adds interface surface but no new domain transition beyond the representative workflow and publication commands mapped above."
+    },
+    {
+      "source_anchor": "pkg/aristutor/*_test.go, cmd/aristutor/*_test.go, and frontend unit tests",
+      "source_atom": "The test suite contains fixtures, mocks, helper setup, and repeated assertions covering the production behaviors mapped in this source ledger.",
+      "learner_action": "Use named tests as corroborating executable specifications without learning each fixture implementation as a separate concept.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "Behavioral rules are grounded in the production functions and docs cited above; line-by-line test scaffolding is repetitive, while verification practice teaches how to run and select the relevant test boundary."
+    },
+    {
+      "source_anchor": "pkg/aristutor/events.go reward, note, timing-fluency helpers; related learner profile fields",
+      "source_atom": "The runtime also awards experience/streaks, stores learner notes, and accumulates timing evidence for fluency.",
+      "learner_action": "Recognize these as current learner-state projections without calculating their separate update policies.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "Reward arithmetic, note capture, and automaticity thresholds have distinct objectives and are not required for the declared graph, event, mastery, review, queue, model, or publication traces."
+    },
+    {
+      "source_anchor": "package-lock.json, go.sum, node_modules/**, generated assets, and repository metadata files",
+      "source_atom": "Dependency locks, installed packages, generated files, licenses, and metadata support reproducible builds and distribution.",
+      "learner_action": "Use the declared Go/npm commands without memorizing generated dependency records.",
+      "disposition": "excluded-with-reason",
+      "source_role": "direct",
+      "reason": "These artifacts contain no additional Aristutor domain rule or learner operation within the declared architecture course."
+    },
+    {
+      "source_anchor": "pkg/aristutor/review_scheduler.go: scheduleInitialReview and scheduleExplicitReview",
+      "source_atom": "Initial performance scales a roughly one-day delay; spaced success expands interval and ease, while failure or lookup contracts retained strength and schedules a 45-minute recovery.",
+      "learner_action": "Calculate the next due delay and state transition for supplied performance, lookup, lapse, and recovery evidence.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-review-scheduling",
+      "knowledge_point_id": "aristutor-review-transition"
+    },
+    {
+      "source_anchor": "pkg/aristutor/review_scheduler.go: applyImplicitReviewCredit",
+      "source_atom": "Implicit review credit multiplies encompassing weight by readiness, where readiness is elapsed time divided by retained interval within configured bounds.",
+      "learner_action": "Compute weighted early-practice credit and distinguish it from a full spaced repetition.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-review-scheduling",
+      "knowledge_point_id": "aristutor-review-transition"
+    },
+    {
+      "source_anchor": "docs/learner-state.md Review scheduling; pkg/aristutor/events.go: applyReview and applyImplicitReview",
+      "source_atom": "Successful explicit work can propagate discounted credit through encompassing closure to already-mastered components, including qualified nodes in another course.",
+      "learner_action": "Predict which review records change after a concrete richer-task completion and why prerequisites alone receive no credit.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-review-scheduling",
+      "knowledge_point_id": "aristutor-review-transition"
+    },
+    {
+      "source_anchor": "pkg/aristutor/queue_selector.go: selectLocalQueueItems, selectEfficientReviewSubset, dueCoverage, and reviewUrgency",
+      "source_atom": "The local selector greedily chooses direct reviews or eligible frontier lessons by urgency-weighted uncovered encompassing coverage per estimated cost.",
+      "learner_action": "Calculate candidate gain and efficiency for a supplied due set and select the first local task.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-queue-optimization",
+      "knowledge_point_id": "aristutor-review-coverage-selection"
+    },
+    {
+      "source_anchor": "pkg/aristutor/queue_selector.go: queueCandidateCost, conceptSimilarity, and recentInterferencePenalty",
+      "source_atom": "Written problems cost more than multiple choice, new lessons receive a cost multiplier, and recent adjacency plus shared concept tokens penalize immediate similarity.",
+      "learner_action": "Compare two valid candidate lessons under cost and non-interference evidence rather than topical preference.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-queue-optimization",
+      "knowledge_point_id": "aristutor-review-coverage-selection"
+    },
+    {
+      "source_anchor": "docs/learner-state.md Queue lifecycle items 1-6; pkg/aristutor/service.go: EnsureQueueFloor",
+      "source_atom": "A synchronous deterministic queue floor supplies immediate work, compresses due backlogs to at most five items, and triggers model-backed replenishment only after an actionable head exists.",
+      "learner_action": "Choose the immediate queue behavior for an empty queue with or without due reviews.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-queue-optimization",
+      "knowledge_point_id": "aristutor-review-coverage-selection"
+    },
+    {
+      "source_anchor": "pkg/aristutor/planner.go: PlanRequest, DefaultTutorRules, BuildPlannerPrompt, and plannerPayload",
+      "source_atom": "The planner receives a reduced course and learner view plus frontier, uncovered due work, recent concepts, exclusions, seed, item limit, and hard rules that forbid model-authored mastery.",
+      "learner_action": "Audit a model proposal against the supplied planning context and identify a decision outside model authority.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-planner-boundary",
+      "knowledge_point_id": "aristutor-planner-validation"
+    },
+    {
+      "source_anchor": "pkg/aristutor/service.go: PlanQueue, ReplenishQueue, BeginQueueReplenishment, and EndQueueReplenishment",
+      "source_atom": "Fixed local reviews precede planned additions, merge removes duplicate or redundant review work, an in-process guard limits concurrent fills, and planning revision compare-and-swap discards stale results.",
+      "learner_action": "Merge a concrete fixed/planned queue and reject a model result created from an obsolete learner revision.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-planner-boundary",
+      "knowledge_point_id": "aristutor-planner-validation"
+    },
+    {
+      "source_anchor": "pkg/aristutor/codex_app_server.go: CodexAppServerPlanner.PlanQueue, plannerOutputSchema, and parsePlannerItems",
+      "source_atom": "Codex app-server planning uses ephemeral read-only threads and a structured JSON schema, but schema-conforming items still require backend curriculum validation.",
+      "learner_action": "Distinguish syntactically valid structured output from a semantically eligible queue.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-planner-boundary",
+      "knowledge_point_id": "aristutor-planner-validation"
+    },
+    {
+      "source_anchor": "pkg/aristutor/tutor.go: BuildTutorPrompt and tutorCourseFrom; pkg/aristutor/service.go: AskTutor",
+      "source_atom": "Course-grounded tutoring is available only for non-problem lesson screens, strips problems from context, and must refuse assessment solving, grading, narrowing, and external facts.",
+      "learner_action": "Classify a learner request as allowed conceptual clarification or blocked assessment help.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-tutor-evaluator",
+      "knowledge_point_id": "aristutor-model-assistance-safety"
+    },
+    {
+      "source_anchor": "pkg/aristutor/evaluator.go: BuildAnswerEvaluationPrompt, finalizeAnswerEvaluation, validSocraticHint, and hintLeaksCalibrationAnswer",
+      "source_atom": "Written grading accepts prompt-supported interpretations, treats rubric/sample as calibration, and replaces unsafe unsatisfactory feedback with one or two non-leading Socratic questions screened for answer leakage.",
+      "learner_action": "Grade an ambiguous response fairly and repair a hint that exposes a sample phrase, number, or correct choice.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-tutor-evaluator",
+      "knowledge_point_id": "aristutor-model-assistance-safety"
+    },
+    {
+      "source_anchor": "pkg/aristutor/evaluator.go: EvaluateMultipleChoice; pkg/aristutor/server.go: learnerFacingNode; pkg/aristutor/service.go: SubmitAnswer",
+      "source_atom": "Multiple-choice correctness is deterministic code, written grading uses the configured evaluator, and learner responses omit correct answers, rubrics, samples, and agent traces.",
+      "learner_action": "Trace which calibration fields stay server-side while a fresh answer is graded and recorded.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-tutor-evaluator",
+      "knowledge_point_id": "aristutor-model-assistance-safety"
+    },
+    {
+      "source_anchor": "pkg/aristutor/service.go: Repository interface, NextWorkItem, SubmitAnswer, and FinishQueueItemWithEvidence",
+      "source_atom": "The service coordinates course reads, active-queue validation, model/code evaluation, stored attempt evidence, and event creation while delegating persistence through a repository boundary.",
+      "learner_action": "Trace a supplied next, answer, or finish request through domain checks to its durable event and projected state.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-work-cycle",
+      "knowledge_point_id": "aristutor-work-cycle-trace"
+    },
+    {
+      "source_anchor": "pkg/aristutor/server.go: learner course routes, next, answer, finish, and replenishQueueIfLowAsync",
+      "source_atom": "HTTP handlers bind path identity, sanitize learner output, create the local queue floor when needed, and trigger asynchronous replenishment after fetching or finishing low queues.",
+      "learner_action": "Order the handler and service effects for a learner with an empty or nearly exhausted queue.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-work-cycle",
+      "knowledge_point_id": "aristutor-work-cycle-trace"
+    },
+    {
+      "source_anchor": "frontends/learn/src/api.js and model.js; README.md Frontends and CLI",
+      "source_atom": "The learner UI uses one API adapter, converts node content into ordered screens, persists progress and answers, and shares endpoint-backed runtime behavior with CLI commands.",
+      "learner_action": "Follow concrete page identifiers and lookup evidence from a frontend action into the HTTP payload and returned work state.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "aristutor-work-cycle",
+      "knowledge_point_id": "aristutor-work-cycle-trace"
+    },
+    {
+      "source_anchor": "skills/course-graph-builder/SKILL.md workflow sections 1-8 and references/quality-rubric.md Final Acceptance Checklist",
+      "source_atom": "Publication requires an explicit learner contract, complete coverage ledger, atomic aligned concepts, task-witnessed dependencies, concrete examples, non-copyable problem banks, four audits, and structural validation.",
+      "learner_action": "Repair a graph whose declared source scope, authored claims, or problem evidence does not reconcile with its source map.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-course-publication",
+      "knowledge_point_id": "aristutor-course-publication-workflow"
+    },
+    {
+      "source_anchor": "README.md Course Graphs; pkg/aristutor/store.go: discoverCourseFiles, isCourseArtifactFile, and isCanonicalCourseFile",
+      "source_atom": "Runtime discovery is recursive, ignores source-map/baseline artifacts, and gives canonical `-sol-u-v0.json` files precedence over comparison iterations in the same directory.",
+      "learner_action": "Determine exactly which files in a supplied directory become runtime course entries.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-course-publication",
+      "knowledge_point_id": "aristutor-course-publication-workflow"
+    },
+    {
+      "source_anchor": "skills/course-graph-builder/references/course-graph-schema.md Output and Runtime Course Convention; pkg/aristutor/store.go: confinedCourseAssetPath and validateCourseMediaFiles",
+      "source_atom": "A new graph must pass the pedagogical linter, course loader, and catalog loader; associated media must remain within the course directory after lexical and real-path resolution.",
+      "learner_action": "Write the required validation command sequence and diagnose a path or symlink escape.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-course-publication",
+      "knowledge_point_id": "aristutor-course-publication-workflow"
+    },
+    {
+      "source_anchor": "pkg/aristutor/tutor_harness.go and docs/tutor-harness.md",
+      "source_atom": "The tutor harness validates and replays fixed ask, general-ask, or answer trajectories across models without writing learner events, producing aligned HTML and raw JSON evidence.",
+      "learner_action": "Choose a non-mutating fixed trajectory to reproduce a supplied tutor or evaluator regression.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-quality-verification",
+      "knowledge_point_id": "aristutor-verification-tool-choice"
+    },
+    {
+      "source_anchor": "docs/learner-state.md SQLite layout and content-quality queries; pkg/aristutor/sqlite_store.go: content_quality_signals view and ContentSignals",
+      "source_atom": "Tutor chats and contextual content reports are queryable through one quality-signal shape, while outcome analysis can filter synthetic debug-skip attempts.",
+      "learner_action": "Select and filter the persisted evidence needed to triage a specific problem or node.",
+      "disposition": "teach",
+      "source_role": "direct",
+      "node_id": "aristutor-quality-verification",
+      "knowledge_point_id": "aristutor-verification-tool-choice"
+    },
+    {
+      "source_anchor": "cmd/aristutor/dev_serve.go; frontends/view-graph/src/graphModel.ts, layout.ts, and search.ts; README.md Frontends",
+      "source_atom": "Development tooling hot-reloads frontend code, restarts Go sources, reloads course JSON from disk, and provides topology-aware graph layout plus nested-content search for inspection.",
+      "learner_action": "Choose the refresh, restart, viewer, or validator boundary that reproduces a concrete edit or topology defect.",
+      "disposition": "teach",
+      "source_role": "synthesis",
+      "node_id": "aristutor-quality-verification",
+      "knowledge_point_id": "aristutor-verification-tool-choice"
+    }
+  ]
+}

@@ -12,6 +12,15 @@ type recordingAnswerEvaluator struct {
 	err        error
 }
 
+func satisfactoryTestAnswerEvaluation() AnswerEvaluation {
+	return AnswerEvaluation{
+		Satisfactory: true, Evaluator: "test", Confidence: 1,
+		Criteria: []CriterionJudgment{{
+			Criterion: "correctness", Outcome: EvidenceSatisfactory, Score: 1, Confidence: 1,
+		}},
+	}
+}
+
 func (e *recordingAnswerEvaluator) EvaluateAnswer(_ context.Context, _ AnswerEvaluationRequest) (AnswerEvaluation, error) {
 	e.calls++
 	return e.evaluation, e.err
@@ -22,6 +31,7 @@ func TestAnswerEvaluationPromptHandlesAmbiguousProblemsFairly(t *testing.T) {
 		Course:         Course{ID: "algebra", Title: "Algebra"},
 		Node:           LessonNode{ID: "variables", Title: "Variables"},
 		KnowledgePoint: KnowledgePoint{ID: "referents", Title: "Keep a referent"},
+		Capability:     evaluatorTestCapability(),
 		Problem: Problem{
 			ID:           "ambiguous",
 			Type:         ProblemWritten,
@@ -56,7 +66,7 @@ func TestUnsatisfactoryEvaluationAlwaysUsesNonAnswerSocraticHint(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parseAnswerEvaluation() error = %v", err)
 	}
-	evaluation = finalizeAnswerEvaluation(evaluation, Problem{SampleAnswer: "Keep p as the price and write 6p."})
+	evaluation = finalizeAnswerEvaluation(evaluation, Problem{SampleAnswer: "Keep p as the price and write 6p."}, evaluatorTestCapability())
 	if evaluation.Hint != socraticRetryHint {
 		t.Fatalf("hint = %q, want fixed Socratic retry questions", evaluation.Hint)
 	}
@@ -76,7 +86,7 @@ func TestUnsatisfactoryEvaluationUsesSafeModelSocraticQuestions(t *testing.T) {
 		Prompt:       "A learner defines p as the price, then changes its meaning. Diagnose the problem.",
 		Rubric:       "The response must preserve the original referent.",
 		SampleAnswer: "Keep p as the price and introduce n for the count.",
-	})
+	}, evaluatorTestCapability())
 	if evaluation.Hint == socraticRetryHint {
 		t.Fatalf("safe model hint unexpectedly fell back: %q", evaluation.Hint)
 	}
@@ -92,7 +102,7 @@ func TestUnsatisfactoryEvaluationRejectsLeadingAnswerQuestion(t *testing.T) {
 		Prompt:       "Write the total cost for six posters.",
 		Rubric:       "The response must be 6p dollars.",
 		SampleAnswer: "Six posters cost 6p dollars.",
-	})
+	}, evaluatorTestCapability())
 	if evaluation.Hint != socraticRetryHint {
 		t.Fatalf("answer-leading hint = %q, want fallback", evaluation.Hint)
 	}
@@ -106,7 +116,7 @@ func TestUnsatisfactoryEvaluationRejectsCorrectChoiceReveal(t *testing.T) {
 		Choices:       []Choice{{ID: "A", Text: "It is only about speed."}, {ID: "B", Text: "It compares durable learning and scalable cost."}},
 		CorrectAnswer: "B",
 		Rubric:        "B compares durable learning and scalable cost.",
-	})
+	}, evaluatorTestCapability())
 	if evaluation.Hint != socraticRetryHint {
 		t.Fatalf("correct-choice reveal = %q, want fallback", evaluation.Hint)
 	}
@@ -118,10 +128,16 @@ func TestUnsatisfactoryEvaluationRejectsSampleAnswerKeyword(t *testing.T) {
 	}, Problem{
 		Prompt:       "Name the process shown by the observations.",
 		SampleAnswer: "The observations show photosynthesis.",
-	})
+	}, evaluatorTestCapability())
 	if evaluation.Hint != socraticRetryHint {
 		t.Fatalf("sample-answer keyword leak = %q, want fallback", evaluation.Hint)
 	}
+}
+
+func evaluatorTestCapability() Capability {
+	return Capability{Criteria: []CapabilityCriterion{{
+		ID: "correctness", Title: "Correctness", Description: "Judge conceptual correctness.", MinimumScore: 0.7,
+	}}, EvidencePolicy: testEvidencePolicy()}
 }
 
 func TestWrongMultipleChoiceUsesModelSocraticQuestion(t *testing.T) {

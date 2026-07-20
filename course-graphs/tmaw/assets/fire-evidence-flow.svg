@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="560" viewBox="0 0 960 560" role="img" aria-labelledby="title desc">
+  <title id="title">FIRe positive-evidence path</title>
+  <desc id="desc">D points to C with weight 0.6, C points to B with 0.5, and B points to A with 1.0.</desc>
+  <rect width="100%" height="100%" fill="#f8fafc"/>
+  <style>
+    text { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    .title { font-size: 28px; font-weight: 750; }
+    .subtitle { font-size: 15px; fill: #475569; }
+    .axis { font-size: 14px; fill: #475569; }
+    .label { font-size: 16px; font-weight: 650; }
+    .value { font-size: 15px; font-weight: 750; }
+    .small { font-size: 13px; fill: #475569; }
+  </style>
+  <text class="title" x="48" y="48">FIRe positive-evidence path</text>
+  <text class="subtitle" x="48" y="76">Arrows point from an advanced task toward exercised components</text>
+  <line x1="196" y1="270" x2="324" y2="270" stroke="#0f172a" stroke-width="3"/>
+  <polygon points="324,270 312,263 312,277" fill="#0f172a"/>
+  <text class="small" x="260.0" y="260.0" text-anchor="middle">weight 0.6</text>
+  <line x1="416" y1="270" x2="544" y2="270" stroke="#0f172a" stroke-width="3"/>
+  <polygon points="544,270 532,263 532,277" fill="#0f172a"/>
+  <text class="small" x="480.0" y="260.0" text-anchor="middle">weight 0.5</text>
+  <line x1="636" y1="270" x2="764" y2="270" stroke="#0f172a" stroke-width="3"/>
+  <polygon points="764,270 752,263 752,277" fill="#0f172a"/>
+  <text class="small" x="700.0" y="260.0" text-anchor="middle">weight 1.0</text>
+  <circle cx="150" cy="270" r="54" fill="#2563eb" stroke="#0f172a" stroke-width="3"/>
+  <text x="150" y="280" text-anchor="middle" font-size="30" font-weight="800" fill="white">D</text>
+  <circle cx="370" cy="270" r="54" fill="#0f766e" stroke="#0f172a" stroke-width="3"/>
+  <text x="370" y="280" text-anchor="middle" font-size="30" font-weight="800" fill="white">C</text>
+  <circle cx="590" cy="270" r="54" fill="#d97706" stroke="#0f172a" stroke-width="3"/>
+  <text x="590" y="280" text-anchor="middle" font-size="30" font-weight="800" fill="white">B</text>
+  <circle cx="810" cy="270" r="54" fill="#64748b" stroke="#0f172a" stroke-width="3"/>
+  <text x="810" y="280" text-anchor="middle" font-size="30" font-weight="800" fill="white">A</text>
+  <text class="label" x="150" y="360" text-anchor="middle">Advanced task</text>
+  <text class="label" x="810" y="360" text-anchor="middle">Earlier component</text>
+  <rect x="165" y="420" width="630" height="74" rx="14" fill="white" stroke="#cbd5e1"/>
+  <text class="axis" x="190" y="452">A successful D attempt can contribute positive evidence along D → C → B → A.</text>
+  <text class="axis" x="190" y="478">Partial encompassing weights discount the contribution before the full B → A link.</text>
+</svg>
