@@ -25,8 +25,8 @@ Reject the graph or affected lesson when any of these conditions holds:
 - An attached artifact is decorative, inaccessible, factually inconsistent with its prompt, visibly reveals the answer, or is required but lacks a usable static/text alternative.
 - A concept has a meaningful spatial, quantitative, temporal, architectural, causal, or transformational representation, but the course supplies neither a useful visual nor a documented reason that structured text is clearer.
 - A knowledge point omits explicit acquisition/review flags, has an empty partition, or discloses a reserved case during exposition, examples, placement, or initial practice.
-- An ID is duplicated or dangling, the prerequisite graph cycles, or an encompassing edge points from an earlier prerequisite toward its dependent.
-- An inter-course endpoint is dangling, an inter-course edge is declared more than once, a node ID collides elsewhere in the catalog, or prerequisite edges form a cycle only visible after courses are assembled.
+- An ID is duplicated or dangling, the release-qualified capability prerequisite graph cycles, or an encompassing edge points from an earlier prerequisite toward its dependent.
+- A capability endpoint is dangling, a capability edge is declared more than once, an edge omits its required prerequisite level, or a prerequisite cycle appears only after courses are assembled.
 
 ## Source Coverage and Grounding
 
@@ -54,14 +54,14 @@ Pass the audit only when:
 
 ## Minimum-Concept and Alignment Audit
 
-Treat a knowledge point as the minimum independently assessable proposition, procedure, contrast, representation, or interpretive move. Treat a lesson node as the smallest coherent sequence of knowledge points worth unlocking, teaching, mastering, and reviewing as one unit.
+Treat a knowledge point as the minimum independently assessable proposition, procedure, contrast, representation, or interpretive move. Treat its release-qualified capability as the unit of evidence, gating, and review. A lesson node is only the smallest coherent presentation/activity sequence worth scheduling together.
 
 Apply these tests to split candidate knowledge points:
 
 1. **Independent failure:** Can a learner master A and fail B?
 2. **Prerequisite divergence:** Do A and B require different earlier knowledge?
 3. **Error divergence:** Do mistakes on A and B imply different remediation?
-4. **Task divergence:** Do A and B need materially different evidence of mastery?
+4. **Task divergence:** Do A and B need materially different evidence contracts?
 5. **Condition divergence:** Can a rule condition or procedure step be isolated in a problem?
 
 If any answer is yes, split. A conjunction, comma, slash, or “versus” in a title is a prompt to run the tests, not proof by itself.
@@ -72,17 +72,23 @@ Merge source atoms into one knowledge point only when the parts:
 - share the same prerequisite set;
 - are necessarily exercised together;
 - have the same likely failure and remediation;
-- cannot support separate mastery evidence.
+- cannot support separate capability evidence.
 
 Do not create a knowledge point for every sentence or surface example. Keep interchangeable cases together. Split individual facts, dates, terms, symbols, forms, or vocabulary items only when the course expects independent retrieval or production of each.
 
-Group knowledge points into one lesson only when they scaffold one lesson-level capability, share essentially the same entry prerequisites and modality, form a short ordered progression, and benefit from one node-level mastery signal. Split the lesson when grouping would over-gate an easier point, prevent independent scheduling or review, or make mastery ambiguous. Use per-knowledge-point `key_prerequisites` to localize remediation inside a coherent lesson, not to hide unrelated topics in one node.
+Group knowledge points into one lesson only when they form a short coherent
+activity, share essentially the same entry prerequisites and modality, and are
+usefully taught together. Their capability evidence and review clocks remain
+independent. Split the lesson when grouping would over-gate an easier point or
+prevent independent scheduling. Use per-knowledge-point `key_prerequisites` to
+localize remediation inside a coherent lesson, not to hide unrelated topics in
+one node.
 
 Create a claim-to-assessment matrix for each knowledge point. Every claim in its title and exposition must appear in at least one concrete example and authentic problem. Remove, rename, or split unassessed claims. Confirm that the lesson title and summary encompass all of its knowledge points without advertising anything else. Do not let one assessed clause conceal several untouched clauses.
 
 ## Course Opening and Progressive Disclosure
 
-Require one lesson node tagged `course-orientation`. Keep it first in the node array and give it no incoming prerequisite edge. The queue recognizes the tag and presents the unmastered orientation before other frontier roots, so do not create a false prerequisite merely to impose chapter order.
+Require one lesson node tagged `course-orientation`. Keep it first in the node array and give it no incoming prerequisite edge. A pure orientation may be non-assessable and is ordered by activity completion, so do not create a false knowledge prerequisite merely to impose chapter order.
 
 The opening should fit on roughly one short learner screen and answer four questions in plain language:
 
@@ -97,7 +103,7 @@ Reject an opening that is a syllabus, file inventory, chapter summary, compresse
 
 The orientation still needs one genuine target, concrete examples, and a complete acquisition/review bank. Assess the motivating domain relationship—not memory for the roadmap, lesson names, or course marketing. If the opening cannot support authentic practice, move the non-assessable welcome into course-level product copy and let the first lesson teach one real capability.
 
-Apply a separate glossary-bundle test to every root and prerequisite lesson. Underline each defined term, symbol, representation, and procedure. For each pair, ask whether a learner could use one correctly while failing the other, whether later failures would remediate them separately, and whether their problems need different evidence. Split on any yes. A prerequisite is complete only when every mastery target has its own exposition, ordinary and boundary examples, at least four fresh acquisition problems, and at least two undisclosed review problems. A definition embedded in a paragraph does not establish usable prerequisite knowledge.
+Apply a separate glossary-bundle test to every root and prerequisite lesson. Underline each defined term, symbol, representation, and procedure. For each pair, ask whether a learner could use one correctly while failing the other, whether later failures would remediate them separately, and whether their problems need different evidence. Split on any yes. A prerequisite is complete only when every capability target has its own exposition, ordinary and boundary examples, at least four fresh acquisition problems, and at least two undisclosed review problems. A definition embedded in a paragraph does not establish usable prerequisite knowledge.
 
 ## Worked-Example Quality
 
@@ -212,7 +218,7 @@ Prefer concrete versions of these forms:
 - Compare confusable cases using decisive evidence.
 - Translate between representations.
 - Interpret a small artifact.
-- Solve a synthesis task that necessarily exercises mastered prerequisites.
+- Solve a synthesis task that necessarily exercises established prerequisite capabilities.
 
 “Construct a fresh example” is not concrete until the prompt supplies constraints that make success and failure judgeable.
 
@@ -289,7 +295,7 @@ Classify each requirement:
 
 - `local`: taught before use in this node;
 - `supplied`: included incidentally in the prompt;
-- `covered`: mastered through a prerequisite path;
+- `covered`: established at the required level through a prerequisite path;
 - `assumed`: named in the learner contract;
 - `missing`: absent and must be taught, supplied, or removed;
 - `forward`: taught only downstream and therefore invalid here.
@@ -312,24 +318,37 @@ Then verify:
 
 - prerequisite edges form a DAG;
 - roots match declared assumed background and available modalities;
-- every non-root unlocks when its prerequisites are mastered;
+- every prerequisite names the exact capability level required and every target becomes eligible when those requirements are met;
 - transitive direct edges are removed unless needed for targeted remediation;
-- `key_prerequisites` exist, precede the node, and lie on a prerequisite path;
+- `key_prerequisites` are release-qualified capabilities, precede the target, and lie on a prerequisite path;
 - split siblings are rewired after splitting rather than inheriting coarse edges.
 
 Use association for helpful contrast without gating.
 
-Create encompassing edges only after problems exist. For `B -> A`, identify the B problems that necessarily perform A, estimate weight from actual task coverage, and confirm A is earlier than B. Mentioning A in exposition is not review. Reject an encompassing edge that points in the same direction as a prerequisite path or grants full-skill credit for a narrow subcase.
+Create encompassing edges only after problems exist. For `B -> A`, identify
+the B problems that necessarily perform A, map every authored A criterion to
+the exact B criterion whose judgment exposes it, estimate weight from actual
+task coverage, and confirm A is earlier than B. Mentioning A in exposition is
+not review. Reject an incomplete criterion mapping, an edge that points in the
+same direction as a prerequisite path, or full-skill credit for a narrow
+subcase.
 
-Run the same audit across course boundaries. Use qualified course/node endpoints, inspect both endpoint lessons and their problems, and declare the edge once in the prescribed owner course. A cross-course prerequisite is a hard gate and participates in the catalog-wide DAG; an encompassing edge must still be witnessed by actual richer-course problems. Leave courses in separate components when no defensible learning dependency or association exists.
+Run the same audit across course boundaries. `capability_edges` always use
+`{course_id, release_id, capability_id}` endpoints, whether the endpoints are
+local or external. Inspect both capabilities and their task evidence, and
+declare the edge once in the dependent course for a prerequisite, the richer
+source course for encompassing practice, or the lexicographically first course
+for an association. Cross-course prerequisites participate in the same global
+DAG. Leave courses in separate components when no defensible relationship
+exists.
 
 ## Structural and Revision Audit
 
 Run the bundled linter and the application validator. Resolve or explicitly audit:
 
 - invalid or duplicate IDs;
-- missing node, edge, or `key_prerequisites` references;
-- missing inter-course endpoints, duplicate inter-course declarations, or catalog-wide node-ID collisions;
+- missing node, capability, activity, criterion, edge, or `key_prerequisites` references;
+- missing release-qualified capability endpoints, duplicate capability edges, or mismatched activity targets;
 - prerequisite cycles and self edges;
 - reversed encompassing edges;
 - `example`/`examples[0]` mismatch;
@@ -361,5 +380,5 @@ Accept the graph only when all answers are yes:
 - Are hidden and forward prerequisites eliminated?
 - Is every hard edge backed by a task-level dependency witness?
 - Are encompassing edges derived from actual problem work and directed later-to-earlier?
-- Are all inter-course edges qualified, singly owned, endpoint-valid, and justified without forcing unrelated subjects into one component?
+- Are all cross-course capability edges release-qualified, singly owned, endpoint-valid, and justified without forcing unrelated subjects into one component?
 - Does structural validation pass without placeholders or dangling references?

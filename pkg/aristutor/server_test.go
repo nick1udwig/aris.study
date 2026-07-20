@@ -20,6 +20,12 @@ func TestHTTPHandlerServesLearnerFrontendAndAPI(t *testing.T) {
 	if err := os.WriteFile(dir+"/index.html", []byte("<h1>Aristutor learner app</h1>"), 0o644); err != nil {
 		t.Fatalf("WriteFile() error = %v", err)
 	}
+	if err := os.Mkdir(filepath.Join(dir, "src"), 0o755); err != nil {
+		t.Fatalf("Mkdir(src) error = %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "src", "styles.css"), []byte("body { color: black; }"), 0o644); err != nil {
+		t.Fatalf("WriteFile(styles) error = %v", err)
+	}
 	service := NewService(newTestStore(t), stubPlanner{})
 	handler := NewHTTPHandlerWithFrontend(service, dir)
 
@@ -27,6 +33,18 @@ func TestHTTPHandlerServesLearnerFrontendAndAPI(t *testing.T) {
 	handler.ServeHTTP(frontend, httptest.NewRequest(http.MethodGet, "/", nil))
 	if frontend.Code != http.StatusOK || !bytes.Contains(frontend.Body.Bytes(), []byte("Aristutor learner app")) {
 		t.Fatalf("frontend response = %d %q", frontend.Code, frontend.Body.String())
+	}
+	if got := frontend.Header().Get("Cache-Control"); got != "no-cache" {
+		t.Fatalf("frontend Cache-Control = %q, want no-cache", got)
+	}
+
+	stylesheet := httptest.NewRecorder()
+	handler.ServeHTTP(stylesheet, httptest.NewRequest(http.MethodGet, "/src/styles.css?v=current", nil))
+	if stylesheet.Code != http.StatusOK || !strings.Contains(stylesheet.Body.String(), "color: black") {
+		t.Fatalf("stylesheet response = %d %q", stylesheet.Code, stylesheet.Body.String())
+	}
+	if got := stylesheet.Header().Get("Cache-Control"); got != "no-cache" {
+		t.Fatalf("stylesheet Cache-Control = %q, want no-cache", got)
 	}
 
 	health := httptest.NewRecorder()
@@ -70,7 +88,7 @@ func TestHTTPHandlerServesOnlyRegisteredFrontendVendorPackages(t *testing.T) {
 func TestCourseCatalogOmitsAssessmentAndLessonContent(t *testing.T) {
 	service := NewService(newTestStore(t), stubPlanner{})
 	recorder := httptest.NewRecorder()
-	NewHTTPHandler(service).ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/catalog", nil))
+	newAuthorizedTestHandler(t, service).ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/catalog", nil))
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("catalog status = %d body=%s", recorder.Code, recorder.Body.String())
 	}
@@ -89,7 +107,7 @@ func TestCourseCatalogOmitsAssessmentAndLessonContent(t *testing.T) {
 
 func TestDebugRuntimeAndRawNodeAreGated(t *testing.T) {
 	service := NewService(newTestStore(t), stubPlanner{})
-	handler := NewHTTPHandler(service)
+	handler := newAuthorizedTestHandler(t, service)
 
 	config := httptest.NewRecorder()
 	handler.ServeHTTP(config, httptest.NewRequest(http.MethodGet, "/runtime-config", nil))
@@ -107,7 +125,7 @@ func TestDebugRuntimeAndRawNodeAreGated(t *testing.T) {
 
 	service.DebugUI = true
 	service.GraphViewerURL = "http://127.0.0.1:5174"
-	handler = NewHTTPHandler(service)
+	handler = newAuthorizedTestHandler(t, service)
 	debugConfig := httptest.NewRecorder()
 	handler.ServeHTTP(debugConfig, httptest.NewRequest(http.MethodGet, "/runtime-config", nil))
 	if debugConfig.Code != http.StatusOK || !strings.Contains(debugConfig.Body.String(), `"graph_viewer_url":"http://127.0.0.1:5174"`) {
@@ -130,7 +148,7 @@ func TestDiagnosticDeleteCancelsPlacement(t *testing.T) {
 	}
 	recorder := httptest.NewRecorder()
 	request := httptest.NewRequest(http.MethodDelete, "/learners/reader/courses/tmaw/diagnostic", nil)
-	NewHTTPHandler(service).ServeHTTP(recorder, request)
+	newAuthorizedTestHandler(t, service).ServeHTTP(recorder, request)
 	if recorder.Code != http.StatusOK || !strings.Contains(recorder.Body.String(), `"status":"cancelled"`) {
 		t.Fatalf("cancel diagnostic response = %d %q", recorder.Code, recorder.Body.String())
 	}
@@ -144,22 +162,30 @@ func TestDiagnosticDeleteCancelsPlacement(t *testing.T) {
 }
 
 func TestDebugReviewCanRunBeforeDueDate(t *testing.T) {
-	service := NewService(newTestStore(t), stubPlanner{})
+	store := newTestStore(t)
+	service := NewService(store, stubPlanner{})
 	service.DebugUI = true
 	if _, err := service.CreateLearner("reader"); err != nil {
 		t.Fatalf("CreateLearner() error = %v", err)
 	}
-	profile, err := service.RecordLessonCompleted("reader", "tmaw", "session", "active-learning", 2, 2)
+	_, err := service.RecordLessonCompleted("reader", "tmaw", "session", "active-learning", 2, 2)
 	if err != nil {
 		t.Fatalf("RecordLessonCompleted() error = %v", err)
 	}
-	if review := profile.Reviews["active-learning"]; review.DueAt.IsZero() || !review.DueAt.After(time.Now()) {
-		t.Fatalf("scheduled review = %+v, want future due date", review)
+	observedAt := time.Now().UTC()
+	appendTestCapabilityEvidence(t, store, "reader", "tmaw", "tmaw@test", "session", "active-learning", "active-learning-core", observedAt)
+	profile, err := service.Learner("reader")
+	if err != nil {
+		t.Fatal(err)
+	}
+	reference := CapabilityRef{CourseID: "tmaw", ReleaseID: "tmaw@test", CapabilityID: "active-learning-core"}
+	if state := profile.CapabilityState[reference.QualifiedID()]; state.NextReviewAt.IsZero() || !state.NextReviewAt.After(observedAt) {
+		t.Fatalf("scheduled capability review = %+v, want future due date", state)
 	}
 
 	body := bytes.NewBufferString(`{"node_id":"active-learning"}`)
 	recorder := httptest.NewRecorder()
-	NewHTTPHandler(service).ServeHTTP(recorder, httptest.NewRequest(http.MethodPost, "/learners/reader/courses/tmaw/debug-review", body))
+	newAuthorizedTestHandler(t, service).ServeHTTP(recorder, httptest.NewRequest(http.MethodPost, "/learners/reader/courses/tmaw/debug-review", body))
 	if recorder.Code != http.StatusCreated {
 		t.Fatalf("debug review status = %d body=%s", recorder.Code, recorder.Body.String())
 	}
@@ -169,6 +195,52 @@ func TestDebugReviewCanRunBeforeDueDate(t *testing.T) {
 	}
 	if work.Item.Type != QueueReview || work.Item.NodeID != "active-learning" || !work.Item.DebugForce {
 		t.Fatalf("forced review item = %+v", work.Item)
+	}
+}
+
+func TestDebugReviewSerializesWithLocalQueueCreation(t *testing.T) {
+	store := newTestStore(t)
+	service := NewService(store, stubPlanner{})
+	service.DebugUI = true
+	if _, err := service.CreateLearner("reader"); err != nil {
+		t.Fatal(err)
+	}
+	appendTestCapabilityEvidence(
+		t, store, "reader", "tmaw", "tmaw@test", "session",
+		"active-learning", "active-learning-core", time.Now().UTC(),
+	)
+
+	type debugReviewResult struct {
+		queue LessonQueue
+		err   error
+	}
+	started := make(chan struct{})
+	result := make(chan debugReviewResult, 1)
+	service.queues.mu.Lock()
+	go func() {
+		close(started)
+		queue, err := service.StartDebugReviewNow("reader", "tmaw", "active-learning")
+		result <- debugReviewResult{queue: queue, err: err}
+	}()
+	<-started
+	select {
+	case outcome := <-result:
+		service.queues.mu.Unlock()
+		t.Fatalf("debug review bypassed queue coordinator: queue=%+v error=%v", outcome.queue, outcome.err)
+	case <-time.After(50 * time.Millisecond):
+		service.queues.mu.Unlock()
+	}
+
+	outcome := <-result
+	if outcome.err != nil {
+		t.Fatalf("StartDebugReviewNow() error = %v", outcome.err)
+	}
+	floor, err := service.EnsureQueueFloor("reader", "tmaw")
+	if err != nil {
+		t.Fatalf("EnsureQueueFloor() error = %v", err)
+	}
+	if floor.ID != outcome.queue.ID || len(floor.Items) != 1 || !floor.Items[0].DebugForce {
+		t.Fatalf("queue floor replaced forced review: debug=%+v floor=%+v", outcome.queue, floor)
 	}
 }
 
@@ -194,14 +266,14 @@ func TestDebugProblemSkipIsGatedAndNeverCallsEvaluator(t *testing.T) {
 	}`, queue.SessionID, queue.ID))
 
 	blocked := httptest.NewRecorder()
-	NewHTTPHandler(service).ServeHTTP(blocked, httptest.NewRequest(http.MethodPost, "/learners/reader/courses/tmaw/debug-skip-problem", bytes.NewReader(payload)))
+	newAuthorizedTestHandler(t, service).ServeHTTP(blocked, httptest.NewRequest(http.MethodPost, "/learners/reader/courses/tmaw/debug-skip-problem", bytes.NewReader(payload)))
 	if blocked.Code != http.StatusNotFound {
 		t.Fatalf("disabled debug skip status = %d, want 404", blocked.Code)
 	}
 
 	service.DebugUI = true
 	accepted := httptest.NewRecorder()
-	NewHTTPHandler(service).ServeHTTP(accepted, httptest.NewRequest(http.MethodPost, "/learners/reader/courses/tmaw/debug-skip-problem", bytes.NewReader(payload)))
+	newAuthorizedTestHandler(t, service).ServeHTTP(accepted, httptest.NewRequest(http.MethodPost, "/learners/reader/courses/tmaw/debug-skip-problem", bytes.NewReader(payload)))
 	if accepted.Code != http.StatusOK || !strings.Contains(accepted.Body.String(), `"evaluator":"debug-skip"`) {
 		t.Fatalf("debug skip response = %d %q", accepted.Code, accepted.Body.String())
 	}
@@ -232,8 +304,7 @@ func TestCourseMediaEndpointServesDeclaredAssociatedFile(t *testing.T) {
 	if err := os.WriteFile(interactivePath, []byte(`<button>move point</button><script>document.body.dataset.ready="yes"</script>`), 0o644); err != nil {
 		t.Fatalf("WriteFile() error = %v", err)
 	}
-	course := MathAcademyWayCourse()
-	course.ID = "media-course"
+	course := reidentifyTestCourse(MathAcademyWayCourse(), "media-course")
 	course.MediaAssets = []MediaAsset{
 		{ID: "diagram", Kind: MediaImage, Src: "assets/diagram.svg", MIMEType: "image/svg+xml"},
 		{ID: "interactive-plot", Kind: MediaInteractive, Src: "assets/plot.html", MIMEType: "text/html", FallbackAssetID: "diagram"},
@@ -242,7 +313,7 @@ func TestCourseMediaEndpointServesDeclaredAssociatedFile(t *testing.T) {
 	service := NewService(NewStoreWithCourseRoot(t.TempDir(), courseRoot), stubPlanner{})
 
 	recorder := httptest.NewRecorder()
-	NewHTTPHandler(service).ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/courses/media-course/media/diagram", nil))
+	newAuthorizedTestHandler(t, service).ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/courses/media-course/media/diagram", nil))
 	if recorder.Code != http.StatusOK || recorder.Header().Get("Content-Type") != "image/svg+xml" || !strings.Contains(recorder.Body.String(), "rate") {
 		t.Fatalf("media response = %d type=%q body=%q", recorder.Code, recorder.Header().Get("Content-Type"), recorder.Body.String())
 	}
@@ -251,7 +322,7 @@ func TestCourseMediaEndpointServesDeclaredAssociatedFile(t *testing.T) {
 	}
 
 	interactive := httptest.NewRecorder()
-	NewHTTPHandler(service).ServeHTTP(interactive, httptest.NewRequest(http.MethodGet, "/courses/media-course/media/interactive-plot", nil))
+	newAuthorizedTestHandler(t, service).ServeHTTP(interactive, httptest.NewRequest(http.MethodGet, "/courses/media-course/media/interactive-plot", nil))
 	if interactive.Code != http.StatusOK || !strings.Contains(interactive.Header().Get("Content-Security-Policy"), "sandbox allow-scripts") || !strings.Contains(interactive.Header().Get("Content-Security-Policy"), "connect-src 'none'") {
 		t.Fatalf("interactive response = %d csp=%q", interactive.Code, interactive.Header().Get("Content-Security-Policy"))
 	}
@@ -284,7 +355,7 @@ func TestGeneralTutorEndpoint(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/learners/reader/ask", body)
 	req.Header.Set("Content-Type", "application/json")
 	recorder := httptest.NewRecorder()
-	NewHTTPHandler(service).ServeHTTP(recorder, req)
+	newAuthorizedTestHandler(t, service).ServeHTTP(recorder, req)
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("ask status = %d body=%s", recorder.Code, recorder.Body.String())
 	}
@@ -314,7 +385,7 @@ func TestReportEndpointLogsLearnerMessageAsError(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/learners/reader/courses/tmaw/report", body)
 	req.Header.Set("Content-Type", "application/json")
 	recorder := httptest.NewRecorder()
-	NewHTTPHandler(service).ServeHTTP(recorder, req)
+	newAuthorizedTestHandler(t, service).ServeHTTP(recorder, req)
 	if recorder.Code != http.StatusAccepted {
 		t.Fatalf("report status = %d body=%s", recorder.Code, recorder.Body.String())
 	}
@@ -336,7 +407,7 @@ func TestFinishEndpointGeneratesNextQueueInBackground(t *testing.T) {
 		{{Type: QueueLesson, NodeID: "direct-instruction", Reason: "next root"}},
 	}}
 	service := NewService(store, planner)
-	service.Evaluator = &recordingAnswerEvaluator{evaluation: AnswerEvaluation{Satisfactory: true, Evaluator: "test"}}
+	service.Evaluator = &recordingAnswerEvaluator{evaluation: satisfactoryTestAnswerEvaluation()}
 	if _, err := service.CreateLearner("learner"); err != nil {
 		t.Fatalf("CreateLearner() error = %v", err)
 	}
@@ -364,7 +435,7 @@ func TestFinishEndpointGeneratesNextQueueInBackground(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/learners/learner/courses/tmaw/finish", bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	recorder := httptest.NewRecorder()
-	NewHTTPHandler(service).ServeHTTP(recorder, req)
+	newAuthorizedTestHandler(t, service).ServeHTTP(recorder, req)
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("finish status = %d body=%s", recorder.Code, recorder.Body.String())
 	}
@@ -372,6 +443,7 @@ func TestFinishEndpointGeneratesNextQueueInBackground(t *testing.T) {
 	for time.Now().Before(deadline) {
 		recent, err := service.RecentQueue("learner", "tmaw")
 		if err == nil && recent.ID != queue.ID && len(recent.Items) == 1 && recent.Items[0].NodeID == "direct-instruction" {
+			service.WaitForQueueReplenishments()
 			return
 		}
 		time.Sleep(10 * time.Millisecond)
@@ -406,7 +478,7 @@ func TestLessonBetEndpointReturnsChallengeWork(t *testing.T) {
 	recorder := httptest.NewRecorder()
 	request := httptest.NewRequest(http.MethodPost, "/learners/learner/courses/tmaw/bet", bytes.NewReader(body))
 	request.Header.Set("Content-Type", "application/json")
-	NewHTTPHandler(service).ServeHTTP(recorder, request)
+	newAuthorizedTestHandler(t, service).ServeHTTP(recorder, request)
 	if recorder.Code != http.StatusCreated {
 		t.Fatalf("lesson bet status = %d body=%s", recorder.Code, recorder.Body.String())
 	}
@@ -430,7 +502,7 @@ func TestNextEndpointReturnsLocalItemThenAppendsPlannerItemsAsync(t *testing.T) 
 		t.Fatalf("CreateLearner() error = %v", err)
 	}
 	recorder := httptest.NewRecorder()
-	NewHTTPHandler(service).ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/learners/learner/courses/tmaw/next", nil))
+	newAuthorizedTestHandler(t, service).ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/learners/learner/courses/tmaw/next", nil))
 	if recorder.Code != http.StatusOK {
 		close(planner.release)
 		t.Fatalf("next status = %d body=%s", recorder.Code, recorder.Body.String())
@@ -473,6 +545,45 @@ func TestNextEndpointReturnsLocalItemThenAppendsPlannerItemsAsync(t *testing.T) 
 		t.Fatalf("RecentQueue() after release error = %v", err)
 	}
 	t.Fatalf("async replenished queue = %+v, want same id and two items", after)
+}
+
+func TestBackgroundReplenishmentRetriesInvalidPlannerQueue(t *testing.T) {
+	store := newTestStore(t)
+	planner := &sequencePlanner{items: [][]QueueItem{
+		{{Type: QueueLesson, Reason: "missing node id"}},
+		{{Type: QueueLesson, NodeID: "direct-instruction", Reason: "valid retry"}},
+	}}
+	service := NewService(store, planner)
+	if _, err := service.CreateLearner("learner"); err != nil {
+		t.Fatal(err)
+	}
+	initial, err := service.EnsureQueueFloor("learner", "tmaw")
+	if err != nil {
+		t.Fatalf("EnsureQueueFloor() error = %v", err)
+	}
+	validNode := ID("active-learning")
+	if initial.Items[0].NodeID == validNode {
+		validNode = "direct-instruction"
+	}
+	planner.items[1][0].NodeID = validNode
+
+	api := httpAPI{service: service}
+	api.replenishQueueIfLowAsync("learner", "tmaw")
+	service.WaitForQueueReplenishments()
+
+	planner.mu.Lock()
+	calls := planner.calls
+	planner.mu.Unlock()
+	if calls != 2 {
+		t.Fatalf("planner calls = %d, want one validation retry", calls)
+	}
+	recent, err := service.RecentQueue("learner", "tmaw")
+	if err != nil {
+		t.Fatalf("RecentQueue() error = %v", err)
+	}
+	if recent.ID != initial.ID || len(recent.Items) != 2 || recent.Items[1].NodeID != validNode {
+		t.Fatalf("retried queue = %+v, want valid planner complement on original local queue", recent)
+	}
 }
 
 type sequencePlanner struct {

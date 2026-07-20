@@ -21,9 +21,7 @@ func TestRemediationCaseQueuesPrerequisitesThenRetestAndRecovers(t *testing.T) {
 		t.Fatalf("CreateLearner() error = %v", err)
 	}
 	for _, prerequisite := range []ID{"knowledge-frontier", "non-interference", "repetition-compression"} {
-		if _, err := service.RecordLessonCompleted("learner", "tmaw", "setup", prerequisite, 1, 1); err != nil {
-			t.Fatalf("master prerequisite %s: %v", prerequisite, err)
-		}
+		appendTestCapabilityEvidence(t, store, "learner", "tmaw", "tmaw@test", "setup", prerequisite, prerequisite+"-core", time.Now().UTC())
 	}
 	for attempt := 0; attempt < 2; attempt++ {
 		if _, err := service.RecordLessonFailed("learner", "tmaw", "session", "lesson-queue", "lesson-queue-core", "failed queue construction"); err != nil {
@@ -71,10 +69,9 @@ func TestRemediationCaseQueuesPrerequisitesThenRetestAndRecovers(t *testing.T) {
 	if len(retestQueue.Items) != 1 || retestQueue.Items[0].Type != QueueRetest || retestQueue.Items[0].NodeID != "lesson-queue" {
 		t.Fatalf("retest queue = %+v", retestQueue.Items)
 	}
-	if _, err := service.recordLessonCompleted("learner", "tmaw", retestQueue.SessionID, "lesson-queue", LessonCompletedPayload{
-		Correct: 1, Total: 1, RemediationID: remediation.ID,
-	}); err != nil {
-		t.Fatalf("complete retest: %v", err)
+	appendTestCapabilityEvidence(t, store, "learner", "tmaw", "tmaw@test", retestQueue.SessionID, "lesson-queue", "lesson-queue-core", time.Now().UTC())
+	if _, err := service.recordLessonCompleted("learner", "tmaw", retestQueue.SessionID, "lesson-queue", LessonCompletedPayload{Correct: 1, Total: 1, RemediationID: remediation.ID}); err != nil {
+		t.Fatal(err)
 	}
 	profile, err = service.Learner("learner")
 	if err != nil {
@@ -84,7 +81,7 @@ func TestRemediationCaseQueuesPrerequisitesThenRetestAndRecovers(t *testing.T) {
 	if recovered.Status != RemediationRecovered || recovered.CompletedAt.IsZero() || recovered.LastOutcome != "target retest succeeded" {
 		t.Fatalf("recovered case = %+v", recovered)
 	}
-	if _, exists := profile.Metadata["failure_count:lesson-queue:lesson-queue-core"]; exists {
+	if _, exists := profile.Metadata["failure_count:tmaw::tmaw@test::lesson-queue-core"]; exists {
 		t.Fatal("successful retest should reset the target failure counter")
 	}
 
@@ -109,9 +106,7 @@ func TestOpenRemediationInterruptsUnrelatedActiveQueue(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, prerequisite := range []ID{"knowledge-frontier", "non-interference", "repetition-compression"} {
-		if _, err := service.RecordLessonCompleted("learner", "tmaw", "setup", prerequisite, 1, 1); err != nil {
-			t.Fatal(err)
-		}
+		appendTestCapabilityEvidence(t, store, "learner", "tmaw", "tmaw@test", "setup", prerequisite, prerequisite+"-core", time.Now().UTC())
 	}
 	for attempt := 0; attempt < 2; attempt++ {
 		if _, err := service.RecordLessonFailed("learner", "tmaw", "failure", "lesson-queue", "lesson-queue-core", "repeated queue failure"); err != nil {
@@ -132,12 +127,12 @@ func TestOpenRemediationInterruptsUnrelatedActiveQueue(t *testing.T) {
 }
 
 func TestRemediationEscalatesAfterTwoFailedTargetRetests(t *testing.T) {
-	course := MathAcademyWayCourse()
+	course := finalizeTestCourse(MathAcademyWayCourse(), "tmaw@test")
 	profile := NewLearnerProfile("learner")
 	caseID := ID("remediation")
 	profile.Remediations[caseID] = RemediationCase{
 		ID: caseID, Target: NodeRef{CourseID: course.ID, NodeID: "lesson-queue"},
-		KnowledgePointID: "lesson-queue-core", Status: RemediationOpen,
+		TargetCapability: testCapabilityReference(course, "lesson-queue-core"), Status: RemediationOpen,
 		CompletedPrerequisites: map[string]bool{},
 	}
 	for attempt := 0; attempt < 2; attempt++ {
@@ -158,21 +153,26 @@ func TestRemediationEscalatesAfterTwoFailedTargetRetests(t *testing.T) {
 }
 
 func TestFailedRemediationRetrievalFallsBackToRelearning(t *testing.T) {
-	course := MathAcademyWayCourse()
+	course := finalizeTestCourse(MathAcademyWayCourse(), "tmaw@test")
 	curriculum, err := NewCurriculumGraph(map[ID]Course{course.ID: course})
 	if err != nil {
 		t.Fatalf("NewCurriculumGraph() error = %v", err)
 	}
 	profile := NewLearnerProfile("learner")
-	profile.Mastery["active-learning"] = MasteryRecord{IsMastered: true}
+	setTestNodeReady(&profile, course, "active-learning", time.Now().Add(-24*time.Hour))
 	caseID := ID("remediation")
-	prerequisite := NodeRef{CourseID: course.ID, NodeID: "active-learning"}
+	prerequisite := testCapabilityReference(course, "active-learning-core")
 	profile.Remediations[caseID] = RemediationCase{
 		ID: caseID, Target: NodeRef{CourseID: course.ID, NodeID: "testing-effect"},
-		Status: RemediationOpen, Prerequisites: []NodeRef{prerequisite},
-		CompletedPrerequisites: map[string]bool{nodeRefKey(prerequisite): false},
+		TargetCapability: testCapabilityReference(course, "testing-effect-core"),
+		Status:           RemediationOpen, Prerequisites: []CapabilityRef{prerequisite},
+		CompletedPrerequisites: map[string]bool{prerequisite.QualifiedID(): false},
 	}
-	event, err := NewEvent(EventReviewCompleted, profile.LearnerID, course.ID, "session", prerequisite.NodeID, ReviewCompletedPayload{
+	failure := validTestEvidence(prerequisite)
+	failure.RollupNode = NodeRef{CourseID: course.ID, NodeID: "active-learning"}
+	failure.Outcome, failure.Score, failure.Context = EvidenceUnsatisfactory, 0, EvidenceContextUnprimed
+	applyTestEvidenceEvent(t, &profile, "remediation-failure", time.Now(), failure)
+	event, err := NewEvent(EventReviewCompleted, profile.LearnerID, course.ID, "session", "active-learning", ReviewCompletedPayload{
 		Correct: 0, Total: 1, RemediationID: caseID,
 	})
 	if err != nil {
@@ -181,17 +181,103 @@ func TestFailedRemediationRetrievalFallsBackToRelearning(t *testing.T) {
 	if err := ApplyEvent(&profile, map[ID]Course{course.ID: course}, event); err != nil {
 		t.Fatalf("ApplyEvent() error = %v", err)
 	}
-	if profile.Mastery[prerequisite.NodeID].IsMastered {
-		t.Fatal("failed targeted retrieval should retract mastery evidence")
+	if capabilitySatisfied(profile, prerequisite, CapabilityReadyToLayer) {
+		t.Fatal("high-confidence unprimed failure should require recovery")
 	}
 	items := appendRemediationItems(course, curriculum, profile, nil, 5)
-	if len(items) != 1 || items[0].Type != QueueLesson || items[0].NodeID != prerequisite.NodeID {
+	if len(items) != 1 || items[0].Type != QueueLesson || items[0].NodeID != "active-learning" {
 		t.Fatalf("remediation items = %+v, want relearning lesson", items)
+	}
+	if len(items[0].ReviewOf) != 0 {
+		t.Fatalf("relearning item review_of = %+v, want acquisition without a review claim", items[0].ReviewOf)
+	}
+}
+
+func TestRemediationRetrievalDoesNotRequireOrdinaryReviewDue(t *testing.T) {
+	course := finalizeTestCourse(MathAcademyWayCourse(), "tmaw@test")
+	curriculum, err := NewCurriculumGraph(map[ID]Course{course.ID: course})
+	if err != nil {
+		t.Fatalf("NewCurriculumGraph() error = %v", err)
+	}
+	profile := NewLearnerProfile("learner")
+	setTestNodeReady(&profile, course, "active-learning", time.Now().Add(-time.Hour))
+	prerequisite := testCapabilityReference(course, "active-learning-core")
+	profile.Remediations["case"] = RemediationCase{
+		ID: "case", Target: NodeRef{CourseID: course.ID, NodeID: "testing-effect"},
+		TargetCapability: testCapabilityReference(course, "testing-effect-core"),
+		Status:           RemediationOpen, Prerequisites: []CapabilityRef{prerequisite},
+		CompletedPrerequisites: map[string]bool{prerequisite.QualifiedID(): false},
+	}
+
+	items := appendRemediationItems(course, curriculum, profile, nil, 1)
+	if len(items) != 1 || items[0].Type != QueueRemedy || len(items[0].ReviewOf) != 1 {
+		t.Fatalf("remediation items = %+v, want one explicit retrieval", items)
+	}
+	queue := LessonQueue{CourseID: course.ID, CreatedAt: time.Now(), Items: items}
+	if err := curriculum.ValidateQueue(queue, profile, fixedTestClock{at: time.Now()}); err != nil {
+		t.Fatalf("ValidateQueue(remediation retrieval) error = %v", err)
+	}
+	queue.Items[0].ReviewOf = []CapabilityRef{profile.Remediations["case"].TargetCapability}
+	if err := curriculum.ValidateQueue(queue, profile, fixedTestClock{at: time.Now()}); err == nil || !strings.Contains(err.Error(), "exact remediation prerequisite") {
+		t.Fatalf("ValidateQueue(wrong remediation capability) error = %v", err)
+	}
+}
+
+func TestQueueRejectsRemedyWithoutDurableCase(t *testing.T) {
+	course := finalizeTestCourse(MathAcademyWayCourse(), "tmaw@test")
+	curriculum, err := NewCurriculumGraph(map[ID]Course{course.ID: course})
+	if err != nil {
+		t.Fatalf("NewCurriculumGraph() error = %v", err)
+	}
+	profile := NewLearnerProfile("learner")
+	queue := LessonQueue{
+		CourseID: course.ID, CreatedAt: time.Now(),
+		Items: []QueueItem{{Type: QueueRemedy, NodeID: "active-learning"}},
+	}
+	if err := curriculum.ValidateQueue(queue, profile, fixedTestClock{at: time.Now()}); err == nil {
+		t.Fatal("ValidateQueue() accepted a remedy without a durable remediation case")
+	}
+}
+
+func TestQueueRejectsReviewWithoutExactCapabilityIdentity(t *testing.T) {
+	course := finalizeTestCourse(MathAcademyWayCourse(), "tmaw@test")
+	curriculum, err := NewCurriculumGraph(map[ID]Course{course.ID: course})
+	if err != nil {
+		t.Fatalf("NewCurriculumGraph() error = %v", err)
+	}
+	profile := NewLearnerProfile("learner")
+	queue := LessonQueue{
+		CourseID: course.ID, CreatedAt: time.Now(),
+		Items: []QueueItem{{Type: QueueReview, NodeID: "active-learning"}},
+	}
+	err = curriculum.ValidateQueue(queue, profile, fixedTestClock{at: time.Now()})
+	if err == nil || !strings.Contains(err.Error(), "exact capability") {
+		t.Fatalf("ValidateQueue() error = %v, want missing capability identity", err)
+	}
+}
+
+func TestQueueRejectsDiagnosticOutsidePlacementStateMachine(t *testing.T) {
+	course := finalizeTestCourse(MathAcademyWayCourse(), "tmaw@test")
+	curriculum, err := NewCurriculumGraph(map[ID]Course{course.ID: course})
+	if err != nil {
+		t.Fatalf("NewCurriculumGraph() error = %v", err)
+	}
+	profile := NewLearnerProfile("learner")
+	queue := LessonQueue{
+		CourseID: course.ID, CreatedAt: time.Now(),
+		Items: []QueueItem{{Type: QueueDiagnostic, NodeID: "active-learning"}},
+	}
+	if err := curriculum.ValidateQueue(queue, profile, fixedTestClock{at: time.Now()}); err == nil || !strings.Contains(err.Error(), "no active diagnostic") {
+		t.Fatalf("ValidateQueue() error = %v, want diagnostic state-machine rejection", err)
 	}
 }
 
 func TestOpenRemediationBlocksStaleOrdinaryTargetLesson(t *testing.T) {
-	course := MathAcademyWayCourse()
+	course := finalizeTestCourse(MathAcademyWayCourse(), "tmaw@test")
+	curriculum, err := NewCurriculumGraph(map[ID]Course{course.ID: course})
+	if err != nil {
+		t.Fatalf("NewCurriculumGraph() error = %v", err)
+	}
 	graph, err := NewGraph(course)
 	if err != nil {
 		t.Fatalf("NewGraph() error = %v", err)
@@ -205,7 +291,7 @@ func TestOpenRemediationBlocksStaleOrdinaryTargetLesson(t *testing.T) {
 	if items := actionableQueueItems(queue, profile, graph, time.Now(), false); len(items) != 0 {
 		t.Fatalf("actionable stale target lesson = %+v", items)
 	}
-	if err := graph.ValidateQueue(queue, profile, fixedTestClock{at: time.Now()}); err == nil {
+	if err := curriculum.ValidateQueue(queue, profile, fixedTestClock{at: time.Now()}); err == nil {
 		t.Fatal("ValidateQueue() should reject an ordinary lesson that bypasses remediation")
 	}
 }
@@ -323,6 +409,68 @@ func TestContentVersionChangesWhenProblemChanges(t *testing.T) {
 	}
 }
 
+func TestLessonContentVersionsIgnoreProblemBankAdditions(t *testing.T) {
+	course := MathAcademyWayCourse()
+	nodeBefore, err := contentVersion(course, "active-learning", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	pointBefore, err := contentVersion(course, "active-learning", "active-learning-core", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for nodeIndex := range course.Nodes {
+		if course.Nodes[nodeIndex].ID != "active-learning" {
+			continue
+		}
+		for pointIndex := range course.Nodes[nodeIndex].KnowledgePoints {
+			point := &course.Nodes[nodeIndex].KnowledgePoints[pointIndex]
+			if point.ID != "active-learning-core" {
+				continue
+			}
+			point.Problems = append(point.Problems, Problem{
+				ID: "new-approved-adjunct", Type: ProblemWritten,
+				Prompt: "Apply the idea in a new situation.", Rubric: "Uses the idea correctly.",
+				SampleAnswer: "A correct application.", ReservedForReview: testProblemReservation(true),
+			})
+		}
+	}
+	nodeAfterAddition, err := contentVersion(course, "active-learning", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	pointAfterAddition, err := contentVersion(course, "active-learning", "active-learning-core", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if nodeAfterAddition != nodeBefore || pointAfterAddition != pointBefore {
+		t.Fatalf("problem-bank append changed lesson versions: node %q -> %q; point %q -> %q", nodeBefore, nodeAfterAddition, pointBefore, pointAfterAddition)
+	}
+
+	for nodeIndex := range course.Nodes {
+		if course.Nodes[nodeIndex].ID != "active-learning" {
+			continue
+		}
+		for pointIndex := range course.Nodes[nodeIndex].KnowledgePoints {
+			if course.Nodes[nodeIndex].KnowledgePoints[pointIndex].ID == "active-learning-core" {
+				course.Nodes[nodeIndex].KnowledgePoints[pointIndex].Exposition += " Revised instruction."
+			}
+		}
+	}
+	nodeAfterInstruction, err := contentVersion(course, "active-learning", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	pointAfterInstruction, err := contentVersion(course, "active-learning", "active-learning-core", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if nodeAfterInstruction == nodeBefore || pointAfterInstruction == pointBefore {
+		t.Fatalf("instruction edit did not change lesson versions: node=%q point=%q", nodeAfterInstruction, pointAfterInstruction)
+	}
+}
+
 func TestServedContentVersionChangesWhenInteractiveMediaChanges(t *testing.T) {
 	dataRoot, courseRoot := t.TempDir(), t.TempDir()
 	directory := filepath.Join(courseRoot, "media-course")
@@ -386,7 +534,7 @@ func TestContentAnalyticsAndTriageHTTPRoutes(t *testing.T) {
 	if err != nil || len(signals) != 1 {
 		t.Fatalf("ContentSignals() = %+v, %v", signals, err)
 	}
-	handler := NewHTTPHandler(service)
+	handler := newAuthorizedTestHandler(t, service)
 	analytics := httptest.NewRecorder()
 	handler.ServeHTTP(analytics, httptest.NewRequest(http.MethodGet, "/analytics/content?course=tmaw", nil))
 	if analytics.Code != http.StatusOK || !bytes.Contains(analytics.Body.Bytes(), []byte(`"needs_review":true`)) {

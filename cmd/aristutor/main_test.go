@@ -12,6 +12,31 @@ import (
 	"aristutor/pkg/aristutor"
 )
 
+func TestGenerateItemsAcceptsExplicitModelAndSkillFlags(t *testing.T) {
+	err := generateItems([]string{
+		"--model", "author-model",
+		"--review-model", "review-model",
+		"--evaluator-model", "evaluator-model",
+		"--skill", "item-author",
+	})
+	if err == nil || !strings.Contains(err.Error(), "--course ID --release ID --capability ID --model MODEL --skill SKILL") {
+		t.Fatalf("generateItems() error = %v, want exact-target usage after accepting model and skill flags", err)
+	}
+}
+
+func TestServeAcceptsRuntimeFreshItemModelAndSkillFlags(t *testing.T) {
+	err := serve([]string{
+		"--fresh-item-runtime",
+		"--fresh-item-model", "author-model",
+		"--fresh-item-review-model", "review-model",
+		"--fresh-item-evaluator-model", "evaluator-model",
+		"--fresh-item-skill", "item-author",
+	})
+	if err == nil || !strings.Contains(err.Error(), "--auth-config is required") {
+		t.Fatalf("serve() error = %v, want auth requirement after accepting runtime model and skill flags", err)
+	}
+}
+
 func TestBuildWorkScreensMatchesFrontendRetrievalMode(t *testing.T) {
 	node := aristutor.LessonNode{KnowledgePoints: []aristutor.KnowledgePoint{{
 		ID: "kp", Exposition: "lesson", Example: "example one", Examples: []string{"example two"},
@@ -44,7 +69,7 @@ func TestFinishWorkItemReportsReferenceUse(t *testing.T) {
 		if err := json.Unmarshal(data, &payload); err != nil {
 			t.Fatal(err)
 		}
-		profile := []byte(`{"learner_id":"learner","mastery":{},"reviews":{},"queues":{},"rewards":{}}`)
+		profile := []byte(`{"learner_id":"learner","capability_state":{},"placement_hypotheses":{},"activity_progress":{},"queues":{},"rewards":{}}`)
 		return &http.Response{StatusCode: http.StatusOK, Status: "200 OK", Body: io.NopCloser(strings.NewReader(string(profile))), Header: make(http.Header)}, nil
 	})}
 	if _, _, err := finishWorkItemWithLookup("http://example.test", "learner", "course", "session", aristutor.QueueItem{Type: aristutor.QueueReview, NodeID: "node"}, 1, 1, true); err != nil {
@@ -127,7 +152,34 @@ func TestEmbeddedLearnerTrajectoryRunsThroughProductionHandler(t *testing.T) {
 	courseRoot := t.TempDir()
 	acquisition, review := false, true
 	course := aristutor.Course{
-		ID: "tiny", Title: "Tiny course",
+		SchemaVersion: aristutor.CourseSchemaVersion,
+		ID:            "tiny", ReleaseID: "tiny@test", Title: "Tiny course",
+		Capabilities: []aristutor.Capability{{
+			Ref:  aristutor.CapabilityRef{CourseID: "tiny", ReleaseID: "tiny@test", CapabilityID: "root-kp"},
+			Type: aristutor.CapabilityKnowledgePoint, Title: "Root concept",
+			RollupNode: aristutor.NodeRef{CourseID: "tiny", NodeID: "root"},
+			Criteria: []aristutor.CapabilityCriterion{{
+				ID: "correctness", Title: "Correctness", Description: "Demonstrates the authored capability.", MinimumScore: 0.7,
+			}},
+			EvidencePolicy: aristutor.CapabilityEvidencePolicy{
+				MinimumReadyObservations: 1, MinimumIndependentConfirmations: 1,
+				MinimumAcquisition: 0.7, MinimumConfidence: 0.5, MinimumRetention: 0.65,
+				MinimumTransfer: 0.75, MinimumFluency: 0.7,
+			},
+		}},
+		Activities: []aristutor.ActivityDefinition{{
+			ID: "lesson:tiny:root", Version: "tiny@test", Kind: aristutor.ActivityLesson,
+			Title: "Root", CourseID: "tiny", ReleaseID: "tiny@test", NodeID: "root",
+			CapabilityTargets: []aristutor.CapabilityRef{{CourseID: "tiny", ReleaseID: "tiny@test", CapabilityID: "root-kp"}},
+			Stages: []aristutor.ActivityStage{{
+				ID: "practice", Kind: aristutor.StageAttempt, Title: "Root", EstimatedMinutes: 8,
+				Novelty: aristutor.NoveltyAcquisition, Required: true,
+			}},
+			Support: aristutor.SupportPolicy{
+				MaxAssistanceLevel: 3, AllowedKinds: []string{"hint", "explanation", "example"},
+			},
+			EstimatedMinutes: 8,
+		}},
 		Nodes: []aristutor.LessonNode{{
 			ID: "root", Title: "Root", KnowledgePoints: []aristutor.KnowledgePoint{{
 				ID: "root-kp", Title: "Root concept", Exposition: "Read", Example: "Example",
@@ -143,7 +195,6 @@ func TestEmbeddedLearnerTrajectoryRunsThroughProductionHandler(t *testing.T) {
 				},
 			}},
 		}},
-		Edges: []aristutor.Edge{},
 	}
 	data, err := json.Marshal(course)
 	if err != nil {
@@ -161,7 +212,7 @@ func TestEmbeddedLearnerTrajectoryRunsThroughProductionHandler(t *testing.T) {
 		Steps: []learnerTrajectoryStep{
 			{Action: "runtime_config"}, {Action: "catalog"}, {Action: "create_learner"},
 			{Action: "generate_queue", MaxItems: 1}, {Action: "complete_next"},
-			{Action: "assert_profile", MinMastered: 1},
+			{Action: "assert_profile", MinReadyCapabilities: 1},
 		},
 	}
 	runner := learnerTrajectoryRunner{api: "embedded://test", handler: handler, trajectory: trajectory}

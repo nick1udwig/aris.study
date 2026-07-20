@@ -1,0 +1,29 @@
+{
+  "tokens": [
+    {
+      "token": "replace-with-a-long-random-learner-token",
+      "principal": {
+        "id": "principal-learner",
+        "role": "learner",
+        "tenant_id": "local",
+        "learner_id": "learner"
+      }
+    },
+    {
+      "token": "replace-with-a-long-random-content-admin-token",
+      "principal": {
+        "id": "principal-content-admin",
+        "role": "content_admin",
+        "tenant_id": "local"
+      }
+    },
+    {
+      "token": "replace-with-a-long-random-system-admin-token",
+      "principal": {
+        "id": "principal-system-admin",
+        "role": "system_admin",
+        "tenant_id": "local"
+      }
+    }
+  ]
+}

@@ -27,6 +27,10 @@ Prefer the smallest coherent revision that fixes the issue. Do not interpret “
 
 Run the baseline through the current linter before editing. Record pre-existing diagnostics separately; do not silently attribute or repair unrelated problems unless the user expands scope.
 
+If the baseline predates graph schema v3, first use
+`skills/convert-course-graphs` to produce a v3 baseline. Do not add a runtime
+adapter, compatibility alias, or dual-format authoring path.
+
 ## Choose a revision mode
 
 Use one or combine several:
@@ -37,7 +41,10 @@ Use one or combine several:
 4. **Media maintenance:** Add, replace, retarget, or remove image, video, audio, or interactive assets.
 5. **Audit-only:** Compare a candidate with its baseline and report impact without editing.
 
-For any edit, inspect the containing knowledge point, its lesson node, direct prerequisite and postrequisite neighbors, `key_prerequisites`, encompassing edges, and every inter-course edge touching the node. Local text can have nonlocal scheduling or assessment effects across course files.
+For any edit, inspect the containing capability contract, its presentation
+node and activity, direct prerequisite and postrequisite capabilities,
+`key_prerequisites`, encompassing edges, and every cross-course capability edge
+touching it. Local text can have nonlocal scheduling or assessment effects.
 
 Also inspect the knowledge point's acquisition/review partition. Changing `reserved_for_review` changes when a problem can be served. Preserve the problem ID only when its assessed meaning remains stable, and do not move a case out of the reserve merely to increase initial-practice count.
 
@@ -51,15 +58,18 @@ Review the reported thin banks rather than padding them. The runtime and linter 
 
 ## Protect learner-state semantics
 
-IDs are persistent semantic keys, not cosmetic slugs.
-
-Node IDs must currently remain unique across the loaded catalog because mastery and review projections use bare node IDs. Before adding or renaming a node, scan every canonical course. Treat a collision repair as migration-sensitive for any published node; do not silently qualify an existing ID merely to satisfy catalog validation.
+Release-qualified references are persistent semantic keys, not cosmetic slugs.
+A published release is immutable. A materially changed capability contract,
+dependency, or activity version requires a new release; alpha data may instead
+be reset deliberately. Node IDs are course-local presentation identities and
+need not be globally unique.
 
 | Identifier | Existing state or references at risk |
 | --- | --- |
-| Course ID | Catalog identity, every course event and queue |
-| Node ID | Mastery, review schedules, queue items, work position, events, edges |
-| Knowledge-point ID | Problem attempts, failure/remediation context, work progress |
+| Course/release ID | Catalog identity and every release-qualified capability/activity reference |
+| Capability ID | Evidence history, knowledge thresholds, review clock, remediation, prerequisite gates |
+| Node ID | Presentation roll-up, queue items, activity progress, work position |
+| Knowledge-point ID | Capability identity, problem attempts, evaluator contract |
 | Problem ID | Completed-problem state, attempts, reports, evaluation history |
 | Media asset ID | Page references, posters, fallbacks, cached media URLs |
 
@@ -70,11 +80,14 @@ Treat removals, semantic repurposing, node splits/merges, and moving a knowledge
 - old entity type and ID;
 - replacement ID or explicit retirement;
 - reason and semantic relationship;
-- effect on mastery, reviews, queued work, and attempt history;
+- effect on capability evidence, review clocks, placement hypotheses, queued work, and attempt history;
 - migration or reset policy;
 - verification evidence.
 
-When splitting, retain the old ID only for a direct successor whose mastery meaning remains valid for learners who mastered the old entity. Otherwise use new IDs and surface the migration requirement. When merging, never transfer several mastery signals into one without an explicit rule.
+When splitting or merging, author new capabilities in a new release. A migration
+may carry activity completion or navigation history, but it must not manufacture
+criterion evidence. Preserve an old capability ID only when its authored claim,
+criteria, thresholds, and dependency meaning are genuinely unchanged.
 
 ## Extend a partial course
 
@@ -111,14 +124,16 @@ In the revision report, connect each accepted feedback item to the exact changed
 ## Refactor structure and dependencies
 
 - **Rename:** Change the title while preserving the ID when semantic identity is unchanged.
-- **Split:** Apply the independent-failure, prerequisite-divergence, task-divergence, and remediation-divergence tests. Rewire every edge and `key_prerequisites` reference, redistribute examples/problems, and add migration treatment.
-- **Merge:** Require identical gating and a coherent mastery signal. Reconcile duplicate exposition, examples, problems, source-map entries, and incoming/outgoing edges.
+- **Split:** Apply the independent-failure, prerequisite-divergence, task-divergence, and remediation-divergence tests. Rewire every capability edge and exact `key_prerequisites` reference, redistribute examples/problems, and add migration treatment.
+- **Merge:** Require identical gating and one genuinely atomic evidence contract. Reconcile duplicate exposition, examples, problems, source-map entries, and incoming/outgoing edges.
 - **Move:** Re-prove entry prerequisites and lesson coherence. A moved knowledge point can change when it unlocks even if its text is unchanged.
 - **Remove:** Identify source coverage disposition, downstream dependencies, encompassing credit, learner state, reports, and media references. Remove an entity only after its obligations are reassigned or explicitly excluded with reason.
 - **Change an edge:** State the old and new scheduling behavior. Added prerequisites can relock content; removed prerequisites can expose content earlier; encompassing changes alter review credit.
-- **Change an inter-course edge:** Inspect and validate both endpoint courses. Preserve the single-owner convention, update both courses' frontier/review impact in the revision report, and check the catalog-wide prerequisite DAG rather than validating each file in isolation.
+- **Change a cross-course capability edge:** Inspect and validate both endpoint releases. Preserve the single-owner convention, update both courses' frontier/review impact in the revision report, and check the catalog-wide prerequisite DAG.
 
-Do not leave compatibility aliases in arbitrary metadata: the runtime does not interpret them. A migration ledger is documentation until corresponding state-migration behavior exists.
+Do not leave aliases in arbitrary metadata: the runtime does not interpret
+them. In alpha, prefer a documented intentional reset when an ID change would
+otherwise demand ongoing compatibility machinery.
 
 ## Maintain multimedia
 

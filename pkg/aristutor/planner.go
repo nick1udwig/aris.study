@@ -13,17 +13,17 @@ type Planner interface {
 }
 
 type PlanRequest struct {
-	Course          Course         `json:"course"`
-	Learner         LearnerProfile `json:"learner"`
-	SessionID       ID             `json:"session_id"`
-	Seed            int64          `json:"seed"`
-	Frontier        []ID           `json:"frontier"`
-	DueReviews      []ID           `json:"due_reviews"`
-	RecentlyStudied []ID           `json:"recently_studied"`
-	ExcludeNodes    []ID           `json:"exclude_nodes"`
-	MaxItems        int            `json:"max_items"`
-	TutorRules      []string       `json:"tutor_rules"`
-	RequestedAt     time.Time      `json:"requested_at"`
+	Course          Course          `json:"course"`
+	Learner         LearnerProfile  `json:"learner"`
+	SessionID       ID              `json:"session_id"`
+	Seed            int64           `json:"seed"`
+	Frontier        []ID            `json:"frontier"`
+	DueCapabilities []CapabilityRef `json:"due_capabilities"`
+	RecentlyStudied []ID            `json:"recently_studied"`
+	ExcludeNodes    []ID            `json:"exclude_nodes"`
+	MaxItems        int             `json:"max_items"`
+	TutorRules      []string        `json:"tutor_rules"`
+	RequestedAt     time.Time       `json:"requested_at"`
 }
 
 func DefaultTutorRules() []string {
@@ -33,10 +33,10 @@ func DefaultTutorRules() []string {
 		"Use retrieval practice for reviews; reference material is a last resort.",
 		"Interleave review topics and avoid back-to-back highly similar new lessons when alternatives exist.",
 		"Apply non-interference: prefer new material dissimilar to recently studied concepts when the frontier offers alternatives.",
-		"Use only full-weight encompassing edges to discharge and compress due reviews; partial edges earn fractional implicit credit but do not replace retrieval.",
-		"Treat due_reviews as the uncovered remainder after deterministic review optimization; do not duplicate review coverage already represented by queued items.",
-		"Trigger remedial review of key prerequisites when repeated failure localizes to a knowledge point.",
-		"Keep cognitive load low by choosing bite-size lessons with mastered prerequisites.",
+		"Use only complete authored encompassing evidence routes to discharge and compress due retrieval; partial coverage can extend an existing clock but does not replace retrieval.",
+		"Treat due_capabilities as the exact uncovered remainder after deterministic review optimization; do not duplicate capability coverage already represented by queued items.",
+		"Do not invent remediation. Durable remediation cases and their exact prerequisite interventions are materialized by the deterministic learning core before planning.",
+		"Keep cognitive load low by choosing bite-size activities whose capability requirements meet their authored minimum levels.",
 	}
 }
 
@@ -69,7 +69,7 @@ func BuildPlannerPrompt(req PlanRequest) (string, error) {
 Select the next lesson queue for the learner. Return only JSON matching this shape:
 {
   "items": [
-    {"type":"lesson|review|remedy","node_id":"...","reason":"...", "review_of":["..."]}
+    {"type":"lesson|review","node_id":"...","reason":"...", "review_of":[{"course_id":"...","release_id":"...","capability_id":"..."}]}
   ],
   "rationale": "brief explanation"
 }
@@ -77,10 +77,11 @@ Select the next lesson queue for the learner. Return only JSON matching this sha
 Hard constraints:
 - Use the provided seed for any nondeterministic tie-breaks.
 - New lessons must come from frontier unless the learner explicitly changed course or hit a wall.
-- Prefer due reviews when they cannot be compressed by a frontier lesson through full-weight encompassing edges. Partial encompassing edges do not discharge due_reviews.
+- Prefer due capabilities when they cannot be compressed by a frontier activity through a complete authored encompassing evidence route. Partial routes do not discharge due_capabilities.
 - Avoid conceptually similar new lessons in close succession when a dissimilar frontier option exists.
 - Do not return nodes listed in exclude_nodes; they are already on the active queue.
-- Never mark mastery. The backend updates learner state only from logged learner actions.
+- Never return remedy, retest, or diagnostic items. The deterministic learning core owns those interventions.
+- Never claim capability levels or placement. The backend projects knowledge only from eligible criterion observations and keeps diagnostic placement separate.
 
 Planning context:
 %s
@@ -88,46 +89,47 @@ Planning context:
 }
 
 type plannerPromptPayload struct {
-	Course          plannerCourse  `json:"course"`
-	Learner         plannerLearner `json:"learner"`
-	SessionID       ID             `json:"session_id"`
-	Seed            int64          `json:"seed"`
-	Frontier        []ID           `json:"frontier"`
-	DueReviews      []ID           `json:"due_reviews"`
-	RecentlyStudied []ID           `json:"recently_studied"`
-	ExcludeNodes    []ID           `json:"exclude_nodes"`
-	MaxItems        int            `json:"max_items"`
-	TutorRules      []string       `json:"tutor_rules"`
-	RequestedAt     time.Time      `json:"requested_at"`
+	Course          plannerCourse   `json:"course"`
+	Learner         plannerLearner  `json:"learner"`
+	SessionID       ID              `json:"session_id"`
+	Seed            int64           `json:"seed"`
+	Frontier        []ID            `json:"frontier"`
+	DueCapabilities []CapabilityRef `json:"due_capabilities"`
+	RecentlyStudied []ID            `json:"recently_studied"`
+	ExcludeNodes    []ID            `json:"exclude_nodes"`
+	MaxItems        int             `json:"max_items"`
+	TutorRules      []string        `json:"tutor_rules"`
+	RequestedAt     time.Time       `json:"requested_at"`
 }
 
 type plannerCourse struct {
-	ID               ID                `json:"id"`
-	Title            string            `json:"title"`
-	Description      string            `json:"description,omitempty"`
-	Source           string            `json:"source,omitempty"`
-	Nodes            []plannerNode     `json:"nodes"`
-	Edges            []Edge            `json:"edges"`
-	InterCourseEdges []InterCourseEdge `json:"inter_course_edges,omitempty"`
+	ID              ID               `json:"id"`
+	Title           string           `json:"title"`
+	Description     string           `json:"description,omitempty"`
+	Source          string           `json:"source,omitempty"`
+	Nodes           []plannerNode    `json:"nodes"`
+	CapabilityEdges []CapabilityEdge `json:"capability_edges"`
 }
 
 type plannerNode struct {
-	ID               ID       `json:"id"`
-	Title            string   `json:"title"`
-	Summary          string   `json:"summary,omitempty"`
-	Tags             []string `json:"tags,omitempty"`
-	KnowledgePoints  []ID     `json:"knowledge_points,omitempty"`
-	KeyPrerequisites []ID     `json:"key_prerequisites,omitempty"`
+	ID               ID              `json:"id"`
+	Title            string          `json:"title"`
+	Summary          string          `json:"summary,omitempty"`
+	Tags             []string        `json:"tags,omitempty"`
+	KnowledgePoints  []ID            `json:"knowledge_points,omitempty"`
+	KeyPrerequisites []CapabilityRef `json:"key_prerequisites,omitempty"`
 }
 
 type plannerLearner struct {
-	LearnerID   ID                         `json:"learner_id"`
-	Interests   []string                   `json:"interests,omitempty"`
-	Constraints []string                   `json:"constraints,omitempty"`
-	Mastery     map[ID]MasteryRecord       `json:"mastery"`
-	Reviews     map[ID]ReviewRecord        `json:"reviews"`
-	Queues      map[ID]plannerQueueSummary `json:"queues,omitempty"`
-	Metadata    map[string]any             `json:"metadata,omitempty"`
+	LearnerID           ID                             `json:"learner_id"`
+	Interests           []string                       `json:"interests,omitempty"`
+	Constraints         []string                       `json:"constraints,omitempty"`
+	CapabilityState     map[string]CapabilityState     `json:"capability_state"`
+	PlacementHypotheses map[string]PlacementHypothesis `json:"placement_hypotheses"`
+	ActivityProgress    map[string]ActivityProgress    `json:"activity_progress"`
+	LearningContract    LearningContract               `json:"learning_contract"`
+	Queues              map[ID]plannerQueueSummary     `json:"queues,omitempty"`
+	Metadata            map[string]any                 `json:"metadata,omitempty"`
 }
 
 type plannerQueueSummary struct {
@@ -145,7 +147,7 @@ func plannerPayload(req PlanRequest) plannerPromptPayload {
 		SessionID:       req.SessionID,
 		Seed:            req.Seed,
 		Frontier:        nonNilIDs(req.Frontier),
-		DueReviews:      nonNilIDs(req.DueReviews),
+		DueCapabilities: nonNilCapabilityRefs(req.DueCapabilities),
 		RecentlyStudied: nonNilIDs(req.RecentlyStudied),
 		ExcludeNodes:    nonNilIDs(req.ExcludeNodes),
 		MaxItems:        req.MaxItems,
@@ -156,12 +158,8 @@ func plannerPayload(req PlanRequest) plannerPromptPayload {
 
 func plannerCourseFrom(course Course) plannerCourse {
 	out := plannerCourse{
-		ID:               course.ID,
-		Title:            course.Title,
-		Description:      course.Description,
-		Source:           course.Source,
-		Edges:            course.Edges,
-		InterCourseEdges: course.InterCourseEdges,
+		ID: course.ID, Title: course.Title, Description: course.Description, Source: course.Source,
+		CapabilityEdges: course.CapabilityEdges,
 	}
 	for _, node := range course.Nodes {
 		brief := plannerNode{
@@ -170,13 +168,13 @@ func plannerCourseFrom(course Course) plannerCourse {
 			Summary: node.Summary,
 			Tags:    node.Tags,
 		}
-		seenPrereq := map[ID]bool{}
+		seenPrereq := map[string]bool{}
 		for _, kp := range node.KnowledgePoints {
 			brief.KnowledgePoints = append(brief.KnowledgePoints, kp.ID)
 			for _, prereq := range kp.KeyPrerequisites {
-				if !seenPrereq[prereq] {
+				if !seenPrereq[prereq.QualifiedID()] {
 					brief.KeyPrerequisites = append(brief.KeyPrerequisites, prereq)
-					seenPrereq[prereq] = true
+					seenPrereq[prereq.QualifiedID()] = true
 				}
 			}
 		}
@@ -187,13 +185,15 @@ func plannerCourseFrom(course Course) plannerCourse {
 
 func plannerLearnerFrom(profile LearnerProfile) plannerLearner {
 	out := plannerLearner{
-		LearnerID:   profile.LearnerID,
-		Interests:   profile.Interests,
-		Constraints: profile.Constraints,
-		Mastery:     profile.Mastery,
-		Reviews:     profile.Reviews,
-		Queues:      map[ID]plannerQueueSummary{},
-		Metadata:    profile.Metadata,
+		LearnerID:           profile.LearnerID,
+		Interests:           profile.Interests,
+		Constraints:         profile.Constraints,
+		CapabilityState:     profile.CapabilityState,
+		PlacementHypotheses: profile.PlacementHypotheses,
+		ActivityProgress:    profile.ActivityProgress,
+		LearningContract:    profile.LearningContract,
+		Queues:              map[ID]plannerQueueSummary{},
+		Metadata:            profile.Metadata,
 	}
 	for id, queue := range profile.Queues {
 		out.Queues[id] = plannerQueueSummary{

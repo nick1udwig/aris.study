@@ -17,7 +17,7 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-const sqliteSchemaVersion = 5
+const sqliteSchemaVersion = 18
 const sqlTimeLayout = "2006-01-02T15:04:05.000000000Z07:00"
 
 type storeState struct {
@@ -162,6 +162,525 @@ var sqliteMigrations = map[int][]string{
 		`ALTER TABLE problem_attempts ADD COLUMN practice_mode TEXT NOT NULL DEFAULT ''`,
 		`CREATE INDEX problem_attempts_practice_idx ON problem_attempts(learner_id, course_id, queue_id, node_id, practice_mode, created_at)`,
 	},
+	6: {
+		`ALTER TABLE learners ADD COLUMN tenant_id TEXT NOT NULL DEFAULT 'default'`,
+		`CREATE INDEX learners_tenant_idx ON learners(tenant_id, id)`,
+		`CREATE TABLE idempotency_records (
+			scope TEXT NOT NULL,
+			idempotency_key TEXT NOT NULL,
+			request_hash TEXT NOT NULL,
+			state TEXT NOT NULL,
+			status_code INTEGER NOT NULL DEFAULT 0,
+			response_headers_json TEXT NOT NULL DEFAULT '{}',
+			response_body BLOB NOT NULL DEFAULT X'',
+			created_at TEXT NOT NULL,
+			updated_at TEXT NOT NULL,
+			PRIMARY KEY (scope, idempotency_key),
+			CHECK (state IN ('pending', 'completed'))
+		)`,
+		`CREATE INDEX idempotency_updated_idx ON idempotency_records(updated_at)`,
+	},
+	7: {
+		`CREATE TABLE assistance_events (
+			id TEXT PRIMARY KEY,
+			event_id TEXT NOT NULL UNIQUE,
+			learner_id TEXT NOT NULL,
+			course_id TEXT NOT NULL,
+			session_id TEXT NOT NULL DEFAULT '',
+			queue_id TEXT NOT NULL,
+			node_id TEXT NOT NULL,
+			knowledge_point_id TEXT NOT NULL DEFAULT '',
+			problem_id TEXT NOT NULL DEFAULT '',
+			kind TEXT NOT NULL,
+			level INTEGER NOT NULL,
+			target TEXT NOT NULL DEFAULT '',
+			content_revealed INTEGER NOT NULL DEFAULT 0,
+			actor TEXT NOT NULL,
+			content_version TEXT NOT NULL DEFAULT '',
+			created_at TEXT NOT NULL,
+			FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE,
+			FOREIGN KEY (learner_id) REFERENCES learners(id) ON DELETE CASCADE,
+			CHECK (level BETWEEN 1 AND 5)
+		)`,
+		`CREATE INDEX assistance_attempt_idx ON assistance_events(
+			learner_id, course_id, session_id, queue_id, node_id, created_at
+		)`,
+	},
+	8: {
+		`ALTER TABLE mastery_records ADD COLUMN evidence_ids_json TEXT NOT NULL DEFAULT '[]'`,
+		`ALTER TABLE mastery_records ADD COLUMN capability_ids_json TEXT NOT NULL DEFAULT '[]'`,
+		`ALTER TABLE mastery_records ADD COLUMN projection_version TEXT NOT NULL DEFAULT ''`,
+		`CREATE TABLE capability_observations (
+			id TEXT PRIMARY KEY,
+			event_id TEXT NOT NULL,
+			observation_index INTEGER NOT NULL,
+			learner_id TEXT NOT NULL,
+			course_id TEXT NOT NULL,
+			release_id TEXT NOT NULL,
+			capability_id TEXT NOT NULL,
+			rollup_course_id TEXT NOT NULL,
+			rollup_node_id TEXT NOT NULL,
+			criterion TEXT NOT NULL,
+			outcome TEXT NOT NULL,
+			score REAL NOT NULL,
+			criterion_feedback TEXT NOT NULL DEFAULT '',
+			activity_id TEXT NOT NULL,
+			activity_version TEXT NOT NULL,
+			content_version TEXT NOT NULL,
+			independent INTEGER NOT NULL,
+			assistance_cost INTEGER NOT NULL,
+			retrieval_delay_hours REAL NOT NULL,
+			novelty TEXT NOT NULL,
+			fresh INTEGER NOT NULL,
+			latency_ms INTEGER NOT NULL,
+			assessor TEXT NOT NULL,
+			assessor_confidence REAL NOT NULL,
+			ambiguous INTEGER NOT NULL,
+			abstained INTEGER NOT NULL,
+			policy_version TEXT NOT NULL,
+			eligible INTEGER NOT NULL,
+			observed_at TEXT NOT NULL,
+			UNIQUE (event_id, observation_index),
+			FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE,
+			FOREIGN KEY (learner_id) REFERENCES learners(id) ON DELETE CASCADE
+		)`,
+		`CREATE INDEX capability_observations_capability_idx ON capability_observations(
+			learner_id, course_id, release_id, capability_id, observed_at
+		)`,
+		`CREATE INDEX capability_observations_activity_idx ON capability_observations(
+			learner_id, course_id, activity_id, observed_at
+		)`,
+	},
+	9:  sqliteSchemaV9,
+	10: sqliteSchemaV10,
+	11: sqliteSchemaV11,
+	12: sqliteSchemaV12,
+	13: sqliteSchemaV13,
+	14: {
+		`ALTER TABLE activity_stage_submissions ADD COLUMN citations_json TEXT NOT NULL DEFAULT '[]'`,
+	},
+	15: {
+		`ALTER TABLE capability_observations ADD COLUMN context TEXT NOT NULL DEFAULT 'scaffolded_practice'`,
+		`ALTER TABLE capability_observations ADD COLUMN required_criteria_json TEXT NOT NULL DEFAULT '[]'`,
+		`ALTER TABLE capability_observations ADD COLUMN evidence_policy_json TEXT NOT NULL DEFAULT '{}'`,
+		`DROP TABLE mastery_records`,
+		`DROP TABLE review_records`,
+	},
+	16: {
+		`ALTER TABLE capability_observations ADD COLUMN coverage_weight REAL NOT NULL DEFAULT 1`,
+	},
+	17: {
+		`CREATE TABLE generated_items (
+			id TEXT PRIMARY KEY,
+			course_id TEXT NOT NULL,
+			release_id TEXT NOT NULL,
+			node_id TEXT NOT NULL,
+			knowledge_point_id TEXT NOT NULL,
+			capability_id TEXT NOT NULL,
+			partition TEXT NOT NULL,
+			problem_json TEXT NOT NULL,
+			content_hash TEXT NOT NULL,
+			content_version TEXT NOT NULL,
+			status TEXT NOT NULL,
+			provenance_json TEXT NOT NULL,
+			validation_json TEXT NOT NULL,
+			generation_trace_json TEXT NOT NULL,
+			review_trace_json TEXT NOT NULL,
+			rejection_reasons_json TEXT NOT NULL,
+			created_at TEXT NOT NULL,
+			approved_at TEXT NOT NULL DEFAULT '',
+			UNIQUE(course_id, release_id, knowledge_point_id, content_hash),
+			UNIQUE(course_id, release_id, knowledge_point_id, content_version),
+			CHECK (partition IN ('acquisition', 'review')),
+			CHECK (status IN ('approved', 'rejected'))
+		)`,
+		`CREATE INDEX generated_items_target_idx ON generated_items(
+			course_id, release_id, capability_id, status, created_at
+		)`,
+	},
+	18: {
+		`CREATE TABLE fresh_item_jobs (
+			id TEXT PRIMARY KEY,
+			course_id TEXT NOT NULL,
+			release_id TEXT NOT NULL,
+			capability_id TEXT NOT NULL,
+			partition TEXT NOT NULL,
+			requested_count INTEGER NOT NULL,
+			approved_count INTEGER NOT NULL DEFAULT 0,
+			model TEXT NOT NULL,
+			effort TEXT NOT NULL,
+			review_model TEXT NOT NULL,
+			review_effort TEXT NOT NULL,
+			evaluator_model TEXT NOT NULL,
+			evaluator_effort TEXT NOT NULL,
+			skill_json TEXT NOT NULL,
+			max_rounds INTEGER NOT NULL,
+			max_attempts INTEGER NOT NULL,
+			trigger TEXT NOT NULL,
+			requested_by TEXT NOT NULL DEFAULT '',
+			status TEXT NOT NULL,
+			worker_id TEXT NOT NULL DEFAULT '',
+			attempt_count INTEGER NOT NULL DEFAULT 0,
+			report_json TEXT NOT NULL DEFAULT 'null',
+			error TEXT NOT NULL DEFAULT '',
+			created_at TEXT NOT NULL,
+			started_at TEXT NOT NULL DEFAULT '',
+			completed_at TEXT NOT NULL DEFAULT '',
+			available_at TEXT NOT NULL DEFAULT '',
+			lease_expires_at TEXT NOT NULL DEFAULT '',
+			CHECK (partition IN ('acquisition', 'review')),
+			CHECK (requested_count BETWEEN 1 AND 20),
+			CHECK (approved_count BETWEEN 0 AND requested_count),
+			CHECK (max_rounds BETWEEN 1 AND 10),
+			CHECK (max_attempts BETWEEN 1 AND 10),
+			CHECK (trigger IN ('runtime', 'tutor', 'admin')),
+			CHECK (status IN ('queued', 'running', 'completed', 'failed'))
+		)`,
+		`CREATE UNIQUE INDEX fresh_item_jobs_active_target_idx ON fresh_item_jobs(
+			course_id, release_id, capability_id, partition
+		) WHERE status IN ('queued', 'running')`,
+		`CREATE INDEX fresh_item_jobs_claim_idx ON fresh_item_jobs(
+			status, available_at, lease_expires_at, created_at
+		)`,
+		`CREATE INDEX fresh_item_jobs_target_idx ON fresh_item_jobs(
+			course_id, release_id, capability_id, partition, created_at
+		)`,
+	},
+}
+
+var sqliteSchemaV13 = []string{
+	`CREATE TABLE learning_studies (
+		id TEXT NOT NULL,
+		version TEXT NOT NULL,
+		title TEXT NOT NULL,
+		hypothesis TEXT NOT NULL,
+		analysis_plan TEXT NOT NULL,
+		primary_metric TEXT NOT NULL,
+		variants_json TEXT NOT NULL,
+		control_variant_id TEXT NOT NULL,
+		treatment_variant_id TEXT NOT NULL,
+		allocation_salt TEXT NOT NULL,
+		minimum_sample_size INTEGER NOT NULL,
+		maximum_sample_size INTEGER NOT NULL,
+		noninferiority_margin REAL NOT NULL,
+		consent_required INTEGER NOT NULL,
+		starts_at TEXT NOT NULL,
+		ends_at TEXT NOT NULL,
+		created_at TEXT NOT NULL,
+		PRIMARY KEY (id, version),
+		CHECK (primary_metric IN ('eligible_evidence_rate', 'delayed_transfer_success_rate', 'eligible_evidence_per_hour')),
+		CHECK (minimum_sample_size >= 20),
+		CHECK (maximum_sample_size >= minimum_sample_size)
+	)`,
+	`CREATE INDEX learning_studies_window_idx ON learning_studies(starts_at, ends_at, id, version)`,
+	`CREATE TABLE study_assignments (
+		study_id TEXT NOT NULL,
+		study_version TEXT NOT NULL,
+		learner_id TEXT NOT NULL,
+		variant_id TEXT NOT NULL,
+		event_id TEXT NOT NULL UNIQUE,
+		assigned_at TEXT NOT NULL,
+		withdrawn_at TEXT NOT NULL DEFAULT '',
+		PRIMARY KEY (study_id, study_version, learner_id),
+		FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE,
+		FOREIGN KEY (learner_id) REFERENCES learners(id) ON DELETE CASCADE
+	)`,
+	`CREATE INDEX study_assignments_learner_idx ON study_assignments(learner_id, assigned_at, study_id)`,
+	`CREATE INDEX study_assignments_study_idx ON study_assignments(study_id, study_version, variant_id, assigned_at)`,
+}
+
+var sqliteSchemaV12 = []string{
+	`ALTER TABLE activity_stage_submissions ADD COLUMN duration_ms INTEGER NOT NULL DEFAULT 0`,
+	`ALTER TABLE assessment_jobs ADD COLUMN attempt_count INTEGER NOT NULL DEFAULT 0`,
+	`ALTER TABLE assessment_jobs ADD COLUMN available_at TEXT NOT NULL DEFAULT ''`,
+	`ALTER TABLE assessment_jobs ADD COLUMN lease_expires_at TEXT NOT NULL DEFAULT ''`,
+	`CREATE INDEX assessment_jobs_claim_idx ON assessment_jobs(status, available_at, lease_expires_at, created_at)`,
+}
+
+var sqliteSchemaV11 = []string{
+	`CREATE TABLE reading_guides (
+		id TEXT NOT NULL,
+		version TEXT NOT NULL,
+		title TEXT NOT NULL,
+		description TEXT NOT NULL DEFAULT '',
+		work_id TEXT NOT NULL,
+		edition_id TEXT NOT NULL,
+		activity_id TEXT NOT NULL,
+		activity_version TEXT NOT NULL,
+		source_packet_id TEXT NOT NULL,
+		course_id TEXT NOT NULL DEFAULT '',
+		release_id TEXT NOT NULL DEFAULT '',
+		node_id TEXT NOT NULL DEFAULT '',
+		capability_targets_json TEXT NOT NULL DEFAULT '[]',
+		prerequisite_capabilities_json TEXT NOT NULL DEFAULT '[]',
+		themes_json TEXT NOT NULL DEFAULT '[]',
+		difficulty INTEGER NOT NULL,
+		steps_json TEXT NOT NULL,
+		rubric_json TEXT NOT NULL,
+		created_at TEXT NOT NULL,
+		PRIMARY KEY (id, version),
+		UNIQUE (activity_id, activity_version),
+		FOREIGN KEY (work_id) REFERENCES works(id) ON DELETE RESTRICT,
+		FOREIGN KEY (edition_id) REFERENCES editions(id) ON DELETE RESTRICT,
+		FOREIGN KEY (source_packet_id) REFERENCES source_packets(id) ON DELETE RESTRICT,
+		CHECK (difficulty BETWEEN 1 AND 5)
+	)`,
+	`CREATE INDEX reading_guides_work_idx ON reading_guides(work_id, created_at)`,
+	`CREATE TABLE reading_annotations (
+		id TEXT PRIMARY KEY,
+		event_id TEXT NOT NULL UNIQUE,
+		learner_id TEXT NOT NULL,
+		attempt_id TEXT NOT NULL,
+		step_id TEXT NOT NULL,
+		edition_id TEXT NOT NULL,
+		segment_id TEXT NOT NULL,
+		locator TEXT NOT NULL,
+		start_offset INTEGER NOT NULL,
+		end_offset INTEGER NOT NULL,
+		quote_hash TEXT NOT NULL,
+		kind TEXT NOT NULL,
+		body TEXT NOT NULL,
+		created_at TEXT NOT NULL,
+		FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE,
+		FOREIGN KEY (learner_id) REFERENCES learners(id) ON DELETE CASCADE,
+		FOREIGN KEY (attempt_id) REFERENCES activity_attempts(id) ON DELETE CASCADE,
+		FOREIGN KEY (edition_id) REFERENCES editions(id) ON DELETE RESTRICT,
+		FOREIGN KEY (segment_id) REFERENCES segments(id) ON DELETE RESTRICT,
+		CHECK (start_offset >= 0 AND end_offset > start_offset),
+		CHECK (kind IN ('marginalia', 'question', 'claim', 'evidence', 'vocabulary'))
+	)`,
+	`CREATE INDEX reading_annotations_attempt_idx ON reading_annotations(learner_id, attempt_id, created_at, id)`,
+	`CREATE INDEX reading_annotations_segment_idx ON reading_annotations(edition_id, segment_id, created_at)`,
+}
+
+var sqliteSchemaV10 = []string{
+	`CREATE TABLE assessment_calibration_cases (
+		id TEXT PRIMARY KEY,
+		title TEXT NOT NULL,
+		activity_id TEXT NOT NULL,
+		activity_version TEXT NOT NULL,
+		activity_kind TEXT NOT NULL,
+		artifact_json TEXT NOT NULL,
+		source_packet_id TEXT NOT NULL DEFAULT '',
+		rubric_json TEXT NOT NULL,
+		expectations_json TEXT NOT NULL,
+		created_at TEXT NOT NULL
+	)`,
+	`CREATE TABLE assessment_calibration_runs (
+		id TEXT PRIMARY KEY,
+		case_id TEXT NOT NULL,
+		assessor TEXT NOT NULL,
+		result_json TEXT NOT NULL,
+		mean_absolute_error REAL NOT NULL,
+		passed INTEGER NOT NULL,
+		created_at TEXT NOT NULL,
+		FOREIGN KEY (case_id) REFERENCES assessment_calibration_cases(id) ON DELETE RESTRICT
+	)`,
+	`CREATE INDEX assessment_calibration_assessor_idx ON assessment_calibration_runs(assessor, created_at)`,
+	`CREATE TABLE assessment_adjudications (
+		id TEXT PRIMARY KEY,
+		event_id TEXT NOT NULL UNIQUE,
+		job_id TEXT NOT NULL,
+		learner_id TEXT NOT NULL,
+		adjudicator_id TEXT NOT NULL,
+		rationale TEXT NOT NULL,
+		original_result_json TEXT NOT NULL DEFAULT 'null',
+		final_result_json TEXT NOT NULL,
+		created_at TEXT NOT NULL,
+		FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE,
+		FOREIGN KEY (job_id) REFERENCES assessment_jobs(id) ON DELETE RESTRICT,
+		FOREIGN KEY (learner_id) REFERENCES learners(id) ON DELETE CASCADE
+	)`,
+	`CREATE INDEX assessment_adjudications_job_idx ON assessment_adjudications(job_id, created_at)`,
+}
+
+var sqliteSchemaV9 = []string{
+	`CREATE TABLE works (
+		id TEXT PRIMARY KEY,
+		title TEXT NOT NULL,
+		creator TEXT NOT NULL DEFAULT '',
+		kind TEXT NOT NULL DEFAULT '',
+		description TEXT NOT NULL DEFAULT '',
+		subjects_json TEXT NOT NULL DEFAULT '[]',
+		created_at TEXT NOT NULL
+	)`,
+	`CREATE TABLE editions (
+		id TEXT PRIMARY KEY,
+		work_id TEXT NOT NULL,
+		title TEXT NOT NULL,
+		language TEXT NOT NULL DEFAULT '',
+		publication_label TEXT NOT NULL DEFAULT '',
+		rights_status TEXT NOT NULL,
+		rights_note TEXT NOT NULL DEFAULT '',
+		source_url TEXT NOT NULL DEFAULT '',
+		content_hash TEXT NOT NULL,
+		version TEXT NOT NULL,
+		created_at TEXT NOT NULL,
+		FOREIGN KEY (work_id) REFERENCES works(id) ON DELETE RESTRICT,
+		CHECK (rights_status IN ('public_domain', 'licensed', 'rights_cleared', 'restricted'))
+	)`,
+	`CREATE INDEX editions_work_idx ON editions(work_id, created_at)`,
+	`CREATE TABLE segments (
+		id TEXT PRIMARY KEY,
+		edition_id TEXT NOT NULL,
+		parent_id TEXT NOT NULL DEFAULT '',
+		ordinal INTEGER NOT NULL,
+		title TEXT NOT NULL DEFAULT '',
+		stable_locator TEXT NOT NULL,
+		body TEXT NOT NULL,
+		spoiler_level INTEGER NOT NULL DEFAULT 0,
+		content_hash TEXT NOT NULL,
+		created_at TEXT NOT NULL,
+		UNIQUE (edition_id, stable_locator),
+		FOREIGN KEY (edition_id) REFERENCES editions(id) ON DELETE RESTRICT
+	)`,
+	`CREATE INDEX segments_edition_order_idx ON segments(edition_id, ordinal, id)`,
+	`CREATE TABLE source_packets (
+		id TEXT PRIMARY KEY,
+		edition_id TEXT NOT NULL,
+		title TEXT NOT NULL,
+		version TEXT NOT NULL,
+		instructions TEXT NOT NULL DEFAULT '',
+		citation_style TEXT NOT NULL DEFAULT '',
+		closed_book INTEGER NOT NULL DEFAULT 0,
+		fingerprint TEXT NOT NULL,
+		created_at TEXT NOT NULL,
+		FOREIGN KEY (edition_id) REFERENCES editions(id) ON DELETE RESTRICT
+	)`,
+	`CREATE TABLE source_packet_segments (
+		packet_id TEXT NOT NULL,
+		segment_id TEXT NOT NULL,
+		visibility TEXT NOT NULL,
+		position INTEGER NOT NULL,
+		PRIMARY KEY (packet_id, segment_id),
+		FOREIGN KEY (packet_id) REFERENCES source_packets(id) ON DELETE RESTRICT,
+		FOREIGN KEY (segment_id) REFERENCES segments(id) ON DELETE RESTRICT,
+		CHECK (visibility IN ('allowed', 'withheld'))
+	)`,
+	`CREATE INDEX source_packet_order_idx ON source_packet_segments(packet_id, visibility, position)`,
+	`CREATE TABLE activity_definitions (
+		id TEXT NOT NULL,
+		version TEXT NOT NULL,
+		kind TEXT NOT NULL,
+		title TEXT NOT NULL,
+		instructions TEXT NOT NULL DEFAULT '',
+		course_id TEXT NOT NULL DEFAULT '',
+		release_id TEXT NOT NULL DEFAULT '',
+		node_id TEXT NOT NULL DEFAULT '',
+		capability_targets_json TEXT NOT NULL DEFAULT '[]',
+		stages_json TEXT NOT NULL,
+		source_packet_id TEXT NOT NULL DEFAULT '',
+		support_policy_json TEXT NOT NULL,
+		rubric_json TEXT NOT NULL DEFAULT 'null',
+		estimated_minutes INTEGER NOT NULL,
+		created_at TEXT NOT NULL,
+		PRIMARY KEY (id, version)
+	)`,
+	`CREATE INDEX activity_definitions_kind_idx ON activity_definitions(kind, created_at)`,
+	`CREATE TABLE activity_attempts (
+		id TEXT PRIMARY KEY,
+		learner_id TEXT NOT NULL,
+		activity_id TEXT NOT NULL,
+		activity_version TEXT NOT NULL,
+		definition_json TEXT NOT NULL,
+		course_id TEXT NOT NULL DEFAULT '',
+		session_id TEXT NOT NULL DEFAULT '',
+		source_packet_id TEXT NOT NULL DEFAULT '',
+		status TEXT NOT NULL,
+		current_stage_index INTEGER NOT NULL DEFAULT 0,
+		assistance_cost INTEGER NOT NULL DEFAULT 0,
+		started_at TEXT NOT NULL,
+		completed_at TEXT NOT NULL DEFAULT '',
+		FOREIGN KEY (learner_id) REFERENCES learners(id) ON DELETE CASCADE,
+		CHECK (status IN ('active', 'completed', 'abandoned'))
+	)`,
+	`CREATE INDEX activity_attempts_learner_idx ON activity_attempts(learner_id, status, started_at)`,
+	`CREATE TABLE activity_stage_submissions (
+		id TEXT PRIMARY KEY,
+		event_id TEXT NOT NULL UNIQUE,
+		attempt_id TEXT NOT NULL,
+		stage_id TEXT NOT NULL,
+		response TEXT NOT NULL DEFAULT '',
+		artifact_revision_id TEXT NOT NULL DEFAULT '',
+		dialogue_id TEXT NOT NULL DEFAULT '',
+		assistance_cost INTEGER NOT NULL DEFAULT 0,
+		submitted_at TEXT NOT NULL,
+		FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE,
+		FOREIGN KEY (attempt_id) REFERENCES activity_attempts(id) ON DELETE CASCADE
+	)`,
+	`CREATE INDEX stage_submissions_attempt_idx ON activity_stage_submissions(attempt_id, submitted_at)`,
+	`CREATE TABLE artifacts (
+		id TEXT PRIMARY KEY,
+		learner_id TEXT NOT NULL,
+		attempt_id TEXT NOT NULL,
+		kind TEXT NOT NULL,
+		title TEXT NOT NULL,
+		current_revision_id TEXT NOT NULL,
+		created_at TEXT NOT NULL,
+		FOREIGN KEY (learner_id) REFERENCES learners(id) ON DELETE CASCADE,
+		FOREIGN KEY (attempt_id) REFERENCES activity_attempts(id) ON DELETE CASCADE
+	)`,
+	`CREATE INDEX artifacts_learner_idx ON artifacts(learner_id, created_at)`,
+	`CREATE TABLE artifact_revisions (
+		id TEXT PRIMARY KEY,
+		event_id TEXT NOT NULL UNIQUE,
+		artifact_id TEXT NOT NULL,
+		parent_revision_id TEXT NOT NULL DEFAULT '',
+		stage_id TEXT NOT NULL DEFAULT '',
+		body TEXT NOT NULL,
+		citations_json TEXT NOT NULL DEFAULT '[]',
+		content_hash TEXT NOT NULL,
+		created_at TEXT NOT NULL,
+		FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE,
+		FOREIGN KEY (artifact_id) REFERENCES artifacts(id) ON DELETE CASCADE
+	)`,
+	`CREATE INDEX artifact_revisions_lineage_idx ON artifact_revisions(artifact_id, created_at)`,
+	`CREATE TABLE dialogue_sessions (
+		id TEXT PRIMARY KEY,
+		learner_id TEXT NOT NULL,
+		attempt_id TEXT NOT NULL DEFAULT '',
+		source_packet_id TEXT NOT NULL DEFAULT '',
+		mode TEXT NOT NULL,
+		status TEXT NOT NULL,
+		created_at TEXT NOT NULL,
+		closed_at TEXT NOT NULL DEFAULT '',
+		FOREIGN KEY (learner_id) REFERENCES learners(id) ON DELETE CASCADE,
+		CHECK (status IN ('active', 'closed'))
+	)`,
+	`CREATE INDEX dialogue_sessions_learner_idx ON dialogue_sessions(learner_id, created_at)`,
+	`CREATE TABLE dialogue_turns (
+		id TEXT PRIMARY KEY,
+		event_id TEXT NOT NULL UNIQUE,
+		dialogue_id TEXT NOT NULL,
+		role TEXT NOT NULL,
+		content TEXT NOT NULL,
+		citations_json TEXT NOT NULL DEFAULT '[]',
+		created_at TEXT NOT NULL,
+		FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE,
+		FOREIGN KEY (dialogue_id) REFERENCES dialogue_sessions(id) ON DELETE CASCADE,
+		CHECK (role IN ('learner', 'tutor', 'system'))
+	)`,
+	`CREATE INDEX dialogue_turns_session_idx ON dialogue_turns(dialogue_id, created_at)`,
+	`CREATE TABLE assessment_jobs (
+		id TEXT PRIMARY KEY,
+		learner_id TEXT NOT NULL,
+		attempt_id TEXT NOT NULL,
+		artifact_revision_id TEXT NOT NULL,
+		kind TEXT NOT NULL,
+		rubric_json TEXT NOT NULL,
+		status TEXT NOT NULL,
+		worker_id TEXT NOT NULL DEFAULT '',
+		result_json TEXT NOT NULL DEFAULT 'null',
+		error TEXT NOT NULL DEFAULT '',
+		created_at TEXT NOT NULL,
+		started_at TEXT NOT NULL DEFAULT '',
+		completed_at TEXT NOT NULL DEFAULT '',
+		FOREIGN KEY (learner_id) REFERENCES learners(id) ON DELETE CASCADE,
+		FOREIGN KEY (attempt_id) REFERENCES activity_attempts(id) ON DELETE CASCADE,
+		CHECK (status IN ('queued', 'running', 'completed', 'failed', 'needs_review'))
+	)`,
+	`CREATE INDEX assessment_jobs_queue_idx ON assessment_jobs(status, created_at)`,
+	`CREATE INDEX assessment_jobs_learner_idx ON assessment_jobs(learner_id, created_at)`,
 }
 
 var sqliteSchemaV1 = []string{
@@ -344,7 +863,8 @@ func (s Store) AppendEvent(event Event) error {
 }
 
 // AppendEventIfPlanningVersion atomically rejects a stale queue-planning
-// result when mastery, reviews, or the active queue changed during generation.
+// result when capability knowledge, review clocks, or the active queue changed
+// during generation.
 func (s Store) AppendEventIfPlanningVersion(event Event, expected int64) (bool, error) {
 	return s.appendEvent(event, &expected)
 }
@@ -435,7 +955,7 @@ func (s Store) appendEvent(event Event, expectedPlanningRevision *int64) (bool, 
 
 func eventAffectsQueuePlanning(eventType EventType) bool {
 	switch eventType {
-	case EventQueuePlanned, EventContentServed, EventWorkProgressed, EventLessonBetStarted, EventProblemAnswered, EventLessonCompleted, EventLessonFailed, EventReviewCompleted, EventDiagnosticStarted, EventDiagnosticAnswered, EventDiagnosticCancelled, EventRemediationStarted:
+	case EventQueuePlanned, EventContentServed, EventWorkProgressed, EventLessonBetStarted, EventProblemAnswered, EventActivityAssessed, EventAssessmentAdjudicated, EventAssistanceRecorded, EventLessonCompleted, EventLessonFailed, EventReviewCompleted, EventDiagnosticStarted, EventDiagnosticAnswered, EventDiagnosticCancelled, EventRemediationStarted, EventRemediationResolved, EventLearningContractUpdated:
 		return true
 	default:
 		return false
@@ -444,7 +964,7 @@ func eventAffectsQueuePlanning(eventType EventType) bool {
 
 func eventUsesCourseGraph(eventType EventType) bool {
 	switch eventType {
-	case EventLessonCompleted, EventLessonFailed, EventReviewCompleted, EventDiagnosticAnswered:
+	case EventLessonCompleted, EventLessonFailed, EventReviewCompleted, EventDiagnosticAnswered, EventRemediationStarted:
 		return true
 	default:
 		return false
@@ -495,6 +1015,45 @@ func projectQueryableEvent(tx *sql.Tx, event Event) error {
 			event.SessionID, payload.QueueID, event.NodeID, payload.KnowledgePointID,
 			payload.ProblemID, payload.Answer, boolInt(payload.Satisfactory), payload.Feedback,
 			payload.Hint, payload.Evaluator, payload.DurationMS, payload.ContentVersion, payload.PracticeMode, formatSQLTime(event.At),
+		)
+		if err != nil {
+			return err
+		}
+		return insertCapabilityObservations(tx, event, payload.Evidence)
+	case EventActivityAssessed:
+		var payload ActivityAssessedPayload
+		if err := decodePayload(event.Payload, &payload); err != nil {
+			return err
+		}
+		if err := projectWorkspaceEvent(tx, event); err != nil {
+			return err
+		}
+		return insertCapabilityObservations(tx, event, payload.Evidence)
+	case EventAssessmentAdjudicated:
+		var payload AssessmentAdjudicatedPayload
+		if err := decodePayload(event.Payload, &payload); err != nil {
+			return err
+		}
+		if err := projectWorkspaceEvent(tx, event); err != nil {
+			return err
+		}
+		return insertCapabilityObservations(tx, event, payload.Evidence)
+	case EventAssistanceRecorded:
+		var payload AssistanceRecordedPayload
+		if err := decodePayload(event.Payload, &payload); err != nil {
+			return err
+		}
+		_, err := tx.Exec(`
+			INSERT INTO assistance_events(
+				id, event_id, learner_id, course_id, session_id, queue_id, node_id,
+				knowledge_point_id, problem_id, kind, level, target, content_revealed,
+				actor, content_version, created_at
+			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			ID("assist_"+string(event.ID)), event.ID, event.LearnerID, event.CourseID,
+			event.SessionID, payload.QueueID, event.NodeID, payload.KnowledgePointID,
+			payload.ProblemID, payload.Kind, payload.Level, payload.Target,
+			boolInt(payload.ContentRevealed), payload.Actor, payload.ContentVersion,
+			formatSQLTime(event.At),
 		)
 		return err
 	case EventTutorAsked:
@@ -564,9 +1123,54 @@ func projectQueryableEvent(tx *sql.Tx, event Event) error {
 			return fmt.Errorf("content report %q was not updated", payload.ReportID)
 		}
 		return nil
+	case EventActivityAttemptStarted, EventActivityStageSubmitted, EventActivityAttemptCompleted,
+		EventArtifactRevisionCreated, EventDialogueStarted, EventDialogueTurnAdded,
+		EventAssessmentQueued, EventAssessmentFailed,
+		EventReadingAnnotationAdded, EventAssessmentRetryScheduled:
+		return projectWorkspaceEvent(tx, event)
+	case EventStudyAssigned, EventStudyWithdrawn:
+		return projectStudyEvent(tx, event)
 	default:
 		return nil
 	}
+}
+
+func insertCapabilityObservations(tx *sql.Tx, event Event, observations []EvidenceObservationPayload) error {
+	for index, observation := range observations {
+		criteriaJSON, err := json.Marshal(observation.RequiredCriteria)
+		if err != nil {
+			return err
+		}
+		policyJSON, err := json.Marshal(observation.EvidencePolicy)
+		if err != nil {
+			return err
+		}
+		_, err = tx.Exec(`
+			INSERT INTO capability_observations(
+				id, event_id, observation_index, learner_id, course_id, release_id,
+				capability_id, rollup_course_id, rollup_node_id, criterion, outcome,
+				score, criterion_feedback, activity_id, activity_version, content_version,
+				independent, assistance_cost, retrieval_delay_hours, novelty, context, fresh,
+				latency_ms, assessor, assessor_confidence, coverage_weight, ambiguous, abstained,
+				policy_version, required_criteria_json, evidence_policy_json, eligible, observed_at
+			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			ID(fmt.Sprintf("obs_%s_%d", event.ID, index)), event.ID, index,
+			event.LearnerID, observation.Capability.CourseID, observation.Capability.ReleaseID,
+			observation.Capability.CapabilityID, observation.RollupNode.CourseID,
+			observation.RollupNode.NodeID, observation.Criterion, observation.Outcome,
+			observation.Score, observation.CriterionFeedback, observation.ActivityID,
+			observation.ActivityVersion, observation.ContentVersion,
+			boolInt(observation.Independent), observation.AssistanceCost,
+			observation.RetrievalDelayHours, observation.Novelty, observation.Context,
+			boolInt(observation.Fresh), observation.LatencyMS, observation.Assessor,
+			observation.AssessorConfidence, normalizedCoverageWeight(observation.CoverageWeight), boolInt(observation.Ambiguous), boolInt(observation.Abstained),
+			observation.PolicyVersion, string(criteriaJSON), string(policyJSON), boolInt(observation.Eligible), formatSQLTime(event.At),
+		)
+		if err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 type sqlReader interface {
@@ -610,8 +1214,8 @@ func loadLearner(reader sqlReader, learnerID ID) (LearnerProfile, error) {
 	profile := NewLearnerProfile(learnerID)
 	var interestsJSON, constraintsJSON, metadataJSON, learningStateJSON string
 	err := reader.QueryRow(`
-		SELECT interests_json, constraints_json, metadata_json, learning_state_json
-		FROM learners WHERE id = ?`, learnerID).Scan(&interestsJSON, &constraintsJSON, &metadataJSON, &learningStateJSON)
+		SELECT tenant_id, interests_json, constraints_json, metadata_json, learning_state_json
+		FROM learners WHERE id = ?`, learnerID).Scan(&profile.TenantID, &interestsJSON, &constraintsJSON, &metadataJSON, &learningStateJSON)
 	if errors.Is(err, sql.ErrNoRows) {
 		return profile, nil
 	}
@@ -628,10 +1232,14 @@ func loadLearner(reader sqlReader, learnerID ID) (LearnerProfile, error) {
 		return LearnerProfile{}, fmt.Errorf("decode learner metadata: %w", err)
 	}
 	var learningState struct {
-		Diagnostics  map[ID]DiagnosticRecord `json:"diagnostics"`
-		Remediations map[ID]RemediationCase  `json:"remediations"`
-		LessonBets   map[ID]LessonBet        `json:"lesson_bets"`
-		Rewards      RewardState             `json:"rewards"`
+		Diagnostics         map[ID]DiagnosticRecord        `json:"diagnostics"`
+		Remediations        map[ID]RemediationCase         `json:"remediations"`
+		LessonBets          map[ID]LessonBet               `json:"lesson_bets"`
+		CapabilityState     map[string]CapabilityState     `json:"capability_state"`
+		PlacementHypotheses map[string]PlacementHypothesis `json:"placement_hypotheses"`
+		ActivityProgress    map[string]ActivityProgress    `json:"activity_progress"`
+		LearningContract    LearningContract               `json:"learning_contract"`
+		Rewards             RewardState                    `json:"rewards"`
 	}
 	if err := unmarshalJSONColumn(learningStateJSON, &learningState); err != nil {
 		return LearnerProfile{}, fmt.Errorf("decode learner learning state: %w", err)
@@ -641,91 +1249,36 @@ func loadLearner(reader sqlReader, learnerID ID) (LearnerProfile, error) {
 	}
 	if learningState.Remediations != nil {
 		profile.Remediations = learningState.Remediations
+		for caseID, remediation := range profile.Remediations {
+			if remediationIsUnresolved(remediation.Status) && remediation.OwnerID == "" {
+				remediation.OwnerID = "system-remediation-triage"
+				if remediation.Status == RemediationEscalated {
+					remediation.NextAction = "human adjudication required before another target retest"
+				} else {
+					remediation.NextAction = "complete prerequisite intervention and retest"
+				}
+				profile.Remediations[caseID] = remediation
+			}
+		}
 	}
 	if learningState.LessonBets != nil {
 		profile.LessonBets = learningState.LessonBets
 	}
+	if learningState.CapabilityState != nil {
+		profile.CapabilityState = learningState.CapabilityState
+	}
+	if learningState.PlacementHypotheses != nil {
+		profile.PlacementHypotheses = learningState.PlacementHypotheses
+	}
+	if learningState.ActivityProgress != nil {
+		profile.ActivityProgress = learningState.ActivityProgress
+	}
+	if learningState.LearningContract.Version > 0 {
+		profile.LearningContract = learningState.LearningContract
+	}
 	profile.Rewards = learningState.Rewards
 
 	rows, err := reader.Query(`
-		SELECT node_id, is_mastered, updated_at, attempts, correct, last_failure_at,
-			average_duration_ms, timed_attempts, fluent, confidence, provisional
-		FROM mastery_records WHERE learner_id = ?`, learnerID)
-	if err != nil {
-		return LearnerProfile{}, err
-	}
-	for rows.Next() {
-		var nodeID ID
-		var mastered, fluent, provisional int
-		var updatedAt, lastFailure string
-		var record MasteryRecord
-		if err := rows.Scan(&nodeID, &mastered, &updatedAt, &record.Attempts, &record.Correct, &lastFailure,
-			&record.AverageDurationMS, &record.TimedAttempts, &fluent, &record.Confidence, &provisional); err != nil {
-			rows.Close()
-			return LearnerProfile{}, err
-		}
-		record.IsMastered = mastered != 0
-		record.Fluent = fluent != 0
-		record.Provisional = provisional != 0
-		record.UpdatedAt, err = parseSQLTime(updatedAt)
-		if err != nil {
-			rows.Close()
-			return LearnerProfile{}, err
-		}
-		if lastFailure != "" {
-			failureAt, err := parseSQLTime(lastFailure)
-			if err != nil {
-				rows.Close()
-				return LearnerProfile{}, err
-			}
-			record.LastFailure = &failureAt
-		}
-		profile.Mastery[nodeID] = record
-	}
-	if err := rows.Close(); err != nil {
-		return LearnerProfile{}, err
-	}
-
-	rows, err = reader.Query(`
-		SELECT node_id, due_at, successful_reps, effective_reps, implicit_reps,
-			interval_hours, ease_factor, lapses, last_score, last_looked_up,
-			last_reviewed_at, last_scheduled_at
-		FROM review_records WHERE learner_id = ?`, learnerID)
-	if err != nil {
-		return LearnerProfile{}, err
-	}
-	for rows.Next() {
-		var dueAt, reviewedAt, scheduledAt string
-		var lookedUp int
-		var record ReviewRecord
-		if err := rows.Scan(
-			&record.NodeID, &dueAt, &record.SuccessfulReps, &record.EffectiveReps,
-			&record.ImplicitReps, &record.IntervalHours, &record.EaseFactor,
-			&record.Lapses, &record.LastScore, &lookedUp, &reviewedAt, &scheduledAt,
-		); err != nil {
-			rows.Close()
-			return LearnerProfile{}, err
-		}
-		record.LastLookedUp = lookedUp != 0
-		if record.DueAt, err = parseSQLTime(dueAt); err != nil {
-			rows.Close()
-			return LearnerProfile{}, err
-		}
-		if record.LastReviewedAt, err = parseSQLTime(reviewedAt); err != nil {
-			rows.Close()
-			return LearnerProfile{}, err
-		}
-		if record.LastScheduledAt, err = parseSQLTime(scheduledAt); err != nil {
-			rows.Close()
-			return LearnerProfile{}, err
-		}
-		profile.Reviews[record.NodeID] = record
-	}
-	if err := rows.Close(); err != nil {
-		return LearnerProfile{}, err
-	}
-
-	rows, err = reader.Query(`
 		SELECT course_id, queue_id, session_id, seed, created_at, trace_provider,
 			trace_thread_id, trace_turn_id, trace_prompt, trace_raw, trace_at
 		FROM lesson_queues WHERE learner_id = ?`, learnerID)
@@ -865,6 +1418,9 @@ func saveLearner(tx *sql.Tx, profile LearnerProfile, fallbackCreatedAt time.Time
 	if profile.Metadata == nil {
 		profile.Metadata = map[string]any{}
 	}
+	if profile.TenantID == "" {
+		profile.TenantID = DefaultTenantID
+	}
 	metadata, err := json.Marshal(profile.Metadata)
 	if err != nil {
 		return err
@@ -873,21 +1429,26 @@ func saveLearner(tx *sql.Tx, profile LearnerProfile, fallbackCreatedAt time.Time
 		fallbackCreatedAt = time.Now().UTC()
 	}
 	learningState, err := json.Marshal(struct {
-		Diagnostics  map[ID]DiagnosticRecord `json:"diagnostics"`
-		Remediations map[ID]RemediationCase  `json:"remediations"`
-		LessonBets   map[ID]LessonBet        `json:"lesson_bets"`
-		Rewards      RewardState             `json:"rewards"`
-	}{profile.Diagnostics, profile.Remediations, profile.LessonBets, profile.Rewards})
+		Diagnostics         map[ID]DiagnosticRecord        `json:"diagnostics"`
+		Remediations        map[ID]RemediationCase         `json:"remediations"`
+		LessonBets          map[ID]LessonBet               `json:"lesson_bets"`
+		CapabilityState     map[string]CapabilityState     `json:"capability_state"`
+		PlacementHypotheses map[string]PlacementHypothesis `json:"placement_hypotheses"`
+		ActivityProgress    map[string]ActivityProgress    `json:"activity_progress"`
+		LearningContract    LearningContract               `json:"learning_contract"`
+		Rewards             RewardState                    `json:"rewards"`
+	}{profile.Diagnostics, profile.Remediations, profile.LessonBets, profile.CapabilityState, profile.PlacementHypotheses, profile.ActivityProgress, profile.LearningContract, profile.Rewards})
 	if err != nil {
 		return err
 	}
 	if _, err := tx.Exec(`
-		INSERT INTO learners(id, created_at, interests_json, constraints_json, metadata_json, learning_state_json)
-		VALUES (?, ?, ?, ?, ?, ?)
+		INSERT INTO learners(id, tenant_id, created_at, interests_json, constraints_json, metadata_json, learning_state_json)
+		VALUES (?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT(id) DO UPDATE SET interests_json=excluded.interests_json,
 			constraints_json=excluded.constraints_json, metadata_json=excluded.metadata_json,
-			learning_state_json=excluded.learning_state_json`,
+			learning_state_json=excluded.learning_state_json, tenant_id=excluded.tenant_id`,
 		profile.LearnerID,
+		profile.TenantID,
 		formatSQLTime(fallbackCreatedAt),
 		string(interests),
 		string(constraints),
@@ -896,51 +1457,11 @@ func saveLearner(tx *sql.Tx, profile LearnerProfile, fallbackCreatedAt time.Time
 	); err != nil {
 		return err
 	}
-	for _, table := range []string{"mastery_records", "review_records", "queue_items", "lesson_queues", "learner_notes"} {
+	for _, table := range []string{"queue_items", "lesson_queues", "learner_notes"} {
 		if _, err := tx.Exec("DELETE FROM "+table+" WHERE learner_id = ?", profile.LearnerID); err != nil {
 			return err
 		}
 	}
-
-	for _, nodeID := range sortedMasteryIDs(profile.Mastery) {
-		record := profile.Mastery[nodeID]
-		lastFailure := ""
-		if record.LastFailure != nil {
-			lastFailure = formatSQLTime(*record.LastFailure)
-		}
-		if _, err := tx.Exec(`
-			INSERT INTO mastery_records(
-				learner_id, node_id, is_mastered, updated_at, attempts, correct, last_failure_at,
-				average_duration_ms, timed_attempts, fluent, confidence, provisional
-			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			profile.LearnerID, nodeID, boolInt(record.IsMastered), formatSQLTime(record.UpdatedAt),
-			record.Attempts, record.Correct, lastFailure, record.AverageDurationMS,
-			record.TimedAttempts, boolInt(record.Fluent), record.Confidence, boolInt(record.Provisional),
-		); err != nil {
-			return err
-		}
-	}
-
-	for _, nodeID := range sortedReviewIDs(profile.Reviews) {
-		record := profile.Reviews[nodeID]
-		if record.NodeID == "" {
-			record.NodeID = nodeID
-		}
-		if _, err := tx.Exec(`
-			INSERT INTO review_records(
-				learner_id, node_id, due_at, successful_reps, effective_reps,
-				implicit_reps, interval_hours, ease_factor, lapses, last_score,
-				last_looked_up, last_reviewed_at, last_scheduled_at
-			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			profile.LearnerID, record.NodeID, formatSQLTime(record.DueAt), record.SuccessfulReps,
-			record.EffectiveReps, record.ImplicitReps, record.IntervalHours,
-			record.EaseFactor, record.Lapses, record.LastScore, boolInt(record.LastLookedUp),
-			formatSQLTime(record.LastReviewedAt), formatSQLTime(record.LastScheduledAt),
-		); err != nil {
-			return err
-		}
-	}
-
 	for _, courseID := range sortedQueueCourseIDs(profile.Queues) {
 		queue := profile.Queues[courseID]
 		if _, err := tx.Exec(`
@@ -956,7 +1477,7 @@ func saveLearner(tx *sql.Tx, profile LearnerProfile, fallbackCreatedAt time.Time
 			return err
 		}
 		for position, item := range queue.Items {
-			reviewOf, err := json.Marshal(nonNilIDs(item.ReviewOf))
+			reviewOf, err := json.Marshal(nonNilCapabilityRefs(item.ReviewOf))
 			if err != nil {
 				return err
 			}
@@ -1341,22 +1862,11 @@ func nonNilStrings(values []string) []string {
 	return values
 }
 
-func sortedMasteryIDs(values map[ID]MasteryRecord) []ID {
-	ids := make([]ID, 0, len(values))
-	for id := range values {
-		ids = append(ids, id)
+func nonNilCapabilityRefs(values []CapabilityRef) []CapabilityRef {
+	if values == nil {
+		return []CapabilityRef{}
 	}
-	sortIDs(ids)
-	return ids
-}
-
-func sortedReviewIDs(values map[ID]ReviewRecord) []ID {
-	ids := make([]ID, 0, len(values))
-	for id := range values {
-		ids = append(ids, id)
-	}
-	sortIDs(ids)
-	return ids
+	return values
 }
 
 func sortedQueueCourseIDs(values map[ID]LessonQueue) []ID {

@@ -30,6 +30,67 @@ func servedContentMetadataKey(courseID, queueID, nodeID ID, contextKey string) s
 	return fmt.Sprintf("served_content\x00%s\x00%s\x00%s\x00%s", courseID, queueID, nodeID, contextKey)
 }
 
+func workSelectionMetadataKey(courseID, queueID, nodeID ID) string {
+	return fmt.Sprintf("work_selection\x00%s\x00%s\x00%s", courseID, queueID, nodeID)
+}
+
+func clearWorkSelections(profile *LearnerProfile, courseID ID) {
+	prefix := fmt.Sprintf("work_selection\x00%s\x00", courseID)
+	for key := range profile.Metadata {
+		if strings.HasPrefix(key, prefix) {
+			delete(profile.Metadata, key)
+		}
+	}
+}
+
+func selectedProblemsFromNode(node LessonNode) []CompletedProblem {
+	selected := make([]CompletedProblem, 0, problemCount(node))
+	for _, knowledgePoint := range node.KnowledgePoints {
+		for _, problem := range knowledgePoint.Problems {
+			selected = append(selected, CompletedProblem{
+				KnowledgePointID: knowledgePoint.ID,
+				ProblemID:        problem.ID,
+			})
+		}
+	}
+	return selected
+}
+
+func sameProblemSelection(left, right []CompletedProblem) bool {
+	if len(left) != len(right) {
+		return false
+	}
+	counts := make(map[CompletedProblem]int, len(left))
+	for _, selected := range left {
+		counts[selected]++
+	}
+	for _, selected := range right {
+		if counts[selected] == 0 {
+			return false
+		}
+		counts[selected]--
+	}
+	return true
+}
+
+func workSelectionFromProfile(profile LearnerProfile, courseID, queueID, nodeID ID) ([]CompletedProblem, bool) {
+	if queueID == "" {
+		return nil, false
+	}
+	raw := stringFromAny(profile.Metadata[workSelectionMetadataKey(courseID, queueID, nodeID)])
+	if raw == "" {
+		return nil, false
+	}
+	var selected []CompletedProblem
+	if err := json.Unmarshal([]byte(raw), &selected); err != nil {
+		return nil, false
+	}
+	if selected == nil {
+		selected = []CompletedProblem{}
+	}
+	return selected, true
+}
+
 func clearServedContent(profile *LearnerProfile, courseID, queueID ID, currentQueue bool) {
 	coursePrefix := fmt.Sprintf("served_content\x00%s\x00", courseID)
 	queuePrefix := fmt.Sprintf("%s%s\x00", coursePrefix, queueID)
@@ -439,6 +500,10 @@ func contentVersion(course Course, nodeID, knowledgePointID, problemID ID) (stri
 	} else if knowledgePointID != "" {
 		for _, knowledgePoint := range node.KnowledgePoints {
 			if knowledgePoint.ID == knowledgePointID {
+				// A knowledge-point context is the instructional presentation.
+				// Problems are independently versioned so appending an immutable
+				// generated case cannot invalidate a lesson already in progress.
+				knowledgePoint.Problems = nil
 				payload = struct {
 					CourseID ID             `json:"course_id"`
 					NodeID   ID             `json:"node_id"`
@@ -451,10 +516,15 @@ func contentVersion(course Course, nodeID, knowledgePointID, problemID ID) (stri
 			return "", fmt.Errorf("knowledge point %q not found in node %q", knowledgePointID, nodeID)
 		}
 	} else {
+		lesson := *node
+		lesson.KnowledgePoints = append([]KnowledgePoint(nil), node.KnowledgePoints...)
+		for index := range lesson.KnowledgePoints {
+			lesson.KnowledgePoints[index].Problems = nil
+		}
 		payload = struct {
 			CourseID ID         `json:"course_id"`
 			Node     LessonNode `json:"node"`
-		}{course.ID, *node}
+		}{course.ID, lesson}
 	}
 	encoded, err := json.Marshal(payload)
 	if err != nil {
@@ -545,16 +615,61 @@ func (s Service) recordContentServed(learnerID ID, work WorkItem) (WorkItem, err
 			}
 		}
 	}
-	event, err := NewEvent(EventContentServed, learnerID, work.Queue.CourseID, work.Queue.SessionID, work.Item.NodeID, ContentServedPayload{
-		QueueID: work.Queue.ID, Versions: versions,
-	})
+	payload := ContentServedPayload{QueueID: work.Queue.ID, Versions: versions}
+	// A lesson bet is a temporary view over the ordinary queue item. It must
+	// never replace the problem set frozen for the surrounding attempt.
+	if work.LessonBet == nil {
+		payload.FreezeSelection = true
+		payload.SelectedProblems = selectedProblemsFromNode(work.Node)
+	}
+	event, err := NewEvent(EventContentServed, learnerID, work.Queue.CourseID, work.Queue.SessionID, work.Item.NodeID, payload)
 	if err != nil {
 		return WorkItem{}, err
 	}
 	if err := s.Store.AppendEvent(event); err != nil {
 		return WorkItem{}, err
 	}
+	if payload.FreezeSelection {
+		profile, err := s.Learner(learnerID)
+		if err != nil {
+			return WorkItem{}, err
+		}
+		frozen, ok := workSelectionFromProfile(profile, work.Queue.CourseID, work.Queue.ID, work.Item.NodeID)
+		if !ok {
+			return WorkItem{}, errors.New("work selection changed while content was being served; reload the active queue")
+		}
+		if !sameProblemSelection(payload.SelectedProblems, frozen) {
+			// A concurrent request won the first-serve race. Return and version
+			// the canonical frozen set rather than showing work the answer gate
+			// would reject.
+			currentCourse, err := s.Course(work.Queue.CourseID)
+			if err != nil {
+				return WorkItem{}, err
+			}
+			graph, err := NewGraph(currentCourse)
+			if err != nil {
+				return WorkItem{}, err
+			}
+			node, exists := graph.Nodes[work.Item.NodeID]
+			if !exists {
+				return WorkItem{}, fmt.Errorf("node %q not found", work.Item.NodeID)
+			}
+			work.Node = sanitizeNodeForWork(problemsForSelectedProblems(node, frozen))
+			if !sameProblemSelection(selectedProblemsFromNode(work.Node), frozen) {
+				return WorkItem{}, errors.New("frozen work selection is no longer available in this course release")
+			}
+			work.MediaAssets = mediaAssetsForNode(currentCourse, work.Node)
+			return s.recordContentServed(learnerID, work)
+		}
+	}
 	work.ContentVersions = versions
+	assistance, err := s.Store.AssistanceForAttempt(
+		learnerID, work.Queue.CourseID, work.Queue.SessionID, work.Queue.ID, work.Item.NodeID,
+	)
+	if err != nil {
+		return WorkItem{}, err
+	}
+	work.LookedUp, work.AssistanceCost = assistanceSummary(assistance)
 	return work, nil
 }
 
@@ -666,9 +781,6 @@ func contentMediaAssetIDs(course Course, nodeID, knowledgePointID, problemID ID)
 			add(knowledgePoint.Media)
 			for _, example := range knowledgePoint.ExampleMedia {
 				add(example.Media)
-			}
-			for _, problem := range knowledgePoint.Problems {
-				add(problem.Media)
 			}
 		}
 	}

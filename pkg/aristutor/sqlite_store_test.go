@@ -47,6 +47,14 @@ func TestSQLiteSchemaMigratesIncrementally(t *testing.T) {
 	if _, err := migrated.Exec(`INSERT INTO learners(id, created_at, planning_revision) VALUES ('migration-check', '', 3)`); err != nil {
 		t.Fatalf("planning_revision column was not added: %v", err)
 	}
+	var generatedItemsTable string
+	if err := migrated.QueryRow(`SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'generated_items'`).Scan(&generatedItemsTable); err != nil {
+		t.Fatalf("generated_items table was not added: %v", err)
+	}
+	var freshItemJobsTable string
+	if err := migrated.QueryRow(`SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'fresh_item_jobs'`).Scan(&freshItemJobsTable); err != nil {
+		t.Fatalf("fresh_item_jobs table was not added: %v", err)
+	}
 }
 
 func TestSQLiteStorePersistsLearnerProjectionAcrossStoreInstances(t *testing.T) {
@@ -61,14 +69,18 @@ func TestSQLiteStorePersistsLearnerProjectionAcrossStoreInstances(t *testing.T) 
 	if _, err := service.RecordLessonCompleted("learner", "tmaw", "session", "active-learning", 2, 2); err != nil {
 		t.Fatalf("RecordLessonCompleted() error = %v", err)
 	}
+	appendTestCapabilityEvidence(t, store, "learner", "tmaw", "tmaw@test", "session", "active-learning", "active-learning-core", service.now())
 
 	reopened := NewStoreWithCourseRoot(dataRoot, courseRoot)
 	profile, err := reopened.Learner("learner")
 	if err != nil {
 		t.Fatalf("reopened Learner() error = %v", err)
 	}
-	if !profile.Mastery["active-learning"].IsMastered || profile.Reviews["active-learning"].DueAt.IsZero() {
-		t.Fatalf("reopened profile = %+v, want persisted mastery and review", profile)
+	reference := CapabilityRef{CourseID: "tmaw", ReleaseID: "tmaw@test", CapabilityID: "active-learning-core"}
+	activity := ActivityRef{ID: lessonActivityID("tmaw", "active-learning"), Version: "tmaw@test"}
+	if !profile.CapabilityState[reference.QualifiedID()].ReadyToLayer || profile.CapabilityState[reference.QualifiedID()].NextReviewAt.IsZero() ||
+		profile.ActivityProgress[activity.QualifiedID()].Completions != 1 {
+		t.Fatalf("reopened profile = %+v, want persisted capability state, review clock, and activity completion", profile)
 	}
 	if _, err := os.Stat(filepath.Join(dataRoot, "aristutor.db")); err != nil {
 		t.Fatalf("SQLite database missing: %v", err)
@@ -98,8 +110,12 @@ func TestSQLiteStoreImportsLegacyJSONLEvents(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Learner() error = %v", err)
 	}
-	if !profile.Mastery["active-learning"].IsMastered {
-		t.Fatalf("legacy profile = %+v, want imported mastery", profile)
+	activity := ActivityRef{ID: lessonActivityID("tmaw", "active-learning"), Version: "tmaw@test"}
+	if profile.ActivityProgress[activity.QualifiedID()].Completions != 1 {
+		t.Fatalf("legacy profile = %+v, want imported activity completion", profile)
+	}
+	if len(profile.CapabilityState) != 0 {
+		t.Fatalf("legacy completion manufactured capability knowledge: %+v", profile.CapabilityState)
 	}
 	events, err := store.EventsForLearner("legacy")
 	if err != nil || len(events) != 1 || events[0].ID != event.ID {

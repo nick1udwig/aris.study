@@ -64,9 +64,16 @@ chapter outline would include.
 2. Draft small nodes and knowledge points.
 3. Audit hidden prerequisites before writing final problems.
 4. Write at least six nonredundant application problems per assessable knowledge point: keep at least four marked `reserved_for_review: false` and at least two additional fresh cases marked `reserved_for_review: true`. The runtime presents at most three unreserved cases during a lesson; unused unreserved cases remain fresh and rotate into later review, remediation, and retest work.
-5. Add prerequisite, association, and encompassing edges. Use qualified `inter_course_edges` when an endpoint belongs to another course; unrelated courses may remain disconnected.
+5. Add prerequisite, association, and encompassing `capability_edges` using
+   release-qualified capability references for both local and cross-course
+   relationships. Every encompassing edge must map every target criterion to
+   the exact source criterion that exposes it. Unrelated courses may remain
+   disconnected.
 6. Run the skill's quality rubric.
-7. Load the course through Aristutor and run tests.
+7. Declare graph schema v3, an immutable `release_id`, authored criteria and
+   evidence policy for every assessable capability, and one explicit lesson
+   activity per node.
+8. Load the course through Aristutor and run tests.
 
 For course JSON:
 
@@ -91,6 +98,11 @@ python3 skills/course-graph-builder/scripts/migrate_problem_partitions.py \
 The script preserves problem IDs and content and reports banks that still need
 genuine authoring to reach the 4+2 quality target.
 
+The runtime never derives missing release, capability, criterion, evidence
+policy, edge, or activity fields and never loads a pre-v3 course graph. Convert
+an existing graph or catalog once with `skills/convert-course-graphs`, then
+author and publish only v3 files.
+
 ## Review Questions For A New Graph
 
 - Which root nodes are assumed background rather than taught content?
@@ -99,5 +111,6 @@ genuine authoring to reach the 4+2 quality target.
 - Which problem cases are withheld from initial learning for delayed retrieval?
 - Which concepts could be visualized more clearly, and where is the documented reason when no visual was created?
 - Which distractors represent real misconceptions?
-- Which encompassing edges grant too much review credit?
+- Which encompassing edges lack a task witness, overstate coverage, or map the
+  wrong source criterion to a target claim?
 - Which nodes are too broad to remediate after failure?

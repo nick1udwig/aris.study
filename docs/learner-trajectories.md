@@ -51,15 +51,18 @@ done
 ## Included scenarios
 
 - `strong-latin.json` verifies a known Latin frontier, completes a three-item
-  placement diagnostic without errors, uses general and contextual tutoring,
-  files a contextual report, masters a lesson, then compares a looked-up
-  review with closed-book retrieval.
-- `medium-compiler.json` makes one recoverable error during acquisition,
-  passes the lesson, records a reference-assisted review lapse, then completes
-  a forced retrieval using the same debug-skip endpoint as the frontend.
+  placement diagnostic and verifies that placement created hypotheses rather
+  than knowledge evidence. It then establishes capability evidence in
+  closed-book work and contrasts that with later reference-assisted practice.
+- `medium-compiler.json` completes a coached acquisition activity without
+  claiming readiness, establishes the capability on a fresh closed-book
+  retrieval, and verifies that later assisted practice is not misclassified as
+  independent evidence.
 - `weak-math-academy-recovery.json` repeatedly fails an early target, retrieves
-  its authored key prerequisite, fails one clean target retest, then recovers
-  on the second. It also fetches a real course media asset.
+  its authored key prerequisite, and exhausts the authored retest bank. It
+  verifies that correct repetition of exposed items cannot fake recovery and
+  that the case remains open for genuinely fresh evidence. It also fetches a
+  real course media asset.
 - `weak-math-academy-escalation.json` follows the same localized remediation
   path but fails two clean retests, proving that the durable case escalates
   instead of cycling forever.
@@ -67,23 +70,27 @@ done
   written-only evaluation, verifies node-scoped visual media, reports a
   problem page with its exact screen context, and completes closed-book review.
 - `weak-llvm-placement-recovery.json` fails four adaptive diagnostic items,
-  asserts that no provisional mastery was awarded, then acquires and retrieves
-  the root LLVM value-model lesson after recoverable mistakes.
+  asserts that no synthetic capability evidence was awarded, completes a
+  coached root activity after recoverable mistakes, and establishes the root
+  capability only on a subsequent clean retrieval.
 - `medium-latin-multi-kp.json` reaches a three-knowledge-point, six-problem
-  consonant lesson, passes after initial errors, records a reference-assisted
-  lapse, and follows it with closed-book retrieval.
+  consonant lesson, passes after initial errors, establishes closed-book
+  retrieval evidence, and then records reference-assisted practice separately.
 - `weak-aristutor-direct-retest.json` opens a remediation case whose target has
   no authored key prerequisites and verifies that the next intervention is an
   immediate target retest rather than an empty or unrelated queue.
-- `weak-math-academy-remedy-relearning.json` fails retrieval of a mastered
-  prerequisite, verifies its demotion to an instructional remediation lesson,
-  relearns it, and then recovers on the target retest.
+- `weak-math-academy-remedy-relearning.json` fails retrieval of a ready
+  prerequisite capability and verifies the recovery-required instructional
+  remediation. Repeating exposed acquisition items completes the relearning
+  activity but leaves the capability and remediation case awaiting a fresh
+  confirmation task.
 
 The strong, medium, and weak labels describe deterministic answer behavior,
 not a psychometric learner model. `wrong_attempts` adds deliberate misses to
-the first problem before the correct response. Four misses on a four-problem
-node produce a 4/8 attempt record, below the mastery threshold despite every
-problem eventually being answered. `duration_ms` supplies fluency evidence.
+the first problem before the correct response. On a two-problem activity, four
+misses produce a 2/6 attempt record, below the activity-completion threshold
+despite both problems eventually being answered. The answer events still
+retain their exact criterion evidence. `duration_ms` supplies fluency evidence.
 
 ## Format
 
@@ -134,8 +141,8 @@ and `prelude_wrong_attempts`. The node aliases `$last_work` and
 the first declared course media asset. Work steps can assert
 `expected_work_type`, `expected_node_id`, `expected_media_asset`, and whether
 the item has an `expected_remediation` case before mutating state. Profile
-assertions support minimum or maximum mastery plus remediation status,
-prerequisite count, and retest count.
+assertions support minimum or maximum ready-capability counts, minimum placement
+hypotheses, remediation status, prerequisite count, and retest count.
 
 Each run prints one PASS/FAIL line per step. `--json-out` records timings,
 summaries, the failure point, and the final learner profile for later analysis.

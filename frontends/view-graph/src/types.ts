@@ -7,12 +7,16 @@ export type JSONValue =
   | { [key: string]: JSONValue };
 
 export interface CourseGraph {
+  schema_version?: number;
   id?: string;
+  release_id?: string;
   title?: string;
   description?: string;
   source?: string;
-  nodes: CourseNode[];
-  edges: CourseEdge[];
+  nodes?: CourseNode[];
+  edges?: CourseEdge[];
+  capabilities?: CourseCapability[];
+  capability_edges?: CourseCapabilityEdge[];
 }
 
 export interface CourseNode {
@@ -68,14 +72,55 @@ export interface CourseEdge {
   [key: string]: unknown;
 }
 
+export interface CapabilityReference {
+  course_id?: string;
+  release_id?: string;
+  capability_id?: string;
+}
+
+export interface CourseCapability {
+  ref?: CapabilityReference;
+  type?: string;
+  title?: string;
+  description?: string;
+  rollup_node?: {
+    course_id?: string;
+    node_id?: string;
+  };
+  criteria?: Array<{
+    id?: string;
+    title?: string;
+    description?: string;
+    minimum_score?: number;
+  }>;
+  evidence_policy?: Record<string, unknown>;
+  [key: string]: unknown;
+}
+
+export interface CourseCapabilityEdge {
+  id?: string;
+  from?: CapabilityReference;
+  to?: CapabilityReference;
+  kind?: string;
+  label?: string;
+  minimum_level?: string;
+  weight?: number;
+  metadata?: Record<string, unknown>;
+  [key: string]: unknown;
+}
+
 export interface GraphNode {
   id: string;
+  displayID: string;
   label: string;
   summary: string;
   tags: string[];
+  entityKind: "lesson" | "capability" | "external-capability";
   knowledgePointCount: number;
   problemCount: number;
-  raw: CourseNode;
+  criterionCount: number;
+  rollupNodeID: string;
+  raw: CourseNode | CourseCapability;
 }
 
 export interface GraphEdge {
@@ -85,7 +130,7 @@ export interface GraphEdge {
   label: string;
   kind: string;
   weight?: number;
-  raw: CourseEdge;
+  raw: CourseEdge | CourseCapabilityEdge;
 }
 
 export interface GraphModel {
@@ -93,6 +138,7 @@ export interface GraphModel {
   title: string;
   description: string;
   source: string;
+  nodeKind: "lesson" | "capability";
   nodes: GraphNode[];
   edges: GraphEdge[];
   raw: CourseGraph;

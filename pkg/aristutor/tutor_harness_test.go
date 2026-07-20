@@ -9,8 +9,12 @@ import (
 func TestTutorTrajectoryValidatesApplicationActions(t *testing.T) {
 	course := MathAcademyWayCourse()
 	trajectory := TutorTrajectory{
-		Name:     "comparison",
-		CourseID: course.ID,
+		Name:      "comparison",
+		CourseID:  course.ID,
+		LearnerID: "harness-learner",
+		Events: []Event{{
+			ID: "recent", Type: EventSessionStarted, LearnerID: "harness-learner", CourseID: course.ID,
+		}},
 		Steps: []TutorTrajectoryStep{
 			{ID: "ask", Action: TutorHarnessAsk, NodeID: "active-learning", ScreenIndex: 0, Text: "Why is retrieval useful?"},
 			{ID: "answer", Action: TutorHarnessAnswer, NodeID: "testing-effect", KnowledgePointID: "testing-effect-core", ProblemID: "testing-effect-core-q1", Text: "My attempt"},
@@ -19,6 +23,12 @@ func TestTutorTrajectoryValidatesApplicationActions(t *testing.T) {
 	if err := trajectory.Validate(course); err != nil {
 		t.Fatalf("Validate() error = %v", err)
 	}
+
+	trajectory.Events[0].LearnerID = "another-learner"
+	if err := trajectory.Validate(course); err == nil || !strings.Contains(err.Error(), "does not match trajectory learner") {
+		t.Fatalf("Validate() cross-learner event error = %v", err)
+	}
+	trajectory.Events[0].LearnerID = trajectory.LearnerID
 
 	trajectory.Steps[0].ScreenIndex = 3
 	if err := trajectory.Validate(course); err == nil || !strings.Contains(err.Error(), "problem screen") {

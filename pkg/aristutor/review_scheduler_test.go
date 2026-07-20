@@ -1,124 +1,155 @@
 package aristutor
 
 import (
-	"math"
 	"testing"
 	"time"
 )
 
-func TestReviewSchedulerExpandsAfterSuccessfulSpacedRetrieval(t *testing.T) {
+func TestCapabilityReviewClockStartsAfterEligibleAcquisition(t *testing.T) {
 	profile := NewLearnerProfile("learner")
+	reference := CapabilityRef{CourseID: "course", ReleaseID: "course@v1", CapabilityID: "topic"}
 	learnedAt := time.Date(2026, 7, 1, 12, 0, 0, 0, time.UTC)
-	scheduleInitialReview(&profile, "topic", learnedAt, 1)
-	initial := profile.Reviews["topic"]
-	if initial.IntervalHours != 24 || !initial.DueAt.Equal(learnedAt.Add(24*time.Hour)) {
-		t.Fatalf("initial review = %+v, want 24-hour interval", initial)
-	}
+	applyTestEvidenceEvent(t, &profile, "acquisition", learnedAt, validTestEvidence(reference))
 
-	scheduleExplicitReview(&profile, "topic", initial.DueAt, 1, false, true)
-	after := profile.Reviews["topic"]
-	if after.IntervalHours <= initial.IntervalHours || !after.DueAt.After(initial.DueAt.Add(24*time.Hour)) {
-		t.Fatalf("successful review = %+v, want expanded interval", after)
-	}
-	if after.SuccessfulReps != initial.SuccessfulReps+1 {
-		t.Fatalf("successful reps = %d, want %d", after.SuccessfulReps, initial.SuccessfulReps+1)
+	state := profile.CapabilityState[reference.QualifiedID()]
+	if state.ReviewIntervalHours != 24 || !state.NextReviewAt.Equal(learnedAt.Add(24*time.Hour)) {
+		t.Fatalf("initial capability review clock = %+v, want 24-hour interval", state)
 	}
 }
 
-func TestReviewSchedulerContractsAfterFailureOrLookup(t *testing.T) {
+func TestCapabilityReviewClockExpandsAfterSuccessfulSpacedRetrieval(t *testing.T) {
 	profile := NewLearnerProfile("learner")
-	at := time.Date(2026, 7, 1, 12, 0, 0, 0, time.UTC)
-	scheduleInitialReview(&profile, "topic", at, 1)
-	before := profile.Reviews["topic"]
-	reviewedAt := before.DueAt
-	scheduleExplicitReview(&profile, "topic", reviewedAt, 1, true, false)
-	after := profile.Reviews["topic"]
-	if !after.DueAt.Equal(reviewedAt.Add(reviewRetryDelay)) {
-		t.Fatalf("failed due_at = %s, want retry at %s", after.DueAt, reviewedAt.Add(reviewRetryDelay))
+	reference := CapabilityRef{CourseID: "course", ReleaseID: "course@v1", CapabilityID: "topic"}
+	learnedAt := time.Date(2026, 7, 1, 12, 0, 0, 0, time.UTC)
+	applyTestEvidenceEvent(t, &profile, "acquisition", learnedAt, validTestEvidence(reference))
+	initial := profile.CapabilityState[reference.QualifiedID()]
+
+	retrieval := validTestEvidence(reference)
+	retrieval.Novelty = NoveltyRetrieval
+	retrieval.Context = EvidenceContextUnprimed
+	retrieval.RetrievalDelayHours = 24
+	applyTestEvidenceEvent(t, &profile, "retrieval", initial.NextReviewAt, retrieval)
+	after := profile.CapabilityState[reference.QualifiedID()]
+
+	if after.ReviewIntervalHours <= initial.ReviewIntervalHours || !after.NextReviewAt.After(initial.NextReviewAt.Add(24*time.Hour)) {
+		t.Fatalf("successful retrieval clock = %+v, want expanded interval", after)
 	}
-	if after.IntervalHours >= before.IntervalHours || after.Lapses != 1 || !after.LastLookedUp {
-		t.Fatalf("failed review = %+v, want contracted looked-up lapse", after)
+	if after.SuccessfulReviews != initial.SuccessfulReviews+1 || !after.IndependentlyConfirmed {
+		t.Fatalf("successful retrieval state = %+v, want a confirmed spaced repetition", after)
 	}
 }
 
-func TestImplicitReviewCreditIsDiscountedWhenEarly(t *testing.T) {
-	start := time.Date(2026, 7, 1, 12, 0, 0, 0, time.UTC)
-	original := ReviewRecord{
-		NodeID:         "topic",
-		IntervalHours:  100,
-		EaseFactor:     2,
-		LastReviewedAt: start,
-		DueAt:          start.Add(100 * time.Hour),
-	}
-	early := original
-	onTime := original
-	applyImplicitReviewCredit(&early, "topic", start.Add(10*time.Hour), 0.5)
-	applyImplicitReviewCredit(&onTime, "topic", start.Add(100*time.Hour), 0.5)
-	if !(early.ImplicitReps > 0 && early.ImplicitReps < onTime.ImplicitReps) {
-		t.Fatalf("implicit credits early=%f on_time=%f, want early discount", early.ImplicitReps, onTime.ImplicitReps)
-	}
-	if math.Abs(early.ImplicitReps-0.05) > 0.0001 || math.Abs(onTime.ImplicitReps-0.5) > 0.0001 {
-		t.Fatalf("implicit credits early=%f on_time=%f, want 0.05 and 0.5", early.ImplicitReps, onTime.ImplicitReps)
-	}
-	if !early.LastReviewedAt.Equal(start) || !onTime.LastReviewedAt.Equal(start) {
-		t.Fatalf("partial implicit practice reset full-review anchors: early=%s on_time=%s", early.LastReviewedAt, onTime.LastReviewedAt)
-	}
-	if want := addHours(original.DueAt, early.IntervalHours-original.IntervalHours); !early.DueAt.Equal(want) {
-		t.Fatalf("early due_at = %s, want proportional extension %s", early.DueAt, want)
-	}
-	if want := addHours(original.DueAt, onTime.IntervalHours-original.IntervalHours); !onTime.DueAt.Equal(want) {
-		t.Fatalf("on-time due_at = %s, want proportional extension %s", onTime.DueAt, want)
-	}
-	if onTime.DueAt.Sub(start.Add(100*time.Hour)) >= time.Duration(onTime.IntervalHours*float64(time.Hour)) {
-		t.Fatalf("partial practice restarted a full interval: review=%+v", onTime)
-	}
+func TestCapabilityReviewClockContractsAfterFailedUnprimedRetrieval(t *testing.T) {
+	profile := NewLearnerProfile("learner")
+	reference := CapabilityRef{CourseID: "course", ReleaseID: "course@v1", CapabilityID: "topic"}
+	at := time.Date(2026, 7, 1, 12, 0, 0, 0, time.UTC)
+	applyTestEvidenceEvent(t, &profile, "acquisition", at, validTestEvidence(reference))
+	reviewedAt := profile.CapabilityState[reference.QualifiedID()].NextReviewAt
 
-	full := original
-	fullAt := start.Add(100 * time.Hour)
-	applyImplicitReviewCredit(&full, "topic", fullAt, 1)
-	if !full.LastReviewedAt.Equal(fullAt) || !full.DueAt.Equal(addHours(fullAt, full.IntervalHours)) || full.SuccessfulReps != 1 {
-		t.Fatalf("full encompassing practice = %+v, want a complete implicit repetition", full)
+	failure := validTestEvidence(reference)
+	failure.Novelty = NoveltyRetrieval
+	failure.Context = EvidenceContextUnprimed
+	failure.Outcome = EvidenceUnsatisfactory
+	failure.Score = 0
+	failure.RetrievalDelayHours = 24
+	applyTestEvidenceEvent(t, &profile, "failure", reviewedAt, failure)
+	after := profile.CapabilityState[reference.QualifiedID()]
+
+	if after.ReviewIntervalHours != 24 || !after.NextReviewAt.Equal(reviewedAt.Add(24*time.Hour)) {
+		t.Fatalf("failed retrieval clock = %+v, want a next-day recovery interval", after)
+	}
+	if after.ReviewLapses != 1 || !after.RecoveryRequired || after.ReadyToLayer {
+		t.Fatalf("failed unprimed retrieval state = %+v, want a readiness lapse requiring recovery", after)
 	}
 }
 
-func TestReviewUsesAttemptEfficiencyAndTrailingRecovery(t *testing.T) {
+func TestEarlyRetrievalAndTransferDoNotCountAsSpacedRepetitions(t *testing.T) {
+	profile := NewLearnerProfile("learner")
+	reference := CapabilityRef{CourseID: "course", ReleaseID: "course@v1", CapabilityID: "topic"}
+	learnedAt := time.Date(2026, 7, 1, 12, 0, 0, 0, time.UTC)
+	applyTestEvidenceEvent(t, &profile, "acquisition", learnedAt, validTestEvidence(reference))
+	initial := profile.CapabilityState[reference.QualifiedID()]
+
+	for index, novelty := range []NoveltyClass{NoveltyRetrieval, NoveltyTransfer, NoveltyTransfer} {
+		early := validTestEvidence(reference)
+		early.ActivityID = ID("early-" + itoa(index))
+		early.Novelty = novelty
+		early.Context = EvidenceContextAuthentic
+		early.RetrievalDelayHours = float64(index + 1)
+		applyTestEvidenceEvent(t, &profile, "early-"+itoa(index), learnedAt.Add(time.Duration(index+1)*time.Hour), early)
+	}
+	after := profile.CapabilityState[reference.QualifiedID()]
+
+	if after.SuccessfulReviews != initial.SuccessfulReviews || after.ReviewIntervalHours != initial.ReviewIntervalHours ||
+		!after.NextReviewAt.Equal(initial.NextReviewAt) || !after.LastReviewedAt.Equal(initial.LastReviewedAt) {
+		t.Fatalf("massed evidence changed the repetition clock: before=%+v after=%+v", initial, after)
+	}
+	if after.TransferEvidenceCount == 0 || after.RetentionEvidenceCount == 0 {
+		t.Fatalf("early evidence did not update capability dimensions: %+v", after)
+	}
+}
+
+func TestOnlyFirstSuccessInDueWindowAdvancesReviewClock(t *testing.T) {
+	profile := NewLearnerProfile("learner")
+	reference := CapabilityRef{CourseID: "course", ReleaseID: "course@v1", CapabilityID: "topic"}
+	learnedAt := time.Date(2026, 7, 1, 12, 0, 0, 0, time.UTC)
+	applyTestEvidenceEvent(t, &profile, "acquisition", learnedAt, validTestEvidence(reference))
+	dueAt := profile.CapabilityState[reference.QualifiedID()].NextReviewAt
+
+	for index := 0; index < 3; index++ {
+		retrieval := validTestEvidence(reference)
+		retrieval.ActivityID = ID("review-problem-" + itoa(index))
+		retrieval.Novelty = NoveltyRetrieval
+		retrieval.Context = EvidenceContextUnprimed
+		retrieval.RetrievalDelayHours = 24
+		applyTestEvidenceEvent(t, &profile, "review-problem-"+itoa(index), dueAt.Add(time.Duration(index)*time.Minute), retrieval)
+	}
+	after := profile.CapabilityState[reference.QualifiedID()]
+
+	if after.SuccessfulReviews != 1 || after.ReviewIntervalHours != 60 || !after.LastReviewedAt.Equal(dueAt) {
+		t.Fatalf("same-window review evidence advanced more than once: %+v", after)
+	}
+}
+
+func TestAssistedAcquisitionSchedulesCleanConfirmationForNextDay(t *testing.T) {
+	profile := NewLearnerProfile("learner")
+	reference := CapabilityRef{CourseID: "course", ReleaseID: "course@v1", CapabilityID: "topic"}
 	at := time.Date(2026, 7, 1, 12, 0, 0, 0, time.UTC)
-	base := NewLearnerProfile("learner")
-	base.Mastery["topic"] = MasteryRecord{IsMastered: true}
-	base.Reviews["topic"] = ReviewRecord{
-		NodeID:         "topic",
-		SuccessfulReps: 1,
-		EffectiveReps:  1,
-		IntervalHours:  24,
-		EaseFactor:     2.2,
-		LastReviewedAt: at.Add(-24 * time.Hour),
-	}
+	assisted := validTestEvidence(reference)
+	assisted.Independent = false
+	assisted.AssistanceCost = 2
+	applyTestEvidenceEvent(t, &profile, "assisted", at, assisted)
+	after := profile.CapabilityState[reference.QualifiedID()]
 
-	recovered := base
-	recovered.Mastery = map[ID]MasteryRecord{"topic": base.Mastery["topic"]}
-	recovered.Reviews = map[ID]ReviewRecord{"topic": base.Reviews["topic"]}
-	applyReview(&recovered, nil, "course", "topic", at, ReviewCompletedPayload{
-		Correct:              3,
-		Total:                3,
-		Attempts:             5,
-		Mistakes:             2,
-		TrailingSatisfactory: 2,
-	})
-	if recovered.Reviews["topic"].Lapses != 0 || math.Abs(recovered.Reviews["topic"].LastScore-0.6) > 0.0001 {
-		t.Fatalf("recovered review = %+v, want passing 0.6 efficiency with trailing recovery", recovered.Reviews["topic"])
+	if !after.NeedsCleanConfirmation || after.ReadyToLayer || after.ReviewIntervalHours != 24 ||
+		!after.NextReviewAt.Equal(at.Add(24*time.Hour)) {
+		t.Fatalf("assisted acquisition state = %+v, want next-day clean confirmation", after)
 	}
+}
 
-	struggling := base
-	struggling.Mastery = map[ID]MasteryRecord{"topic": base.Mastery["topic"]}
-	struggling.Reviews = map[ID]ReviewRecord{"topic": base.Reviews["topic"]}
-	applyReview(&struggling, nil, "course", "topic", at, ReviewCompletedPayload{
-		Correct:              3,
-		Total:                3,
-		Attempts:             5,
-		Mistakes:             2,
-		TrailingSatisfactory: 1,
+func TestReviewSummaryCannotManufactureCapabilityEvidenceOrChangeItsClock(t *testing.T) {
+	profile := NewLearnerProfile("learner")
+	reference := CapabilityRef{CourseID: "course", ReleaseID: "course@v1", CapabilityID: "topic"}
+	at := time.Date(2026, 7, 1, 12, 0, 0, 0, time.UTC)
+	applyTestEvidenceEvent(t, &profile, "acquisition", at, validTestEvidence(reference))
+	before := profile.CapabilityState[reference.QualifiedID()]
+
+	applyReview(&profile, "course", "node", at.Add(24*time.Hour), ReviewCompletedPayload{
+		Correct: 3, Total: 3, Attempts: 3, TrailingSatisfactory: 2,
 	})
-	if struggling.Reviews["topic"].Lapses != 1 {
-		t.Fatalf("struggling review = %+v, want lapse without trailing recovery", struggling.Reviews["topic"])
+	after := profile.CapabilityState[reference.QualifiedID()]
+
+	if after.EvidenceCount != before.EvidenceCount || after.SuccessfulReviews != before.SuccessfulReviews ||
+		after.ReviewIntervalHours != before.ReviewIntervalHours || !after.NextReviewAt.Equal(before.NextReviewAt) {
+		t.Fatalf("review summary changed knowledge state: before=%+v after=%+v", before, after)
+	}
+}
+
+func TestReviewPerformanceScoreAccountsForAttemptEfficiency(t *testing.T) {
+	if got := reviewPerformanceScore(3, 3, 5); got != 0.6 {
+		t.Fatalf("reviewPerformanceScore(3,3,5) = %v, want 0.6", got)
+	}
+	if got := reviewPerformanceScore(3, 3, 3); got != 1 {
+		t.Fatalf("reviewPerformanceScore(3,3,3) = %v, want 1", got)
 	}
 }
