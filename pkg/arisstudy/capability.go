@@ -64,13 +64,6 @@ func (s Service) answerEvidence(
 		}
 		_, assistanceCost = assistanceSummary(assistance)
 	}
-	attemptCount, err := s.Store.ProblemAttemptCount(
-		submission.LearnerID, submission.CourseID, "", submission.NodeID,
-		submission.KnowledgePointID, submission.ProblemID,
-	)
-	if err != nil {
-		return nil, err
-	}
 	novelty := evidenceNovelty(items, learner, submission)
 	context := evidenceContext(items, learner, submission)
 	delay := 0.0
@@ -104,7 +97,10 @@ func (s Service) answerEvidence(
 			CriterionFeedback: criterion.Feedback, ActivityID: submission.ProblemID,
 			ActivityVersion: contentVersion, ContentVersion: contentVersion,
 			Independent: assistanceCost == 0, AssistanceCost: assistanceCost,
-			RetrievalDelayHours: delay, Novelty: novelty, Context: context, Fresh: attemptCount == 0,
+			// AppendEvent assigns the authoritative freshness while holding the
+			// learner write transaction. This optimistic value is never persisted
+			// without that transactional reclassification.
+			RetrievalDelayHours: delay, Novelty: novelty, Context: context, Fresh: true,
 			LatencyMS: submission.DurationMS, Assessor: result.Evaluator,
 			AssessorConfidence: criterion.Confidence, CoverageWeight: 1, Ambiguous: criterion.Ambiguous || result.Ambiguous,
 			Abstained:        result.Abstained || criterion.Outcome == EvidenceAbstained,

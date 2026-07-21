@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"sync"
 	"testing"
 	"time"
 )
@@ -327,6 +328,102 @@ func TestProblemAttemptsHaveIndexedRelationalProjection(t *testing.T) {
 	}
 	if attempts != 1 {
 		t.Fatalf("problem attempts = %d, want 1", attempts)
+	}
+}
+
+func TestConcurrentProblemAnswersCannotBothBecomeFreshEvidence(t *testing.T) {
+	store := newTestStore(t)
+	service := NewService(store, stubPlanner{})
+	if _, err := service.CreateLearner("learner"); err != nil {
+		t.Fatal(err)
+	}
+	concurrentStore := NewStoreWithCourseRoot(store.Root, store.CourseRoot)
+	if err := concurrentStore.Ensure(); err != nil {
+		t.Fatal(err)
+	}
+
+	reference := CapabilityRef{CourseID: "course", ReleaseID: "release-v1", CapabilityID: "capability"}
+	policy := testEvidencePolicy()
+	policy.MinimumReadyObservations = 2
+	makeAnswer := func(id ID) Event {
+		observation := validTestEvidence(reference)
+		observation.RollupNode = NodeRef{CourseID: "course", NodeID: "node"}
+		observation.ActivityID = "problem"
+		observation.EvidencePolicy = policy
+		event, err := NewEvent(EventProblemAnswered, "learner", "course", "session", "node", ProblemAnsweredPayload{
+			KnowledgePointID: "capability", ProblemID: "problem", Answer: "same answer",
+			Satisfactory: true, Evidence: []EvidenceObservationPayload{observation},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		event.ID = id
+		event.At = time.Date(2026, 7, 21, 14, 0, 0, 0, time.UTC)
+		return event
+	}
+
+	start := make(chan struct{})
+	errorsByWriter := make(chan error, 2)
+	var writers sync.WaitGroup
+	for _, candidate := range []struct {
+		store Store
+		event Event
+	}{
+		{store: store, event: makeAnswer("evt_concurrent_answer_1")},
+		{store: concurrentStore, event: makeAnswer("evt_concurrent_answer_2")},
+	} {
+		writers.Add(1)
+		go func(candidate struct {
+			store Store
+			event Event
+		}) {
+			defer writers.Done()
+			<-start
+			errorsByWriter <- candidate.store.AppendEvent(candidate.event)
+		}(candidate)
+	}
+	close(start)
+	writers.Wait()
+	close(errorsByWriter)
+	for err := range errorsByWriter {
+		if err != nil {
+			t.Fatalf("concurrent AppendEvent() error = %v", err)
+		}
+	}
+
+	observations, err := store.EvidenceObservations(EvidenceFilter{
+		LearnerID: "learner", CourseID: "course", ReleaseID: "release-v1", CapabilityID: "capability",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	fresh := 0
+	for _, observation := range observations {
+		if observation.Fresh {
+			fresh++
+		}
+	}
+	if len(observations) != 2 || fresh != 1 {
+		t.Fatalf("observations = %+v, want exactly one of two attempts classified fresh", observations)
+	}
+	profile, err := store.Learner("learner")
+	if err != nil {
+		t.Fatal(err)
+	}
+	state := profile.CapabilityState[reference.QualifiedID()]
+	if state.ReadyToLayer || state.Criteria["correctness"].ReadyEvidenceCount != 1 {
+		t.Fatalf("duplicate problem certified capability evidence: %+v", state)
+	}
+	events, err := store.EventsForLearner("learner")
+	if err != nil {
+		t.Fatal(err)
+	}
+	replayed, err := ReplayLearner("learner", nil, events)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(replayed.CapabilityState, profile.CapabilityState) {
+		t.Fatalf("replayed capability state differs from live state\nlive: %+v\nreplayed: %+v", profile.CapabilityState, replayed.CapabilityState)
 	}
 }
 
