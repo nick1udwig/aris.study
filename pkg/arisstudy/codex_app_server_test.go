@@ -17,8 +17,9 @@ func TestCodexTurnUsesSupportedEffortAndCompletedMessage(t *testing.T) {
 	)
 
 	answer, err := client.StartTurnAndCollect(context.Background(), "thread", "question", CodexTurnOptions{
-		Effort:       "max",
-		OutputSchema: map[string]any{"type": "object"},
+		Effort:               "max",
+		OutputSchema:         map[string]any{"type": "object"},
+		ResponsesAPIMetadata: map[string]string{"component": "test"},
 	})
 	if err != nil {
 		t.Fatalf("StartTurnAndCollect() error = %v", err)
@@ -29,8 +30,9 @@ func TestCodexTurnUsesSupportedEffortAndCompletedMessage(t *testing.T) {
 
 	var request struct {
 		Params struct {
-			Effort       string         `json:"effort"`
-			OutputSchema map[string]any `json:"outputSchema"`
+			Effort               string            `json:"effort"`
+			OutputSchema         map[string]any    `json:"outputSchema"`
+			ResponsesAPIMetadata map[string]string `json:"responsesapiClientMetadata"`
 		} `json:"params"`
 	}
 	if err := json.Unmarshal(bytes.TrimSpace(sent.Bytes()), &request); err != nil {
@@ -41,6 +43,9 @@ func TestCodexTurnUsesSupportedEffortAndCompletedMessage(t *testing.T) {
 	}
 	if request.Params.OutputSchema["type"] != "object" {
 		t.Fatalf("turn outputSchema = %#v, want object schema", request.Params.OutputSchema)
+	}
+	if request.Params.ResponsesAPIMetadata["component"] != "test" {
+		t.Fatalf("turn metadata = %#v, want application component", request.Params.ResponsesAPIMetadata)
 	}
 }
 
@@ -156,6 +161,60 @@ func TestCodexThreadDynamicToolIsLazyAndHandlesCall(t *testing.T) {
 	if toolResponse.ID != "tool-request" || !toolResponse.Result.Success || len(toolResponse.Result.ContentItems) != 1 ||
 		!strings.Contains(toolResponse.Result.ContentItems[0].Text, "full_state_only") {
 		t.Fatalf("tool response = %#v, want complete successful state response", toolResponse)
+	}
+}
+
+func TestCodexTurnBoundsDynamicToolCalls(t *testing.T) {
+	client, sent := appServerClientWithMessages(
+		`{"id":1,"result":{"thread":{"id":"thread"}}}`,
+		`{"id":2,"result":{"turn":{"status":"inProgress"}}}`,
+		`{"id":"tool-1","method":"item/tool/call","params":{"arguments":{},"threadId":"thread","tool":"inspect","turnId":"turn"}}`,
+		`{"id":"tool-2","method":"item/tool/call","params":{"arguments":{},"threadId":"thread","tool":"inspect","turnId":"turn"}}`,
+	)
+	toolCalls := 0
+	threadID, err := client.StartThread(context.Background(), "model", CodexDynamicTool{
+		Name: "inspect", Description: "Read bounded context.",
+		Handler: func(context.Context, json.RawMessage) (string, error) {
+			toolCalls++
+			return `{}`, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = client.StartTurnAndCollect(context.Background(), threadID, "question", CodexTurnOptions{MaxToolCalls: 1})
+	if err == nil || !strings.Contains(err.Error(), "exceeded 1 dynamic tool calls") {
+		t.Fatalf("bounded turn error = %v", err)
+	}
+	if toolCalls != 1 {
+		t.Fatalf("tool calls = %d, want only the bounded first call", toolCalls)
+	}
+	if messages := bytes.Split(bytes.TrimSpace(sent.Bytes()), []byte("\n")); len(messages) != 3 {
+		t.Fatalf("client messages = %d, want thread, turn, and one tool response", len(messages))
+	}
+}
+
+func TestCodexRequestCarriesValidatedSafetyAndApplicationMetadata(t *testing.T) {
+	requestMetadata := map[string]string{"component": "tutor"}
+	metadata, err := codexRequestMetadata(LLMRequest{
+		SafetyIdentifier: "stable-learner-hash",
+		Metadata:         requestMetadata,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if metadata["component"] != "tutor" || metadata[codexSafetyMetadataKey] != "stable-learner-hash" {
+		t.Fatalf("Codex request metadata = %#v", metadata)
+	}
+	if _, mutated := requestMetadata[codexSafetyMetadataKey]; mutated {
+		t.Fatal("Codex metadata preparation mutated the caller's map")
+	}
+	_, err = codexRequestMetadata(LLMRequest{
+		SafetyIdentifier: "hash",
+		Metadata:         map[string]string{codexSafetyMetadataKey: "spoofed"},
+	})
+	if err == nil || !strings.Contains(err.Error(), "reserved") {
+		t.Fatalf("reserved metadata error = %v", err)
 	}
 }
 

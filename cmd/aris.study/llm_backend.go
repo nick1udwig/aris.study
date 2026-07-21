@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"net/http"
@@ -19,6 +20,7 @@ type llmProviderFlags struct {
 	openAIMaxRetries    *int
 	openAITimeout       *time.Duration
 	openAIMaxToolRounds *int
+	codexMaxToolCalls   *int
 }
 
 func addLLMProviderFlags(fs *flag.FlagSet) llmProviderFlags {
@@ -33,6 +35,8 @@ func addLLMProviderFlags(fs *flag.FlagSet) llmProviderFlags {
 		openAIMaxRetries:    fs.Int("openai-max-retries", 2, "maximum retries for transient OpenAI API failures"),
 		openAITimeout:       fs.Duration("openai-timeout", 10*time.Minute, "timeout for one OpenAI Responses HTTP request"),
 		openAIMaxToolRounds: fs.Int("openai-max-tool-rounds", 8, "maximum application-side OpenAI function-call continuations"),
+		codexMaxToolCalls: fs.Int("codex-max-tool-calls", arisstudy.DefaultCodexMaxToolCalls,
+			"maximum Codex dynamic tool calls per model turn"),
 	}
 }
 
@@ -40,7 +44,12 @@ func (flags llmProviderFlags) backend(codexBin, cwd string, logger arisstudy.Log
 	provider := strings.ToLower(strings.TrimSpace(*flags.provider))
 	switch provider {
 	case "codex", arisstudy.LLMProviderCodexAppServer:
-		return arisstudy.CodexAppServerBackend{Bin: codexBin, CWD: cwd, Logger: logger}, nil
+		if *flags.codexMaxToolCalls < 1 {
+			return nil, errors.New("codex-max-tool-calls must be at least 1")
+		}
+		return arisstudy.CodexAppServerBackend{
+			Bin: codexBin, CWD: cwd, MaxToolCalls: *flags.codexMaxToolCalls, Logger: logger,
+		}, nil
 	case "openai", arisstudy.LLMProviderOpenAIResponses:
 		apiKey := strings.TrimSpace(os.Getenv("OPENAI_API_KEY"))
 		maxRetries := *flags.openAIMaxRetries

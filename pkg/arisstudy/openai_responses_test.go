@@ -69,6 +69,10 @@ func TestOpenAIResponsesBackendSendsStructuredStatelessRequestAndTrace(t *testin
 	if requestPayload["model"] != "gpt-test" || requestPayload["store"] != false || requestPayload["safety_identifier"] != "aris_study_hash" {
 		t.Fatalf("request basics = %#v", requestPayload)
 	}
+	metadata, ok := requestPayload["metadata"].(map[string]any)
+	if !ok || metadata["component"] != "test" {
+		t.Fatalf("request metadata = %#v", requestPayload["metadata"])
+	}
 	reasoning, ok := requestPayload["reasoning"].(map[string]any)
 	if !ok || reasoning["effort"] != "high" {
 		t.Fatalf("reasoning = %#v", requestPayload["reasoning"])
