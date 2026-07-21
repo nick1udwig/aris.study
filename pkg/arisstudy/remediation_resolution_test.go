@@ -66,8 +66,8 @@ func TestRemediationResolutionEndpointRequiresTenantAuthority(t *testing.T) {
 		t.Fatal(err)
 	}
 	authenticator, err := NewStaticTokenAuthenticator([]StaticTokenEntry{
-		{Token: "school-one-admin", Principal: Principal{ID: "admin-one", Role: RoleContentAdmin, TenantID: "school-one"}},
-		{Token: "school-two-admin", Principal: Principal{ID: "admin-two", Role: RoleContentAdmin, TenantID: "school-two"}},
+		{Token: "school-one-admin-token-000000000000001", Principal: Principal{ID: "admin-one", Role: RoleContentAdmin, TenantID: "school-one"}},
+		{Token: "school-two-admin-token-000000000000001", Principal: Principal{ID: "admin-two", Role: RoleContentAdmin, TenantID: "school-two"}},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -78,7 +78,7 @@ func TestRemediationResolutionEndpointRequiresTenantAuthority(t *testing.T) {
 
 	denied := httptest.NewRecorder()
 	request := httptest.NewRequest(http.MethodPost, "/remediations/case-one/resolution", strings.NewReader(body))
-	request.Header.Set("Authorization", "Bearer school-two-admin")
+	request.Header.Set("Authorization", "Bearer school-two-admin-token-000000000000001")
 	request.Header.Set("Idempotency-Key", "resolution-other-tenant")
 	handler.ServeHTTP(denied, request)
 	if denied.Code != http.StatusForbidden {
@@ -87,7 +87,7 @@ func TestRemediationResolutionEndpointRequiresTenantAuthority(t *testing.T) {
 
 	accepted := httptest.NewRecorder()
 	request = httptest.NewRequest(http.MethodPost, "/remediations/case-one/resolution", strings.NewReader(body))
-	request.Header.Set("Authorization", "Bearer school-one-admin")
+	request.Header.Set("Authorization", "Bearer school-one-admin-token-000000000000001")
 	request.Header.Set("Idempotency-Key", "resolution-own-tenant")
 	handler.ServeHTTP(accepted, request)
 	if accepted.Code != http.StatusOK {

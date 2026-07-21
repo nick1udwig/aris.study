@@ -165,7 +165,9 @@ export const api = {
       body: JSON.stringify(assessment),
     }),
   next: (learnerID, courseID) =>
-    request(`/learners/${segment(learnerID)}/courses/${segment(courseID)}/next`),
+    request(`/learners/${segment(learnerID)}/courses/${segment(courseID)}/next`, {
+      method: "POST",
+    }),
   generateQueue: (learnerID, courseID) =>
     request(`/learners/${segment(learnerID)}/courses/${segment(courseID)}/generate-queue`, {
       method: "POST",

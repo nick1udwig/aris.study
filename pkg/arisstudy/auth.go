@@ -1,11 +1,14 @@
 package arisstudy
 
 import (
+	"bytes"
 	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"strings"
@@ -84,14 +87,24 @@ type StaticAuthConfig struct {
 	Tokens []StaticTokenEntry `json:"tokens"`
 }
 
+const (
+	minimumStaticTokenBytes = 32
+	maximumStaticTokenBytes = 1024
+)
+
+type staticTokenPrincipal struct {
+	digest    [sha256.Size]byte
+	principal Principal
+}
+
 // StaticTokenAuthenticator stores only token digests in memory. Config files
 // may provide a plaintext token for local deployments or a precomputed digest.
 type StaticTokenAuthenticator struct {
-	principals map[string]Principal
+	entries []staticTokenPrincipal
 }
 
 func NewStaticTokenAuthenticator(entries []StaticTokenEntry) (StaticTokenAuthenticator, error) {
-	authenticator := StaticTokenAuthenticator{principals: map[string]Principal{}}
+	authenticator := StaticTokenAuthenticator{entries: make([]staticTokenPrincipal, 0, len(entries))}
 	if len(entries) == 0 {
 		return authenticator, errors.New("at least one authentication token is required")
 	}
@@ -99,23 +112,43 @@ func NewStaticTokenAuthenticator(entries []StaticTokenEntry) (StaticTokenAuthent
 		if err := entry.Principal.Validate(); err != nil {
 			return StaticTokenAuthenticator{}, fmt.Errorf("token %d principal: %w", index, err)
 		}
-		digest := strings.ToLower(strings.TrimSpace(entry.TokenSHA256))
-		if strings.TrimSpace(entry.Token) != "" {
-			if digest != "" {
+		var digest [sha256.Size]byte
+		digestHex := strings.ToLower(strings.TrimSpace(entry.TokenSHA256))
+		if entry.Token != "" {
+			if digestHex != "" {
 				return StaticTokenAuthenticator{}, fmt.Errorf("token %d must set token or token_sha256, not both", index)
 			}
-			digest = hashToken(entry.Token)
+			if entry.Token != strings.TrimSpace(entry.Token) {
+				return StaticTokenAuthenticator{}, fmt.Errorf("token %d must not have leading or trailing whitespace", index)
+			}
+			for _, character := range []byte(entry.Token) {
+				if character < 0x21 || character > 0x7e {
+					return StaticTokenAuthenticator{}, fmt.Errorf("token %d plaintext secret must use visible ASCII characters", index)
+				}
+			}
+			if len(entry.Token) < minimumStaticTokenBytes || len(entry.Token) > maximumStaticTokenBytes {
+				return StaticTokenAuthenticator{}, fmt.Errorf(
+					"token %d plaintext secret must contain between %d and %d bytes",
+					index, minimumStaticTokenBytes, maximumStaticTokenBytes,
+				)
+			}
+			digest = sha256.Sum256([]byte(entry.Token))
+		} else {
+			if digestHex == "" {
+				return StaticTokenAuthenticator{}, fmt.Errorf("token %d must set token or token_sha256", index)
+			}
+			decoded, err := hex.DecodeString(digestHex)
+			if err != nil || len(decoded) != sha256.Size {
+				return StaticTokenAuthenticator{}, fmt.Errorf("token %d has an invalid SHA-256 digest", index)
+			}
+			copy(digest[:], decoded)
 		}
-		if len(digest) != sha256.Size*2 {
-			return StaticTokenAuthenticator{}, fmt.Errorf("token %d has an invalid SHA-256 digest", index)
+		for _, existing := range authenticator.entries {
+			if subtle.ConstantTimeCompare(existing.digest[:], digest[:]) == 1 {
+				return StaticTokenAuthenticator{}, fmt.Errorf("token %d duplicates an earlier token", index)
+			}
 		}
-		if _, err := hex.DecodeString(digest); err != nil {
-			return StaticTokenAuthenticator{}, fmt.Errorf("token %d has an invalid SHA-256 digest", index)
-		}
-		if _, duplicate := authenticator.principals[digest]; duplicate {
-			return StaticTokenAuthenticator{}, fmt.Errorf("token %d duplicates an earlier token", index)
-		}
-		authenticator.principals[digest] = entry.Principal
+		authenticator.entries = append(authenticator.entries, staticTokenPrincipal{digest: digest, principal: entry.Principal})
 	}
 	return authenticator, nil
 }
@@ -126,9 +159,16 @@ func LoadStaticTokenAuthenticator(path string) (StaticTokenAuthenticator, error)
 		return StaticTokenAuthenticator{}, err
 	}
 	var config StaticAuthConfig
-	decoder := json.NewDecoder(strings.NewReader(string(data)))
+	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&config); err != nil {
+		return StaticTokenAuthenticator{}, fmt.Errorf("decode auth config: %w", err)
+	}
+	var trailing any
+	if err := decoder.Decode(&trailing); err != io.EOF {
+		if err == nil {
+			return StaticTokenAuthenticator{}, errors.New("decode auth config: trailing JSON values are not allowed")
+		}
 		return StaticTokenAuthenticator{}, fmt.Errorf("decode auth config: %w", err)
 	}
 	return NewStaticTokenAuthenticator(config.Tokens)
@@ -136,12 +176,21 @@ func LoadStaticTokenAuthenticator(path string) (StaticTokenAuthenticator, error)
 
 func (authenticator StaticTokenAuthenticator) Authenticate(request *http.Request) (Principal, error) {
 	header := strings.TrimSpace(request.Header.Get("Authorization"))
-	scheme, token, ok := strings.Cut(header, " ")
-	if !ok || !strings.EqualFold(strings.TrimSpace(scheme), "Bearer") || strings.TrimSpace(token) == "" {
+	parts := strings.Fields(header)
+	if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") || len(parts[1]) > maximumStaticTokenBytes {
 		return Principal{}, ErrUnauthenticated
 	}
-	principal, ok := authenticator.principals[hashToken(strings.TrimSpace(token))]
-	if !ok {
+	digest := sha256.Sum256([]byte(parts[1]))
+	var principal Principal
+	found := 0
+	for _, entry := range authenticator.entries {
+		match := subtle.ConstantTimeCompare(entry.digest[:], digest[:])
+		if match == 1 {
+			principal = entry.principal
+		}
+		found |= match
+	}
+	if found != 1 {
 		return Principal{}, ErrUnauthenticated
 	}
 	return principal, nil

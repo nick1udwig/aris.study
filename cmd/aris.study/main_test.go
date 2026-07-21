@@ -40,6 +40,32 @@ func TestServeAcceptsRuntimeFreshItemModelAndSkillFlags(t *testing.T) {
 	}
 }
 
+func TestValidateServeSecurity(t *testing.T) {
+	for _, test := range []struct {
+		name          string
+		addr          string
+		secureCookies bool
+		debugUI       bool
+		wantError     bool
+	}{
+		{name: "loopback HTTP", addr: "127.0.0.1:8080"},
+		{name: "loopback hostname", addr: "localhost.:8080"},
+		{name: "zoned IPv6 loopback", addr: "[::1%lo]:8080"},
+		{name: "public HTTPS deployment", addr: "0.0.0.0:8080", secureCookies: true},
+		{name: "public insecure cookie", addr: "0.0.0.0:8080", wantError: true},
+		{name: "implicit all interfaces insecure", addr: ":8080", wantError: true},
+		{name: "public debug UI", addr: "0.0.0.0:8080", secureCookies: true, debugUI: true, wantError: true},
+		{name: "invalid address", addr: "not-an-address", wantError: true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			err := validateServeSecurity(test.addr, test.secureCookies, test.debugUI)
+			if (err != nil) != test.wantError {
+				t.Fatalf("validateServeSecurity(%q, %t, %t) error = %v, wantError=%t", test.addr, test.secureCookies, test.debugUI, err, test.wantError)
+			}
+		})
+	}
+}
+
 func TestCreateLearnerRegistersPasswordAccountThroughAdminRoute(t *testing.T) {
 	original := http.DefaultClient
 	defer func() { http.DefaultClient = original }()

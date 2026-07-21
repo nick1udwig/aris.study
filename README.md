@@ -92,11 +92,12 @@ By default `serve` also serves the learner frontend source from
 `great-works/` alongside the built-in Iliad example. Pass `--great-works ''`
 to disable authored-bundle discovery, `--web-dir ''` to run an API-only
 backend, or `--web-dir frontends/learn/dist` after `npm run build:learn` to
-serve the optimized build. Add `--secure-cookies` whenever the public
-application is served over HTTPS; omit it only for loopback HTTP development.
+serve the optimized build. A non-loopback listen address requires
+`--secure-cookies`; omit it only for loopback HTTP development.
 
 Authentication is mandatory for learner data and mutations. Copy
-`auth.example.json`, replace its sample secrets, and see
+`auth.example.json`, replace every blank token with a random secret of at least
+32 bytes (or a `token_sha256` digest), and see
 [`docs/authentication.md`](docs/authentication.md). Learners sign in with a
 backend-created username and password; the browser keeps an opaque session in
 an HttpOnly cookie. Operational CLI requests read `ARIS_STUDY_TOKEN`. Every
@@ -142,7 +143,8 @@ capability-scoped work; the server's leased background worker performs every
 author, reviewer, and evaluator model call. See
 [`docs/generated-items.md`](docs/generated-items.md).
 
-Pass `--debug-ui` only for local course debugging. It enables the raw-page
+Pass `--debug-ui` only for local course debugging; the server rejects it on a
+non-loopback listen address. It enables the raw-page
 popover (including hidden answers and rubrics), adds scheduled-review timing,
 queue state, and **Review now** controls to the learner-state page, and adds a
 **Skip as correct** action to problem pages. The skip records a code-only debug
