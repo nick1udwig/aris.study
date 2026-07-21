@@ -22,6 +22,7 @@ test("a fitted mobile image supports anchored pinch zoom and one-finger panning"
       remediations: {},
       rewards: {},
       metadata: {},
+      onboarding: { completed: true, completed_at: "2026-07-20T12:00:00Z" },
     }],
     ["/learners/learner/today", { items: [], alternatives: [], explanation: "Choose a course to continue." }],
     ["/learners/learner/weekly-outlook", { remaining_minutes: 0 }],

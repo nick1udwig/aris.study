@@ -6,7 +6,7 @@ test("the front page signs in with a browser-hashed password", async ({ page }) 
   const authenticatedResponses = new Map([
     ["/catalog", []],
     ["/runtime-config", {}],
-    ["/learners/learner", { learner_id: "learner", capability_state: {}, queues: {}, rewards: {}, metadata: {} }],
+    ["/learners/learner", { learner_id: "learner", capability_state: {}, queues: {}, rewards: {}, metadata: {}, onboarding: { completed: true, completed_at: "2026-07-20T12:00:00Z" } }],
     ["/learners/learner/today", { items: [], alternatives: [], explanation: "Choose a course to continue." }],
     ["/learners/learner/weekly-outlook", { remaining_minutes: 0 }],
     ["/learners/learner/learning-contract", {}],

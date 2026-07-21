@@ -9,10 +9,11 @@ import (
 )
 
 type userAccountRecord struct {
-	Username     string
-	LearnerID    ID
-	TenantID     ID
-	PasswordHash string
+	Username           string
+	LearnerID          ID
+	TenantID           ID
+	PasswordHash       string
+	OnboardingRequired bool
 }
 
 func (s Store) userAccount(username string) (userAccountRecord, error) {
@@ -22,11 +23,12 @@ func (s Store) userAccount(username string) (userAccountRecord, error) {
 	}
 	var account userAccountRecord
 	err = db.QueryRow(`
-		SELECT accounts.username, accounts.learner_id, learners.tenant_id, accounts.password_hash
+		SELECT accounts.username, accounts.learner_id, learners.tenant_id, accounts.password_hash,
+			accounts.onboarding_required
 		FROM user_accounts AS accounts
 		JOIN learners ON learners.id = accounts.learner_id
 		WHERE accounts.username = ?`, username,
-	).Scan(&account.Username, &account.LearnerID, &account.TenantID, &account.PasswordHash)
+	).Scan(&account.Username, &account.LearnerID, &account.TenantID, &account.PasswordHash, &account.OnboardingRequired)
 	if errors.Is(err, sql.ErrNoRows) {
 		return userAccountRecord{}, ErrInvalidCredentials
 	}
@@ -60,15 +62,15 @@ func (s Store) learnerExists(learnerID ID) (bool, error) {
 	return exists != 0, nil
 }
 
-func (s Store) createUserAccount(username string, learnerID ID, passwordHash string, at time.Time) error {
+func (s Store) createUserAccount(username string, learnerID ID, passwordHash string, onboardingRequired bool, at time.Time) error {
 	db, err := s.database()
 	if err != nil {
 		return err
 	}
 	_, err = db.Exec(`
-		INSERT INTO user_accounts(username, learner_id, password_hash, created_at, password_changed_at)
-		VALUES (?, ?, ?, ?, ?)`,
-		username, learnerID, passwordHash, formatSQLTime(at), formatSQLTime(at),
+		INSERT INTO user_accounts(username, learner_id, password_hash, created_at, password_changed_at, onboarding_required)
+		VALUES (?, ?, ?, ?, ?, ?)`,
+		username, learnerID, passwordHash, formatSQLTime(at), formatSQLTime(at), boolInt(onboardingRequired),
 	)
 	if err == nil {
 		return nil
@@ -110,13 +112,13 @@ func (s Store) accountForAuthSession(tokenSHA256 string, at time.Time) (userAcco
 	var account userAccountRecord
 	var expiresAt string
 	err = db.QueryRow(`
-		SELECT accounts.username, accounts.learner_id, learners.tenant_id,
+		SELECT accounts.username, accounts.learner_id, learners.tenant_id, accounts.onboarding_required,
 			sessions.expires_at
 		FROM auth_sessions AS sessions
 		JOIN user_accounts AS accounts ON accounts.username = sessions.username
 		JOIN learners ON learners.id = accounts.learner_id
 		WHERE sessions.token_sha256 = ?`, tokenSHA256,
-	).Scan(&account.Username, &account.LearnerID, &account.TenantID, &expiresAt)
+	).Scan(&account.Username, &account.LearnerID, &account.TenantID, &account.OnboardingRequired, &expiresAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return userAccountRecord{}, ErrUnauthenticated
 	}

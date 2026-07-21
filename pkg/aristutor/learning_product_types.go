@@ -4,9 +4,34 @@ import "time"
 
 const (
 	LearningContractPolicyVersion = "learning-contract-v1"
+	LearnerOnboardingVersion      = 1
 	TodayPolicyVersion            = "durable-gain-budget-v1"
 	KnowledgeMapPolicyVersion     = "capability-map-v1"
 )
+
+// LearnerOnboarding is the durable result of the short first-login interview.
+// It is intentionally small: the learning contract owns ongoing planning,
+// while this record preserves the original goal and catalog feedback.
+type LearnerOnboarding struct {
+	Version          int       `json:"version"`
+	Completed        bool      `json:"completed"`
+	Goal             string    `json:"goal"`
+	CourseIDs        []ID      `json:"course_ids,omitempty"`
+	RequestedCourses []string  `json:"requested_courses,omitempty"`
+	CompletedAt      time.Time `json:"completed_at"`
+}
+
+type CompleteOnboardingRequest struct {
+	Goal             string   `json:"goal"`
+	CourseIDs        []ID     `json:"course_ids,omitempty"`
+	RequestedCourses []string `json:"requested_courses,omitempty"`
+}
+
+type CompleteOnboardingResult struct {
+	Onboarding       LearnerOnboarding `json:"onboarding"`
+	LearningContract LearningContract  `json:"learning_contract"`
+	Interests        []string          `json:"interests,omitempty"`
+}
 
 type LearningGoal struct {
 	ID                 ID              `json:"id"`

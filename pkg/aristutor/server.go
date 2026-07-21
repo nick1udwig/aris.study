@@ -125,8 +125,9 @@ type loginRequest struct {
 }
 
 type authenticatedLearnerResponse struct {
-	Username  string `json:"username"`
-	LearnerID ID     `json:"learner_id"`
+	Username           string `json:"username"`
+	LearnerID          ID     `json:"learner_id"`
+	OnboardingRequired bool   `json:"onboarding_required"`
 }
 
 func (api httpAPI) login(w http.ResponseWriter, r *http.Request) {
@@ -170,6 +171,7 @@ func (api httpAPI) login(w http.ResponseWriter, r *http.Request) {
 	http.SetCookie(w, api.service.Sessions.Cookie(session))
 	writeJSON(w, http.StatusOK, authenticatedLearnerResponse{
 		Username: session.Username, LearnerID: session.Principal.LearnerID,
+		OnboardingRequired: session.OnboardingRequired,
 	})
 }
 
@@ -183,7 +185,7 @@ func (api httpAPI) authSession(w http.ResponseWriter, r *http.Request) {
 		writeAuthError(w, http.StatusUnauthorized, ErrUnauthenticated)
 		return
 	}
-	principal, err := api.service.Sessions.Authenticate(r)
+	account, err := api.service.Sessions.accountForRequest(r)
 	if err != nil {
 		if !errors.Is(err, ErrUnauthenticated) {
 			api.service.Logger.Errorf("load authentication session: %v", err)
@@ -193,8 +195,14 @@ func (api httpAPI) authSession(w http.ResponseWriter, r *http.Request) {
 		writeAuthError(w, http.StatusUnauthorized, ErrUnauthenticated)
 		return
 	}
+	principal := principalForAccount(account)
+	if err := principal.Validate(); err != nil {
+		writeAuthError(w, http.StatusUnauthorized, ErrUnauthenticated)
+		return
+	}
 	writeJSON(w, http.StatusOK, authenticatedLearnerResponse{
-		Username: strings.TrimPrefix(string(principal.ID), "account:"), LearnerID: principal.LearnerID,
+		Username: account.Username, LearnerID: account.LearnerID,
+		OnboardingRequired: account.OnboardingRequired,
 	})
 }
 
@@ -466,6 +474,8 @@ func (api httpAPI) learners(w http.ResponseWriter, r *http.Request) {
 			api.learnerEvidence(w, r, learnerID)
 		case "learning-contract":
 			api.learningContract(w, r, learnerID)
+		case "onboarding":
+			api.onboarding(w, r, learnerID)
 		case "today":
 			api.today(w, r, learnerID)
 		case "knowledge-map":
@@ -601,6 +611,24 @@ func (api httpAPI) learningContract(w http.ResponseWriter, r *http.Request, lear
 	default:
 		w.WriteHeader(http.StatusMethodNotAllowed)
 	}
+}
+
+func (api httpAPI) onboarding(w http.ResponseWriter, r *http.Request, learnerID ID) {
+	if r.Method != http.MethodPut {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	var request CompleteOnboardingRequest
+	if err := readJSON(r, &request); err != nil {
+		writeError(w, err)
+		return
+	}
+	result, err := api.service.CompleteOnboarding(learnerID, request)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, result)
 }
 
 func (api httpAPI) today(w http.ResponseWriter, r *http.Request, learnerID ID) {

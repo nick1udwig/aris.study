@@ -27,6 +27,12 @@ import {
   queueItemIsFinished,
   readyCapabilityCount,
 } from "./model.js";
+import {
+  ONBOARDING_STEP_COUNT,
+  onboardingRequired,
+  renderOnboarding,
+  requestedCourseValues,
+} from "./onboarding.js";
 import { renderInlineRichText, renderRichText } from "./rich-text.js";
 import { renderActivityLibrary, renderActivityWorkspace, readingSelectionOffsets } from "./activity-workspace.js";
 import {
@@ -56,6 +62,15 @@ const state = {
   loginPending: false,
   loginError: "",
   loginUsername: "",
+  onboardingEligible: false,
+  onboardingStep: 0,
+  onboardingDraft: {
+    goal: "",
+    courseIDs: new Set(),
+    requestedCourses: "",
+  },
+  onboardingPending: false,
+  onboardingError: "",
   view: "dashboard",
   loading: true,
   loadError: "",
@@ -224,6 +239,7 @@ async function bootstrap() {
     ]);
     state.courses = Array.isArray(courses) ? courses : [];
     state.profile = profile;
+    if (onboardingIsOpen()) state.view = "courses";
     state.debugEnabled = Boolean(runtimeConfig?.debug_ui);
     state.graphViewerURL = typeof runtimeConfig?.graph_viewer_url === "string"
       ? runtimeConfig.graph_viewer_url.trim()
@@ -247,7 +263,7 @@ async function bootstrap() {
     state.loading = false;
     render();
   }
-  if (state.authenticated && !state.loadError) {
+  if (state.authenticated && !state.loadError && !onboardingIsOpen()) {
     const courseID = requestedCourseID(window.location.search);
     if (state.courses.some((course) => course.id === courseID)) {
       await openCourse(courseID);
@@ -257,6 +273,8 @@ async function bootstrap() {
 
 function render() {
   const revision = ++renderRevision;
+  const onboardingOpen = onboardingIsOpen();
+  document.body.classList.toggle("onboarding-open", onboardingOpen);
   const priorLessonScroller = root.querySelector(".course-stage");
   if (!state.resetLessonScroll && priorLessonScroller instanceof HTMLElement) {
     state.lessonScrollTop = priorLessonScroller.scrollTop;
@@ -347,7 +365,13 @@ function render() {
       pageHTML = renderDashboard();
   }
 
-  root.innerHTML = `${renderAppChrome()}<div class="app-content" ${state.mobileNavOpen ? "inert" : ""}>${pageHTML}</div>`;
+  root.innerHTML = `${renderAppChrome()}<div class="app-content" ${state.mobileNavOpen || onboardingOpen ? "inert" : ""}>${pageHTML}</div>${onboardingOpen ? renderOnboarding({
+    step: state.onboardingStep,
+    courses: state.courses,
+    draft: state.onboardingDraft,
+    pending: state.onboardingPending,
+    error: state.onboardingError,
+  }) : ""}`;
 
   const lessonScrollTop = state.lessonScrollTop;
   const restoreLessonScroll = () => {
@@ -372,7 +396,43 @@ function render() {
     if (state.readingSelectionDraft) {
       updateReadingSelectionAction();
     }
+    if (onboardingOpen) {
+      positionOnboardingSpotlight();
+      root.querySelector("[data-onboarding-dialog]")?.focus({ preventScroll: true });
+    }
   });
+}
+
+function positionOnboardingSpotlight() {
+  const spotlight = root.querySelector("[data-onboarding-spotlight]");
+  if (!(spotlight instanceof HTMLElement)) return;
+  const target = state.onboardingStep === 0
+    ? visibleElement(".section-heading h1")
+    : state.onboardingStep === 1
+      ? visibleElement(".app-tutor-control")
+      : null;
+  if (!(target instanceof HTMLElement)) return;
+
+  const rect = target.getBoundingClientRect();
+  const viewport = window.visualViewport;
+  const viewportLeft = Number(viewport?.offsetLeft || 0);
+  const viewportTop = Number(viewport?.offsetTop || 0);
+  const viewportWidth = Number(viewport?.width || window.innerWidth);
+  const viewportHeight = Number(viewport?.height || window.innerHeight);
+  const padding = state.onboardingStep === 0 ? 12 : 8;
+  const left = Math.max(viewportLeft + 6, rect.left - padding);
+  const top = Math.max(viewportTop + 6, rect.top - padding);
+  const right = Math.min(viewportLeft + viewportWidth - 6, rect.right + padding);
+  const bottom = Math.min(viewportTop + viewportHeight - 6, rect.bottom + padding);
+  spotlight.style.left = `${Math.round(left)}px`;
+  spotlight.style.top = `${Math.round(top)}px`;
+  spotlight.style.width = `${Math.max(44, Math.round(right - left))}px`;
+  spotlight.style.height = `${Math.max(44, Math.round(bottom - top))}px`;
+  spotlight.classList.add("is-positioned");
+}
+
+function onboardingIsOpen() {
+  return state.onboardingEligible && onboardingRequired(state.profile);
 }
 
 function useAuthenticatedSession(session) {
@@ -381,6 +441,9 @@ function useAuthenticatedSession(session) {
     throw new Error("The authenticated session has no learner identity.");
   }
   learnerID = authenticatedLearnerID;
+  // Updated servers always send this flag. Treat its absence as eligible so
+  // local mocks and rolling deployments still fall back to the profile state.
+  state.onboardingEligible = session?.onboarding_required !== false;
   lessonBetTipStorageKey = `aristutor.${learnerID}.lesson-bet-tip-dismissed`;
   state.betTipVisible = !readBooleanPreference(lessonBetTipStorageKey);
   state.authenticated = true;
@@ -392,6 +455,7 @@ function synchronizeVisualViewport() {
   const offsetTop = Math.max(0, Math.round(Number(viewport?.offsetTop || 0)));
   document.documentElement.style.setProperty("--app-visual-height", `${height}px`);
   document.documentElement.style.setProperty("--app-visual-offset-top", `${offsetTop}px`);
+  if (onboardingIsOpen()) requestAnimationFrame(positionOnboardingSpotlight);
 }
 
 function handleMobileTutorFocus(event) {
@@ -543,7 +607,7 @@ function renderAppChrome() {
   const xp = experiencePoints(profile);
   const navigation = appHeaderNavigation();
   const obscured = state.tutorOpen || state.reportOpen || state.debugOpen || state.imageViewer || state.readingAnnotationComposer || state.readingStageResponseOpen;
-  return `<div class="mobile-app-navigation ${state.mobileNavOpen ? "mobile-nav-is-open" : ""} ${state.mobileNavClosing ? "mobile-nav-is-closing" : ""} ${obscured ? "app-chrome-is-obscured" : ""}">
+  return `<div class="mobile-app-navigation ${state.mobileNavOpen ? "mobile-nav-is-open" : ""} ${state.mobileNavClosing ? "mobile-nav-is-closing" : ""} ${obscured ? "app-chrome-is-obscured" : ""}" ${onboardingIsOpen() ? "inert" : ""}>
     ${renderMobileDashboardNav(recentCourses())}
     ${navigation.kind === "menu" ? `<span class="mobile-edge-swipe-zone" data-mobile-edge-swipe aria-hidden="true"></span>` : ""}
     <div>${renderAppHeader({
@@ -552,7 +616,8 @@ function renderAppChrome() {
       xp,
       xpAction: state.view === "course" && state.activeCourse ? "course-progress" : "profile",
       tutorAction: headerTutorAction(),
-      tutorLabel: courseTutorAvailable() || state.view === "enroll" ? "Chat with Tutor about this page" : "Chat with Tutor",
+      tutorLabel: headerTutorDisabled() ? "Tutor pauses during questions" : courseTutorAvailable() || state.view === "enroll" ? "Chat with Tutor about this page" : "Chat with Tutor",
+      tutorDisabled: headerTutorDisabled(),
       courseActions: state.view === "course" ? renderCourseHeaderActions() : "",
     })}</div>
     ${state.catalogSearchOpen ? `<div class="mobile-floating-search">${renderCatalogSearch("mobile-catalog")}</div>` : ""}
@@ -586,6 +651,10 @@ function headerTutorAction() {
   if (courseTutorAvailable()) return "open-tutor";
   if (state.view === "enroll" || state.view === "tutor") return "focus-page-tutor";
   return "open-general-tutor";
+}
+
+function headerTutorDisabled() {
+  return state.view === "course" && currentScreen()?.kind === "problem";
 }
 
 function renderCourseHeaderActions() {
@@ -1945,6 +2014,20 @@ async function handleClick(event) {
   }
 
   switch (action) {
+    case "onboarding-next":
+      if (onboardingIsOpen() && !state.onboardingPending) {
+        state.onboardingStep = Math.min(ONBOARDING_STEP_COUNT - 1, state.onboardingStep + 1);
+        state.onboardingError = "";
+        render();
+      }
+      break;
+    case "onboarding-back":
+      if (onboardingIsOpen() && !state.onboardingPending) {
+        state.onboardingStep = Math.max(0, state.onboardingStep - 1);
+        state.onboardingError = "";
+        render();
+      }
+      break;
     case "reload":
       window.location.reload();
       break;
@@ -3095,6 +3178,11 @@ async function handleSubmit(event) {
     await submitLogin(form);
     return;
   }
+  if (form.matches("[data-onboarding-form]")) {
+    event.preventDefault();
+    await completeOnboarding(form);
+    return;
+  }
   if (form.matches("[data-report-form]")) {
     event.preventDefault();
     await submitPageReport(form);
@@ -3176,6 +3264,49 @@ async function handleSubmit(event) {
     requestAnimationFrame(() => {
       root.querySelector(`[data-context="${CSS.escape(context)}"] textarea`)?.focus();
     });
+  }
+}
+
+async function completeOnboarding(form) {
+  if (state.onboardingPending || !onboardingIsOpen()) return;
+  const data = new FormData(form);
+  const goal = String(data.get("goal") || "").trim();
+  if (!goal) {
+    form.reportValidity();
+    return;
+  }
+  const courseIDs = data.getAll("course_ids").map(String).filter(Boolean);
+  const requestedCoursesText = String(data.get("requested_courses") || "");
+  state.onboardingDraft.goal = goal;
+  state.onboardingDraft.courseIDs = new Set(courseIDs);
+  state.onboardingDraft.requestedCourses = requestedCoursesText;
+  state.onboardingPending = true;
+  state.onboardingError = "";
+  render();
+
+  try {
+    const result = await api.completeOnboarding(learnerID, {
+      goal,
+      course_ids: courseIDs,
+      requested_courses: requestedCourseValues(requestedCoursesText),
+    });
+    state.learningContract = result.learning_contract;
+    state.profile = {
+      ...(state.profile || emptyProfile()),
+      onboarding: result.onboarding,
+      learning_contract: result.learning_contract,
+      interests: result.interests || [],
+    };
+    state.view = "courses";
+    state.onboardingError = "";
+    setCourseLocation("");
+    window.scrollTo({ top: 0, behavior: "auto" });
+    void refreshProductSurfaces();
+  } catch (error) {
+    state.onboardingError = errorMessage(error);
+  } finally {
+    state.onboardingPending = false;
+    render();
   }
 }
 
@@ -3672,6 +3803,20 @@ function closeReport() {
 function handleAnswerInput(event) {
   const target = event.target;
   if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) {
+    return;
+  }
+  const onboardingForm = target.closest("[data-onboarding-form]");
+  if (onboardingForm instanceof HTMLFormElement) {
+    if (target.name === "goal") state.onboardingDraft.goal = target.value;
+    if (target.name === "requested_courses") state.onboardingDraft.requestedCourses = target.value;
+    if (target.name === "course_ids" && target instanceof HTMLInputElement) {
+      if (target.checked) state.onboardingDraft.courseIDs.add(target.value);
+      else state.onboardingDraft.courseIDs.delete(target.value);
+    }
+    const submit = onboardingForm.querySelector("[data-onboarding-submit]");
+    if (submit instanceof HTMLButtonElement) {
+      submit.disabled = state.onboardingPending || !state.onboardingDraft.goal.trim();
+    }
     return;
   }
   const readingResponseForm = target.closest("[data-reading-stage-response-form]");

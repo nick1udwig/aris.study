@@ -34,3 +34,9 @@ test("escapes action and label values", () => {
   assert.match(html, /aria-label="Back &lt; now"/);
   assert.match(html, /title="Tutor &quot;help&quot;"/);
 });
+
+test("can pause tutor access while the learner is answering a question", () => {
+  const html = renderAppHeader({ tutorDisabled: true, tutorLabel: "Tutor pauses during questions" });
+  assert.match(html, /app-tutor-control[^>]*disabled/);
+  assert.match(html, /aria-label="Tutor pauses during questions"/);
+});

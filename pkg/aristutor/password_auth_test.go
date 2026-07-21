@@ -82,11 +82,15 @@ func TestPasswordLoginCreatesAndRevokesSecureCookieSession(t *testing.T) {
 		t.Fatal(err)
 	}
 	var storedHash string
-	if err := db.QueryRow(`SELECT password_hash FROM user_accounts WHERE username = 'learner'`).Scan(&storedHash); err != nil {
+	var onboardingRequired bool
+	if err := db.QueryRow(`SELECT password_hash, onboarding_required FROM user_accounts WHERE username = 'learner'`).Scan(&storedHash, &onboardingRequired); err != nil {
 		t.Fatal(err)
 	}
 	if storedHash == clientHash || !strings.HasPrefix(storedHash, "$argon2id$") {
 		t.Fatalf("stored password hash = %q, want a server-side Argon2id hash", storedHash)
+	}
+	if !onboardingRequired {
+		t.Fatal("new password account was not marked for first-login onboarding")
 	}
 
 	wrong := httptest.NewRecorder()
@@ -105,6 +109,9 @@ func TestPasswordLoginCreatesAndRevokesSecureCookieSession(t *testing.T) {
 	handler.ServeHTTP(login, loginRequest)
 	if login.Code != http.StatusOK {
 		t.Fatalf("login = %d %s", login.Code, login.Body.String())
+	}
+	if !strings.Contains(login.Body.String(), `"onboarding_required":true`) {
+		t.Fatalf("new-account login did not request onboarding: %s", login.Body.String())
 	}
 	var sessionCookie *http.Cookie
 	for _, cookie := range login.Result().Cookies() {
@@ -135,6 +142,23 @@ func TestPasswordLoginCreatesAndRevokesSecureCookieSession(t *testing.T) {
 	}
 	if plaintextTokens != 0 {
 		t.Fatal("session token was stored in plaintext")
+	}
+	if _, err := service.CompleteOnboarding("learner", CompleteOnboardingRequest{Goal: "Build a lasting learning practice"}); err != nil {
+		t.Fatalf("CompleteOnboarding() error = %v", err)
+	}
+	account, err := store.userAccount("learner")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if account.OnboardingRequired {
+		t.Fatal("completed onboarding did not clear the account requirement")
+	}
+	sessionStatus := httptest.NewRecorder()
+	sessionStatusRequest := httptest.NewRequest(http.MethodGet, "/auth/session", nil)
+	sessionStatusRequest.AddCookie(sessionCookie)
+	handler.ServeHTTP(sessionStatus, sessionStatusRequest)
+	if sessionStatus.Code != http.StatusOK || !strings.Contains(sessionStatus.Body.String(), `"onboarding_required":false`) {
+		t.Fatalf("session after onboarding = %d %s", sessionStatus.Code, sessionStatus.Body.String())
 	}
 
 	owned := httptest.NewRecorder()

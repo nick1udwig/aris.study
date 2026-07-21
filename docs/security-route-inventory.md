@@ -8,7 +8,7 @@ layer.
 | Health, runtime configuration | read | read | read | read |
 | Learner-safe catalog and course content | read | read | read | read |
 | Own profile, plan, work, answers, assistance, artifacts | read/write | read when assigned | read metadata | read |
-| Own learning contract and Today selection | read/write | read when assigned | read metadata | read/write |
+| Own onboarding, learning contract, and Today selection | read/write | read when assigned | read metadata | read/write |
 | Knowledge map, placement report, debrief, weekly outlook | read | read when assigned | read metadata | read |
 | Raw course graphs and answer keys | no | no | read | read |
 | Course mutation and release administration | no | no | write | write |
