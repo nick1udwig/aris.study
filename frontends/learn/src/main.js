@@ -1,5 +1,6 @@
 import { APIError, api, courseMediaURL } from "./api.js";
 import { renderAppHeader } from "./app-chrome.js";
+import { hashPasswordForLogin } from "./auth.js";
 import {
   clearStoredAnswers,
   readStoredAnswers,
@@ -42,14 +43,19 @@ if (!(root instanceof HTMLDivElement)) {
   throw new Error("#app was not found");
 }
 
-const learnerID = resolveLearnerID();
-const lessonBetTipStorageKey = `aristutor.${learnerID}.lesson-bet-tip-dismissed`;
+let learnerID = "";
+let lessonBetTipStorageKey = "";
 const menuNavigationViews = new Set(["dashboard", "courses", "profile", "tutor", "map", "plan", "placement", "debrief", "activities"]);
 const imageZoomSteps = [1, 1.35, 1.8, 2.5, 3.25, 4];
 const minimumImageZoom = imageZoomSteps[0];
 const maximumImageZoom = imageZoomSteps.at(-1);
 let renderRevision = 0;
 const state = {
+  authenticated: false,
+  authChecked: false,
+  loginPending: false,
+  loginError: "",
+  loginUsername: "",
   view: "dashboard",
   loading: true,
   loadError: "",
@@ -117,7 +123,7 @@ const state = {
   attemptSupported: false,
   betNotice: "",
   betNoticeTitle: "",
-  betTipVisible: !readBooleanPreference(lessonBetTipStorageKey),
+  betTipVisible: true,
   imageViewer: null,
   imageDrag: null,
   screenStartedAt: Date.now(),
@@ -194,12 +200,15 @@ synchronizeVisualViewport();
 window.addEventListener("resize", synchronizeVisualViewport);
 window.visualViewport?.addEventListener("resize", synchronizeVisualViewport);
 window.visualViewport?.addEventListener("scroll", synchronizeVisualViewport);
+window.addEventListener("aristutor:session-expired", () => window.location.reload(), { once: true });
 
 bootstrap();
 
 async function bootstrap() {
   render();
   try {
+    const session = await api.session();
+    useAuthenticatedSession(session);
     const [courses, profile, runtimeConfig, today, weeklyOutlook, learningContract, activities, attempts, works, readingGuides, readingRecommendations] = await Promise.all([
       api.courses(),
       api.learner(learnerID),
@@ -228,12 +237,17 @@ async function bootstrap() {
     state.readingGuides = Array.isArray(readingGuides?.reading_guides) ? readingGuides.reading_guides : [];
     state.readingRecommendations = readingRecommendations;
   } catch (error) {
-    state.loadError = errorMessage(error);
+    if (error instanceof APIError && error.status === 401 && !state.authenticated) {
+      state.loginError = "";
+    } else {
+      state.loadError = errorMessage(error);
+    }
   } finally {
+    state.authChecked = true;
     state.loading = false;
     render();
   }
-  if (!state.loadError) {
+  if (state.authenticated && !state.loadError) {
     const courseID = requestedCourseID(window.location.search);
     if (state.courses.some((course) => course.id === courseID)) {
       await openCourse(courseID);
@@ -257,6 +271,11 @@ function render() {
   }
   if (state.loadError) {
     root.innerHTML = renderLoadError();
+    state.resetLessonScroll = false;
+    return;
+  }
+  if (state.authChecked && !state.authenticated) {
+    root.innerHTML = renderLoginPage();
     state.resetLessonScroll = false;
     return;
   }
@@ -356,6 +375,17 @@ function render() {
   });
 }
 
+function useAuthenticatedSession(session) {
+  const authenticatedLearnerID = String(session?.learner_id || "").trim();
+  if (!authenticatedLearnerID) {
+    throw new Error("The authenticated session has no learner identity.");
+  }
+  learnerID = authenticatedLearnerID;
+  lessonBetTipStorageKey = `aristutor.${learnerID}.lesson-bet-tip-dismissed`;
+  state.betTipVisible = !readBooleanPreference(lessonBetTipStorageKey);
+  state.authenticated = true;
+}
+
 function synchronizeVisualViewport() {
   const viewport = window.visualViewport;
   const height = Math.max(1, Math.round(Number(viewport?.height || window.innerHeight)));
@@ -381,6 +411,27 @@ function renderBootPage() {
       <p class="kicker">Aristutor</p>
       <h1>Opening your book…</h1>
       <div class="ink-loader" aria-hidden="true"><span></span><span></span><span></span></div>
+    </main>
+  `;
+}
+
+function renderLoginPage() {
+  return `
+    <main class="login-page">
+      <section class="login-card" aria-labelledby="login-title">
+        <div class="book-mark" aria-hidden="true">A</div>
+        <p class="kicker">Aristutor</p>
+        <h1 id="login-title">Open your learning desk.</h1>
+        <p class="lede">Sign in with the account your administrator created for you.</p>
+        <form class="login-form" data-login-form>
+          <label for="login-username">Username</label>
+          <input id="login-username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="80" value="${escapeAttribute(state.loginUsername)}" required autofocus>
+          <label for="login-password">Password</label>
+          <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+          ${state.loginError ? `<p class="login-error" role="alert">${escapeHTML(state.loginError)}</p>` : ""}
+          <button class="button primary-button login-button" type="submit" ${state.loginPending ? "disabled" : ""}>${state.loginPending ? "Signing in…" : "Sign in"}</button>
+        </form>
+      </section>
     </main>
   `;
 }
@@ -569,6 +620,7 @@ function renderMobileDashboardNav(recent) {
         <button data-action="learning-plan" type="button" ${state.view === "plan" ? 'aria-current="page"' : ""}><span><b aria-hidden="true">☷</b><strong>Learning Plan</strong></span><span aria-hidden="true">→</span></button>
         <button data-action="profile" type="button" ${state.view === "profile" ? 'aria-current="page"' : ""}><span><b aria-hidden="true">◎</b><strong>Learner State</strong></span><span aria-hidden="true">→</span></button>
         <button data-action="open-general-tutor" type="button" ${state.view === "tutor" ? 'aria-current="page"' : ""}><span><b aria-hidden="true">◌</b><strong>Chat with the tutor</strong></span><span aria-hidden="true">→</span></button>
+        <button data-action="logout" type="button"><span><b aria-hidden="true">↪</b><strong>Sign out</strong></span><span aria-hidden="true">→</span></button>
       </nav>
     </aside>
   </div>`;
@@ -1896,6 +1948,17 @@ async function handleClick(event) {
     case "reload":
       window.location.reload();
       break;
+    case "logout":
+      if (actionElement instanceof HTMLButtonElement) actionElement.disabled = true;
+      try {
+        await api.logout();
+        window.location.assign("/");
+      } catch (error) {
+        state.productError = errorMessage(error);
+        if (actionElement instanceof HTMLButtonElement) actionElement.disabled = false;
+        render();
+      }
+      break;
     case "dashboard":
       event.preventDefault();
       if (state.mobileNavOpen) await closeMobileNav({ restoreFocus: false });
@@ -3027,6 +3090,11 @@ async function handleSubmit(event) {
   if (!(form instanceof HTMLFormElement)) {
     return;
   }
+  if (form.matches("[data-login-form]")) {
+    event.preventDefault();
+    await submitLogin(form);
+    return;
+  }
   if (form.matches("[data-report-form]")) {
     event.preventDefault();
     await submitPageReport(form);
@@ -3108,6 +3176,32 @@ async function handleSubmit(event) {
     requestAnimationFrame(() => {
       root.querySelector(`[data-context="${CSS.escape(context)}"] textarea`)?.focus();
     });
+  }
+}
+
+async function submitLogin(form) {
+  if (state.loginPending) return;
+  const data = new FormData(form);
+  const username = String(data.get("username") || "").trim();
+  const passwordInput = form.elements.namedItem("password");
+  let password = String(data.get("password") || "");
+  if (!username || !password) return;
+  state.loginUsername = username;
+  state.loginPending = true;
+  state.loginError = "";
+  render();
+  try {
+    const passwordHash = await hashPasswordForLogin(password);
+    password = "";
+    if (passwordInput instanceof HTMLInputElement) passwordInput.value = "";
+    await api.login(username, passwordHash);
+    window.location.reload();
+  } catch (error) {
+    password = "";
+    state.loginError = errorMessage(error);
+    state.loginPending = false;
+    render();
+    requestAnimationFrame(() => root.querySelector("#login-password")?.focus());
   }
 }
 
@@ -4309,24 +4403,6 @@ function errorMessage(error) {
     return error.message;
   }
   return "An unexpected error occurred.";
-}
-
-function resolveLearnerID() {
-  const queryValue = new URLSearchParams(window.location.search).get("learner");
-  let stored = "";
-  try {
-    stored = window.localStorage.getItem("aristutor.learner-id") || "";
-  } catch {
-    // Storage may be disabled; the stable fallback below is enough.
-  }
-  const raw = queryValue || stored || "learner";
-  const normalized = raw.trim().replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "learner";
-  try {
-    window.localStorage.setItem("aristutor.learner-id", normalized);
-  } catch {
-    // See above.
-  }
-  return normalized;
 }
 
 function setCourseLocation(courseID) {

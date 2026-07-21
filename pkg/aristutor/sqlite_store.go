@@ -17,7 +17,7 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-const sqliteSchemaVersion = 18
+const sqliteSchemaVersion = 19
 const sqlTimeLayout = "2006-01-02T15:04:05.000000000Z07:00"
 
 type storeState struct {
@@ -51,6 +51,11 @@ func (s Store) ensureDatabase() error {
 				s.state.err = fmt.Errorf("configure SQLite: %w", err)
 				return
 			}
+		}
+		if err := os.Chmod(path, 0o600); err != nil {
+			db.Close()
+			s.state.err = fmt.Errorf("restrict SQLite database permissions: %w", err)
+			return
 		}
 		if err := migrateSQLite(db); err != nil {
 			db.Close()
@@ -345,6 +350,24 @@ var sqliteMigrations = map[int][]string{
 		`CREATE INDEX fresh_item_jobs_target_idx ON fresh_item_jobs(
 			course_id, release_id, capability_id, partition, created_at
 		)`,
+	},
+	19: {
+		`CREATE TABLE user_accounts (
+			username TEXT PRIMARY KEY,
+			learner_id TEXT NOT NULL UNIQUE,
+			password_hash TEXT NOT NULL,
+			created_at TEXT NOT NULL,
+			password_changed_at TEXT NOT NULL,
+			FOREIGN KEY (learner_id) REFERENCES learners(id) ON DELETE CASCADE
+		)`,
+		`CREATE TABLE auth_sessions (
+			token_sha256 TEXT PRIMARY KEY,
+			username TEXT NOT NULL,
+			created_at TEXT NOT NULL,
+			expires_at TEXT NOT NULL,
+			FOREIGN KEY (username) REFERENCES user_accounts(username) ON DELETE CASCADE
+		)`,
+		`CREATE INDEX auth_sessions_expiry_idx ON auth_sessions(expires_at)`,
 	},
 }
 

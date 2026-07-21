@@ -7,23 +7,6 @@ export class APIError extends Error {
   }
 }
 
-const accessToken = resolveAccessToken();
-
-function resolveAccessToken() {
-  if (typeof window === "undefined") {
-    return "";
-  }
-  const url = new URL(window.location.href);
-  const queryToken = (url.searchParams.get("access_token") || "").trim();
-  if (queryToken) {
-    window.sessionStorage.setItem("aristutor.access-token", queryToken);
-    url.searchParams.delete("access_token");
-    window.history.replaceState({}, "", url);
-    return queryToken;
-  }
-  return (window.sessionStorage.getItem("aristutor.access-token") || "").trim();
-}
-
 function mutationKey() {
   if (globalThis.crypto?.randomUUID) {
     return globalThis.crypto.randomUUID();
@@ -37,14 +20,11 @@ async function request(path, options = {}) {
   if (options.body !== undefined) {
     headers.set("Content-Type", "application/json");
   }
-	if (accessToken) {
-		headers.set("Authorization", `Bearer ${accessToken}`);
-	}
-	const method = (options.method || "GET").toUpperCase();
-	if (!["GET", "HEAD", "OPTIONS"].includes(method) && !headers.has("Idempotency-Key")) {
-		headers.set("Idempotency-Key", mutationKey());
-	}
-  const response = await fetch(path, { ...options, headers });
+  const method = (options.method || "GET").toUpperCase();
+  if (!["GET", "HEAD", "OPTIONS"].includes(method) && !headers.has("Idempotency-Key")) {
+    headers.set("Idempotency-Key", mutationKey());
+  }
+  const response = await fetch(path, { ...options, headers, credentials: "same-origin" });
   const text = await response.text();
   let body = null;
   if (text) {
@@ -55,6 +35,9 @@ async function request(path, options = {}) {
     }
   }
   if (!response.ok) {
+    if (response.status === 401 && !path.startsWith("/auth/") && typeof window !== "undefined") {
+      window.dispatchEvent(new Event("aristutor:session-expired"));
+    }
     const message = typeof body === "object" && body?.error ? body.error : text || response.statusText;
     throw new APIError(response.status, message);
   }
@@ -71,6 +54,12 @@ export function courseMediaURL(courseID, assetID) {
 }
 
 export const api = {
+  session: () => request("/auth/session"),
+  login: (username, passwordHash) => request("/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ username, password_hash: passwordHash }),
+  }),
+  logout: () => request("/auth/logout", { method: "POST" }),
   runtimeConfig: () => request("/runtime-config"),
   courses: () => request("/catalog"),
   course: (courseID) => request(`/courses/${segment(courseID)}`),

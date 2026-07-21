@@ -10,6 +10,7 @@ test("a fitted mobile image supports anchored pinch zoom and one-finger panning"
   };
   const queueItem = { type: "lesson", node_id: "lesson" };
   const responses = new Map([
+	["/auth/session", { username: "learner", learner_id: "learner" }],
     ["/catalog", [course]],
     ["/runtime-config", {}],
     ["/learners/learner", {

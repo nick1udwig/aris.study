@@ -55,6 +55,12 @@ func TestSQLiteSchemaMigratesIncrementally(t *testing.T) {
 	if err := migrated.QueryRow(`SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'fresh_item_jobs'`).Scan(&freshItemJobsTable); err != nil {
 		t.Fatalf("fresh_item_jobs table was not added: %v", err)
 	}
+	for _, table := range []string{"user_accounts", "auth_sessions"} {
+		var migratedTable string
+		if err := migrated.QueryRow(`SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?`, table).Scan(&migratedTable); err != nil {
+			t.Fatalf("%s table was not added: %v", table, err)
+		}
+	}
 }
 
 func TestSQLiteStorePersistsLearnerProjectionAcrossStoreInstances(t *testing.T) {
@@ -87,6 +93,26 @@ func TestSQLiteStorePersistsLearnerProjectionAcrossStoreInstances(t *testing.T) 
 	}
 	if _, err := os.Stat(filepath.Join(dataRoot, "events.jsonl")); !os.IsNotExist(err) {
 		t.Fatalf("new writes should not create legacy events.jsonl; stat error = %v", err)
+	}
+}
+
+func TestSQLiteStoreRestrictsAuthenticationDataPermissions(t *testing.T) {
+	dataRoot := filepath.Join(t.TempDir(), "private-data")
+	store := NewStoreWithCourseRoot(dataRoot, t.TempDir())
+	if err := store.Ensure(); err != nil {
+		t.Fatal(err)
+	}
+	for path, want := range map[string]os.FileMode{
+		dataRoot:                                0o700,
+		filepath.Join(dataRoot, "aristutor.db"): 0o600,
+	} {
+		info, err := os.Stat(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := info.Mode().Perm(); got != want {
+			t.Fatalf("%s permissions = %o, want %o", path, got, want)
+		}
 	}
 }
 
