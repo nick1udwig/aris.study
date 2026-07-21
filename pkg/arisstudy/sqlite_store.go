@@ -17,7 +17,7 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-const sqliteSchemaVersion = 25
+const sqliteSchemaVersion = 26
 const sqlTimeLayout = "2006-01-02T15:04:05.000000000Z07:00"
 
 type storeState struct {
@@ -452,6 +452,29 @@ var sqliteMigrations = map[int][]string{
 		ON activity_stage_submissions(attempt_id, stage_id)`,
 		`CREATE UNIQUE INDEX artifact_revisions_parent_idx
 		ON artifact_revisions(artifact_id, parent_revision_id) WHERE parent_revision_id <> ''`,
+	},
+	26: {
+		`ALTER TABLE sessions ADD COLUMN release_id TEXT NOT NULL DEFAULT ''`,
+		`ALTER TABLE lesson_queues ADD COLUMN release_id TEXT NOT NULL DEFAULT ''`,
+		`ALTER TABLE problem_attempts ADD COLUMN release_id TEXT NOT NULL DEFAULT ''`,
+		`UPDATE sessions SET release_id = COALESCE((
+			SELECT json_extract(events.payload_json, '$.release_id')
+			FROM events WHERE events.event_type = 'session_started'
+				AND events.session_id = sessions.id LIMIT 1
+		), '')`,
+		`UPDATE lesson_queues SET release_id = COALESCE((
+			SELECT json_extract(events.payload_json, '$.release_id')
+			FROM events WHERE events.event_type = 'queue_planned'
+				AND json_extract(events.payload_json, '$.id') = lesson_queues.queue_id
+			ORDER BY events.learner_sequence DESC LIMIT 1
+		), '')`,
+		`UPDATE problem_attempts SET release_id = COALESCE((
+			SELECT json_extract(events.payload_json, '$.release_id')
+			FROM events WHERE events.id = problem_attempts.event_id
+		), '')`,
+		`CREATE INDEX problem_attempts_release_idx ON problem_attempts(
+			learner_id, course_id, release_id, node_id, knowledge_point_id, problem_id, created_at
+		)`,
 	},
 }
 
@@ -1022,6 +1045,16 @@ func (s Store) appendEvent(event Event, expectedPlanningRevision, expectedAggreg
 		if err != nil {
 			return false, err
 		}
+		if releaseID := eventCourseReleaseID(event); releaseID != "" {
+			course, ok := courses[event.CourseID]
+			if !ok {
+				return false, fmt.Errorf("course %q not found while appending %s", event.CourseID, event.Type)
+			}
+			if course.ReleaseID != releaseID {
+				return false, fmt.Errorf("%w: event %s is pinned to %q, current release is %q",
+					ErrCourseReleaseChanged, event.Type, releaseID, course.ReleaseID)
+			}
+		}
 	}
 	db, err := s.database()
 	if err != nil {
@@ -1141,6 +1174,19 @@ func eventUsesCourseGraph(eventType EventType) bool {
 	}
 }
 
+func eventCourseReleaseID(event Event) ID {
+	if releaseID := ID(stringFromAny(event.Payload["release_id"])); releaseID != "" {
+		return releaseID
+	}
+	if event.Type == EventRemediationStarted {
+		var payload RemediationStartedPayload
+		if decodePayload(event.Payload, &payload) == nil {
+			return payload.TargetCapability.ReleaseID
+		}
+	}
+	return ""
+}
+
 func ensureLearnerRow(tx *sql.Tx, learnerID ID, createdAt time.Time) error {
 	_, err := tx.Exec(`
 		INSERT INTO learners(id, created_at, interests_json, constraints_json, metadata_json)
@@ -1164,9 +1210,9 @@ func classifyProblemAnswerEvidence(tx *sql.Tx, event *Event) error {
 	var priorAttempts int
 	if err := tx.QueryRow(`
 		SELECT COUNT(*) FROM problem_attempts
-		WHERE learner_id = ? AND course_id = ? AND node_id = ?
+		WHERE learner_id = ? AND course_id = ? AND release_id = ? AND node_id = ?
 			AND knowledge_point_id = ? AND problem_id = ?`,
-		event.LearnerID, event.CourseID, event.NodeID,
+		event.LearnerID, event.CourseID, payload.ReleaseID, event.NodeID,
 		payload.KnowledgePointID, payload.ProblemID,
 	).Scan(&priorAttempts); err != nil {
 		return fmt.Errorf("classify problem answer evidence: %w", err)
@@ -1200,13 +1246,15 @@ func projectQueryableEvent(tx *sql.Tx, event Event) error {
 			}
 		}
 		_, err := tx.Exec(`
-			INSERT INTO sessions(id, learner_id, course_id, seed, started_at)
-			VALUES (?, ?, ?, ?, ?)
+			INSERT INTO sessions(id, learner_id, course_id, release_id, seed, started_at)
+			VALUES (?, ?, ?, ?, ?, ?)
 			ON CONFLICT(id) DO UPDATE SET learner_id=excluded.learner_id,
-				course_id=excluded.course_id, seed=excluded.seed, started_at=excluded.started_at`,
+				course_id=excluded.course_id, release_id=excluded.release_id,
+				seed=excluded.seed, started_at=excluded.started_at`,
 			event.SessionID,
 			event.LearnerID,
 			event.CourseID,
+			ID(stringFromAny(event.Payload["release_id"])),
 			int64FromAny(event.Payload["seed"]),
 			formatSQLTime(startedAt),
 		)
@@ -1218,12 +1266,12 @@ func projectQueryableEvent(tx *sql.Tx, event Event) error {
 		}
 		_, err := tx.Exec(`
 			INSERT INTO problem_attempts(
-				id, event_id, operation_id, learner_id, course_id, session_id, queue_id, node_id,
+				id, event_id, operation_id, learner_id, course_id, release_id, session_id, queue_id, node_id,
 				knowledge_point_id, problem_id, answer, satisfactory, feedback, hint,
 				evaluator, duration_ms, content_version, practice_mode, created_at
-			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			ID("attempt_"+string(event.ID)), event.ID, event.OperationID, event.LearnerID, event.CourseID,
-			event.SessionID, payload.QueueID, event.NodeID, payload.KnowledgePointID,
+			payload.ReleaseID, event.SessionID, payload.QueueID, event.NodeID, payload.KnowledgePointID,
 			payload.ProblemID, payload.Answer, boolInt(payload.Satisfactory), payload.Feedback,
 			payload.Hint, payload.Evaluator, payload.DurationMS, payload.ContentVersion, payload.PracticeMode, formatSQLTime(event.At),
 		)
@@ -1505,7 +1553,7 @@ func loadLearner(reader sqlReader, learnerID ID) (LearnerProfile, error) {
 	profile.Rewards = learningState.Rewards
 
 	rows, err := reader.Query(`
-		SELECT course_id, queue_id, session_id, seed, created_at, trace_provider,
+		SELECT course_id, release_id, queue_id, session_id, seed, created_at, trace_provider,
 			trace_thread_id, trace_turn_id, trace_prompt, trace_raw, trace_at
 		FROM lesson_queues WHERE learner_id = ?`, learnerID)
 	if err != nil {
@@ -1516,7 +1564,7 @@ func loadLearner(reader sqlReader, learnerID ID) (LearnerProfile, error) {
 		var createdAt, traceAt string
 		var queue LessonQueue
 		if err := rows.Scan(
-			&queue.CourseID, &queue.ID, &queue.SessionID, &queue.Seed, &createdAt,
+			&queue.CourseID, &queue.ReleaseID, &queue.ID, &queue.SessionID, &queue.Seed, &createdAt,
 			&queue.AgentTrace.Provider, &queue.AgentTrace.ThreadID, &queue.AgentTrace.TurnID,
 			&queue.AgentTrace.Prompt, &queue.AgentTrace.Raw, &traceAt,
 		); err != nil {
@@ -1592,12 +1640,12 @@ func loadLearner(reader sqlReader, learnerID ID) (LearnerProfile, error) {
 	}
 
 	rows, err = reader.Query(`
-		SELECT course_id, node_id, knowledge_point_id, problem_id,
+		SELECT course_id, release_id, node_id, knowledge_point_id, problem_id,
 			MIN(created_at), MAX(created_at), COUNT(*)
 		FROM problem_attempts
 		WHERE learner_id = ? AND satisfactory = 1
-		GROUP BY course_id, node_id, knowledge_point_id, problem_id
-		ORDER BY course_id, node_id, knowledge_point_id, problem_id`, learnerID)
+		GROUP BY course_id, release_id, node_id, knowledge_point_id, problem_id
+		ORDER BY course_id, release_id, node_id, knowledge_point_id, problem_id`, learnerID)
 	if err != nil {
 		return LearnerProfile{}, err
 	}
@@ -1606,6 +1654,7 @@ func loadLearner(reader sqlReader, learnerID ID) (LearnerProfile, error) {
 		var completion ProblemCompletion
 		if err := rows.Scan(
 			&completion.CourseID,
+			&completion.ReleaseID,
 			&completion.NodeID,
 			&completion.KnowledgePointID,
 			&completion.ProblemID,
@@ -1693,10 +1742,10 @@ func saveLearner(tx *sql.Tx, profile LearnerProfile, fallbackCreatedAt time.Time
 		queue := profile.Queues[courseID]
 		if _, err := tx.Exec(`
 			INSERT INTO lesson_queues(
-				learner_id, course_id, queue_id, session_id, seed, created_at,
+				learner_id, course_id, release_id, queue_id, session_id, seed, created_at,
 				trace_provider, trace_thread_id, trace_turn_id, trace_prompt, trace_raw, trace_at
-			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			profile.LearnerID, courseID, queue.ID, queue.SessionID, queue.Seed,
+			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			profile.LearnerID, courseID, queue.ReleaseID, queue.ID, queue.SessionID, queue.Seed,
 			formatSQLTime(queue.CreatedAt), queue.AgentTrace.Provider, queue.AgentTrace.ThreadID,
 			queue.AgentTrace.TurnID, queue.AgentTrace.Prompt, queue.AgentTrace.Raw,
 			formatSQLTime(queue.AgentTrace.At),
@@ -1733,6 +1782,28 @@ func saveLearner(tx *sql.Tx, profile LearnerProfile, fallbackCreatedAt time.Time
 		}
 	}
 	return nil
+}
+
+func (s Store) Session(id ID) (Session, error) {
+	db, err := s.database()
+	if err != nil {
+		return Session{}, err
+	}
+	var session Session
+	var startedAt string
+	err = db.QueryRow(`SELECT id, learner_id, course_id, release_id, seed, started_at
+		FROM sessions WHERE id = ?`, id).Scan(
+		&session.ID, &session.LearnerID, &session.CourseID, &session.ReleaseID,
+		&session.Seed, &startedAt,
+	)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Session{}, fmt.Errorf("session %q not found", id)
+	}
+	if err != nil {
+		return Session{}, err
+	}
+	session.StartedAt, err = parseSQLTime(startedAt)
+	return session, err
 }
 
 func (s Store) LoadEvents() ([]Event, error) {

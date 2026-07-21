@@ -22,6 +22,8 @@ schema v15. SQLite schema v16 adds `coverage_weight` to the immutable capability
 observation rows. SQLite schema v17 adds immutable generated-item adjuncts.
 SQLite schema v18 adds leased runtime fresh-item publication jobs with exact
 model, effort, and skill snapshots.
+SQLite schema v26 pins sessions, lesson queues, and problem attempts to an
+immutable course release so deployment cannot reinterpret in-flight work.
 
 Runtime code accepts only schema-v3 course graphs; older graph files must be
 converted before loading.
@@ -91,8 +93,8 @@ are:
   planning revision;
 - `capability_observations`: queryable criterion observations keyed by exact
   capability release, activity/content version, event, and observation index;
-- `lesson_queues` and `queue_items`: validated work plans, including exact
-  `review_of` capability references;
+- `lesson_queues` and `queue_items`: release-pinned validated work plans,
+  including exact `review_of` capability references;
 - `generated_items` and `fresh_item_jobs`: immutable release adjuncts plus the
   leased, learner-independent publication work that creates them;
 - `sessions`, `problem_attempts`, `assistance_events`, and learner work-position
@@ -284,6 +286,9 @@ The learner does not wait for an LLM to populate work:
    validation remains authoritative.
 8. Failure rotates to a fresh queue ID so attempt statistics and completed
    problem markers cannot leak into a retry.
+9. Every session and queue carries its course release. If publication changes
+   that release, content actions reject the stale queue and the next-work path
+   starts a new release-pinned session rather than reusing old node identities.
 
 The LLM never creates capability levels, placement claims, evidence mappings,
 review clocks, remedy items, retests, or diagnostics. It contributes judgment

@@ -397,8 +397,6 @@ func TestReportEndpointLogsLearnerMessageAsError(t *testing.T) {
 	var logs bytes.Buffer
 	service.Logger = NewLogger(LogDebug, &logs)
 	body := bytes.NewBufferString(`{
-		"session_id":"session-1",
-		"queue_id":"queue-1",
 		"node_id":"active-learning",
 		"knowledge_point_id":"active-learning-core",
 		"problem_id":"active-learning-core-mc1",

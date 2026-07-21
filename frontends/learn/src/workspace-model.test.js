@@ -167,3 +167,17 @@ test("reading workspace exposes recommendation rationale and gates progression o
   assert.doesNotMatch(ready, /Add 1 more anchored annotation/);
   assert.match(ready, /My note/);
 });
+
+test("activity library never resumes an attempt from a different published version", () => {
+  const html = renderActivityLibrary({
+    activities: [
+      { id: "studio", version: "v1", kind: "studio", title: "First edition", stages: [] },
+      { id: "studio", version: "v2", kind: "studio", title: "Second edition", stages: [] },
+    ],
+    attempts: [{ id: "attempt-v1", activity_id: "studio", activity_version: "v1", status: "active" }],
+  });
+  const first = html.indexOf("First edition");
+  const second = html.indexOf("Second edition");
+  assert.match(html.slice(first, second), /data-action="open-attempt"[^>]+data-attempt-id="attempt-v1"/);
+  assert.match(html.slice(second), /data-action="start-activity"[^>]+data-attempt-id=""[^>]+data-activity-version="v2"/);
+});

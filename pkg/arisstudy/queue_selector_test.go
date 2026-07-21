@@ -341,7 +341,7 @@ func TestRecoveryRequiredCapabilityWaitsForFreshReviewInsteadOfReplayingLesson(t
 	}
 
 	ordinary := LessonQueue{
-		CourseID: course.ID, CreatedAt: now,
+		CourseID: course.ID, ReleaseID: course.ReleaseID, CreatedAt: now,
 		Items: []QueueItem{{Type: QueueLesson, NodeID: "orientation"}},
 	}
 	if err := curriculum.ValidateQueue(ordinary, profile, fixedTestClock{at: now}); err == nil {

@@ -85,6 +85,7 @@ type LearnerRepository interface {
 	AppendEventForIdempotency(event Event, operation IdempotencyOperation) error
 	AppendEventIfPlanningVersionForIdempotency(event Event, expected int64, operation IdempotencyOperation) (bool, error)
 	AppendEventIfAggregateVersionForIdempotency(event Event, expected int64, operation IdempotencyOperation) (bool, error)
+	Session(id ID) (Session, error)
 	Learner(learnerID ID) (LearnerProfile, error)
 	LearnerWithPlanningVersion(learnerID ID) (LearnerProfile, int64, error)
 	LearnerWithAggregateVersion(learnerID ID) (LearnerProfile, int64, error)
@@ -123,6 +124,7 @@ type LearnerRepository interface {
 
 var ErrAggregateVersionConflict = errors.New("learner aggregate changed while the event was being committed")
 var ErrWorkspaceConflict = errors.New("workspace changed while the operation was being committed")
+var ErrCourseReleaseChanged = errors.New("course release changed while work was in progress")
 
 // Repository composes immutable content with learner state. RepositorySet lets
 // deployments keep release files while substituting a PostgreSQL-backed
@@ -319,6 +321,10 @@ func (s Service) DueCapabilities(learnerID, courseID ID) ([]CapabilityRef, error
 }
 
 func (s Service) StartSession(learnerID, courseID ID, seed int64) (Session, error) {
+	course, err := s.Course(courseID)
+	if err != nil {
+		return Session{}, err
+	}
 	if seed == 0 {
 		seed = time.Now().UnixNano()
 	}
@@ -326,10 +332,12 @@ func (s Service) StartSession(learnerID, courseID ID, seed int64) (Session, erro
 		ID:        ID(fmt.Sprintf("ses_%d", time.Now().UnixNano())),
 		LearnerID: learnerID,
 		CourseID:  courseID,
+		ReleaseID: course.ReleaseID,
 		Seed:      seed,
 		StartedAt: s.now(),
 	}
 	event, err := NewEvent(EventSessionStarted, learnerID, courseID, session.ID, "", map[string]any{
+		"release_id": session.ReleaseID,
 		"seed":       seed,
 		"started_at": session.StartedAt,
 	})
@@ -364,12 +372,32 @@ func (s Service) PlanQueue(ctx context.Context, opts PlanQueueOptions) (LessonQu
 	}
 	sessionID := opts.SessionID
 	seed := opts.Seed
-	if sessionID == "" || seed == 0 {
+	if sessionID == "" {
 		session, err := s.StartSession(opts.LearnerID, opts.CourseID, seed)
 		if err != nil {
 			return LessonQueue{}, err
 		}
+		if session.ReleaseID != course.ReleaseID {
+			return LessonQueue{}, fmt.Errorf("%w: session %q started on %q while planning %q",
+				ErrCourseReleaseChanged, session.ID, session.ReleaseID, course.ReleaseID)
+		}
 		sessionID = session.ID
+		seed = session.Seed
+	} else {
+		session, err := s.Store.Session(sessionID)
+		if err != nil {
+			return LessonQueue{}, err
+		}
+		if session.LearnerID != opts.LearnerID || session.CourseID != opts.CourseID {
+			return LessonQueue{}, errors.New("session does not belong to this learner and course")
+		}
+		if session.ReleaseID != course.ReleaseID {
+			return LessonQueue{}, fmt.Errorf("%w: session %q is pinned to %q, current release is %q",
+				ErrCourseReleaseChanged, session.ID, session.ReleaseID, course.ReleaseID)
+		}
+		if seed != 0 && seed != session.Seed {
+			return LessonQueue{}, errors.New("session seed does not match the durable session")
+		}
 		seed = session.Seed
 	}
 	learner, planningRevision, err := s.Store.LearnerWithPlanningVersion(opts.LearnerID)
@@ -420,6 +448,12 @@ func (s Service) PlanQueue(ctx context.Context, opts PlanQueueOptions) (LessonQu
 	if queue.CourseID == "" {
 		queue.CourseID = opts.CourseID
 	}
+	if queue.ReleaseID == "" {
+		queue.ReleaseID = course.ReleaseID
+	}
+	if err := validateQueueRelease(queue, course); err != nil {
+		return LessonQueue{}, &plannerQueueValidationError{err: err}
+	}
 	if queue.CreatedAt.IsZero() {
 		queue.CreatedAt = s.now()
 	}
@@ -459,10 +493,6 @@ func (s Service) reconcileDueQueue(learnerID, courseID ID) (bool, error) {
 	if !ok {
 		return false, fmt.Errorf("course %q not found", courseID)
 	}
-	graph, err := NewGraph(course)
-	if err != nil {
-		return false, err
-	}
 	learner, planningRevision, err := s.Store.LearnerWithPlanningVersion(learnerID)
 	if err != nil {
 		return false, err
@@ -470,6 +500,13 @@ func (s Service) reconcileDueQueue(learnerID, courseID ID) (bool, error) {
 	queue, ok := learner.Queues[courseID]
 	if !ok {
 		return false, nil
+	}
+	if err := validateQueueRelease(queue, course); err != nil {
+		return false, err
+	}
+	graph, err := NewGraph(course)
+	if err != nil {
+		return false, err
 	}
 	now := s.now()
 	due := curriculum.DueCapabilityRefs(learner, courseID, now)
@@ -659,10 +696,15 @@ func (s Service) EnsureQueueFloor(learnerID, courseID ID) (LessonQueue, error) {
 	if err != nil {
 		return LessonQueue{}, err
 	}
+	if session.ReleaseID != course.ReleaseID {
+		return LessonQueue{}, fmt.Errorf("%w: session %q started on %q while selecting %q",
+			ErrCourseReleaseChanged, session.ID, session.ReleaseID, course.ReleaseID)
+	}
 	now := s.now()
 	queue := LessonQueue{
 		ID:        ID(fmt.Sprintf("queue_local_%d", time.Now().UnixNano())),
 		CourseID:  courseID,
+		ReleaseID: course.ReleaseID,
 		SessionID: session.ID,
 		Seed:      session.Seed,
 		CreatedAt: now,
@@ -726,6 +768,9 @@ func (s Service) ReplenishQueue(ctx context.Context, opts PlanQueueOptions) (Les
 	if !ok {
 		return LessonQueue{}, fmt.Errorf("no queue for learner %q course %q", opts.LearnerID, opts.CourseID)
 	}
+	if err := validateQueueRelease(queue, course); err != nil {
+		return LessonQueue{}, err
+	}
 	remaining := actionableQueueItems(queue, learner, graph, s.now(), s.DebugUI)
 	remaining = appendRemediationItems(course, curriculum, learner, remaining, targetItems)
 	remaining = appendEfficientReviewItems(course, graph, curriculum, learner, s.now(), queue.Seed, remaining, targetItems)
@@ -788,6 +833,9 @@ func (s Service) ReplenishQueue(ctx context.Context, opts PlanQueueOptions) (Les
 	if !ok {
 		return LessonQueue{}, fmt.Errorf("active queue disappeared for learner %q course %q", opts.LearnerID, opts.CourseID)
 	}
+	if err := validateQueueRelease(currentQueue, course); err != nil {
+		return LessonQueue{}, err
+	}
 	if currentRevision != planningRevision || currentQueue.ID != queue.ID {
 		s.Logger.Debugf("discarded stale queue replenishment learner=%s course=%s expected_revision=%d actual_revision=%d", opts.LearnerID, opts.CourseID, planningRevision, currentRevision)
 		return currentQueue, nil
@@ -804,6 +852,9 @@ func (s Service) ReplenishQueue(ctx context.Context, opts PlanQueueOptions) (Les
 	}
 	if planned.CourseID == "" {
 		planned.CourseID = opts.CourseID
+	}
+	if planned.ReleaseID == "" {
+		planned.ReleaseID = course.ReleaseID
 	}
 	if err := curriculum.ValidateQueue(planned, currentLearner, s.Clock); err != nil {
 		return LessonQueue{}, &plannerQueueValidationError{err: err}
@@ -1108,7 +1159,7 @@ func (s Service) WaitForQueueReplenishments() {
 }
 
 func (s Service) NextWorkItem(learnerID, courseID ID) (WorkItem, error) {
-	if _, err := s.reconcileDueQueue(learnerID, courseID); err != nil {
+	if _, err := s.reconcileDueQueue(learnerID, courseID); err != nil && !errors.Is(err, ErrCourseReleaseChanged) {
 		return WorkItem{}, err
 	}
 	work, err := s.nextWorkItemFromQueue(learnerID, courseID)
@@ -1144,10 +1195,6 @@ func (s Service) nextWorkItemFromQueue(learnerID, courseID ID) (WorkItem, error)
 	if err != nil {
 		return WorkItem{}, err
 	}
-	graph, err := NewGraph(course)
-	if err != nil {
-		return WorkItem{}, err
-	}
 	learner, err := s.Learner(learnerID)
 	if err != nil {
 		return WorkItem{}, err
@@ -1155,6 +1202,13 @@ func (s Service) nextWorkItemFromQueue(learnerID, courseID ID) (WorkItem, error)
 	queue, ok := learner.Queues[courseID]
 	if !ok {
 		return WorkItem{}, fmt.Errorf("no queue for learner %q course %q", learnerID, courseID)
+	}
+	if err := validateQueueRelease(queue, course); err != nil {
+		return WorkItem{}, err
+	}
+	graph, err := NewGraph(course)
+	if err != nil {
+		return WorkItem{}, err
 	}
 	s.Logger.Debugf("next work item scan learner=%s course=%s queue=%s items=%d", learnerID, courseID, queue.ID, len(queue.Items))
 	diagnosticActive := learner.Diagnostics[courseID].Status == "active"
@@ -1267,19 +1321,23 @@ func problemsForQueueItem(node LessonNode, item QueueItem) LessonNode {
 }
 
 func problemsForQueueItemForLearner(node LessonNode, item QueueItem, learner LearnerProfile, courseID ID, queueCreatedAt time.Time) LessonNode {
+	return problemsForQueueItemForLearnerAtRelease(node, item, learner, courseID, "", queueCreatedAt)
+}
+
+func problemsForQueueItemForLearnerAtRelease(node LessonNode, item QueueItem, learner LearnerProfile, courseID, releaseID ID, queueCreatedAt time.Time) LessonNode {
 	node.KnowledgePoints = append([]KnowledgePoint(nil), node.KnowledgePoints...)
 	useReviewReserve := item.Type == QueueReview || item.Type == QueueRemedy || item.Type == QueueRetest
 	for kpIndex := range node.KnowledgePoints {
 		point := node.KnowledgePoints[kpIndex]
 		if !useReviewReserve {
-			acquisition := orderedProblemsByExposure(problemPartitionCandidates(point, GeneratedPartitionAcquisition), learner, courseID, node.ID, point.ID, queueCreatedAt)
+			acquisition := orderedProblemsByExposure(problemPartitionCandidates(point, GeneratedPartitionAcquisition), learner, courseID, releaseID, node.ID, point.ID, queueCreatedAt)
 			if len(acquisition) > maxProblemsPerKnowledgePoint {
 				acquisition = acquisition[:maxProblemsPerKnowledgePoint]
 			}
 			node.KnowledgePoints[kpIndex].Problems = acquisition
 			continue
 		}
-		preferred := orderedProblemsByExposure(problemPartitionCandidates(point, GeneratedPartitionReview), learner, courseID, node.ID, point.ID, queueCreatedAt)
+		preferred := orderedProblemsByExposure(problemPartitionCandidates(point, GeneratedPartitionReview), learner, courseID, releaseID, node.ID, point.ID, queueCreatedAt)
 		if len(preferred) > maxProblemsPerKnowledgePoint {
 			preferred = preferred[:maxProblemsPerKnowledgePoint]
 		}
@@ -1288,9 +1346,9 @@ func problemsForQueueItemForLearner(node LessonNode, item QueueItem, learner Lea
 	return node
 }
 
-func problemCompletedBefore(learner LearnerProfile, courseID, nodeID, knowledgePointID, problemID ID, before time.Time) bool {
+func problemCompletedBefore(learner LearnerProfile, courseID, releaseID, nodeID, knowledgePointID, problemID ID, before time.Time) bool {
 	for _, completion := range learner.ProblemCompletions {
-		if completion.CourseID != courseID || completion.NodeID != nodeID ||
+		if completion.CourseID != courseID || completion.ReleaseID != releaseID || completion.NodeID != nodeID ||
 			completion.KnowledgePointID != knowledgePointID || completion.ProblemID != problemID {
 			continue
 		}
@@ -1344,7 +1402,7 @@ func problemsForActiveQueueItem(node LessonNode, item QueueItem, learner Learner
 	if selected, frozen := workSelectionFromProfile(learner, courseID, queue.ID, item.NodeID); frozen {
 		return problemsForSelectedProblems(node, selected)
 	}
-	projected := problemsForQueueItemForLearner(node, item, learner, courseID, queue.CreatedAt)
+	projected := problemsForQueueItemForLearnerAtRelease(node, item, learner, courseID, queue.ReleaseID, queue.CreatedAt)
 	if item.Type == QueueDiagnostic {
 		projected = diagnosticNode(projected)
 	}
@@ -1475,10 +1533,15 @@ func (s Service) StartDebugReviewNow(learnerID, courseID, nodeID ID) (LessonQueu
 	if err != nil {
 		return LessonQueue{}, err
 	}
+	if session.ReleaseID != course.ReleaseID {
+		return LessonQueue{}, fmt.Errorf("%w: session %q started on %q while selecting %q",
+			ErrCourseReleaseChanged, session.ID, session.ReleaseID, course.ReleaseID)
+	}
 	now := s.now()
 	queue := LessonQueue{
 		ID:        ID(fmt.Sprintf("queue_debug_review_%d", time.Now().UnixNano())),
 		CourseID:  courseID,
+		ReleaseID: course.ReleaseID,
 		SessionID: session.ID,
 		Seed:      session.Seed,
 		CreatedAt: now,
@@ -1676,6 +1739,21 @@ func (s Service) RecordWorkProgress(update WorkProgressUpdate) error {
 	if err != nil {
 		return err
 	}
+	course, err := s.Course(update.CourseID)
+	if err != nil {
+		return err
+	}
+	queue, ok := learner.Queues[update.CourseID]
+	if !ok || queue.ID != update.QueueID || (update.SessionID != "" && queue.SessionID != update.SessionID) {
+		return errors.New("work progress does not belong to the active queue")
+	}
+	if err := validateQueueRelease(queue, course); err != nil {
+		return err
+	}
+	if len(queueItemsForNode(queue, update.NodeID)) == 0 {
+		return errors.New("work progress node is not in the active queue")
+	}
+	update.SessionID = queue.SessionID
 	if _, ok := activeLessonBet(learner, update.CourseID, update.QueueID, update.NodeID); ok {
 		return errors.New("lesson bet navigation cannot replace the saved lesson position")
 	}
@@ -1934,7 +2012,7 @@ func (s Service) SubmitAnswer(ctx context.Context, submission AnswerSubmission) 
 	}
 	observedAt := s.now()
 	evidence, err := s.answerEvidence(
-		learner, submission, activeItems, result, version, observedAt,
+		learner, course, submission, activeItems, result, version, observedAt,
 		submission.QueueID != "",
 	)
 	if err != nil {
@@ -1942,6 +2020,7 @@ func (s Service) SubmitAnswer(ctx context.Context, submission AnswerSubmission) 
 	}
 	event, err := NewEvent(EventProblemAnswered, submission.LearnerID, submission.CourseID, submission.SessionID, submission.NodeID, ProblemAnsweredPayload{
 		QueueID:          submission.QueueID,
+		ReleaseID:        course.ReleaseID,
 		KnowledgePointID: submission.KnowledgePointID,
 		ProblemID:        submission.ProblemID,
 		Answer:           submission.Answer,
@@ -2041,12 +2120,13 @@ func (s Service) DebugSkipProblem(submission AnswerSubmission) (AnswerEvaluation
 		practiceMode = PracticeModeLessonBet
 	}
 	observedAt := s.now()
-	evidence, err := s.answerEvidence(learner, submission, activeItems, result, version, observedAt, false)
+	evidence, err := s.answerEvidence(learner, course, submission, activeItems, result, version, observedAt, false)
 	if err != nil {
 		return AnswerEvaluation{}, err
 	}
 	event, err := NewEvent(EventProblemAnswered, submission.LearnerID, submission.CourseID, submission.SessionID, submission.NodeID, ProblemAnsweredPayload{
 		QueueID:          submission.QueueID,
+		ReleaseID:        course.ReleaseID,
 		KnowledgePointID: submission.KnowledgePointID,
 		ProblemID:        submission.ProblemID,
 		Answer:           "[debug skip]",
@@ -2422,6 +2502,16 @@ func (s Service) ReportPageWithID(report PageReport) (ID, error) {
 	if err != nil {
 		return "", err
 	}
+	learner, err := s.Learner(report.LearnerID)
+	if err != nil {
+		return "", err
+	}
+	report.ContentVersion, err = s.actionContentVersion(
+		learner, course, report.QueueID, report.NodeID, report.KnowledgePointID, report.ProblemID,
+	)
+	if err != nil {
+		return "", err
+	}
 	graph, err := NewGraph(course)
 	if err != nil {
 		return "", err
@@ -2452,16 +2542,6 @@ func (s Service) ReportPageWithID(report PageReport) (ID, error) {
 	}
 	if report.PageKind == "problem" && report.ProblemID == "" {
 		return "", errors.New("problem_id is required for a problem page report")
-	}
-	learner, err := s.Learner(report.LearnerID)
-	if err != nil {
-		return "", err
-	}
-	if report.ContentVersion, ok = servedContentVersionFromProfile(learner, report.CourseID, report.QueueID, report.NodeID, report.KnowledgePointID, report.ProblemID); !ok {
-		report.ContentVersion, err = s.servedContentVersion(course, report.NodeID, report.KnowledgePointID, report.ProblemID)
-		if err != nil {
-			return "", err
-		}
 	}
 	event, err := NewEvent(EventPageReported, report.LearnerID, report.CourseID, report.SessionID, report.NodeID, report)
 	if err != nil {
@@ -2504,6 +2584,9 @@ func (s Service) FinishQueueItemWithEvidence(learnerID, courseID, sessionID ID, 
 		return LearnerProfile{}, err
 	}
 	if queue, ok := learner.Queues[courseID]; ok && (sessionID == "" || queue.SessionID == sessionID) {
+		if err := validateQueueRelease(queue, course); err != nil {
+			return LearnerProfile{}, err
+		}
 		queueID = queue.ID
 		activeQueue = queue
 		if sessionID == "" {
@@ -2632,6 +2715,7 @@ func (s Service) FinishQueueItemWithEvidence(learnerID, courseID, sessionID ID, 
 	case QueueReview, QueueRemedy:
 		return s.recordReviewCompleted(learnerID, courseID, sessionID, item.NodeID, ReviewCompletedPayload{
 			QueueID:                 queueID,
+			ReleaseID:               course.ReleaseID,
 			Correct:                 correct,
 			Total:                   total,
 			Attempts:                stats.Attempts,
@@ -2645,9 +2729,13 @@ func (s Service) FinishQueueItemWithEvidence(learnerID, courseID, sessionID ID, 
 		})
 	case QueueLesson, QueueRetest:
 		if stats.Attempts > 0 && !passed {
-			return s.recordLessonFailed(learnerID, courseID, sessionID, item.NodeID, weakestKnowledgePoint(workNode, stats), "verified attempts did not meet the activity-completion threshold", item.RemediationID)
+			return s.recordLessonFailed(learnerID, courseID, sessionID, item.NodeID, LessonFailedPayload{
+				ReleaseID: course.ReleaseID, KnowledgePointID: weakestKnowledgePoint(workNode, stats),
+				Reason: "verified attempts did not meet the activity-completion threshold", RemediationID: item.RemediationID,
+			})
 		}
 		return s.recordLessonCompleted(learnerID, courseID, sessionID, item.NodeID, LessonCompletedPayload{
+			ReleaseID:            course.ReleaseID,
 			Correct:              correct,
 			Total:                total,
 			Attempts:             stats.Attempts,
@@ -2661,7 +2749,7 @@ func (s Service) FinishQueueItemWithEvidence(learnerID, courseID, sessionID ID, 
 		diagnostic := learner.Diagnostics[courseID]
 		complete := diagnostic.QuestionsAnswered+1 >= diagnostic.MaxQuestions
 		event, eventErr := NewEvent(EventDiagnosticAnswered, learnerID, courseID, sessionID, item.NodeID, DiagnosticAnsweredPayload{
-			Passed: passed && !lookedUp, AverageDurationMS: averageDuration,
+			ReleaseID: course.ReleaseID, Passed: passed && !lookedUp, AverageDurationMS: averageDuration,
 			TimedAttempts: stats.TimedAttempts, Complete: complete,
 		})
 		if eventErr != nil {
@@ -2752,6 +2840,13 @@ func (s Service) RecordLessonCompleted(learnerID, courseID, sessionID, nodeID ID
 }
 
 func (s Service) recordLessonCompleted(learnerID, courseID, sessionID, nodeID ID, payload LessonCompletedPayload) (LearnerProfile, error) {
+	if payload.ReleaseID == "" {
+		course, err := s.Course(courseID)
+		if err != nil {
+			return LearnerProfile{}, err
+		}
+		payload.ReleaseID = course.ReleaseID
+	}
 	event, err := NewEvent(EventLessonCompleted, learnerID, courseID, sessionID, nodeID, payload)
 	if err != nil {
 		return LearnerProfile{}, err
@@ -2764,22 +2859,29 @@ func (s Service) recordLessonCompleted(learnerID, courseID, sessionID, nodeID ID
 }
 
 func (s Service) RecordLessonFailed(learnerID, courseID, sessionID, nodeID, kpID ID, reason string) (LearnerProfile, error) {
-	return s.recordLessonFailed(learnerID, courseID, sessionID, nodeID, kpID, reason, "")
+	return s.recordLessonFailed(learnerID, courseID, sessionID, nodeID, LessonFailedPayload{
+		KnowledgePointID: kpID, Reason: reason,
+	})
 }
 
-func (s Service) recordLessonFailed(learnerID, courseID, sessionID, nodeID, kpID ID, reason string, remediationID ID) (LearnerProfile, error) {
-	event, err := NewEvent(EventLessonFailed, learnerID, courseID, sessionID, nodeID, LessonFailedPayload{
-		KnowledgePointID: kpID, Reason: reason, RemediationID: remediationID,
-	})
+func (s Service) recordLessonFailed(learnerID, courseID, sessionID, nodeID ID, payload LessonFailedPayload) (LearnerProfile, error) {
+	if payload.ReleaseID == "" {
+		course, err := s.Course(courseID)
+		if err != nil {
+			return LearnerProfile{}, err
+		}
+		payload.ReleaseID = course.ReleaseID
+	}
+	event, err := NewEvent(EventLessonFailed, learnerID, courseID, sessionID, nodeID, payload)
 	if err != nil {
 		return LearnerProfile{}, err
 	}
 	if err := s.Store.AppendEvent(event); err != nil {
 		return LearnerProfile{}, err
 	}
-	s.Logger.Debugf("event appended type=%s learner=%s node=%s kp=%s reason=%q", event.Type, learnerID, nodeID, kpID, reason)
-	if remediationID == "" {
-		if err := s.maybeStartRemediation(learnerID, courseID, sessionID, nodeID, kpID, reason); err != nil {
+	s.Logger.Debugf("event appended type=%s learner=%s node=%s kp=%s reason=%q", event.Type, learnerID, nodeID, payload.KnowledgePointID, payload.Reason)
+	if payload.RemediationID == "" {
+		if err := s.maybeStartRemediation(learnerID, courseID, sessionID, nodeID, payload.KnowledgePointID, payload.Reason); err != nil {
 			return LearnerProfile{}, err
 		}
 	}
@@ -2832,6 +2934,13 @@ func (s Service) RecordReviewCompleted(learnerID, courseID, sessionID, nodeID ID
 }
 
 func (s Service) recordReviewCompleted(learnerID, courseID, sessionID, nodeID ID, payload ReviewCompletedPayload) (LearnerProfile, error) {
+	if payload.ReleaseID == "" {
+		course, err := s.Course(courseID)
+		if err != nil {
+			return LearnerProfile{}, err
+		}
+		payload.ReleaseID = course.ReleaseID
+	}
 	event, err := NewEvent(EventReviewCompleted, learnerID, courseID, sessionID, nodeID, payload)
 	if err != nil {
 		return LearnerProfile{}, err
@@ -2856,6 +2965,10 @@ func (s Service) AddNote(learnerID, courseID, sessionID, nodeID ID, source, cont
 }
 
 func (s Service) RecentQueue(learnerID, courseID ID) (LessonQueue, error) {
+	course, err := s.Course(courseID)
+	if err != nil {
+		return LessonQueue{}, err
+	}
 	learner, err := s.Learner(learnerID)
 	if err != nil {
 		return LessonQueue{}, err
@@ -2863,6 +2976,9 @@ func (s Service) RecentQueue(learnerID, courseID ID) (LessonQueue, error) {
 	queue, ok := learner.Queues[courseID]
 	if !ok {
 		return LessonQueue{}, fmt.Errorf("no queue for learner %q course %q", learnerID, courseID)
+	}
+	if err := validateQueueRelease(queue, course); err != nil {
+		return LessonQueue{}, err
 	}
 	return queue, nil
 }
@@ -2950,8 +3066,25 @@ func isQueueUnavailableError(err error) bool {
 	if err == nil {
 		return false
 	}
+	if errors.Is(err, ErrCourseReleaseChanged) {
+		return true
+	}
 	message := err.Error()
 	return strings.Contains(message, "no queue") || strings.Contains(message, "no actionable remaining items")
+}
+
+func validateQueueRelease(queue LessonQueue, course Course) error {
+	if queue.CourseID != course.ID {
+		return fmt.Errorf("queue course %q does not match loaded course %q", queue.CourseID, course.ID)
+	}
+	if queue.ReleaseID == "" {
+		return fmt.Errorf("%w: queue %q has no durable release identity", ErrCourseReleaseChanged, queue.ID)
+	}
+	if queue.ReleaseID != course.ReleaseID {
+		return fmt.Errorf("%w: queue %q is pinned to %q, current release is %q",
+			ErrCourseReleaseChanged, queue.ID, queue.ReleaseID, course.ReleaseID)
+	}
+	return nil
 }
 
 func sanitizeNodeForWork(node LessonNode) LessonNode {
