@@ -280,6 +280,10 @@ func serve(args []string) error {
 	service.Authenticator = arisstudy.CompositeAuthenticator{sessions, authenticator}
 	service.Evaluator = arisstudy.CodexAppServerEvaluator{Bin: *codexBin, Model: *tutorModel, Effort: *tutorEffort, Logger: logger}
 	service.Tutor = arisstudy.CodexAppServerTutor{Bin: *codexBin, Model: *tutorModel, Effort: *tutorEffort, Logger: logger}
+	freshItemAgent := arisstudy.CodexFreshItemAgent{
+		Bin: *codexBin, Model: *freshItemModel, Effort: *freshItemEffort, CWD: *freshItemCWD, Logger: logger,
+	}
+	service.Scaffolder = freshItemAgent
 	service.StudioGuide = arisstudy.CodexStudioGuide{Bin: *codexBin, Model: *tutorModel, Effort: *tutorEffort, Logger: logger}
 	service.ActivityAssessor = arisstudy.CodexActivityAssessor{Bin: *codexBin, Model: *tutorModel, Effort: *tutorEffort, Logger: logger}
 	if *freshItemRuntime {
@@ -299,9 +303,8 @@ func serve(args []string) error {
 		if evaluatorModel == "" {
 			evaluatorModel = reviewModel
 		}
-		agent := arisstudy.CodexFreshItemAgent{Bin: *codexBin, CWD: *freshItemCWD, Logger: logger}
 		runtime := arisstudy.FreshItemRuntime{
-			Generator: agent, Reviewer: agent,
+			Generator: freshItemAgent, Reviewer: freshItemAgent,
 			EvaluatorFactory: func(model, effort string) arisstudy.AnswerEvaluator {
 				return arisstudy.CodexAppServerEvaluator{Bin: *codexBin, Model: model, Effort: effort, CWD: *freshItemCWD, Logger: logger}
 			},

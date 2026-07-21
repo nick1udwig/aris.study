@@ -2342,6 +2342,24 @@ body:has(.image-viewer) {
   line-height: 1.45;
 }
 
+.problem-scaffold-content {
+  padding: 0.9rem 1rem;
+  border-left: 3px solid var(--accent);
+  background: color-mix(in srgb, var(--accent-soft) 30%, var(--paper));
+}
+
+.problem-scaffold-content > .kicker {
+  margin-bottom: 0.55rem;
+}
+
+.problem-scaffold-content .prose > :first-child {
+  margin-top: 0;
+}
+
+.problem-scaffold-content .prose > :last-child {
+  margin-bottom: 0;
+}
+
 .problem-support-error {
   margin: 0.75rem 0 0;
   color: var(--warning);

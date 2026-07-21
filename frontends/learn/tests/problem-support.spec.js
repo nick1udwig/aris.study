@@ -38,6 +38,7 @@ test("a stuck learner can scaffold, review the idea, and switch to an equivalent
     position: { queue_id: "queue", node_id: "supported-lesson", screen_index: 0, completed_problems: [] },
   };
   const assistanceRequests = [];
+  const scaffoldRequests = [];
   let deferredRequest = null;
   const responses = new Map([
 	["/auth/session", { username: "learner", learner_id: "learner" }],
@@ -70,6 +71,15 @@ test("a stuck learner can scaffold, review the idea, and switch to an equivalent
     if (pathname === "/learners/learner/courses/support/assistance") {
       assistanceRequests.push(request.postDataJSON());
       await route.fulfill({ status: 201, json: { id: `assistance-${assistanceRequests.length}` } });
+      return;
+    }
+    if (pathname === "/learners/learner/courses/support/scaffold") {
+      scaffoldRequests.push(request.postDataJSON());
+      await route.fulfill({
+        json: {
+          scaffold: "Start by restating the claim without the answer choices. Then ask of each observation: **would changing this fact change how strongly the claim is supported?**",
+        },
+      });
       return;
     }
     if (pathname === "/learners/learner/courses/support/answer") {
@@ -106,18 +116,18 @@ test("a stuck learner can scaffold, review the idea, and switch to an equivalent
   await page.getByRole("button", { name: "I’m stuck" }).click();
   const support = page.getByRole("complementary", { name: "You’re not trapped on this question." });
   await expect(support).toBeVisible();
-  await expect(support.getByText("Say what a complete answer must establish", { exact: false })).toBeVisible();
+  await expect(support.getByText("Start by restating the claim without the answer choices", { exact: false })).toBeVisible();
   await expect(support.getByRole("button", { name: "Try another question" })).toBeVisible();
-  expect(assistanceRequests[0]).toMatchObject({
-    kind: "self_explanation_prompt",
-    level: 1,
+  expect(scaffoldRequests[0]).toMatchObject({
+    queue_id: "queue",
+    node_id: "supported-lesson",
+    knowledge_point_id: "reasoning",
     problem_id: "first-question",
-    content_revealed: false,
   });
 
   await support.getByRole("button", { name: "Review the lesson idea" }).click();
   await expect(page.getByText("For a claim about rainfall, compare measurements", { exact: false })).toBeVisible();
-  expect(assistanceRequests[1]).toMatchObject({
+  expect(assistanceRequests[0]).toMatchObject({
     kind: "reference_opened",
     level: 3,
     problem_id: "first-question",
@@ -199,6 +209,10 @@ test("course tutor follows the current page and accepted answers hide the open r
     }
     if (pathname === "/learners/learner/courses/context-course/assistance") {
       await route.fulfill({ status: 201, json: { id: "assistance" } });
+      return;
+    }
+    if (pathname === "/learners/learner/courses/context-course/scaffold") {
+      await route.fulfill({ json: { scaffold: "Separate what the claim asks from the observations before comparing them." } });
       return;
     }
     if (pathname === "/learners/learner/courses/context-course/answer") {

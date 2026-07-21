@@ -84,6 +84,7 @@ const state = {
   evaluations: new Map(),
   deferredProblems: new Set(),
   problemSupportOpen: new Set(),
+  problemScaffolds: new Map(),
   problemSupportError: "",
   pendingAction: "",
   courseMessage: "",
@@ -1555,7 +1556,7 @@ function renderProblemSupport(work, screen, evaluation, completed) {
   if (!open) {
     return `
       <div class="problem-support-entry">
-        <button class="underlined-button" data-action="open-problem-support" type="button" ${pending ? "disabled" : ""}>I’m stuck</button>
+        <button class="underlined-button" data-action="open-problem-support" type="button" ${pending ? "disabled" : ""}>${state.pendingAction === "problem-support" ? "Building a smaller step…" : "I’m stuck"}</button>
         <span ${state.problemSupportError ? 'role="alert"' : ""}>${state.problemSupportError ? escapeHTML(state.problemSupportError) : "Get a smaller step or try a different question."}</span>
       </div>
     `;
@@ -1563,29 +1564,24 @@ function renderProblemSupport(work, screen, evaluation, completed) {
 
   const alternativeIndex = nextAlternativeProblemIndex(screen);
   const canReviewIdea = !diagnostic;
+  const scaffold = state.problemScaffolds.get(key) || "";
   const moveLabel = diagnostic
     ? "I don’t know — continue placement"
     : alternativeIndex >= 0
       ? "Try another question"
       : "Move on for now";
-  const thirdStep = screen.problem?.type === "multiple_choice"
-    ? "Test one option against that idea and eliminate it if it conflicts."
-    : "Write one sentence or expression that would be a useful first step.";
   return `
     <aside class="problem-support" aria-labelledby="problem-support-title">
       <p class="kicker">${diagnostic ? "Placement boundary" : "Take a smaller step"}</p>
       <h2 id="problem-support-title">${diagnostic ? "It is okay not to know this yet." : "You’re not trapped on this question."}</h2>
       ${diagnostic ? `
         <p>This check is locating the edge of what you know. Continuing records “not yet” and gives you different work next.</p>
-      ` : `
-        <ol>
-          <li>Say what a complete answer must establish, without solving it yet.</li>
-          <li>List the facts, terms, or quantities the prompt gives you.</li>
-          <li>${escapeHTML(thirdStep)}</li>
-        </ol>
-      `}
+      ` : scaffold
+        ? `<div class="problem-scaffold-content"><p class="kicker">A different way into the idea</p><div class="prose">${renderProse(scaffold)}</div></div>`
+        : `<p>Ask for one smaller step or a new representation. The scaffold uses this lesson’s explanation and examples, while leaving the problem’s answer for you.</p>`}
       ${state.problemSupportError ? `<p class="problem-support-error" role="alert">${escapeHTML(state.problemSupportError)}</p>` : ""}
       <div class="problem-support-actions">
+        ${!diagnostic && !scaffold ? `<button class="button primary-button" data-action="open-problem-support" type="button" ${pending ? "disabled" : ""}>${state.pendingAction === "problem-support" ? "Building…" : "Try a smaller step"}</button>` : ""}
         ${canReviewIdea && !state.referenceOpen ? `<button class="button" data-action="open-reference" type="button" ${pending ? "disabled" : ""}>Review the lesson idea</button>` : ""}
         <button class="button ${diagnostic || alternativeIndex < 0 ? "" : "primary-button"}" data-action="defer-problem" type="button" ${pending ? "disabled" : ""}>${state.pendingAction === "defer-problem" ? "Saving…" : moveLabel}</button>
       </div>
@@ -3095,21 +3091,33 @@ async function openProblemSupport() {
   state.pendingAction = "problem-support";
   render();
   try {
-    await api.recordAssistance(learnerID, course.id, {
-      session_id: work.queue.session_id,
-      queue_id: work.queue.id,
-      node_id: work.item.node_id,
-      knowledge_point_id: screen.knowledgePoint.id,
-      problem_id: screen.problem.id,
-      kind: "self_explanation_prompt",
-      level: 1,
-      target: "identify the task, givens, and a first step",
-      content_revealed: false,
-    });
+    const diagnostic = work.item?.type === "diagnostic";
+    if (diagnostic) {
+      await api.recordAssistance(learnerID, course.id, {
+        session_id: work.queue.session_id,
+        queue_id: work.queue.id,
+        node_id: work.item.node_id,
+        knowledge_point_id: screen.knowledgePoint.id,
+        problem_id: screen.problem.id,
+        kind: "self_explanation_prompt",
+        level: 1,
+        target: "acknowledge the placement boundary without revealing instruction",
+        content_revealed: false,
+      });
+    } else {
+      const result = await api.scaffoldProblem(learnerID, course.id, {
+        session_id: work.queue.session_id,
+        queue_id: work.queue.id,
+        node_id: work.item.node_id,
+        knowledge_point_id: screen.knowledgePoint.id,
+        problem_id: screen.problem.id,
+      });
+      state.problemScaffolds.set(key, result?.scaffold || "A smaller step could not be formed.");
+    }
     state.problemSupportOpen.add(key);
     state.attemptSupported = true;
   } catch (error) {
-    state.problemSupportError = `The scaffold could not be saved. Try again: ${errorMessage(error)}`;
+    state.problemSupportError = `The scaffold could not be generated. Try again: ${errorMessage(error)}`;
   } finally {
     state.pendingAction = "";
     render();
@@ -4264,6 +4272,7 @@ function setWork(work) {
   state.evaluations = new Map();
   state.deferredProblems = new Set();
   state.problemSupportOpen = new Set();
+  state.problemScaffolds = new Map();
   state.problemSupportError = "";
   state.courseFinished = false;
   state.courseError = "";
