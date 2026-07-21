@@ -42,6 +42,12 @@ func TestSQLiteSchemaMigratesIncrementally(t *testing.T) {
 			t.Fatalf("insert migration event fixture: %v", err)
 		}
 	}
+	if _, err := db.Exec(`
+		INSERT INTO events(id, event_type, occurred_at, learner_id, course_id, session_id, node_id, payload_json)
+		VALUES ('course-answer', 'problem_answered', '2026-07-21T14:00:00Z',
+			'ordered-learner', 'course', 'session', 'node', '{"satisfactory":true}')`); err != nil {
+		t.Fatalf("insert course activity migration fixture: %v", err)
+	}
 	if err := db.Close(); err != nil {
 		t.Fatalf("Close() error = %v", err)
 	}
@@ -85,15 +91,25 @@ func TestSQLiteSchemaMigratesIncrementally(t *testing.T) {
 	if err := rows.Err(); err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(ordered, []string{"inserted-first", "inserted-second"}) {
+	if !reflect.DeepEqual(ordered, []string{"inserted-first", "inserted-second", "course-answer"}) {
 		t.Fatalf("backfilled event order = %v", ordered)
 	}
 	var aggregateVersion int64
 	if err := migrated.QueryRow(`SELECT aggregate_version FROM learners WHERE id = 'ordered-learner'`).Scan(&aggregateVersion); err != nil {
 		t.Fatal(err)
 	}
-	if aggregateVersion != 2 {
-		t.Fatalf("backfilled aggregate version = %d, want 2", aggregateVersion)
+	if aggregateVersion != 3 {
+		t.Fatalf("backfilled aggregate version = %d, want 3", aggregateVersion)
+	}
+	var eventCount, problemAttempts, satisfactoryProblems int
+	if err := migrated.QueryRow(`
+		SELECT event_count, problem_attempts, satisfactory_problems
+		FROM learner_course_activity WHERE learner_id = 'ordered-learner' AND course_id = 'course'`,
+	).Scan(&eventCount, &problemAttempts, &satisfactoryProblems); err != nil {
+		t.Fatalf("read backfilled course activity: %v", err)
+	}
+	if eventCount != 1 || problemAttempts != 1 || satisfactoryProblems != 1 {
+		t.Fatalf("backfilled course activity = events %d attempts %d satisfactory %d", eventCount, problemAttempts, satisfactoryProblems)
 	}
 	var generatedItemsTable string
 	if err := migrated.QueryRow(`SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'generated_items'`).Scan(&generatedItemsTable); err != nil {
