@@ -35,14 +35,20 @@ export function normalizeGraph(input: unknown): GraphModel {
 
 function normalizeLessonGraph(raw: CourseGraph): GraphModel {
   const seen = new Set<string>();
-  const nodes = (raw.nodes ?? []).map((node, index) => normalizeNode(node, index, seen));
+  const nodes: GraphNode[] = (raw.nodes ?? []).map((node, index) => normalizeNode(node, index, seen));
   const nodeIDs = new Set(nodes.map((node) => node.id));
   const hasAuthoredLessonEdges = Array.isArray(raw.edges) && (
     raw.edges.length > 0 || !Array.isArray(raw.capability_edges)
   );
-  const edges = hasAuthoredLessonEdges
-    ? (raw.edges ?? []).map((edge, index) => normalizeEdge(edge, index))
-    : projectCapabilityEdgesToLessons(raw, nodeIDs);
+  let edges: GraphEdge[];
+  if (hasAuthoredLessonEdges) {
+    edges = (raw.edges ?? []).map((edge, index) => normalizeEdge(edge, index));
+  } else {
+    const projection = projectCapabilityEdgesToLessons(raw, nodeIDs);
+    nodes.push(...projection.externalNodes);
+    projection.externalNodes.forEach((node) => nodeIDs.add(node.id));
+    edges = projection.edges;
+  }
   const validEdges = edges.filter((edge) => nodeIDs.has(edge.from) && nodeIDs.has(edge.to));
 
   if (nodes.length === 0) {
@@ -65,9 +71,12 @@ function normalizeLessonGraph(raw: CourseGraph): GraphModel {
   };
 }
 
-function projectCapabilityEdgesToLessons(raw: CourseGraph, nodeIDs: Set<string>): GraphEdge[] {
+function projectCapabilityEdgesToLessons(
+  raw: CourseGraph,
+  nodeIDs: Set<string>,
+): { edges: GraphEdge[]; externalNodes: GraphNode[] } {
   if (!Array.isArray(raw.capabilities) || !Array.isArray(raw.capability_edges)) {
-    return [];
+    return { edges: [], externalNodes: [] };
   }
 
   const graphCourseID = stringOr(raw.id, "");
@@ -93,6 +102,18 @@ function projectCapabilityEdgesToLessons(raw: CourseGraph, nodeIDs: Set<string>)
     rollupNodeByReference.set(capabilityReferenceKey(reference), rollupNodeID);
   }
 
+  const externalNodes = new Map<string, GraphNode>();
+  const resolveReference = (reference: NormalizedCapabilityReference, label: string): string => {
+    const localNodeID = rollupNodeByReference.get(capabilityReferenceKey(reference));
+    if (localNodeID) return localNodeID;
+    if (reference.courseID === graphCourseID && reference.releaseID === graphReleaseID) {
+      throw new Error(`${label} references an undeclared local capability.`);
+    }
+    const id = capabilityReferenceKey(reference);
+    if (!externalNodes.has(id)) externalNodes.set(id, externalCapabilityNode(reference));
+    return id;
+  };
+
   const edges: GraphEdge[] = [];
   for (const [index, value] of raw.capability_edges.entries()) {
     if (!isRecord(value)) {
@@ -101,19 +122,8 @@ function projectCapabilityEdgesToLessons(raw: CourseGraph, nodeIDs: Set<string>)
     const edge = value as CourseCapabilityEdge;
     const fromReference = normalizeCapabilityReference(edge.from, `Capability edge ${index + 1} from`);
     const toReference = normalizeCapabilityReference(edge.to, `Capability edge ${index + 1} to`);
-    const from = rollupNodeByReference.get(capabilityReferenceKey(fromReference));
-    const to = rollupNodeByReference.get(capabilityReferenceKey(toReference));
-    if (!from || !to) {
-      const missingLocalEndpoint = [fromReference, toReference].some((reference, endpointIndex) => {
-        const mapped = endpointIndex === 0 ? from : to;
-        return !mapped && reference.courseID === graphCourseID && reference.releaseID === graphReleaseID;
-      });
-      if (missingLocalEndpoint) {
-        throw new Error(`Capability edge ${index + 1} references an undeclared local capability.`);
-      }
-      // Cross-course endpoints have no lesson card in this course projection.
-      continue;
-    }
+    const from = resolveReference(fromReference, `Capability edge ${index + 1} from`);
+    const to = resolveReference(toReference, `Capability edge ${index + 1} to`);
     const kind = firstString(edge.kind, "edge");
     const metadataLabel = isRecord(edge.metadata) ? stringOr(edge.metadata.label, "") : "";
     const label = firstString(edge.label, metadataLabel, kind);
@@ -127,7 +137,7 @@ function projectCapabilityEdgesToLessons(raw: CourseGraph, nodeIDs: Set<string>)
       raw: edge,
     });
   }
-  return edges;
+  return { edges, externalNodes: [...externalNodes.values()] };
 }
 
 function normalizeCapabilityGraph(raw: CourseGraph): GraphModel {
@@ -183,30 +193,7 @@ function normalizeCapabilityGraph(raw: CourseGraph): GraphModel {
 
     const id = capabilityReferenceKey(reference);
     if (!externalNodes.has(id)) {
-      const rawCapability: CourseCapability = {
-        ref: {
-          course_id: reference.courseID,
-          release_id: reference.releaseID,
-          capability_id: reference.capabilityID,
-        },
-        type: "external",
-        title: reference.capabilityID,
-        description: `External capability from ${reference.courseID} (${reference.releaseID}).`,
-        criteria: [],
-      };
-      externalNodes.set(id, {
-        id,
-        displayID: reference.capabilityID,
-        label: reference.capabilityID,
-        summary: rawCapability.description ?? "",
-        tags: ["external", reference.courseID],
-        entityKind: "external-capability",
-        knowledgePointCount: 0,
-        problemCount: 0,
-        criterionCount: 0,
-        rollupNodeID: "",
-        raw: rawCapability,
-      });
+      externalNodes.set(id, externalCapabilityNode(reference));
     }
     return id;
   };
@@ -319,6 +306,34 @@ interface NormalizedCapabilityReference {
   courseID: string;
   releaseID: string;
   capabilityID: string;
+}
+
+function externalCapabilityNode(reference: NormalizedCapabilityReference): GraphNode {
+  const id = capabilityReferenceKey(reference);
+  const rawCapability: CourseCapability = {
+    ref: {
+      course_id: reference.courseID,
+      release_id: reference.releaseID,
+      capability_id: reference.capabilityID,
+    },
+    type: "external",
+    title: reference.capabilityID,
+    description: `External capability from ${reference.courseID} (${reference.releaseID}).`,
+    criteria: [],
+  };
+  return {
+    id,
+    displayID: reference.capabilityID,
+    label: reference.capabilityID,
+    summary: rawCapability.description ?? "",
+    tags: ["external", reference.courseID],
+    entityKind: "external-capability",
+    knowledgePointCount: 0,
+    problemCount: 0,
+    criterionCount: 0,
+    rollupNodeID: "",
+    raw: rawCapability,
+  };
 }
 
 function normalizeCapabilityReference(value: unknown, label: string): NormalizedCapabilityReference {
