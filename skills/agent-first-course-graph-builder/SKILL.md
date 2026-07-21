@@ -190,7 +190,7 @@ Preserve IDs only when semantic capability is unchanged. Run the diff audit for 
 Run:
 
 ```sh
-python3 skills/agent-first-course-graph-builder/scripts/audit_course_graph.py path/to/course.json \
+python3 skills/course-graph-builder/scripts/audit_course_graph.py path/to/course.json \
   --min-problems 6 \
   --min-review-problems 2 \
   --source-map path/to/course.source-map.json \

@@ -305,7 +305,7 @@ This repository has no built-in production course seed. Write production course 
 For course JSON in this repository, run both the pedagogical/structural linter and the application loader:
 
 ```sh
-python3 skills/agent-first-course-graph-builder/scripts/audit_course_graph.py path/to/course.json \
+python3 skills/course-graph-builder/scripts/audit_course_graph.py path/to/course.json \
   --min-problems 6 --min-review-problems 2
 go run ./cmd/aris.study validate-course --file path/to/course.json
 go run ./cmd/aris.study validate-catalog --courses course-graphs
