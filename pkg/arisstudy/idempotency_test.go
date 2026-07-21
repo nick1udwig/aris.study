@@ -81,6 +81,56 @@ func TestCommittedEventBlocksConcurrentExecutionAndRecoversWhenSealed(t *testing
 	}
 }
 
+func TestIdempotencyOperationCanProjectOnlyOneProblemAttempt(t *testing.T) {
+	store := newTestStore(t)
+	service := NewService(store, stubPlanner{})
+	if _, err := service.CreateLearner("learner"); err != nil {
+		t.Fatal(err)
+	}
+	scope := "learner|POST|/courses/course/answers"
+	key := "answer-once"
+	requestHash := strings.Repeat("d", 64)
+	claimToken := "answer-claim"
+	if _, claimed, err := store.ClaimIdempotency(scope, key, requestHash, claimToken, time.Now().UTC()); err != nil || !claimed {
+		t.Fatalf("claim = %t, %v", claimed, err)
+	}
+	operation := IdempotencyOperation{
+		ID: idempotencyOperationID(scope, key), Scope: scope, Key: key,
+		RequestHash: requestHash, ClaimToken: claimToken,
+	}
+	observation := validTestEvidence(CapabilityRef{
+		CourseID: "course", ReleaseID: "release-v1", CapabilityID: "capability",
+	})
+	makeAnswer := func(id ID) Event {
+		event, err := NewEvent(EventProblemAnswered, "learner", "course", "session", "node", ProblemAnsweredPayload{
+			KnowledgePointID: "capability", ProblemID: "problem", Answer: "answer",
+			Satisfactory: true, Evidence: []EvidenceObservationPayload{observation},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		event.ID = id
+		return event
+	}
+	if err := store.AppendEventForIdempotency(makeAnswer("evt_answer_once"), operation); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.AppendEventForIdempotency(makeAnswer("evt_answer_duplicate"), operation); err == nil {
+		t.Fatal("second problem attempt for one idempotency operation succeeded")
+	}
+	db, err := store.database()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var attempts int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM problem_attempts WHERE operation_id = ?`, operation.ID).Scan(&attempts); err != nil {
+		t.Fatal(err)
+	}
+	if attempts != 1 {
+		t.Fatalf("problem attempts for operation = %d, want 1", attempts)
+	}
+}
+
 func TestStaleCommittedRecoveryFencesTheOriginalClaim(t *testing.T) {
 	store := newTestStore(t)
 	scope := "principal|POST|/learners/learner/notes"

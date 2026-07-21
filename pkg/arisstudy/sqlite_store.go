@@ -17,7 +17,7 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-const sqliteSchemaVersion = 22
+const sqliteSchemaVersion = 23
 const sqlTimeLayout = "2006-01-02T15:04:05.000000000Z07:00"
 
 type storeState struct {
@@ -418,6 +418,15 @@ var sqliteMigrations = map[int][]string{
 		), 0)`,
 		`CREATE UNIQUE INDEX events_learner_sequence_idx
 		ON events(learner_id, learner_sequence) WHERE learner_id <> ''`,
+	},
+	23: {
+		`ALTER TABLE problem_attempts ADD COLUMN operation_id TEXT NOT NULL DEFAULT ''`,
+		`UPDATE problem_attempts
+		SET operation_id = COALESCE((
+			SELECT operation_id FROM events WHERE events.id = problem_attempts.event_id
+		), '')`,
+		`CREATE UNIQUE INDEX problem_attempts_operation_idx
+		ON problem_attempts(operation_id) WHERE operation_id <> ''`,
 	},
 }
 
@@ -981,11 +990,8 @@ func (s Store) appendEvent(event Event, expectedPlanningRevision, expectedAggreg
 		}
 		event.OperationID = operation.ID
 	}
-	payload, err := json.Marshal(event.Payload)
-	if err != nil {
-		return false, err
-	}
 	courses := map[ID]Course{}
+	var err error
 	if eventUsesCourseGraph(event.Type) {
 		courses, err = loadCoursesFromRoot(s.CourseRoot)
 		if err != nil {
@@ -1019,6 +1025,13 @@ func (s Store) appendEvent(event Event, expectedPlanningRevision, expectedAggreg
 			return false, nil
 		}
 		event.Sequence = aggregateVersion + 1
+	}
+	if err := classifyProblemAnswerEvidence(tx, &event); err != nil {
+		return false, err
+	}
+	payload, err := json.Marshal(event.Payload)
+	if err != nil {
+		return false, err
 	}
 	if _, err := tx.Exec(`
 		INSERT INTO events(
@@ -1111,6 +1124,44 @@ func ensureLearnerRow(tx *sql.Tx, learnerID ID, createdAt time.Time) error {
 	return err
 }
 
+// classifyProblemAnswerEvidence makes freshness a property of serialized
+// aggregate order, rather than of a racy read performed before AppendEvent.
+// Mutating the event before it is stored also keeps replay and the live
+// projection on the same evidence classification.
+func classifyProblemAnswerEvidence(tx *sql.Tx, event *Event) error {
+	if event.Type != EventProblemAnswered {
+		return nil
+	}
+	var payload ProblemAnsweredPayload
+	if err := decodePayload(event.Payload, &payload); err != nil {
+		return err
+	}
+	var priorAttempts int
+	if err := tx.QueryRow(`
+		SELECT COUNT(*) FROM problem_attempts
+		WHERE learner_id = ? AND course_id = ? AND node_id = ?
+			AND knowledge_point_id = ? AND problem_id = ?`,
+		event.LearnerID, event.CourseID, event.NodeID,
+		payload.KnowledgePointID, payload.ProblemID,
+	).Scan(&priorAttempts); err != nil {
+		return fmt.Errorf("classify problem answer evidence: %w", err)
+	}
+	fresh := priorAttempts == 0
+	for index := range payload.Evidence {
+		payload.Evidence[index].Fresh = fresh
+	}
+	encoded, err := json.Marshal(payload)
+	if err != nil {
+		return err
+	}
+	var normalized jsonMap
+	if err := json.Unmarshal(encoded, &normalized); err != nil {
+		return err
+	}
+	event.Payload = normalized
+	return nil
+}
+
 func projectQueryableEvent(tx *sql.Tx, event Event) error {
 	switch event.Type {
 	case EventOnboardingCompleted:
@@ -1142,11 +1193,11 @@ func projectQueryableEvent(tx *sql.Tx, event Event) error {
 		}
 		_, err := tx.Exec(`
 			INSERT INTO problem_attempts(
-				id, event_id, learner_id, course_id, session_id, queue_id, node_id,
+				id, event_id, operation_id, learner_id, course_id, session_id, queue_id, node_id,
 				knowledge_point_id, problem_id, answer, satisfactory, feedback, hint,
 				evaluator, duration_ms, content_version, practice_mode, created_at
-			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			ID("attempt_"+string(event.ID)), event.ID, event.LearnerID, event.CourseID,
+			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			ID("attempt_"+string(event.ID)), event.ID, event.OperationID, event.LearnerID, event.CourseID,
 			event.SessionID, payload.QueueID, event.NodeID, payload.KnowledgePointID,
 			payload.ProblemID, payload.Answer, boolInt(payload.Satisfactory), payload.Feedback,
 			payload.Hint, payload.Evaluator, payload.DurationMS, payload.ContentVersion, payload.PracticeMode, formatSQLTime(event.At),
