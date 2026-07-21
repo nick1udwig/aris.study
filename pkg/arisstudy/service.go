@@ -22,6 +22,7 @@ type Service struct {
 	Planner          Planner
 	Evaluator        AnswerEvaluator
 	Tutor            Tutor
+	Scaffolder       ProblemScaffolder
 	StudioGuide      StudioGuide
 	ActivityAssessor ActivityAssessor
 	FreshItems       *FreshItemRuntime

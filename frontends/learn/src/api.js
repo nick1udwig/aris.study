@@ -200,6 +200,11 @@ export const api = {
       method: "POST",
       body: JSON.stringify(assistance),
     }),
+  scaffoldProblem: (learnerID, courseID, scaffold) =>
+    request(`/learners/${segment(learnerID)}/courses/${segment(courseID)}/scaffold`, {
+      method: "POST",
+      body: JSON.stringify(scaffold),
+    }),
   debugSkipProblem: (learnerID, courseID, submission) =>
     request(`/learners/${segment(learnerID)}/courses/${segment(courseID)}/debug-skip-problem`, {
       method: "POST",

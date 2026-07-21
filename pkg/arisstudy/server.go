@@ -565,6 +565,8 @@ func (api httpAPI) learners(w http.ResponseWriter, r *http.Request) {
 			api.answer(w, r, learnerID, courseID)
 		case "assistance":
 			api.assistance(w, r, learnerID, courseID)
+		case "scaffold":
+			api.problemScaffold(w, r, learnerID, courseID)
 		case "debug-skip-problem":
 			api.debugSkipProblem(w, r, learnerID, courseID)
 		case "ask":
@@ -1009,6 +1011,32 @@ func (api httpAPI) assistance(w http.ResponseWriter, r *http.Request, learnerID,
 		return
 	}
 	writeJSON(w, http.StatusCreated, event)
+}
+
+func (api httpAPI) problemScaffold(w http.ResponseWriter, r *http.Request, learnerID, courseID ID) {
+	if r.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	var request ProblemScaffoldRequest
+	if err := readJSON(r, &request); err != nil {
+		writeError(w, err)
+		return
+	}
+	principal, ok := PrincipalFromContext(r.Context())
+	if !ok {
+		writeAuthError(w, http.StatusUnauthorized, ErrUnauthenticated)
+		return
+	}
+	result, err := api.service.GenerateProblemScaffold(
+		r.Context(), learnerID, courseID, request, string(principal.Role)+":"+string(principal.ID),
+	)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	result.AgentTrace = AgentTrace{}
+	writeJSON(w, http.StatusOK, result)
 }
 
 func (api httpAPI) generalAsk(w http.ResponseWriter, r *http.Request, learnerID ID) {
