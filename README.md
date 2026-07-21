@@ -111,6 +111,9 @@ and deployment thresholds are documented in
 The backend uses `codex app-server` by default for local development. Queue
 population uses `--model gpt-5.6-sol --effort xhigh`; tutor chat and written
 answer evaluation use `--tutor-model gpt-5.6-sol --tutor-effort medium`.
+Formative reading feedback uses `--reading-feedback-effort low` and skips the
+unneeded learner-context tool round. Debug logs include backend phase timings;
+see the latency notes in [`docs/llm-backends.md`](docs/llm-backends.md).
 Select the OpenAI Responses API for a server deployment with
 `OPENAI_API_KEY=... --llm-provider openai`. The same provider boundary covers
 Studio, scaffolding, and opt-in fresh-item generation. Configuration, retention,

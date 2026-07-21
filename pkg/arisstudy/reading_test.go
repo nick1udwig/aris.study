@@ -210,15 +210,22 @@ func TestReadingTutorUsesOnlyTheCurrentVisiblePageAndSupportsCheckpointFeedback(
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := service.AddReadingAnnotation("reader", attempt.ID, AddReadingAnnotationRequest{
+	annotation, err := service.AddReadingAnnotation("reader", attempt.ID, AddReadingAnnotationRequest{
 		SegmentID: "tutored-s1", StartOffset: 0, EndOffset: 5, Kind: AnnotationVocabulary, Body: "This term anchors the promise.",
-	}); err != nil {
+	})
+	if err != nil {
 		t.Fatal(err)
+	}
+	citation := Citation{
+		EditionID: annotation.EditionID, SegmentID: annotation.SegmentID, Locator: annotation.Locator,
+		AnnotationID: annotation.ID, StartOffset: annotation.StartOffset, EndOffset: annotation.EndOffset,
+		Quote: "μνήμη", Note: annotation.Body,
 	}
 
 	answer, err := service.AskReadingTutor(context.Background(), "reader", attempt.ID, TutorQuestion{
 		StageID: "during-1", SegmentID: "tutored-s1", RequestKind: "feedback",
 		Question: "Give me feedback on this checkpoint.", Response: "The opening makes memory a duty.",
+		Citations:    []Citation{citation},
 		Conversation: []TutorConversationTurn{{Role: "learner", Content: "What does the Greek term suggest here?"}},
 	})
 	if err != nil {
@@ -232,7 +239,8 @@ func TestReadingTutorUsesOnlyTheCurrentVisiblePageAndSupportsCheckpointFeedback(
 		strings.Contains(reading.Page.Body, "public obligation") || reading.WithheldPages < 2 {
 		t.Fatalf("bounded reading context = %+v", reading)
 	}
-	if len(reading.Annotations) != 1 || reading.Annotations[0].Quote != "μνήμη" ||
+	if len(reading.Annotations) != 1 || reading.Annotations[0].Quote != "μνήμη" || reading.Annotations[0].AnnotationID != annotation.ID ||
+		len(reading.Citations) != 1 || reading.Citations[0].AnnotationID != annotation.ID || len(reading.CitedPages) != 1 ||
 		tutor.last.Question.RequestKind != "feedback" || tutor.last.Question.Response == "" || len(tutor.last.Question.Conversation) != 1 {
 		t.Fatalf("reading feedback context = %+v question=%+v", reading.Annotations, tutor.last.Question)
 	}
@@ -243,6 +251,17 @@ func TestReadingTutorUsesOnlyTheCurrentVisiblePageAndSupportsCheckpointFeedback(
 	if !strings.Contains(prompt, "current guided-reading page") || strings.Contains(prompt, "The promise becomes a public obligation") {
 		t.Fatalf("reading tutor prompt leaked or omitted page scope: %s", prompt)
 	}
+	tamperedCitation := citation
+	tamperedCitation.Quote = "different text"
+	if _, err := service.AskReadingTutor(context.Background(), "reader", attempt.ID, TutorQuestion{
+		StageID: "during-1", RequestKind: "feedback", Question: "Check this citation.", Response: "A response.",
+		Citations: []Citation{tamperedCitation},
+	}); err == nil || !strings.Contains(err.Error(), "citation quote does not match") {
+		t.Fatalf("tampered reading citation error = %v", err)
+	}
+	if tutor.calls != 1 {
+		t.Fatalf("tampered citation reached tutor; calls=%d", tutor.calls)
+	}
 
 	if _, err := service.AskReadingTutor(context.Background(), "reader", attempt.ID, TutorQuestion{
 		SegmentID: "tutored-s2", Question: "What happens next?",
@@ -251,6 +270,31 @@ func TestReadingTutorUsesOnlyTheCurrentVisiblePageAndSupportsCheckpointFeedback(
 	}
 	if tutor.calls != 1 {
 		t.Fatalf("future-page request reached tutor; calls=%d", tutor.calls)
+	}
+
+	attempt, err = service.SubmitActivityStage("reader", attempt.ID, SubmitActivityStageRequest{StageID: "during-1", Response: "The opening makes memory a duty.", Citations: []Citation{citation}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	annotateAndSubmitReadingStep(t, service, "reader", attempt.ID, "during-2", "tutored-s2")
+	annotateAndSubmitReadingStep(t, service, "reader", attempt.ID, "during-3", "tutored-s3")
+	attempt, _, err = service.ActivityAttempt("reader", attempt.ID)
+	if err != nil || attempt.Definition.Stages[attempt.CurrentStageIndex].Kind != StageReflect {
+		t.Fatalf("after-reading stage = %+v, %v", attempt, err)
+	}
+	if _, err := service.AskReadingTutor(context.Background(), "reader", attempt.ID, TutorQuestion{
+		StageID: "after", RequestKind: "feedback", Question: "Give me feedback on this final response.",
+		Response: "Memory becomes a public duty.", Citations: []Citation{citation},
+		Conversation: []TutorConversationTurn{
+			{Role: "learner", Content: "Memory begins as a private promise."},
+			{Role: "tutor", Content: "Name what changes in the later passage."},
+		},
+	}); err != nil {
+		t.Fatalf("final reading feedback error = %v", err)
+	}
+	if tutor.calls != 2 || tutor.last.Reading.Step.ID != "after" || len(tutor.last.Reading.Annotations) != 1 ||
+		len(tutor.last.Question.Conversation) != 2 {
+		t.Fatalf("final reading feedback context = %+v question=%+v calls=%d", tutor.last.Reading, tutor.last.Question, tutor.calls)
 	}
 }
 

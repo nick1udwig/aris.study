@@ -949,6 +949,7 @@ type TutorQuestion struct {
 	PageIndex        int                     `json:"page_index,omitempty"`
 	RequestKind      string                  `json:"request_kind,omitempty"`
 	Response         string                  `json:"response,omitempty"`
+	Citations        []Citation              `json:"citations,omitempty"`
 	Question         string                  `json:"question"`
 	Conversation     []TutorConversationTurn `json:"conversation,omitempty"`
 	GoalCourseID     ID                      `json:"goal_course_id,omitempty"`

@@ -100,10 +100,14 @@ type ActivitySourceAccess struct {
 }
 
 type Citation struct {
-	EditionID ID     `json:"edition_id"`
-	SegmentID ID     `json:"segment_id"`
-	Locator   string `json:"locator"`
-	Note      string `json:"note,omitempty"`
+	EditionID    ID     `json:"edition_id"`
+	SegmentID    ID     `json:"segment_id"`
+	Locator      string `json:"locator"`
+	AnnotationID ID     `json:"annotation_id,omitempty"`
+	StartOffset  int    `json:"start_offset,omitempty"`
+	EndOffset    int    `json:"end_offset,omitempty"`
+	Quote        string `json:"quote,omitempty"`
+	Note         string `json:"note,omitempty"`
 }
 
 func (publication *WorkPublication) Prepare(at time.Time) error {

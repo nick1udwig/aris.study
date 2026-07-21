@@ -119,10 +119,11 @@ func (evaluator LLMAnswerEvaluator) EvaluateAnswer(ctx context.Context, request 
 // LLMTutor adapts an LLMBackend to both contextual and general tutor turns,
 // including the application-side inspect_learning_context function loop.
 type LLMTutor struct {
-	Backend LLMBackend
-	Model   string
-	Effort  string
-	Logger  Logger
+	Backend               LLMBackend
+	Model                 string
+	Effort                string
+	ReadingFeedbackEffort string
+	Logger                Logger
 }
 
 func (tutor LLMTutor) AskTutor(ctx context.Context, request TutorRequest) (TutorAnswer, error) {
@@ -141,11 +142,20 @@ func (tutor LLMTutor) AskTutor(ctx context.Context, request TutorRequest) (Tutor
 	if effort == "" {
 		effort = DefaultTutorEffort
 	}
+	readingFeedback := request.Reading != nil && request.Question.RequestKind == "feedback"
+	if readingFeedback {
+		effort = normalizedLLMEffort(tutor.ReadingFeedbackEffort)
+		if effort == "" {
+			effort = DefaultReadingFeedbackEffort
+		}
+	}
 	llmRequest := LLMRequest{
 		Model: model, Effort: effort, Prompt: prompt,
-		Tools:            []LLMTool{tutorContextDynamicTool(request)},
 		SafetyIdentifier: llmSafetyIdentifier(request.Learner.LearnerID),
 		Metadata:         map[string]string{"component": "tutor"},
+	}
+	if !readingFeedback {
+		llmRequest.Tools = []LLMTool{tutorContextDynamicTool(request)}
 	}
 	if len(request.Courses) > 0 {
 		llmRequest.OutputSchemaName = "general_tutor_answer"
@@ -153,9 +163,10 @@ func (tutor LLMTutor) AskTutor(ctx context.Context, request TutorRequest) (Tutor
 	}
 	tutor.Logger.Debugf("tutor: starting provider=%s model=%s effort=%s prompt_bytes=%d",
 		tutor.Backend.Provider(), model, effort, len(prompt))
+	started := time.Now()
 	response, err := tutor.Backend.Generate(ctx, llmRequest)
 	if err != nil {
-		return TutorAnswer{}, fmt.Errorf("ask tutor with %s: %w", tutor.Backend.Provider(), err)
+		return TutorAnswer{}, fmt.Errorf("ask tutor with %s after %s: %w", tutor.Backend.Provider(), time.Since(started), err)
 	}
 	answer := strings.TrimSpace(response.Text)
 	var goalDecision *TutorGoalDecision
@@ -174,9 +185,9 @@ func (tutor LLMTutor) AskTutor(ctx context.Context, request TutorRequest) (Tutor
 		return TutorAnswer{}, errors.New("tutor returned empty answer")
 	}
 	response = completeLLMResponse(tutor.Backend, response)
-	tutor.Logger.Debugf("tutor: completed provider=%s model=%s response=%s request=%s input_tokens=%d output_tokens=%d",
+	tutor.Logger.Debugf("tutor: completed provider=%s model=%s response=%s request=%s duration=%s input_tokens=%d output_tokens=%d",
 		response.Provider, response.Model, response.ID, response.RequestID,
-		response.Usage.InputTokens, response.Usage.OutputTokens)
+		time.Since(started), response.Usage.InputTokens, response.Usage.OutputTokens)
 	return TutorAnswer{
 		Answer: answer, Tutor: response.Provider, GoalDecision: goalDecision,
 		AgentTrace: llmAgentTrace(response, prompt),

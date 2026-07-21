@@ -168,6 +168,7 @@ func (backend *OpenAIResponsesBackend) Generate(ctx context.Context, request LLM
 		}
 		backend.logger.Debugf("openai responses: starting model=%s effort=%s round=%d prompt_bytes=%d tools=%d",
 			request.Model, normalizedLLMEffort(request.Effort), round+1, len(prompt), len(tools))
+		roundStarted := time.Now()
 		response, requestID, err := backend.createResponse(ctx, payload)
 		if err != nil {
 			return LLMResponse{}, err
@@ -187,8 +188,8 @@ func (backend *OpenAIResponsesBackend) Generate(ctx context.Context, request LLM
 		if err != nil {
 			return LLMResponse{}, fmt.Errorf("parse OpenAI response %s: %w", response.ID, err)
 		}
-		backend.logger.Debugf("openai responses: completed model=%s response=%s request=%s round=%d calls=%d input_tokens=%d output_tokens=%d",
-			response.Model, response.ID, requestID, round+1, len(calls), response.Usage.InputTokens, response.Usage.OutputTokens)
+		backend.logger.Debugf("openai responses: completed model=%s response=%s request=%s round=%d duration=%s calls=%d input_tokens=%d output_tokens=%d",
+			response.Model, response.ID, requestID, round+1, time.Since(roundStarted), len(calls), response.Usage.InputTokens, response.Usage.OutputTokens)
 		if len(calls) == 0 {
 			if refusal != "" {
 				return LLMResponse{}, &LLMRefusalError{

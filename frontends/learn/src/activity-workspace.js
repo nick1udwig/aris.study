@@ -3,6 +3,9 @@ import {
   activityWorkspaceName,
   annotationCountForStage,
   currentArtifactRevision,
+  readingAnnotationQuote,
+  readingCitationOptions,
+  readingCitationSelectionKeys,
   readingPageState,
   sourcesAreVisible,
 } from "./workspace-model.js";
@@ -91,6 +94,8 @@ export function renderActivityWorkspace({
   readingStageResponseOpen = false,
   readingStageResponseDraft = null,
   readingStageFeedback = null,
+  readingStageResponseAnimate = false,
+  readingVisibleHighlightIDs = [],
   showAppNavigation = true,
 } = {}) {
   if (!attempt) {
@@ -115,6 +120,8 @@ export function renderActivityWorkspace({
       readingStageResponseOpen,
       readingStageResponseDraft,
       readingStageFeedback,
+      readingStageResponseAnimate,
+      readingVisibleHighlightIDs,
       showAppNavigation,
     });
   }
@@ -165,6 +172,8 @@ function renderReadingWorkspace({
   readingStageResponseOpen,
   readingStageResponseDraft,
   readingStageFeedback,
+  readingStageResponseAnimate,
+  readingVisibleHighlightIDs,
   showAppNavigation,
 }) {
   const stageState = activityStageState(attempt);
@@ -187,12 +196,12 @@ function renderReadingWorkspace({
   } else if (delayed) {
     content = `<section class="reading-state-page" aria-labelledby="activity-stage-title">
       <p class="kicker">Delayed reading</p>
+      <div class="delayed-stage" role="status"><strong>Spacing interval in progress</strong><p>This response opens ${escapeHTML(new Date(availableAt).toLocaleString())}. Waiting protects the retrieval signal.</p><button class="button" data-action="refresh-attempt" type="button" ${pending ? "disabled" : ""}>Check availability</button></div>
       <h1 id="activity-stage-title">${escapeHTML(stage.title)}</h1>
       <p>${escapeHTML(stage.instructions || guideStep?.prompt || "Return after the spacing interval.")}</p>
-      <div class="delayed-stage" role="status"><strong>Spacing interval in progress</strong><p>This response opens ${escapeHTML(new Date(availableAt).toLocaleString())}. Waiting protects the retrieval signal.</p><button class="button" data-action="refresh-attempt" type="button" ${pending ? "disabled" : ""}>Check availability</button></div>
     </section>`;
   } else if (hasTextPage) {
-    content = renderReadingPageDeck({ packet, pageState: pages, stage, guideStep, annotations, annotationsReady, annotationCount, pending });
+    content = renderReadingPageDeck({ packet, pageState: pages, stage, guideStep, annotations, annotationsReady, annotationCount, pending, readingVisibleHighlightIDs });
   } else {
     content = renderReadingStatePage({ packet, stage, guideStep, sourceVisible, assessment, pending });
   }
@@ -208,13 +217,13 @@ function renderReadingWorkspace({
       ${content}
     </main>
     ${!stageState.complete && !delayed && hasTextPage && !readingModalOpen ? renderFloatingReadingPrompt({ stage, guideStep, annotationCount, requiredAnnotations, position: readingPromptPosition, collapsed: readingPromptCollapsed }) : ""}
-    ${!stageState.complete && !delayed && stage?.requires_artifact && !readingModalOpen ? renderReadingResponseControls({ attempt, stage, revision, assessment, packet, guideStep, sourceVisible, pending, open: readingResponseOpen }) : ""}
+    ${!stageState.complete && !delayed && stage?.requires_artifact && !readingModalOpen ? renderReadingResponseControls({ attempt, stage, revision, assessment, packet, guideStep, annotations, sourceVisible, pending, open: readingResponseOpen, draft: readingStageResponseDraft, feedback: readingStageFeedback }) : ""}
     ${readingAnnotationComposer ? renderReadingAnnotationComposer(readingAnnotationComposer, pending) : ""}
-    ${readingStageResponseOpen ? renderReadingStageResponse({ stage, guideStep, packet, draft: readingStageResponseDraft, feedback: readingStageFeedback, pending, error }) : ""}
+    ${readingStageResponseOpen ? renderReadingStageResponse({ stage, guideStep, packet, annotations, draft: readingStageResponseDraft, feedback: readingStageFeedback, pending, error, animate: readingStageResponseAnimate }) : ""}
   </div>`;
 }
 
-function renderReadingPageDeck({ packet, pageState, stage, guideStep, annotations, annotationsReady, annotationCount, pending }) {
+function renderReadingPageDeck({ packet, pageState, stage, guideStep, annotations, annotationsReady, annotationCount, pending, readingVisibleHighlightIDs }) {
   const segment = pageState.page;
   const currentStepSegments = new Set(guideStep?.segment_ids || []);
   const canAnnotate = stage?.kind === "attempt" && currentStepSegments.has(segment.id);
@@ -231,8 +240,8 @@ function renderReadingPageDeck({ packet, pageState, stage, guideStep, annotation
         <span>${escapeHTML(segment.stable_locator || `Page ${pageState.index + 1}`)}</span>
         <strong>${escapeHTML(segment.title || packet?.title || "Reading")}</strong>
       </header>
-      <div class="reading-sheet-text" tabindex="0" ${canAnnotate ? `data-reading-segment-body data-segment-id="${escapeAttribute(segment.id)}"` : ""}>${escapeHTML(segment.body)}</div>
-      ${renderSegmentAnnotations(segment, annotations, { simple: true })}
+      <div class="reading-sheet-text" tabindex="0" ${canAnnotate ? `data-reading-segment-body data-segment-id="${escapeAttribute(segment.id)}"` : ""}>${renderAnnotatedSegmentText(segment, annotations, readingVisibleHighlightIDs)}</div>
+      ${renderSegmentAnnotations(segment, annotations, { simple: true, visibleHighlightIDs: readingVisibleHighlightIDs })}
       ${canAnnotate ? `<p class="reading-highlight-hint"><strong>To add a note:</strong> press and hold a word, adjust the highlight handles, then tap <span>Add note</span>.</p>` : ""}
     </article>
     <div class="reading-page-foot">
@@ -305,11 +314,12 @@ function renderReadingAnnotationComposer(composer, pending) {
   </div>`;
 }
 
-function renderReadingStageResponse({ stage, guideStep, packet, draft, feedback, pending, error }) {
+function renderReadingStageResponse({ stage, guideStep, packet, annotations, draft, feedback, pending, error, animate }) {
   const prompt = readingPrimaryPrompt(stage, guideStep);
-  const selected = draft?.stageID === stage?.id ? draft.citationIDs : [];
-  const reviewed = feedback?.stageID === stage?.id;
-  return `<div class="reading-stage-response-layer" data-action="cancel-reading-stage-response" role="presentation">
+  const selected = draft?.stageID === stage?.id ? (draft.citationKeys || draft.citationIDs || []) : [];
+  const reviewed = readingFeedbackReviewed(feedback, stage);
+  const revising = feedback?.stageID === stage?.id && feedback.revising;
+  return `<div class="reading-stage-response-layer ${animate ? "is-entering" : ""}" data-action="cancel-reading-stage-response" role="presentation">
     <form class="reading-stage-response-modal" data-workspace-response-form data-reading-stage-response-form data-reading-stage-response-dialog role="dialog" aria-modal="true" aria-labelledby="reading-stage-response-title">
       <div class="reading-stage-response-heading">
         <p class="kicker">Before the next page</p>
@@ -318,37 +328,44 @@ function renderReadingStageResponse({ stage, guideStep, packet, draft, feedback,
       <h2 id="reading-stage-response-title">${escapeHTML(prompt)}</h2>
       <label for="reading-stage-explanation">Your explanation</label>
       <textarea id="reading-stage-explanation" name="response" rows="6" maxlength="200000" placeholder="What in the text supports your answer?" ${reviewed ? "readonly" : ""} required>${escapeHTML(draft?.response || "")}</textarea>
-      ${renderReadingCitationChoices(packet, selected, "Citations from the reading")}
+      ${renderReadingCitationChoices(packet, annotations, selected, "Citations from the reading")}
       <input type="hidden" name="assistance_cost" value="0">
       ${error ? `<p class="report-error" role="alert">${escapeHTML(error)}</p>` : ""}
-      ${reviewed ? `<aside class="reading-checkpoint-feedback ${feedback.error ? "has-error" : ""}" ${feedback.error ? 'role="alert"' : 'role="status"'} aria-live="polite">
-        <strong>${feedback.error ? "Feedback is unavailable right now" : "Reading tutor feedback"}</strong>
-        <p>${escapeHTML(feedback.error || feedback.feedback || "Your explanation is saved and ready to continue.")}</p>
-      </aside>` : ""}
+      ${renderReadingFeedbackPanel(feedback, stage, { previous: revising })}
       <div class="reading-stage-response-actions">
         ${reviewed
           ? `<button class="button" data-action="revise-reading-stage-response" type="button" ${pending ? "disabled" : ""}>Revise answer</button>`
           : `<button class="button" data-action="cancel-reading-stage-response" type="button" ${pending ? "disabled" : ""}>Keep reading</button>`}
-        <button class="button primary-button" type="submit" ${pending ? "disabled" : ""}>${pending === "reading-feedback" ? "Reading…" : pending === "submit-stage" ? "Saving…" : reviewed ? (feedback.error ? "Continue without feedback" : "Save and continue") : "Get feedback"}</button>
+        <button class="button primary-button" type="submit" ${pending ? "disabled" : ""}>${readingFeedbackSubmitLabel({ pending, reviewed, feedback })}</button>
       </div>
     </form>
   </div>`;
 }
 
-function renderReadingResponseControls({ attempt, stage, revision, assessment, packet, guideStep, sourceVisible, pending, open }) {
+function renderReadingResponseControls({ attempt, stage, revision, assessment, packet, guideStep, annotations, sourceVisible, pending, open, draft, feedback }) {
   const label = stage.kind === "transfer" ? "Retrieval response" : "Final response";
   const prompt = readingPrimaryPrompt(stage, guideStep);
-  const selected = (revision?.citations || []).map((citation) => citation.segment_id);
+  const feedbackEnabled = stage.kind === "reflect";
+  const selected = draft?.stageID === stage.id
+    ? (draft.citationKeys || draft.citationIDs || [])
+    : readingCitationSelectionKeys(packet, annotations, revision?.citations || []);
+  const response = draft?.stageID === stage.id ? draft.response : revision?.body || "";
+  const reviewed = feedbackEnabled && readingFeedbackReviewed(feedback, stage);
+  const revising = feedbackEnabled && feedback?.stageID === stage.id && feedback.revising;
   return `<button class="reading-response-button" data-action="toggle-reading-response" type="button" aria-expanded="${open}" aria-controls="reading-response-bubble"><span aria-hidden="true">✎</span><span>${label}</span></button>
     ${open ? `<aside class="reading-response-bubble" id="reading-response-bubble" role="dialog" aria-modal="false" aria-labelledby="reading-response-title">
       <div class="reading-response-heading"><div><span>${escapeHTML(attempt.definition?.title || "Guided reading")}</span><strong id="reading-response-title">${escapeHTML(stage.title || label)}</strong></div><button data-action="toggle-reading-response" type="button" aria-label="Close response">×</button></div>
       ${stage.kind === "transfer" && assessment?.feedback_withheld ? `<p class="reading-response-sealed">Earlier feedback stays sealed until this response is saved.</p>` : ""}
-      <form class="workspace-response-form reading-response-form" data-workspace-response-form>
+      <form class="workspace-response-form reading-response-form" data-workspace-response-form ${feedbackEnabled ? "data-reading-feedback-form" : ""}>
         <p class="reading-response-prompt">${escapeHTML(prompt)}</p>
-        <label for="workspace-response">${label}</label><textarea id="workspace-response" name="response" rows="9" maxlength="200000" required>${escapeHTML(revision?.body || "")}</textarea>
-        ${sourceVisible ? renderReadingCitationChoices(packet, selected, "Citations from the reading") : ""}
-        <input type="hidden" name="assistance_cost" value="0">
-        <button class="button primary-button" type="submit" ${pending ? "disabled" : ""}>${pending === "submit-stage" ? "Saving…" : "Save and continue"}</button>
+        <label for="workspace-response">${label}</label><textarea id="workspace-response" name="response" rows="9" maxlength="200000" ${reviewed ? "readonly" : ""} required>${escapeHTML(response)}</textarea>
+        ${sourceVisible ? renderReadingCitationChoices(packet, annotations, selected, "Citations from the reading") : ""}
+        <input type="hidden" name="assistance_cost" value="${feedback?.assistanceUsed ? 1 : 0}">
+        ${renderReadingFeedbackPanel(feedback, stage, { previous: revising })}
+        <div class="reading-stage-response-actions">
+          ${reviewed ? `<button class="button" data-action="revise-reading-stage-response" type="button" ${pending ? "disabled" : ""}>Revise answer</button>` : ""}
+          <button class="button primary-button" type="submit" ${pending ? "disabled" : ""}>${feedbackEnabled ? readingFeedbackSubmitLabel({ pending, reviewed, feedback }) : pending === "submit-stage" ? "Saving…" : "Save and continue"}</button>
+        </div>
       </form>
     </aside>` : ""}`;
 }
@@ -361,15 +378,40 @@ function readingPrimaryPrompt(stage, guideStep) {
     || "What does this passage show?";
 }
 
-function renderReadingCitationChoices(packet, selectedSegmentIDs = [], legend = "Citations") {
-  const segments = packet?.segments || [];
-  if (!segments.length) return "";
-  const selected = new Set(selectedSegmentIDs || []);
-  return `<fieldset class="workspace-citations reading-citation-choices"><legend>${escapeHTML(legend)}</legend><p>Select the passage or passages your explanation uses.</p>${segments.map((segment) => {
+function renderReadingCitationChoices(packet, annotations, selectedKeys = [], legend = "Citations") {
+  const options = readingCitationOptions(packet, annotations);
+  if (!options.length) return "";
+  const selected = new Set(selectedKeys || []);
+  return `<fieldset class="workspace-citations reading-citation-choices"><legend>${escapeHTML(legend)}</legend><p>Select the exact highlighted note your explanation uses. Choose a whole passage only when no note captures the evidence.</p>${options.map((option) => {
+    const segment = option.segment;
+    const checked = selected.has(option.key) || (option.kind === "segment" && selected.has(String(segment.id)));
+    if (option.kind === "annotation") {
+      return `<label class="reading-citation-note"><input type="checkbox" name="citation_reference" value="${escapeAttribute(option.key)}" ${checked ? "checked" : ""}><span><strong>${escapeHTML(segment.stable_locator || "Passage")}${segment.title ? ` · ${escapeHTML(segment.title)}` : ""} · Highlighted note</strong><q>${escapeHTML(option.quote)}</q>${option.annotation?.body ? `<small>${escapeHTML(option.annotation.body)}</small>` : ""}</span></label>`;
+    }
     const body = String(segment.body || "").replace(/\s+/g, " ").trim();
     const excerpt = body.length > 150 ? `${body.slice(0, 147).trimEnd()}…` : body;
-    return `<label><input type="checkbox" name="citation_segment" value="${escapeAttribute(segment.id)}" ${selected.has(segment.id) ? "checked" : ""}><span><strong>${escapeHTML(segment.stable_locator || "Passage")}${segment.title ? ` · ${escapeHTML(segment.title)}` : ""}</strong>${excerpt ? `<small>${escapeHTML(excerpt)}</small>` : ""}</span></label>`;
+    return `<label class="reading-citation-passage"><input type="checkbox" name="citation_reference" value="${escapeAttribute(option.key)}" ${checked ? "checked" : ""}><span><strong>${escapeHTML(segment.stable_locator || "Passage")}${segment.title ? ` · ${escapeHTML(segment.title)}` : ""} · Whole passage</strong>${excerpt ? `<small>${escapeHTML(excerpt)}</small>` : ""}</span></label>`;
   }).join("")}</fieldset>`;
+}
+
+function readingFeedbackReviewed(feedback, stage) {
+  return feedback?.stageID === stage?.id && !feedback.revising;
+}
+
+function renderReadingFeedbackPanel(feedback, stage, { previous = false } = {}) {
+  if (feedback?.stageID !== stage?.id || (!readingFeedbackReviewed(feedback, stage) && !previous)) return "";
+  const hasError = Boolean(feedback.error);
+  return `<aside class="reading-checkpoint-feedback ${hasError ? "has-error" : ""}" ${hasError ? 'role="alert"' : 'role="status"'} aria-live="polite">
+    <strong>${hasError ? "Feedback is unavailable right now" : previous ? "Previous reading tutor feedback" : "Reading tutor feedback"}</strong>
+    <p>${escapeHTML(feedback.error || feedback.feedback || "Your explanation is saved and ready to continue.")}</p>
+  </aside>`;
+}
+
+function readingFeedbackSubmitLabel({ pending, reviewed, feedback }) {
+  if (pending === "reading-feedback") return "Reading…";
+  if (pending === "submit-stage") return "Saving…";
+  if (!reviewed) return "Get feedback";
+  return feedback?.error ? "Continue without feedback" : "Save and continue";
 }
 
 function renderActiveStage({ attempt, definition, stage, revision, packet, sourceVisible, assessment, guidance, guideStep, annotations, pending }) {
@@ -445,21 +487,63 @@ function renderSourcePacket(packet) {
   return `<div class="source-packet-heading"><p class="kicker">Source packet · ${escapeHTML(packet.version)}</p><h2>${escapeHTML(packet.title)}</h2><p>${escapeHTML(packet.instructions || "Use stable locators when citing.")}</p></div><div class="source-segments">${(packet.segments || []).map((segment) => `<article id="source-${escapeAttribute(segment.id)}"><header><strong>${escapeHTML(segment.stable_locator)}</strong><span>${escapeHTML(segment.title || "")}</span></header><p tabindex="0">${escapeHTML(segment.body)}</p></article>`).join("")}</div>${packet.withheld_count ? `<p class="withheld-note">${Number(packet.withheld_count)} later segment(s) are intentionally withheld.</p>` : ""}`;
 }
 
-function renderSegmentAnnotations(segment, annotations, { simple = false } = {}) {
-  const items = (annotations || []).filter((annotation) => annotation.segment_id === segment.id);
+function renderSegmentAnnotations(segment, annotations, { simple = false, visibleHighlightIDs = [] } = {}) {
+  const items = keyedSegmentAnnotations(segment, annotations);
   if (!items.length) return "";
-  return `<div class="reading-annotations" aria-label="Annotations for ${escapeAttribute(segment.stable_locator)}"><p class="kicker">Your notes</p><ul>${items.map((annotation) => {
-    const quote = annotationQuote(segment, annotation);
-    return `<li><details class="reading-annotation-detail"><summary><span>${escapeHTML(annotation.body)}</span><small>Show highlighted text</small></summary><blockquote><mark>${escapeHTML(quote || "Highlighted text unavailable")}</mark></blockquote>${simple ? "" : `<span class="reading-annotation-kind">${escapeHTML(String(annotation.kind || "note").replaceAll("_", " "))}</span><small>Characters ${Number(annotation.start_offset)}–${Number(annotation.end_offset)} · immutable anchor</small>`}</details></li>`;
+  const visible = new Set(visibleHighlightIDs || []);
+  return `<div class="reading-annotations" aria-label="Annotations for ${escapeAttribute(segment.stable_locator)}"><p class="kicker">Your notes</p><ul>${items.map(({ annotation, highlightID }) => {
+    const shown = visible.has(highlightID);
+    return `<li><span class="reading-annotation-body">${escapeHTML(annotation.body)}</span><button class="reading-highlight-toggle" data-action="toggle-reading-highlight" data-reading-highlight-toggle="${escapeAttribute(highlightID)}" type="button" aria-pressed="${shown}">${shown ? "Hide highlight" : "Show highlighted text"}</button>${simple ? "" : `<span class="reading-annotation-kind">${escapeHTML(String(annotation.kind || "note").replaceAll("_", " "))}</span><small>Characters ${Number(annotation.start_offset)}–${Number(annotation.end_offset)} · immutable anchor</small>`}</li>`;
   }).join("")}</ul></div>`;
 }
 
-function annotationQuote(segment, annotation) {
+function keyedSegmentAnnotations(segment, annotations) {
+  return (annotations || []).map((annotation, index) => ({
+    annotation,
+    highlightID: String(annotation.id || `${segment.id}:${annotation.start_offset}:${annotation.end_offset}:${index}`),
+  })).filter(({ annotation }) => annotation.segment_id === segment.id && readingAnnotationQuote(segment, annotation));
+}
+
+function renderAnnotatedSegmentText(segment, annotations, visibleHighlightIDs = []) {
   const runes = Array.from(String(segment?.body || ""));
-  const start = Number(annotation?.start_offset);
-  const end = Number(annotation?.end_offset);
-  if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end <= start || end > runes.length) return "";
-  return runes.slice(start, end).join("");
+  const visible = new Set(visibleHighlightIDs || []);
+  const items = keyedSegmentAnnotations(segment, annotations).map((item) => ({
+    ...item,
+    start: Number(item.annotation.start_offset),
+    end: Number(item.annotation.end_offset),
+  }));
+  if (!items.length) return escapeHTML(runes.join(""));
+  const boundaries = [...new Set([0, runes.length, ...items.flatMap((item) => [item.start, item.end])])].sort((left, right) => left - right);
+  let html = "";
+  for (let index = 0; index < boundaries.length - 1; index += 1) {
+    const start = boundaries[index];
+    const end = boundaries[index + 1];
+    let chunk = escapeHTML(runes.slice(start, end).join(""));
+    const active = items.filter((item) => item.start <= start && item.end >= end);
+    for (const item of active) {
+      chunk = `<span class="reading-text-highlight ${visible.has(item.highlightID) ? "is-visible" : ""}" data-reading-highlight-id="${escapeAttribute(item.highlightID)}">${chunk}</span>`;
+    }
+    html += chunk;
+  }
+  return html;
+}
+
+/** Toggle one anchored note directly in rendered prose. Keeping this DOM-only
+ * avoids replacing the reading page (and losing its selection/scroll state). */
+export function toggleReadingHighlight(container, highlightID, forceVisible) {
+  if (!container || !highlightID) return false;
+  const buttons = [...container.querySelectorAll("[data-reading-highlight-toggle]")]
+    .filter((button) => button.getAttribute("data-reading-highlight-toggle") === String(highlightID));
+  const highlights = [...container.querySelectorAll("[data-reading-highlight-id]")]
+    .filter((highlight) => highlight.getAttribute("data-reading-highlight-id") === String(highlightID));
+  const currentlyVisible = highlights.some((highlight) => highlight.classList.contains("is-visible"));
+  const visible = typeof forceVisible === "boolean" ? forceVisible : !currentlyVisible;
+  highlights.forEach((highlight) => highlight.classList.toggle("is-visible", visible));
+  buttons.forEach((button) => {
+    button.setAttribute("aria-pressed", String(visible));
+    button.textContent = visible ? "Hide highlight" : "Show highlighted text";
+  });
+  return visible;
 }
 
 export function readingSelectionOffsets(container, selection = globalThis.getSelection?.()) {

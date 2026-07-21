@@ -34,6 +34,93 @@ export function selectedPacketCitations(packet, selectedSegmentIDs) {
     }));
 }
 
+/** Build stable reading-citation choices from both immutable passages and the
+ * learner's anchored notes. A note citation preserves its exact Unicode-safe
+ * offsets and quote so later feedback and assessment can use more than a
+ * section-level locator. */
+export function readingCitationOptions(packet, annotations = []) {
+  const options = [];
+  for (const segment of packet?.segments || []) {
+    options.push({
+      key: `segment:${segment.id}`,
+      kind: "segment",
+      segment,
+      citation: {
+        edition_id: segment.edition_id,
+        segment_id: segment.id,
+        locator: segment.stable_locator,
+      },
+    });
+    (annotations || []).forEach((annotation) => {
+      if (annotation.segment_id !== segment.id) return;
+      const quote = readingAnnotationQuote(segment, annotation);
+      if (!quote || !annotation.id) return;
+      const annotationID = String(annotation.id);
+      options.push({
+        key: `annotation:${annotationID}`,
+        kind: "annotation",
+        segment,
+        annotation,
+        quote,
+        citation: {
+          edition_id: annotation.edition_id || segment.edition_id,
+          segment_id: segment.id,
+          locator: annotation.locator || segment.stable_locator,
+          annotation_id: annotation.id,
+          start_offset: Number(annotation.start_offset),
+          end_offset: Number(annotation.end_offset),
+          quote,
+          note: String(annotation.body || "").trim(),
+        },
+      });
+    });
+  }
+  return options;
+}
+
+export function selectedReadingCitations(packet, annotations, selectedKeys) {
+  const selected = new Set(selectedKeys || []);
+  const citations = readingCitationOptions(packet, annotations)
+    .filter((option) => selected.has(option.key) || (option.kind === "segment" && selected.has(String(option.segment.id))))
+    .map((option) => ({ ...option.citation }));
+  const seen = new Set();
+  return citations.filter((citation) => {
+    const key = JSON.stringify(citation);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+export function readingCitationSelectionKeys(packet, annotations, citations = []) {
+  const options = readingCitationOptions(packet, annotations);
+  const selected = [];
+  for (const citation of citations || []) {
+    const exact = options.find((option) => option.kind === "annotation" && (
+      (citation.annotation_id && option.citation.annotation_id === citation.annotation_id)
+      || (option.segment.id === citation.segment_id
+        && Number(option.citation.start_offset) === Number(citation.start_offset)
+        && Number(option.citation.end_offset) === Number(citation.end_offset)
+        && option.citation.note === String(citation.note || ""))
+    ));
+    if (exact) {
+      selected.push(exact.key);
+      continue;
+    }
+    const passage = options.find((option) => option.kind === "segment" && option.segment.id === citation.segment_id);
+    if (passage) selected.push(passage.key);
+  }
+  return [...new Set(selected)];
+}
+
+export function readingAnnotationQuote(segment, annotation) {
+  const runes = Array.from(String(segment?.body || ""));
+  const start = Number(annotation?.start_offset);
+  const end = Number(annotation?.end_offset);
+  if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end <= start || end > runes.length) return "";
+  return runes.slice(start, end).join("");
+}
+
 export function currentArtifactRevision(artifact) {
   const revisionID = artifact?.artifact?.current_revision_id;
   return (artifact?.revisions || []).find((revision) => revision.id === revisionID) || null;

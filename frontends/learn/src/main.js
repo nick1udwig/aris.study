@@ -34,14 +34,17 @@ import {
   requestedCourseValues,
 } from "./onboarding.js";
 import { renderInlineRichText, renderRichText } from "./rich-text.js";
-import { renderActivityLibrary, renderActivityWorkspace, readingSelectionOffsets } from "./activity-workspace.js";
+import { renderActivityLibrary, renderActivityWorkspace, readingSelectionOffsets, toggleReadingHighlight } from "./activity-workspace.js";
 import {
   activityArtifactForStage,
   activityStageState,
   currentArtifactRevision,
   horizontalSwipeDirection,
+  readingCitationOptions,
+  readingCitationSelectionKeys,
   readingPageState,
   selectedPacketCitations,
+  selectedReadingCitations,
 } from "./workspace-model.js";
 
 const root = document.querySelector("#app");
@@ -164,6 +167,8 @@ const state = {
   readingStageResponseOpen: false,
   readingStageResponseDraft: null,
   readingStageFeedback: null,
+  readingStageResponseAnimate: false,
+  readingVisibleHighlightIDs: new Set(),
 };
 
 root.addEventListener("click", handleClick);
@@ -356,6 +361,8 @@ function render() {
         readingStageResponseOpen: state.readingStageResponseOpen,
         readingStageResponseDraft: state.readingStageResponseDraft,
         readingStageFeedback: state.readingStageFeedback,
+        readingStageResponseAnimate: state.readingStageResponseAnimate,
+        readingVisibleHighlightIDs: [...state.readingVisibleHighlightIDs],
         showAppNavigation: false,
       });
       break;
@@ -2224,15 +2231,25 @@ async function handleClick(event) {
       closeReadingStageResponse();
       break;
     case "revise-reading-stage-response":
-      state.readingStageFeedback = null;
+      if (state.readingStageFeedback) {
+        state.readingStageFeedback = { ...state.readingStageFeedback, revising: true, assistanceUsed: true, error: "" };
+      }
       render();
-      requestAnimationFrame(() => root.querySelector("#reading-stage-explanation")?.focus());
+      requestAnimationFrame(() => root.querySelector(state.readingStageResponseOpen ? "#reading-stage-explanation" : "#workspace-response")?.focus());
       break;
     case "toggle-reading-response":
       state.readingResponseOpen = !state.readingResponseOpen;
+      if (state.readingResponseOpen) initializeReadingResponseDraft();
       render();
       if (state.readingResponseOpen) requestAnimationFrame(() => root.querySelector("#workspace-response")?.focus());
       break;
+    case "toggle-reading-highlight": {
+      const highlightID = actionElement.dataset.readingHighlightToggle || "";
+      const visible = toggleReadingHighlight(root, highlightID);
+      if (visible) state.readingVisibleHighlightIDs.add(highlightID);
+      else state.readingVisibleHighlightIDs.delete(highlightID);
+      break;
+    }
     case "toggle-reading-prompt":
       state.readingPromptCollapsed = !state.readingPromptCollapsed;
       render();
@@ -2918,7 +2935,9 @@ function clampReadingPromptToViewport() {
 function readingPromptMinimumTop(viewport, margin = 8) {
   const header = root.querySelector(".app-header");
   const headerBottom = header instanceof HTMLElement ? header.getBoundingClientRect().bottom : viewport.top;
-  return Math.max(viewport.top + margin, headerBottom + 12);
+  const progressLabel = root.querySelector(".reading-progress-shell > span");
+  const progressBottom = progressLabel instanceof HTMLElement ? progressLabel.getBoundingClientRect().bottom : viewport.top;
+  return Math.max(viewport.top + margin, headerBottom + 12, progressBottom + 12);
 }
 
 function visualViewportBounds() {
@@ -3007,20 +3026,46 @@ function openReadingStageResponse() {
   const stage = activityStageState(state.activeAttempt).stage;
   if (!stage) return;
   if (state.readingStageResponseDraft?.stageID !== stage.id) {
-    state.readingStageResponseDraft = { stageID: stage.id, response: "", citationIDs: [] };
+    state.readingStageResponseDraft = { stageID: stage.id, response: "", citationKeys: defaultReadingCitationKeys(stage) };
     state.readingStageFeedback = null;
   }
   state.readingStageResponseOpen = true;
+  state.readingStageResponseAnimate = true;
   state.readingResponseOpen = false;
   state.workspaceError = "";
   render();
-  requestAnimationFrame(() => root.querySelector("#reading-stage-explanation")?.focus());
+  requestAnimationFrame(() => {
+    state.readingStageResponseAnimate = false;
+    root.querySelector("#reading-stage-explanation")?.focus();
+  });
 }
 
 function closeReadingStageResponse() {
   state.readingStageResponseOpen = false;
+  state.readingStageResponseAnimate = false;
   render();
   requestAnimationFrame(() => root.querySelector("[data-action='open-reading-stage-response']")?.focus());
+}
+
+function initializeReadingResponseDraft() {
+  const stage = activityStageState(state.activeAttempt).stage;
+  if (!stage || state.readingStageResponseDraft?.stageID === stage.id) return;
+  const revision = currentArtifactRevision(state.activeArtifact);
+  state.readingStageResponseDraft = {
+    stageID: stage.id,
+    response: revision?.body || "",
+    citationKeys: defaultReadingCitationKeys(stage, revision),
+  };
+  state.readingStageFeedback = null;
+}
+
+function defaultReadingCitationKeys(stage, revision = null) {
+  if (revision?.citations?.length) {
+    return readingCitationSelectionKeys(state.activePacket, state.activeAnnotations, revision.citations);
+  }
+  return readingCitationOptions(state.activePacket, state.activeAnnotations)
+    .filter((option) => option.kind === "annotation" && (stage?.kind !== "attempt" || option.annotation?.step_id === stage.id))
+    .map((option) => option.key);
 }
 
 function changeReadingPage(delta) {
@@ -3065,6 +3110,8 @@ function synchronizeReadingUIStage() {
   state.readingStageResponseOpen = false;
   state.readingStageResponseDraft = null;
   state.readingStageFeedback = null;
+  state.readingStageResponseAnimate = false;
+  state.readingVisibleHighlightIDs = new Set();
   state.tutorOpen = false;
 }
 
@@ -3564,6 +3611,8 @@ async function openActivityAttempt(attemptID) {
   state.activeAnnotations = [];
   state.tutorOpen = false;
   state.readingStageFeedback = null;
+  state.readingStageResponseAnimate = false;
+  state.readingVisibleHighlightIDs = new Set();
   state.workspacePending = "load-workspace";
   state.workspaceError = "";
   renderAndTop();
@@ -3604,12 +3653,17 @@ async function submitWorkspaceResponse(form) {
   const response = String(data.get("response") || "").trim();
   const assistanceCost = Number(data.get("assistance_cost") || 0);
   const selectedSegments = data.getAll("citation_segment").map(String);
-  const citations = selectedPacketCitations(state.activePacket, selectedSegments);
-  const readingStageCheckpoint = form.matches("[data-reading-stage-response-form]");
-  if (readingStageCheckpoint) {
-    state.readingStageResponseDraft = { stageID: stage.id, response, citationIDs: selectedSegments };
-    if (state.readingStageFeedback?.stageID !== stage.id) {
-      await requestReadingCheckpointFeedback(attempt, stage, response);
+  const selectedCitationKeys = data.getAll("citation_reference").map(String);
+  const readingResponse = attempt.definition?.kind === "reading";
+  const citations = readingResponse
+    ? selectedReadingCitations(state.activePacket, state.activeAnnotations, selectedCitationKeys)
+    : selectedPacketCitations(state.activePacket, selectedSegments);
+  const readingFeedbackResponse = form.matches("[data-reading-stage-response-form], [data-reading-feedback-form]");
+  if (readingFeedbackResponse) {
+    state.readingStageResponseDraft = { stageID: stage.id, response, citationKeys: selectedCitationKeys };
+    const feedbackReviewed = state.readingStageFeedback?.stageID === stage.id && !state.readingStageFeedback.revising;
+    if (!feedbackReviewed) {
+      await requestReadingCheckpointFeedback(attempt, stage, response, citations);
       return;
     }
   }
@@ -3682,8 +3736,9 @@ async function submitWorkspaceResponse(form) {
       duration_ms: durationMS,
       citations,
     });
-    if (readingStageCheckpoint) {
+    if (readingFeedbackResponse) {
       state.readingStageResponseOpen = false;
+      state.readingResponseOpen = false;
       state.readingStageResponseDraft = null;
     }
     if (attempt.definition?.kind === "studio" && stage.kind === "revise") {
@@ -3736,15 +3791,18 @@ async function submitWorkspaceResponse(form) {
   }
 }
 
-async function requestReadingCheckpointFeedback(attempt, stage, response) {
+async function requestReadingCheckpointFeedback(attempt, stage, response, citations = []) {
   const location = readingTutorLocation();
   if (!location) {
     state.readingStageFeedback = { stageID: stage.id, error: "The reading page context is no longer available." };
     render();
     return;
   }
+  const priorFeedback = state.readingStageFeedback?.stageID === stage.id ? state.readingStageFeedback : null;
+  const conversation = [...(priorFeedback?.history || [])];
   state.workspacePending = "reading-feedback";
   state.workspaceError = "";
+  state.readingStageResponseAnimate = false;
   render();
   try {
     const result = await api.askReadingTutor(learnerID, attempt.id, {
@@ -3753,14 +3811,29 @@ async function requestReadingCheckpointFeedback(attempt, stage, response) {
       page_index: location.pageIndex,
       request_kind: "feedback",
       response,
-      question: "Give me concise formative feedback on this checkpoint explanation before I continue.",
+      citations,
+      conversation,
+      question: stage.kind === "reflect"
+        ? "Give me concise formative feedback on this final reading response before I continue."
+        : "Give me concise formative feedback on this checkpoint explanation before I continue.",
     });
+    const feedback = result?.answer || "Your explanation was saved, but no written feedback was returned.";
     state.readingStageFeedback = {
       stageID: stage.id,
-      feedback: result?.answer || "Your explanation was saved, but no written feedback was returned.",
+      feedback,
+      revising: false,
+      assistanceUsed: Boolean(priorFeedback?.assistanceUsed),
+      history: [...conversation, { role: "learner", content: response }, { role: "tutor", content: feedback }],
     };
   } catch (error) {
-    state.readingStageFeedback = { stageID: stage.id, error: errorMessage(error) };
+    state.readingStageFeedback = {
+      stageID: stage.id,
+      error: errorMessage(error),
+      feedback: priorFeedback?.feedback || "",
+      history: conversation,
+      assistanceUsed: Boolean(priorFeedback?.assistanceUsed),
+      revising: false,
+    };
   } finally {
     state.workspacePending = "";
     render();
@@ -4035,14 +4108,14 @@ function handleAnswerInput(event) {
     }
     return;
   }
-  const readingResponseForm = target.closest("[data-reading-stage-response-form]");
+  const readingResponseForm = target.closest("[data-reading-stage-response-form], [data-reading-feedback-form]");
   if (readingResponseForm instanceof HTMLFormElement) {
     const data = new FormData(readingResponseForm);
     const stage = activityStageState(state.activeAttempt).stage;
     state.readingStageResponseDraft = {
       stageID: stage?.id || "",
       response: String(data.get("response") || ""),
-      citationIDs: data.getAll("citation_segment").map(String),
+      citationKeys: data.getAll("citation_reference").map(String),
     };
     return;
   }
