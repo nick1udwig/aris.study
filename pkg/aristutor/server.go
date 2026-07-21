@@ -89,7 +89,7 @@ func registerFrontendVendor(mux *http.ServeMux, frontendDir string) {
 		packageDir = filepath.Dir(packageDir)
 	}
 	nodeModules := filepath.Clean(filepath.Join(packageDir, "..", "..", "node_modules"))
-	for _, packageName := range []string{"dompurify", "katex", "marked", "marked-katex-extension"} {
+	for _, packageName := range []string{"@noble/hashes", "dompurify", "katex", "marked", "marked-katex-extension"} {
 		urlPrefix := "/vendor/" + packageName + "/"
 		root := filepath.Join(nodeModules, packageName)
 		mux.Handle(urlPrefix, http.StripPrefix(urlPrefix, http.FileServer(http.Dir(root))))
