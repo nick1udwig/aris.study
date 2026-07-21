@@ -35,13 +35,6 @@ type ProblemScaffoldResponse struct {
 	AgentTrace AgentTrace `json:"agent_trace,omitempty"`
 }
 
-func (agent CodexFreshItemAgent) GenerateProblemScaffold(ctx context.Context, request ProblemScaffoldAgentRequest) (ProblemScaffoldResponse, error) {
-	return (LLMProblemScaffolder{
-		Backend: CodexAppServerBackend{Bin: agent.Bin, CWD: agent.CWD, Logger: agent.Logger},
-		Model:   agent.Model, Effort: agent.Effort, CWD: agent.CWD, Logger: agent.Logger,
-	}).GenerateProblemScaffold(ctx, request)
-}
-
 func BuildProblemScaffoldPrompt(request ProblemScaffoldAgentRequest) (string, error) {
 	exposition := strings.TrimSpace(request.Exposition)
 	problemPrompt := strings.TrimSpace(request.Problem.Prompt)

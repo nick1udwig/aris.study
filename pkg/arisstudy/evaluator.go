@@ -3,7 +3,6 @@ package arisstudy
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"strings"
 )
@@ -47,21 +46,6 @@ func EvaluateMultipleChoice(problem Problem, capability Capability, answer strin
 	result.Feedback = "Not quite. Choose the option that best matches the lesson."
 	result.Hint = socraticRetryHint
 	return result
-}
-
-type CodexAppServerEvaluator struct {
-	Bin    string
-	Model  string
-	Effort string
-	CWD    string
-	Logger Logger
-}
-
-func (e CodexAppServerEvaluator) EvaluateAnswer(ctx context.Context, req AnswerEvaluationRequest) (AnswerEvaluation, error) {
-	return (LLMAnswerEvaluator{
-		Backend: CodexAppServerBackend{Bin: e.Bin, CWD: e.CWD, Logger: e.Logger},
-		Model:   e.Model, Effort: e.Effort, CWD: e.CWD, Logger: e.Logger,
-	}).EvaluateAnswer(ctx, req)
 }
 
 func answerEvaluationOutputSchema(criteria []CapabilityCriterion) map[string]any {
@@ -229,14 +213,8 @@ func answerEvaluationData(req AnswerEvaluationRequest) (string, error) {
 }
 
 func parseAnswerEvaluation(raw string) (AnswerEvaluation, error) {
-	candidate := strings.TrimSpace(raw)
-	start := strings.Index(candidate, "{")
-	end := strings.LastIndex(candidate, "}")
-	if start < 0 || end < start {
-		return AnswerEvaluation{}, errors.New("answer evaluator response did not contain JSON")
-	}
 	var decoded AnswerEvaluation
-	if err := json.Unmarshal([]byte(candidate[start:end+1]), &decoded); err != nil {
+	if err := parseStructuredJSON(raw, &decoded); err != nil {
 		return AnswerEvaluation{}, err
 	}
 	if decoded.Feedback == "" {

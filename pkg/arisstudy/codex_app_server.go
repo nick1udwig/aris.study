@@ -13,27 +13,12 @@ import (
 	"time"
 )
 
-type CodexAppServerPlanner struct {
-	Bin    string
-	Model  string
-	Effort string
-	CWD    string
-	Logger Logger
-}
-
 const (
 	DefaultQueuePlannerModel  = "gpt-5.6-sol"
 	DefaultQueuePlannerEffort = "xhigh"
 	DefaultCodexMaxToolCalls  = 8
 	codexSafetyMetadataKey    = "aris_study_safety_identifier"
 )
-
-func (p CodexAppServerPlanner) PlanQueue(ctx context.Context, req PlanRequest) (LessonQueue, error) {
-	return (LLMPlanner{
-		Backend: CodexAppServerBackend{Bin: p.Bin, CWD: p.CWD, Logger: p.Logger},
-		Model:   p.Model, Effort: p.Effort, Logger: p.Logger,
-	}).PlanQueue(ctx, req)
-}
 
 // CodexAppServerBackend implements the provider-neutral model boundary using a
 // fresh, ephemeral, read-only Codex app-server thread for each request.
@@ -611,14 +596,8 @@ func parsePlannerItems(raw string) ([]QueueItem, error) {
 	type response struct {
 		Items []QueueItem `json:"items"`
 	}
-	candidate := strings.TrimSpace(raw)
-	start := strings.Index(candidate, "{")
-	end := strings.LastIndex(candidate, "}")
-	if start < 0 || end < start {
-		return nil, errors.New("planner response did not contain JSON")
-	}
 	var decoded response
-	if err := json.Unmarshal([]byte(candidate[start:end+1]), &decoded); err != nil {
+	if err := parseStructuredJSON(raw, &decoded); err != nil {
 		return nil, err
 	}
 	if len(decoded.Items) == 0 {

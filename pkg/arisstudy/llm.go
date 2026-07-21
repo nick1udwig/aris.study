@@ -149,6 +149,17 @@ func validatedLLMMetadata(metadata map[string]string) (map[string]string, error)
 	return result, nil
 }
 
+func parseStructuredJSON(raw string, target any) error {
+	candidate := strings.TrimSpace(raw)
+	if candidate == "" {
+		return errors.New("structured agent response is empty")
+	}
+	if err := json.Unmarshal([]byte(candidate), target); err != nil {
+		return fmt.Errorf("decode structured agent response: %w", err)
+	}
+	return nil
+}
+
 func llmAgentTrace(response LLMResponse, prompt string) AgentTrace {
 	provider := strings.TrimSpace(response.Provider)
 	if provider == "" {
