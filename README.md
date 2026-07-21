@@ -48,8 +48,9 @@ go run ./cmd/aristutor dev-serve \
 
 Open `http://127.0.0.1:5173`. Vite hot-reloads frontend edits and proxies API
 calls to the backend; the supervisor recompiles and restarts the backend when
-Go files, `go.mod`, `go.sum`, or course graph JSON change. All normal `serve`
-flags, including a custom `--courses` directory, are forwarded and watched.
+Go files, `go.mod`, `go.sum`, course graph JSON, or Great Works bundle JSON
+change. All normal `serve` flags, including custom `--courses` and
+`--great-works` directories, are forwarded and watched.
 The course toolbar links directly to the active course in the graph viewer at
 `http://127.0.0.1:5174`; its **Back to course** button restores that course in
 the learner app.
@@ -82,14 +83,17 @@ builder reference.
 go run ./cmd/aristutor serve \
   --addr 127.0.0.1:8080 \
   --courses course-graphs \
+  --great-works great-works \
   --auth-config /secure/path/auth.json
 ```
 
 By default `serve` also serves the learner frontend source from
-`frontends/learn`. Pass `--web-dir ''` to run an API-only backend, or
-`--web-dir frontends/learn/dist` after `npm run build:learn` to serve the
-optimized build. Add `--secure-cookies` whenever the public application is
-served over HTTPS; omit it only for loopback HTTP development.
+`frontends/learn` and idempotently installs every `*.bundle.json` below
+`great-works/` alongside the built-in Iliad example. Pass `--great-works ''`
+to disable authored-bundle discovery, `--web-dir ''` to run an API-only
+backend, or `--web-dir frontends/learn/dist` after `npm run build:learn` to
+serve the optimized build. Add `--secure-cookies` whenever the public
+application is served over HTTPS; omit it only for loopback HTTP development.
 
 Authentication is mandatory for learner data and mutations. Copy
 `auth.example.json`, replace its sample secrets, and see
@@ -145,6 +149,8 @@ routes return 404 when debug mode is off.
 go run ./cmd/aristutor courses
 go run ./cmd/aristutor export-course the-math-academy-way --out /tmp/the-math-academy-way.json
 go run ./cmd/aristutor validate-course --file course-graphs/tmaw/skill-generated-sol-u-v0.json
+go run ./cmd/aristutor validate-work --file great-works/example-iliad/example-iliad.bundle.json
+go run ./cmd/aristutor add-work --file great-works/example-iliad/example-iliad.bundle.json
 go run ./cmd/aristutor generate-items \
   --course the-math-academy-way \
   --release the-math-academy-way@0 \

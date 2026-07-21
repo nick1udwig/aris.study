@@ -62,3 +62,24 @@ This design gives the model useful roles—generating bounded coaching questions
 assessing an artifact, and explaining a recommendation—while authored content,
 rights, source access, stage order, evidence qualification, and memory timing
 remain deterministic product state.
+
+## Authoring pipeline
+
+Open-source texts become this content through reading bundles: one JSON file
+per edition under `great-works/<work-id>/` holding the work publication, its
+source packets, and its reading guides (see `great-works/README.md`). The
+`great-works-reading-builder-claude` skill operationalizes the
+transformation—rights vetting, journey-first design, verbatim segmentation
+against a pinned snapshot, and packet/guide authoring under the stage
+invariants.
+
+`skills/great-works-reading-builder-claude/scripts/audit_reading_bundle.py`
+lints a bundle offline, including verbatim-fidelity checks against
+`--source-text` snapshots. `go run ./cmd/aristutor validate-work --file
+<bundle>` runs the exact server publication chain without a server, and
+`serve` idempotently publishes every `*.bundle.json` beneath its
+`--great-works` directory at startup. `add-work` publishes a validated bundle
+to an already-running remote server through the admin routes in dependency
+order. The built-in Iliad example library and
+`great-works/example-iliad/` are held identical by a test, so the worked
+example always matches what the server ships.
