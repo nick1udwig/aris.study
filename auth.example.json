@@ -1,7 +1,7 @@
 {
   "tokens": [
     {
-      "token": "foo",
+      "token": "",
       "principal": {
         "id": "principal-learner",
         "role": "learner",
@@ -10,7 +10,7 @@
       }
     },
     {
-      "token": "replace-with-a-long-random-content-admin-token",
+      "token": "",
       "principal": {
         "id": "principal-content-admin",
         "role": "content_admin",
@@ -18,7 +18,7 @@
       }
     },
     {
-      "token": "replace-with-a-long-random-system-admin-token",
+      "token": "",
       "principal": {
         "id": "principal-system-admin",
         "role": "system_admin",

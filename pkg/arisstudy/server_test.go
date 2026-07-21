@@ -37,6 +37,18 @@ func TestHTTPHandlerServesLearnerFrontendAndAPI(t *testing.T) {
 	if got := frontend.Header().Get("Cache-Control"); got != "no-cache" {
 		t.Fatalf("frontend Cache-Control = %q, want no-cache", got)
 	}
+	if got := frontend.Header().Get("X-Content-Type-Options"); got != "nosniff" {
+		t.Fatalf("frontend X-Content-Type-Options = %q", got)
+	}
+	if got := frontend.Header().Get("X-Frame-Options"); got != "SAMEORIGIN" {
+		t.Fatalf("frontend X-Frame-Options = %q", got)
+	}
+	if got := frontend.Header().Get("Content-Security-Policy"); !strings.Contains(got, "frame-ancestors 'self'") {
+		t.Fatalf("frontend Content-Security-Policy = %q", got)
+	}
+	if got := frontend.Header().Get("Referrer-Policy"); got != "same-origin" {
+		t.Fatalf("frontend Referrer-Policy = %q", got)
+	}
 
 	stylesheet := httptest.NewRecorder()
 	handler.ServeHTTP(stylesheet, httptest.NewRequest(http.MethodGet, "/src/styles.css?v=current", nil))
@@ -335,7 +347,7 @@ func TestCourseMediaEndpointServesDeclaredAssociatedFile(t *testing.T) {
 
 	interactive := httptest.NewRecorder()
 	newAuthorizedTestHandler(t, service).ServeHTTP(interactive, httptest.NewRequest(http.MethodGet, "/courses/media-course/media/interactive-plot", nil))
-	if interactive.Code != http.StatusOK || !strings.Contains(interactive.Header().Get("Content-Security-Policy"), "sandbox allow-scripts") || !strings.Contains(interactive.Header().Get("Content-Security-Policy"), "connect-src 'none'") {
+	if interactive.Code != http.StatusOK || !strings.Contains(interactive.Header().Get("Content-Security-Policy"), "sandbox allow-scripts") || !strings.Contains(interactive.Header().Get("Content-Security-Policy"), "connect-src 'none'") || !strings.Contains(interactive.Header().Get("Content-Security-Policy"), "frame-ancestors 'self'") {
 		t.Fatalf("interactive response = %d csp=%q", interactive.Code, interactive.Header().Get("Content-Security-Policy"))
 	}
 }
@@ -514,7 +526,7 @@ func TestNextEndpointReturnsLocalItemThenAppendsPlannerItemsAsync(t *testing.T) 
 		t.Fatalf("CreateLearner() error = %v", err)
 	}
 	recorder := httptest.NewRecorder()
-	newAuthorizedTestHandler(t, service).ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/learners/learner/courses/tmaw/next", nil))
+	newAuthorizedTestHandler(t, service).ServeHTTP(recorder, httptest.NewRequest(http.MethodPost, "/learners/learner/courses/tmaw/next", nil))
 	if recorder.Code != http.StatusOK {
 		close(planner.release)
 		t.Fatalf("next status = %d body=%s", recorder.Code, recorder.Body.String())

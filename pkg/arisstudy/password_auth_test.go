@@ -62,7 +62,7 @@ func TestPasswordLoginCreatesAndRevokesSecureCookieSession(t *testing.T) {
 	}
 	contentAdminRegistration := httptest.NewRecorder()
 	contentAdminRequest := authenticatedRequest(
-		http.MethodPost, "/admin/learners", bytes.NewBuffer(registrationBody), "content-admin-token", "content-register-learner",
+		http.MethodPost, "/admin/learners", bytes.NewBuffer(registrationBody), testContentAdminToken, "content-register-learner",
 	)
 	handler.ServeHTTP(contentAdminRegistration, contentAdminRequest)
 	if contentAdminRegistration.Code != http.StatusForbidden {
@@ -70,7 +70,7 @@ func TestPasswordLoginCreatesAndRevokesSecureCookieSession(t *testing.T) {
 	}
 	registration := httptest.NewRecorder()
 	registrationRequest := authenticatedRequest(
-		http.MethodPost, "/admin/learners", bytes.NewBuffer(registrationBody), "system-token", "register-learner",
+		http.MethodPost, "/admin/learners", bytes.NewBuffer(registrationBody), testSystemToken, "register-learner",
 	)
 	handler.ServeHTTP(registration, registrationRequest)
 	if registration.Code != http.StatusCreated {
@@ -96,6 +96,8 @@ func TestPasswordLoginCreatesAndRevokesSecureCookieSession(t *testing.T) {
 	wrong := httptest.NewRecorder()
 	wrongRequest := httptest.NewRequest(http.MethodPost, "/auth/login", strings.NewReader(`{
 		"username":"learner","password_hash":"`+clientPasswordHashForTest("wrong")+`"}`))
+	wrongRequest.Host = "learn.example.test"
+	wrongRequest.Header.Set("Origin", "https://learn.example.test")
 	handler.ServeHTTP(wrong, wrongRequest)
 	if wrong.Code != http.StatusUnauthorized || strings.Contains(wrong.Body.String(), "learner") {
 		t.Fatalf("wrong login = %d %q", wrong.Code, wrong.Body.String())
@@ -115,7 +117,7 @@ func TestPasswordLoginCreatesAndRevokesSecureCookieSession(t *testing.T) {
 	}
 	var sessionCookie *http.Cookie
 	for _, cookie := range login.Result().Cookies() {
-		if cookie.Name == SessionCookieName {
+		if cookie.Name == SecureSessionCookieName {
 			sessionCookie = cookie
 			break
 		}
@@ -123,8 +125,11 @@ func TestPasswordLoginCreatesAndRevokesSecureCookieSession(t *testing.T) {
 	if sessionCookie == nil {
 		t.Fatal("login did not set a session cookie")
 	}
-	if !sessionCookie.HttpOnly || !sessionCookie.Secure || sessionCookie.SameSite != http.SameSiteStrictMode || sessionCookie.Path != "/" || sessionCookie.MaxAge <= 0 {
+	if !sessionCookie.HttpOnly || !sessionCookie.Secure || sessionCookie.SameSite != http.SameSiteStrictMode || sessionCookie.Path != "/" || sessionCookie.Domain != "" || sessionCookie.MaxAge <= 0 {
 		t.Fatalf("session cookie flags = %+v", sessionCookie)
+	}
+	if got := login.Header().Get("Strict-Transport-Security"); got != "max-age=31536000" {
+		t.Fatalf("Strict-Transport-Security = %q", got)
 	}
 	if len(sessionCookie.Value) < 40 {
 		t.Fatalf("session token length = %d, want at least 256 bits of encoded entropy", len(sessionCookie.Value))
@@ -142,6 +147,25 @@ func TestPasswordLoginCreatesAndRevokesSecureCookieSession(t *testing.T) {
 	}
 	if plaintextTokens != 0 {
 		t.Fatal("session token was stored in plaintext")
+	}
+	legacyCookieRequest := httptest.NewRequest(http.MethodGet, "/learners/learner", nil)
+	legacyCookieRequest.AddCookie(&http.Cookie{Name: SessionCookieName, Value: sessionCookie.Value})
+	if _, err := sessions.Authenticate(legacyCookieRequest); !errors.Is(err, ErrUnauthenticated) {
+		t.Fatalf("legacy cookie authenticated secure session: %v", err)
+	}
+	duplicateCookieRequest := httptest.NewRequest(http.MethodGet, "/learners/learner", nil)
+	duplicateCookieRequest.AddCookie(sessionCookie)
+	duplicateCookieRequest.AddCookie(sessionCookie)
+	if _, err := sessions.Authenticate(duplicateCookieRequest); !errors.Is(err, ErrUnauthenticated) {
+		t.Fatalf("duplicate cookies authenticated session: %v", err)
+	}
+	missingOrigin := httptest.NewRecorder()
+	missingOriginRequest := httptest.NewRequest(http.MethodPost, "/learners/learner/courses/tmaw/plan", nil)
+	missingOriginRequest.AddCookie(sessionCookie)
+	missingOriginRequest.Header.Set("Idempotency-Key", "missing-origin")
+	handler.ServeHTTP(missingOrigin, missingOriginRequest)
+	if missingOrigin.Code != http.StatusForbidden {
+		t.Fatalf("cookie mutation without provenance = %d, want %d", missingOrigin.Code, http.StatusForbidden)
 	}
 	if _, err := service.CompleteOnboarding("learner", CompleteOnboardingRequest{Goal: "Build a lasting learning practice"}); err != nil {
 		t.Fatalf("CompleteOnboarding() error = %v", err)
@@ -211,6 +235,24 @@ func TestPasswordLoginRejectsCrossOriginRequestsAndRateLimitsFailures(t *testing
 		t.Fatalf("cross-origin login = %d, want %d", crossOrigin.Code, http.StatusForbidden)
 	}
 
+	headerless := httptest.NewRecorder()
+	headerlessRequest := httptest.NewRequest(http.MethodPost, "/auth/login", strings.NewReader(`{}`))
+	headerlessRequest.Host = "learn.example.test"
+	handler.ServeHTTP(headerless, headerlessRequest)
+	if headerless.Code != http.StatusForbidden {
+		t.Fatalf("headerless login = %d, want %d", headerless.Code, http.StatusForbidden)
+	}
+
+	sameSite := httptest.NewRecorder()
+	sameSiteRequest := httptest.NewRequest(http.MethodPost, "/auth/login", strings.NewReader(`{}`))
+	sameSiteRequest.Host = "learn.example.test"
+	sameSiteRequest.Header.Set("Origin", "http://learn.example.test/path")
+	sameSiteRequest.Header.Set("Sec-Fetch-Site", "same-site")
+	handler.ServeHTTP(sameSite, sameSiteRequest)
+	if sameSite.Code != http.StatusForbidden {
+		t.Fatalf("same-site login = %d, want %d", sameSite.Code, http.StatusForbidden)
+	}
+
 	limitKey := loginLimitKey("learner", "192.0.2.4:1234")
 	now := time.Now().UTC()
 	for attempt := 0; attempt < maximumLoginFailures; attempt++ {
@@ -226,6 +268,35 @@ func TestPasswordLoginRejectsCrossOriginRequestsAndRateLimitsFailures(t *testing
 	}
 	<-sessions.hashSlots
 	<-sessions.hashSlots
+}
+
+func TestLoginRateLimitingCoversAddressSprayAndBoundsState(t *testing.T) {
+	store := newTestStore(t)
+	sessions := NewSessionAuthenticator(store, false)
+	now := time.Now().UTC()
+	remoteAddress := "192.0.2.9:1234"
+	for attempt := 0; attempt < maximumAddressLoginFailures; attempt++ {
+		sessions.addressLimiter.failed(loginAddressLimitKey(remoteAddress), now)
+	}
+	if _, err := sessions.Login("a-new-name", clientPasswordHashForTest("password"), remoteAddress, now); !errors.Is(err, ErrLoginRateLimited) {
+		t.Fatalf("address-wide spray error = %v, want %v", err, ErrLoginRateLimited)
+	}
+	account := "distributed-target"
+	for attempt := 0; attempt < maximumAccountLoginFailures; attempt++ {
+		sessions.accountLimiter.failed(loginAccountLimitKey(account), now)
+	}
+	if _, err := sessions.Login(account, clientPasswordHashForTest("password"), "198.51.100.12:1234", now); !errors.Is(err, ErrLoginRateLimited) {
+		t.Fatalf("account-wide distributed attack error = %v, want %v", err, ErrLoginRateLimited)
+	}
+
+	limiter := newLoginRateLimiter(maximumLoginFailures)
+	limiter.maximumEntries = 3
+	for _, key := range []string{"one", "two", "three", "four"} {
+		limiter.failed(key, now)
+	}
+	if got := len(limiter.failures); got > limiter.maximumEntries {
+		t.Fatalf("tracked limiter entries = %d, maximum = %d", got, limiter.maximumEntries)
+	}
 }
 
 func TestRegisterLearnerAddsLoginToExistingProfileWithoutChangingTenant(t *testing.T) {
