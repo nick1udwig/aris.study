@@ -5212,8 +5212,8 @@ function dismissLessonBetTip(renderPage = true) {
 }
 
 function isUnavailableQueue(error) {
-  const message = errorMessage(error).toLowerCase();
-  return message.includes("no queue") || message.includes("no actionable remaining items");
+  return error instanceof APIError &&
+    (error.code === "queue_unavailable" || error.code === "course_release_changed");
 }
 
 function errorMessage(error) {
