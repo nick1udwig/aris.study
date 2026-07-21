@@ -18,8 +18,9 @@ routes to `http://127.0.0.1:8080` by default. Set `ARISTUTOR_API` when the
 backend is elsewhere. The Go server can also serve `frontends/learn` directly,
 so no frontend build is required for a local end-to-end run.
 
-Run `go run ./cmd/aristutor dev-serve --debug-ui` from the repository root to
-start Vite and the backend together. Vite hot-reloads frontend edits, while the
+Run `go run ./cmd/aristutor dev-serve --debug-ui --auth-config /secure/path/auth.json`
+from the repository root to start Vite and the backend together. Vite
+hot-reloads frontend edits, while the
 supervisor recompiles and restarts the backend after Go source, module-file, or
 course graph JSON changes. Normal `serve` flags are accepted by `dev-serve` and
 forwarded; a custom `--courses` directory is watched as well. The graph viewer

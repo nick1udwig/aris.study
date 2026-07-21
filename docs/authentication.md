@@ -1,44 +1,97 @@
 # Authentication and mutation integrity
 
-Aristutor requires bearer authentication for learner data, raw content,
-debugging, analytics, adjudication, and every mutation. Public course
-representations are redacted; raw answer keys are available only from the
-admin course routes.
+Aristutor uses database-backed username/password accounts for learners and
+opaque cookie sessions for the browser. There is no public registration route.
+Only a `system_admin` bearer token may create an account through the
+`create-learner` CLI.
 
-## Configure principals
+## Password handling
 
-Copy `auth.example.json` outside version control, replace every example token
-with a long random value, and restrict the file to its owner. A token entry may
-instead use `token_sha256` so the bearer secret is not present in the file.
+The browser converts the UTF-8 password to a lowercase SHA-256 digest before
+sending the login request. The backend never receives the original password.
+It decodes that digest and stores only a uniquely salted Argon2id PHC string
+using 64 MiB of memory, three iterations, and four lanes. SHA-256 is only the
+browser-to-server input format; it is not the database password hash.
+
+The browser digest is a password-equivalent: anyone who obtains it can replay
+it as a login credential. HTTPS is therefore mandatory outside loopback
+development. Browser-side hashing does not replace transport security.
+
+## Create a learner account
+
+Keep at least one long, random `system_admin` token in the static auth config.
+Copy `auth.example.json` outside version control, replace its sample values,
+and restrict the file to its owner. Start the backend with that file:
+
+```sh
+go run ./cmd/aristutor serve \
+  --auth-config /secure/path/auth.json \
+  --secure-cookies
+```
+
+Generate the same SHA-256 hex value the browser will generate, then pass it to
+the existing admin CLI. The username is also the learner ID:
+
+```sh
+read -rsp 'New learner password: ' ARISTUTOR_NEW_PASSWORD; echo
+ARISTUTOR_PASSWORD_SHA256="$(printf %s "$ARISTUTOR_NEW_PASSWORD" | sha256sum | cut -d' ' -f1)"
+unset ARISTUTOR_NEW_PASSWORD
+
+ARISTUTOR_TOKEN="$SYSTEM_ADMIN_TOKEN" \
+  go run ./cmd/aristutor create-learner learner "$ARISTUTOR_PASSWORD_SHA256" \
+  --api https://learn.example.com
+
+unset ARISTUTOR_PASSWORD_SHA256
+```
+
+The command calls `POST /admin/learners`; ordinary learner and content-admin
+principals cannot use that route. Reusing an existing username is rejected.
+The server creates the learner profile and login account in its configured
+SQLite data directory. If that learner profile already exists, its tenant and
+learning state are preserved while the login account is added.
+
+The SHA-256 value is a reusable credential. Do not commit it, log it, paste it
+into chat, or retain it in shell history. On a shared server, prefer running
+this one-time command from a protected administrative shell.
+
+## Browser sessions
+
+Successful login creates a random 256-bit opaque session token. Only its
+SHA-256 digest is stored in SQLite. The browser receives the token in a
+host-only cookie with `HttpOnly`, `SameSite=Strict`, and a seven-day expiry.
+Pass `--secure-cookies` in every HTTPS deployment so the cookie also has the
+`Secure` attribute; omit it only for local HTTP development.
+
+`POST /auth/logout` deletes the server-side session and expires the cookie.
+Login failures return a generic message, unknown usernames take the same
+Argon2id verification path, and repeated failures for a username/address pair
+are throttled for fifteen minutes. Concurrent memory-hard password checks are
+bounded to protect the server from resource exhaustion. Browser mutations must
+also carry a same-host `Origin`, complementing the strict SameSite cookie.
+
+When TLS terminates at a reverse proxy, preserve the original `Host` header so
+same-origin validation sees the public application host.
+
+## Operational bearer tokens
+
+Static bearer tokens remain available for system administration, content
+operations, educators, and automated CLI workflows. They are not used by the
+learner frontend. Token entries may use `token_sha256` so the bearer secret is
+not present in the config file. CLI requests read `ARISTUTOR_TOKEN`.
 
 Roles are:
 
 - `learner`: may read and mutate only its own learner ID in its tenant.
-- `educator`: may read learners in its tenant; raw event access is
-  deliberately separate from normal progress views.
-- `content_admin`: may inspect raw course content, content quality data,
-  debug tools, and adjudication routes, but not ordinary learner records.
-- `system_admin`: full operational access.
-
-Start the server with the explicit configuration:
-
-```sh
-go run ./cmd/aristutor serve --auth-config /secure/path/auth.json
-```
-
-Open the learner application once with the matching learner and token:
-
-```text
-http://127.0.0.1:8080/?learner=learner&access_token=YOUR_TOKEN
-```
-
-The browser moves the token to session storage and removes it from the URL.
-CLI commands read `ARISTUTOR_TOKEN`.
+- `educator`: may read learners in its tenant; raw event access remains
+  separate from normal progress views.
+- `content_admin`: may inspect raw course content, quality data, debug tools,
+  and adjudication routes, but cannot create password accounts.
+- `system_admin`: full operational access, including learner account creation.
 
 ## Idempotent mutations
 
-All POST, PUT, PATCH, and DELETE requests require an `Idempotency-Key`.
-Keys are scoped to principal, method, and route. The server hashes the entire
-request, durably stores the completed status, headers, and body, and returns
-the stored response for an exact replay. Reusing a key with different request
-bytes is rejected. The browser and CLI generate keys automatically.
+Authenticated application POST, PUT, PATCH, and DELETE requests require an
+`Idempotency-Key`. Keys are scoped to principal, method, and route. The server
+hashes the request, durably stores the completed status, headers, and body, and
+returns the stored response for an exact replay. Reusing a key with different
+request bytes is rejected. The browser and CLI generate keys automatically.

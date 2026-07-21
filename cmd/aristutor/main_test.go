@@ -37,6 +37,37 @@ func TestServeAcceptsRuntimeFreshItemModelAndSkillFlags(t *testing.T) {
 	}
 }
 
+func TestCreateLearnerRegistersPasswordAccountThroughAdminRoute(t *testing.T) {
+	original := http.DefaultClient
+	defer func() { http.DefaultClient = original }()
+	t.Setenv("ARISTUTOR_TOKEN", "system-admin-token")
+	passwordHash := strings.Repeat("a", 64)
+	var gotPath, gotAuthorization, gotIdempotency string
+	var gotBody map[string]string
+	http.DefaultClient = &http.Client{Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
+		gotPath = request.URL.Path
+		gotAuthorization = request.Header.Get("Authorization")
+		gotIdempotency = request.Header.Get("Idempotency-Key")
+		if err := json.NewDecoder(request.Body).Decode(&gotBody); err != nil {
+			t.Fatal(err)
+		}
+		return &http.Response{
+			StatusCode: http.StatusCreated,
+			Body:       io.NopCloser(strings.NewReader(`{"username":"learner","learner_id":"learner"}`)),
+			Header:     make(http.Header),
+		}, nil
+	})}
+	if err := createLearner([]string{"learner", passwordHash, "--api", "http://example.test"}); err != nil {
+		t.Fatal(err)
+	}
+	if gotPath != "/admin/learners" || gotAuthorization != "Bearer system-admin-token" || gotIdempotency == "" {
+		t.Fatalf("create learner request path=%q authorization=%q idempotency=%q", gotPath, gotAuthorization, gotIdempotency)
+	}
+	if gotBody["username"] != "learner" || gotBody["password_hash"] != passwordHash {
+		t.Fatalf("create learner body = %#v", gotBody)
+	}
+}
+
 func TestBuildWorkScreensMatchesFrontendRetrievalMode(t *testing.T) {
 	node := aristutor.LessonNode{KnowledgePoints: []aristutor.KnowledgePoint{{
 		ID: "kp", Exposition: "lesson", Example: "example one", Examples: []string{"example two"},

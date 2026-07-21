@@ -205,6 +205,7 @@ func testAuthenticator(t *testing.T) StaticTokenAuthenticator {
 	authenticator, err := NewStaticTokenAuthenticator([]StaticTokenEntry{
 		{Token: "ada-token", Principal: Principal{ID: "ada-principal", Role: RoleLearner, TenantID: "school-one", LearnerID: "ada"}},
 		{Token: "educator-one-token", Principal: Principal{ID: "educator-one", Role: RoleEducator, TenantID: "school-one"}},
+		{Token: "content-admin-token", Principal: Principal{ID: "content-admin", Role: RoleContentAdmin, TenantID: "school-one"}},
 		{Token: "system-token", Principal: Principal{ID: "system", Role: RoleSystemAdmin, TenantID: "system"}},
 	})
 	if err != nil {

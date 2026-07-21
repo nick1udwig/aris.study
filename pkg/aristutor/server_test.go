@@ -70,12 +70,24 @@ func TestHTTPHandlerServesOnlyRegisteredFrontendVendorPackages(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(markedDir, "marked.esm.js"), []byte("export const marked = {};"), 0o644); err != nil {
 		t.Fatalf("WriteFile(marked) error = %v", err)
 	}
+	nobleDir := filepath.Join(root, "node_modules", "@noble", "hashes")
+	if err := os.MkdirAll(nobleDir, 0o755); err != nil {
+		t.Fatalf("MkdirAll(noble) error = %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(nobleDir, "sha2.js"), []byte("export const sha256 = {};"), 0o644); err != nil {
+		t.Fatalf("WriteFile(noble) error = %v", err)
+	}
 
 	handler := NewHTTPHandlerWithFrontend(NewService(newTestStore(t), stubPlanner{}), frontendDir)
 	allowed := httptest.NewRecorder()
 	handler.ServeHTTP(allowed, httptest.NewRequest(http.MethodGet, "/vendor/marked/lib/marked.esm.js", nil))
 	if allowed.Code != http.StatusOK || !strings.Contains(allowed.Body.String(), "export const marked") {
 		t.Fatalf("registered vendor response = %d %q", allowed.Code, allowed.Body.String())
+	}
+	noble := httptest.NewRecorder()
+	handler.ServeHTTP(noble, httptest.NewRequest(http.MethodGet, "/vendor/@noble/hashes/sha2.js", nil))
+	if noble.Code != http.StatusOK || !strings.Contains(noble.Body.String(), "export const sha256") {
+		t.Fatalf("scoped vendor response = %d %q", noble.Code, noble.Body.String())
 	}
 
 	unregistered := httptest.NewRecorder()

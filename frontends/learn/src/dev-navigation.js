@@ -4,9 +4,8 @@ export function requestedCourseID(search) {
 
 export function learnerCourseURL(currentURL, learnerID, courseID) {
   const url = new URL(currentURL);
-  if (learnerID) {
-    url.searchParams.set("learner", learnerID);
-  }
+  // Learner identity comes exclusively from the authenticated session.
+  url.searchParams.delete("learner");
   if (courseID) {
     url.searchParams.set("course", courseID);
   } else {

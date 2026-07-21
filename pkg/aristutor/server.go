@@ -30,6 +30,9 @@ func newHTTPHandler(service Service, frontendDir string) http.Handler {
 	api := httpAPI{service: service}
 	mux.HandleFunc("/healthz", api.health)
 	mux.HandleFunc("/runtime-config", api.runtimeConfig)
+	mux.HandleFunc("/auth/login", api.login)
+	mux.HandleFunc("/auth/session", api.authSession)
+	mux.HandleFunc("/auth/logout", api.logout)
 	mux.HandleFunc("/debug/node", api.debugNode)
 	mux.HandleFunc("/catalog", api.catalog)
 	mux.HandleFunc("/courses", api.courses)
@@ -47,6 +50,7 @@ func newHTTPHandler(service Service, frontendDir string) http.Handler {
 	mux.HandleFunc("/remediations/", api.remediationResolution)
 	mux.HandleFunc("/admin/courses", api.adminCourses)
 	mux.HandleFunc("/admin/courses/", api.adminCourse)
+	mux.HandleFunc("/admin/learners", api.adminLearners)
 	mux.HandleFunc("/admin/works", api.adminWorks)
 	mux.HandleFunc("/admin/source-packets", api.adminSourcePackets)
 	mux.HandleFunc("/admin/activities", api.adminActivities)
@@ -85,7 +89,7 @@ func registerFrontendVendor(mux *http.ServeMux, frontendDir string) {
 		packageDir = filepath.Dir(packageDir)
 	}
 	nodeModules := filepath.Clean(filepath.Join(packageDir, "..", "..", "node_modules"))
-	for _, packageName := range []string{"dompurify", "katex", "marked", "marked-katex-extension"} {
+	for _, packageName := range []string{"@noble/hashes", "dompurify", "katex", "marked", "marked-katex-extension"} {
 		urlPrefix := "/vendor/" + packageName + "/"
 		root := filepath.Join(nodeModules, packageName)
 		mux.Handle(urlPrefix, http.StripPrefix(urlPrefix, http.FileServer(http.Dir(root))))
@@ -113,6 +117,106 @@ func (api httpAPI) runtimeConfig(w http.ResponseWriter, r *http.Request) {
 		config["graph_viewer_url"] = graphViewerURL
 	}
 	writeJSON(w, http.StatusOK, config)
+}
+
+type loginRequest struct {
+	Username     string `json:"username"`
+	PasswordHash string `json:"password_hash"`
+}
+
+type authenticatedLearnerResponse struct {
+	Username  string `json:"username"`
+	LearnerID ID     `json:"learner_id"`
+}
+
+func (api httpAPI) login(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	if r.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	if !requestOriginAllowed(r) {
+		writeAuthError(w, http.StatusForbidden, errors.New("request origin is not allowed"))
+		return
+	}
+	if api.service.Sessions == nil {
+		writeAuthError(w, http.StatusServiceUnavailable, errors.New("password login is unavailable"))
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
+	var input loginRequest
+	if err := readJSON(r, &input); err != nil {
+		writeAuthError(w, http.StatusBadRequest, errors.New("username and password_hash are required"))
+		return
+	}
+	session, err := api.service.Sessions.Login(input.Username, input.PasswordHash, r.RemoteAddr, api.service.now())
+	if err != nil {
+		if errors.Is(err, ErrLoginBusy) {
+			w.Header().Set("Retry-After", "1")
+			writeAuthError(w, http.StatusServiceUnavailable, ErrLoginBusy)
+			return
+		}
+		if errors.Is(err, ErrLoginRateLimited) {
+			w.Header().Set("Retry-After", strconv.Itoa(int(loginFailureWindow/time.Second)))
+			writeAuthError(w, http.StatusTooManyRequests, ErrLoginRateLimited)
+			return
+		}
+		if !errors.Is(err, ErrInvalidCredentials) {
+			api.service.Logger.Errorf("password login failed: %v", err)
+		}
+		writeAuthError(w, http.StatusUnauthorized, ErrInvalidCredentials)
+		return
+	}
+	http.SetCookie(w, api.service.Sessions.Cookie(session))
+	writeJSON(w, http.StatusOK, authenticatedLearnerResponse{
+		Username: session.Username, LearnerID: session.Principal.LearnerID,
+	})
+}
+
+func (api httpAPI) authSession(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	if r.Method != http.MethodGet {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	if api.service.Sessions == nil {
+		writeAuthError(w, http.StatusUnauthorized, ErrUnauthenticated)
+		return
+	}
+	principal, err := api.service.Sessions.Authenticate(r)
+	if err != nil {
+		if !errors.Is(err, ErrUnauthenticated) {
+			api.service.Logger.Errorf("load authentication session: %v", err)
+			writeAuthError(w, http.StatusInternalServerError, errors.New("could not load authentication session"))
+			return
+		}
+		writeAuthError(w, http.StatusUnauthorized, ErrUnauthenticated)
+		return
+	}
+	writeJSON(w, http.StatusOK, authenticatedLearnerResponse{
+		Username: strings.TrimPrefix(string(principal.ID), "account:"), LearnerID: principal.LearnerID,
+	})
+}
+
+func (api httpAPI) logout(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	if r.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	if !requestOriginAllowed(r) {
+		writeAuthError(w, http.StatusForbidden, errors.New("request origin is not allowed"))
+		return
+	}
+	if api.service.Sessions != nil {
+		if err := api.service.Sessions.Revoke(r); err != nil {
+			api.service.Logger.Errorf("revoke authentication session: %v", err)
+			writeAuthError(w, http.StatusInternalServerError, errors.New("could not end authentication session"))
+			return
+		}
+		http.SetCookie(w, api.service.Sessions.ExpiredCookie())
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (api httpAPI) debugNode(w http.ResponseWriter, r *http.Request) {
@@ -270,6 +374,40 @@ func (api httpAPI) adminCourse(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, course)
+}
+
+func (api httpAPI) adminLearners(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	if api.service.Sessions == nil {
+		writeAuthError(w, http.StatusServiceUnavailable, errors.New("password accounts are unavailable"))
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
+	var input loginRequest
+	if err := readJSON(r, &input); err != nil {
+		writeAuthError(w, http.StatusBadRequest, errors.New("username and password_hash are required"))
+		return
+	}
+	profile, err := api.service.Sessions.RegisterLearner(api.service, input.Username, input.PasswordHash)
+	if err != nil {
+		if errors.Is(err, ErrLoginBusy) {
+			w.Header().Set("Retry-After", "1")
+			writeAuthError(w, http.StatusServiceUnavailable, err)
+			return
+		}
+		if errors.Is(err, ErrAccountExists) {
+			writeAuthError(w, http.StatusConflict, err)
+			return
+		}
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, authenticatedLearnerResponse{
+		Username: strings.TrimSpace(input.Username), LearnerID: profile.LearnerID,
+	})
 }
 
 func (api httpAPI) courseMedia(w http.ResponseWriter, r *http.Request, courseID, assetID ID) {
