@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Migrate Aristutor problem banks to explicit acquisition/review partitions."""
+"""Migrate aris.study problem banks to explicit acquisition/review partitions."""
 
 from __future__ import annotations
 
@@ -54,7 +54,7 @@ def load_course(path: Path) -> dict[str, Any]:
     except (OSError, json.JSONDecodeError) as exc:
         raise MigrationError(f"{path}: {exc}") from exc
     if not isinstance(data, dict) or not isinstance(data.get("nodes"), list):
-        raise MigrationError(f"{path}: not an Aristutor course object")
+        raise MigrationError(f"{path}: not an aris.study course object")
     if not isinstance(data.get("id"), str) or not data["id"].strip():
         raise MigrationError(f"{path}: course id is required")
     return data

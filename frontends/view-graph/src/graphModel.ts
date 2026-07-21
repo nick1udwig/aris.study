@@ -16,6 +16,13 @@ export function normalizeGraph(input: unknown): GraphModel {
   }
 
   const raw = input as unknown as CourseGraph;
+  // A published course contains both learner-facing lesson nodes and the
+  // capability graph that powers scheduling. Prefer the lesson projection so
+  // selecting a node still exposes its exposition, examples, and problems.
+  // Capability-only files continue to use the capability projection below.
+  if (Array.isArray(input.nodes) && input.nodes.length > 0) {
+    return normalizeLessonGraph(raw);
+  }
   if (Array.isArray(input.capabilities) && Array.isArray(input.capability_edges)) {
     return normalizeCapabilityGraph(raw);
   }
@@ -23,10 +30,19 @@ export function normalizeGraph(input: unknown): GraphModel {
     throw new Error("Graph JSON must contain capabilities and capability_edges arrays or nodes and edges arrays.");
   }
 
+  return normalizeLessonGraph(raw);
+}
+
+function normalizeLessonGraph(raw: CourseGraph): GraphModel {
   const seen = new Set<string>();
   const nodes = (raw.nodes ?? []).map((node, index) => normalizeNode(node, index, seen));
   const nodeIDs = new Set(nodes.map((node) => node.id));
-  const edges = (raw.edges ?? []).map((edge, index) => normalizeEdge(edge, index));
+  const hasAuthoredLessonEdges = Array.isArray(raw.edges) && (
+    raw.edges.length > 0 || !Array.isArray(raw.capability_edges)
+  );
+  const edges = hasAuthoredLessonEdges
+    ? (raw.edges ?? []).map((edge, index) => normalizeEdge(edge, index))
+    : projectCapabilityEdgesToLessons(raw, nodeIDs);
   const validEdges = edges.filter((edge) => nodeIDs.has(edge.from) && nodeIDs.has(edge.to));
 
   if (nodes.length === 0) {
@@ -47,6 +63,71 @@ export function normalizeGraph(input: unknown): GraphModel {
     edges: validEdges,
     raw,
   };
+}
+
+function projectCapabilityEdgesToLessons(raw: CourseGraph, nodeIDs: Set<string>): GraphEdge[] {
+  if (!Array.isArray(raw.capabilities) || !Array.isArray(raw.capability_edges)) {
+    return [];
+  }
+
+  const graphCourseID = stringOr(raw.id, "");
+  const graphReleaseID = stringOr(raw.release_id, "");
+  const rollupNodeByReference = new Map<string, string>();
+  for (const [index, value] of raw.capabilities.entries()) {
+    if (!isRecord(value)) {
+      throw new Error(`Capability ${index + 1} must be an object.`);
+    }
+    const capability = value as CourseCapability;
+    const reference = normalizeCapabilityReference(capability.ref, `Capability ${index + 1}`);
+    if (!isRecord(capability.rollup_node)) {
+      throw new Error(`Capability ${index + 1} must include a rollup_node.`);
+    }
+    const rollupCourseID = stringOr(capability.rollup_node.course_id, graphCourseID);
+    const rollupNodeID = stringOr(capability.rollup_node.node_id, "");
+    if (rollupCourseID !== graphCourseID) {
+      continue;
+    }
+    if (!rollupNodeID || !nodeIDs.has(rollupNodeID)) {
+      throw new Error(`Capability ${index + 1} references missing rollup node "${rollupNodeID}".`);
+    }
+    rollupNodeByReference.set(capabilityReferenceKey(reference), rollupNodeID);
+  }
+
+  const edges: GraphEdge[] = [];
+  for (const [index, value] of raw.capability_edges.entries()) {
+    if (!isRecord(value)) {
+      throw new Error(`Capability edge ${index + 1} must be an object.`);
+    }
+    const edge = value as CourseCapabilityEdge;
+    const fromReference = normalizeCapabilityReference(edge.from, `Capability edge ${index + 1} from`);
+    const toReference = normalizeCapabilityReference(edge.to, `Capability edge ${index + 1} to`);
+    const from = rollupNodeByReference.get(capabilityReferenceKey(fromReference));
+    const to = rollupNodeByReference.get(capabilityReferenceKey(toReference));
+    if (!from || !to) {
+      const missingLocalEndpoint = [fromReference, toReference].some((reference, endpointIndex) => {
+        const mapped = endpointIndex === 0 ? from : to;
+        return !mapped && reference.courseID === graphCourseID && reference.releaseID === graphReleaseID;
+      });
+      if (missingLocalEndpoint) {
+        throw new Error(`Capability edge ${index + 1} references an undeclared local capability.`);
+      }
+      // Cross-course endpoints have no lesson card in this course projection.
+      continue;
+    }
+    const kind = firstString(edge.kind, "edge");
+    const metadataLabel = isRecord(edge.metadata) ? stringOr(edge.metadata.label, "") : "";
+    const label = firstString(edge.label, metadataLabel, kind);
+    edges.push({
+      id: stringOr(edge.id, `${from}->${to}:${kind}:${index}`),
+      from,
+      to,
+      label,
+      kind,
+      weight: typeof edge.weight === "number" ? edge.weight : undefined,
+      raw: edge,
+    });
+  }
+  return edges;
 }
 
 function normalizeCapabilityGraph(raw: CourseGraph): GraphModel {

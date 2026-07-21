@@ -1,6 +1,6 @@
 # Course Graph Schema
 
-Use this reference when outputting an Aristutor course graph. The JSON protocol is a fixed constraint: do not add, rename, or repurpose fields. Grounding evidence lives in the companion sidecar, never in course JSON.
+Use this reference when outputting an aris.study course graph. The JSON protocol is a fixed constraint: do not add, rename, or repurpose fields. Grounding evidence lives in the companion sidecar, never in course JSON.
 
 ## Course
 
@@ -297,7 +297,7 @@ The same edge semantics and evidence requirements apply across course boundaries
 `validate-course` checks the declaration's shape and its local endpoint. Only catalog validation can prove the external endpoint exists, detect duplicate declarations, enforce catalog-wide node-ID uniqueness, and find prerequisite cycles that span files:
 
 ```sh
-go run ./cmd/aristutor validate-catalog --courses course-graphs
+go run ./cmd/aris.study validate-catalog --courses course-graphs
 ```
 
 ## Runtime Course Convention
@@ -309,8 +309,8 @@ For course JSON in this repository, run both the pedagogical/structural linter a
 ```sh
 python3 skills/agent-first-course-graph-builder-claude/scripts/audit_course_graph.py path/to/course.json \
   --min-problems 6 --min-review-problems 2
-go run ./cmd/aristutor validate-course --file path/to/course.json
-go run ./cmd/aristutor validate-catalog --courses course-graphs
+go run ./cmd/aris.study validate-course --file path/to/course.json
+go run ./cmd/aris.study validate-catalog --courses course-graphs
 ```
 
 `NewGraph` validates node and edge endpoints but does not currently catch every dangling `key_prerequisites` ID, prerequisite cycle, generic placeholder, or reversed encompassing edge; the linter covers those additional checks.

@@ -1,12 +1,12 @@
 # Course Graph Authoring
 
-Aristutor courses are graph-backed curricula. A course graph should encode what
+aris.study courses are graph-backed curricula. A course graph should encode what
 the learner must understand, what must come first, and what practice proves
 usable knowledge.
 
 ## Runtime Course Graphs
 
-Aristutor has no built-in production seed. Runtime courses are discovered from
+aris.study has no built-in production seed. Runtime courses are discovered from
 JSON beneath `course-graphs/`; the compact Go graph in `seed_test.go` exists
 only as a test fixture. Create and revise production courses with the project
 skill at `skills/course-graph-builder`.
@@ -16,8 +16,8 @@ skill at `skills/course-graph-builder`.
 Ask Codex to use the skill explicitly:
 
 ```text
-Use $course-graph-builder to convert <source> into an Aristutor course graph.
-Output JSON beneath `course-graphs/` and validate it with Aristutor.
+Use $course-graph-builder to convert <source> into an aris.study course graph.
+Output JSON beneath `course-graphs/` and validate it with aris.study.
 ```
 
 Images, video, audio, and self-contained interactive artifacts live beside the
@@ -73,15 +73,15 @@ chapter outline would include.
 7. Declare graph schema v3, an immutable `release_id`, authored criteria and
    evidence policy for every assessable capability, and one explicit lesson
    activity per node.
-8. Load the course through Aristutor and run tests.
+8. Load the course through aris.study and run tests.
 
 For course JSON:
 
 ```sh
 python3 skills/course-graph-builder/scripts/audit_course_graph.py course.json \
   --min-problems 6 --min-review-problems 2 --strict
-go run ./cmd/aristutor validate-course --file course.json
-go run ./cmd/aristutor validate-catalog --courses course-graphs
+go run ./cmd/aris.study validate-course --file course.json
+go run ./cmd/aris.study validate-catalog --courses course-graphs
 go test ./...
 ```
 

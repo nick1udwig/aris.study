@@ -13,12 +13,12 @@ npm run build:learn
 npm run serve:learn
 ```
 
-It talks to `aristutor serve`; the Vite development server proxies backend
-routes to `http://127.0.0.1:8080` by default. Set `ARISTUTOR_API` when the
+It talks to `aris-study serve`; the Vite development server proxies backend
+routes to `http://127.0.0.1:8080` by default. Set `ARIS_STUDY_API` when the
 backend is elsewhere. The Go server can also serve `frontends/learn` directly,
 so no frontend build is required for a local end-to-end run.
 
-Run `go run ./cmd/aristutor dev-serve --debug-ui --auth-config /secure/path/auth.json`
+Run `go run ./cmd/aris.study dev-serve --debug-ui --auth-config /secure/path/auth.json`
 from the repository root to start Vite and the backend together. Vite
 hot-reloads frontend edits, while the
 supervisor recompiles and restarts the backend after Go source, module-file, or

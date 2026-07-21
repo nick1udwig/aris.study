@@ -27,6 +27,12 @@ import {
   queueItemIsFinished,
   readyCapabilityCount,
 } from "./model.js";
+import {
+  ONBOARDING_STEP_COUNT,
+  onboardingRequired,
+  renderOnboarding,
+  requestedCourseValues,
+} from "./onboarding.js";
 import { renderInlineRichText, renderRichText } from "./rich-text.js";
 import { renderActivityLibrary, renderActivityWorkspace, readingSelectionOffsets } from "./activity-workspace.js";
 import {
@@ -56,6 +62,15 @@ const state = {
   loginPending: false,
   loginError: "",
   loginUsername: "",
+  onboardingEligible: false,
+  onboardingStep: 0,
+  onboardingDraft: {
+    goal: "",
+    courseIDs: new Set(),
+    requestedCourses: "",
+  },
+  onboardingPending: false,
+  onboardingError: "",
   view: "dashboard",
   loading: true,
   loadError: "",
@@ -200,7 +215,7 @@ synchronizeVisualViewport();
 window.addEventListener("resize", synchronizeVisualViewport);
 window.visualViewport?.addEventListener("resize", synchronizeVisualViewport);
 window.visualViewport?.addEventListener("scroll", synchronizeVisualViewport);
-window.addEventListener("aristutor:session-expired", () => window.location.reload(), { once: true });
+window.addEventListener("aris-study:session-expired", () => window.location.reload(), { once: true });
 
 bootstrap();
 
@@ -224,6 +239,7 @@ async function bootstrap() {
     ]);
     state.courses = Array.isArray(courses) ? courses : [];
     state.profile = profile;
+    if (onboardingIsOpen()) state.view = "courses";
     state.debugEnabled = Boolean(runtimeConfig?.debug_ui);
     state.graphViewerURL = typeof runtimeConfig?.graph_viewer_url === "string"
       ? runtimeConfig.graph_viewer_url.trim()
@@ -247,7 +263,7 @@ async function bootstrap() {
     state.loading = false;
     render();
   }
-  if (state.authenticated && !state.loadError) {
+  if (state.authenticated && !state.loadError && !onboardingIsOpen()) {
     const courseID = requestedCourseID(window.location.search);
     if (state.courses.some((course) => course.id === courseID)) {
       await openCourse(courseID);
@@ -257,6 +273,8 @@ async function bootstrap() {
 
 function render() {
   const revision = ++renderRevision;
+  const onboardingOpen = onboardingIsOpen();
+  document.body.classList.toggle("onboarding-open", onboardingOpen);
   const priorLessonScroller = root.querySelector(".course-stage");
   if (!state.resetLessonScroll && priorLessonScroller instanceof HTMLElement) {
     state.lessonScrollTop = priorLessonScroller.scrollTop;
@@ -347,7 +365,13 @@ function render() {
       pageHTML = renderDashboard();
   }
 
-  root.innerHTML = `${renderAppChrome()}<div class="app-content" ${state.mobileNavOpen ? "inert" : ""}>${pageHTML}</div>`;
+  root.innerHTML = `${renderAppChrome()}<div class="app-content" ${state.mobileNavOpen || onboardingOpen ? "inert" : ""}>${pageHTML}</div>${onboardingOpen ? renderOnboarding({
+    step: state.onboardingStep,
+    courses: state.courses,
+    draft: state.onboardingDraft,
+    pending: state.onboardingPending,
+    error: state.onboardingError,
+  }) : ""}`;
 
   const lessonScrollTop = state.lessonScrollTop;
   const restoreLessonScroll = () => {
@@ -372,7 +396,43 @@ function render() {
     if (state.readingSelectionDraft) {
       updateReadingSelectionAction();
     }
+    if (onboardingOpen) {
+      positionOnboardingSpotlight();
+      root.querySelector("[data-onboarding-dialog]")?.focus({ preventScroll: true });
+    }
   });
+}
+
+function positionOnboardingSpotlight() {
+  const spotlight = root.querySelector("[data-onboarding-spotlight]");
+  if (!(spotlight instanceof HTMLElement)) return;
+  const target = state.onboardingStep === 0
+    ? visibleElement(".section-heading h1")
+    : state.onboardingStep === 1
+      ? visibleElement(".app-tutor-control")
+      : null;
+  if (!(target instanceof HTMLElement)) return;
+
+  const rect = target.getBoundingClientRect();
+  const viewport = window.visualViewport;
+  const viewportLeft = Number(viewport?.offsetLeft || 0);
+  const viewportTop = Number(viewport?.offsetTop || 0);
+  const viewportWidth = Number(viewport?.width || window.innerWidth);
+  const viewportHeight = Number(viewport?.height || window.innerHeight);
+  const padding = state.onboardingStep === 0 ? 12 : 8;
+  const left = Math.max(viewportLeft + 6, rect.left - padding);
+  const top = Math.max(viewportTop + 6, rect.top - padding);
+  const right = Math.min(viewportLeft + viewportWidth - 6, rect.right + padding);
+  const bottom = Math.min(viewportTop + viewportHeight - 6, rect.bottom + padding);
+  spotlight.style.left = `${Math.round(left)}px`;
+  spotlight.style.top = `${Math.round(top)}px`;
+  spotlight.style.width = `${Math.max(44, Math.round(right - left))}px`;
+  spotlight.style.height = `${Math.max(44, Math.round(bottom - top))}px`;
+  spotlight.classList.add("is-positioned");
+}
+
+function onboardingIsOpen() {
+  return state.onboardingEligible && onboardingRequired(state.profile);
 }
 
 function useAuthenticatedSession(session) {
@@ -381,7 +441,10 @@ function useAuthenticatedSession(session) {
     throw new Error("The authenticated session has no learner identity.");
   }
   learnerID = authenticatedLearnerID;
-  lessonBetTipStorageKey = `aristutor.${learnerID}.lesson-bet-tip-dismissed`;
+  // Updated servers always send this flag. Treat its absence as eligible so
+  // local mocks and rolling deployments still fall back to the profile state.
+  state.onboardingEligible = session?.onboarding_required !== false;
+  lessonBetTipStorageKey = `aris.study.${learnerID}.lesson-bet-tip-dismissed`;
   state.betTipVisible = !readBooleanPreference(lessonBetTipStorageKey);
   state.authenticated = true;
 }
@@ -392,6 +455,7 @@ function synchronizeVisualViewport() {
   const offsetTop = Math.max(0, Math.round(Number(viewport?.offsetTop || 0)));
   document.documentElement.style.setProperty("--app-visual-height", `${height}px`);
   document.documentElement.style.setProperty("--app-visual-offset-top", `${offsetTop}px`);
+  if (onboardingIsOpen()) requestAnimationFrame(positionOnboardingSpotlight);
 }
 
 function handleMobileTutorFocus(event) {
@@ -408,7 +472,7 @@ function renderBootPage() {
   return `
     <main class="boot-page" aria-busy="true">
       <div class="book-mark" aria-hidden="true">A</div>
-      <p class="kicker">Aristutor</p>
+      <p class="kicker">aris.study</p>
       <h1>Opening your book…</h1>
       <div class="ink-loader" aria-hidden="true"><span></span><span></span><span></span></div>
     </main>
@@ -420,7 +484,7 @@ function renderLoginPage() {
     <main class="login-page">
       <section class="login-card" aria-labelledby="login-title">
         <div class="book-mark" aria-hidden="true">A</div>
-        <p class="kicker">Aristutor</p>
+        <p class="kicker">aris.study</p>
         <h1 id="login-title">Open your learning desk.</h1>
         <p class="lede">Sign in with the account your administrator created for you.</p>
         <form class="login-form" data-login-form>
@@ -441,9 +505,9 @@ function renderLoadError() {
     <main class="boot-page error-page">
       <div class="book-mark" aria-hidden="true">!</div>
       <p class="kicker">The book would not open</p>
-      <h1>Aristutor is out of reach.</h1>
+      <h1>aris.study is out of reach.</h1>
       <p class="lede">${escapeHTML(state.loadError)}</p>
-      <p class="fine-print">Start the backend with <code>aristutor serve</code>, then try again.</p>
+      <p class="fine-print">Start the backend with <code>aris-study serve</code>, then try again.</p>
       <button class="button primary-button" data-action="reload" type="button">Try again</button>
     </main>
   `;
@@ -543,7 +607,7 @@ function renderAppChrome() {
   const xp = experiencePoints(profile);
   const navigation = appHeaderNavigation();
   const obscured = state.tutorOpen || state.reportOpen || state.debugOpen || state.imageViewer || state.readingAnnotationComposer || state.readingStageResponseOpen;
-  return `<div class="mobile-app-navigation ${state.mobileNavOpen ? "mobile-nav-is-open" : ""} ${state.mobileNavClosing ? "mobile-nav-is-closing" : ""} ${obscured ? "app-chrome-is-obscured" : ""}">
+  return `<div class="mobile-app-navigation ${state.mobileNavOpen ? "mobile-nav-is-open" : ""} ${state.mobileNavClosing ? "mobile-nav-is-closing" : ""} ${obscured ? "app-chrome-is-obscured" : ""}" ${onboardingIsOpen() ? "inert" : ""}>
     ${renderMobileDashboardNav(recentCourses())}
     ${navigation.kind === "menu" ? `<span class="mobile-edge-swipe-zone" data-mobile-edge-swipe aria-hidden="true"></span>` : ""}
     <div>${renderAppHeader({
@@ -552,7 +616,8 @@ function renderAppChrome() {
       xp,
       xpAction: state.view === "course" && state.activeCourse ? "course-progress" : "profile",
       tutorAction: headerTutorAction(),
-      tutorLabel: courseTutorAvailable() || state.view === "enroll" ? "Chat with Tutor about this page" : "Chat with Tutor",
+      tutorLabel: headerTutorDisabled() ? "Tutor pauses during questions" : courseTutorAvailable() || state.view === "enroll" ? "Chat with Tutor about this page" : "Chat with Tutor",
+      tutorDisabled: headerTutorDisabled(),
       courseActions: state.view === "course" ? renderCourseHeaderActions() : "",
     })}</div>
     ${state.catalogSearchOpen ? `<div class="mobile-floating-search">${renderCatalogSearch("mobile-catalog")}</div>` : ""}
@@ -588,6 +653,10 @@ function headerTutorAction() {
   return "open-general-tutor";
 }
 
+function headerTutorDisabled() {
+  return state.view === "course" && currentScreen()?.kind === "problem";
+}
+
 function renderCourseHeaderActions() {
   const course = state.activeCourse;
   const screen = currentScreen();
@@ -604,7 +673,7 @@ function renderMobileDashboardNav(recent) {
   const open = state.mobileNavOpen;
   return `<div class="mobile-nav-backdrop ${open ? "is-open" : ""}" data-action="close-mobile-nav" aria-hidden="${!open}">
     <aside class="mobile-dashboard-nav" id="mobile-dashboard-nav" data-mobile-nav-panel role="dialog" aria-modal="true" aria-labelledby="mobile-nav-title" ${open ? "" : "inert"}>
-      <div class="mobile-nav-heading"><div><span class="kicker">Aristutor</span><strong id="mobile-nav-title">Your learning</strong></div><button data-action="close-mobile-nav" type="button" aria-label="Close navigation">×</button></div>
+      <div class="mobile-nav-heading"><div><span class="kicker">aris.study</span><strong id="mobile-nav-title">Your learning</strong></div><button data-action="close-mobile-nav" type="button" aria-label="Close navigation">×</button></div>
       <nav class="mobile-primary-nav" aria-label="Main navigation">
         <button data-action="dashboard" type="button" ${state.view === "dashboard" ? 'aria-current="page"' : ""}><span><b aria-hidden="true">⌂</b><strong>Today</strong></span><span aria-hidden="true">→</span></button>
         <button data-action="courses" type="button" ${state.view === "courses" ? 'aria-current="page"' : ""}><span><b aria-hidden="true">▤</b><strong>All Courses</strong></span><span aria-hidden="true">→</span></button>
@@ -784,7 +853,7 @@ function renderNoRecentCourses() {
 function renderCoursesPage() {
   return `
     <div class="site-shell inner-shell">
-      ${renderInnerHeader("Course library", "Choose a course, then Aristutor will find your next useful lesson.")}
+      ${renderInnerHeader("Course library", "Choose a course, then aris.study will find your next useful lesson.")}
       <main class="library-main">
         <div class="section-heading">
           <p class="kicker">The shelves</p>
@@ -795,7 +864,7 @@ function renderCoursesPage() {
           ${state.courses.map(renderCourseCard).join("") || `
             <div class="empty-library">
               <h2>The shelves are empty.</h2>
-              <p>Add a course through the Aristutor backend and it will appear here.</p>
+              <p>Add a course through the aris.study backend and it will appear here.</p>
             </div>
           `}
         </div>
@@ -815,9 +884,9 @@ function renderCourseCard(course, index) {
     <article class="course-card">
       <div class="course-card-index" aria-hidden="true">${roman(index + 1)}</div>
       <div class="course-card-copy">
-        <p class="course-card-meta">${escapeHTML(course.source || "Aristutor course")}</p>
+        <p class="course-card-meta">${escapeHTML(course.source || "aris.study course")}</p>
         <h2>${renderInlineRichText(course.title)}</h2>
-        <div class="course-description rich-text">${renderRichText(course.description || "A course in the Aristutor library.")}</div>
+        <div class="course-description rich-text">${renderRichText(course.description || "A course in the aris.study library.")}</div>
         ${renderProgressSummary(progress)}
       </div>
       <div class="course-card-actions">
@@ -848,7 +917,7 @@ function renderEnrollmentPage() {
         <section class="product-title-block">
           <p class="kicker">${escapeHTML(course.source || "Course")}</p>
           <h1>${renderInlineRichText(course.title)}</h1>
-          <p>Choose a manageable session length and tell Aristutor what you want this course to help you do.</p>
+          <p>Choose a manageable session length and tell aris.study what you want this course to help you do.</p>
         </section>
         ${state.productError ? `<p class="report-error" role="alert">${escapeHTML(state.productError)}</p>` : ""}
         <div class="enrollment-grid">
@@ -896,7 +965,7 @@ function renderProfilePage() {
         <section class="profile-title-block">
           <p class="kicker">Profile · ${escapeHTML(learnerID)}</p>
           <h1>Your learning record</h1>
-          <p>These facts come from Aristutor’s event-sourced learner state, including review timing and tracked recovery work.</p>
+          <p>These facts come from aris.study’s event-sourced learner state, including review timing and tracked recovery work.</p>
         </section>
         <section class="profile-ledger" aria-label="Current learner statistics">
           ${renderLedgerRow("Capabilities ready to layer", String(readyCapabilities), "Acquisition demonstrated against authored criteria")}
@@ -1258,7 +1327,7 @@ function renderCourseStage(course, screen) {
         <section class="course-message-card error-card">
           <p class="kicker">Recovery plan paused</p>
           <h1>This topic needs a different approach.</h1>
-          <p>Two recovery checks did not yet verify the target skill, so Aristutor has stopped repeating the same plan. The result is saved for a tutor or content review.</p>
+          <p>Two recovery checks did not yet verify the target skill, so aris.study has stopped repeating the same plan. The result is saved for a tutor or content review.</p>
           <div class="message-actions">
             <button class="button primary-button" data-action="dashboard" type="button">Return to dashboard</button>
             <button class="button" data-action="profile" type="button">View learner state</button>
@@ -1308,7 +1377,7 @@ function renderCourseStage(course, screen) {
         <div class="book-mark" aria-hidden="true">${escapeHTML((course.title || "A").charAt(0))}</div>
         <p class="kicker">${renderInlineRichText(course.title)}</p>
         <h1>${escapeHTML(state.courseMessage || "Finding your place…")}</h1>
-        <p>Aristutor is looking at your learner state and choosing the next useful page.</p>
+        <p>aris.study is looking at your learner state and choosing the next useful page.</p>
         <div class="ink-loader" aria-hidden="true"><span></span><span></span><span></span></div>
       </section>
     `;
@@ -1876,7 +1945,7 @@ function renderInnerHeader(title, subtitle) {
 function renderFooter() {
   return `
     <footer class="site-footer">
-      <span>Aristutor</span><span aria-hidden="true">·</span><span>Learn by doing</span>
+      <span>aris.study</span><span aria-hidden="true">·</span><span>Learn by doing</span>
     </footer>
   `;
 }
@@ -1945,6 +2014,20 @@ async function handleClick(event) {
   }
 
   switch (action) {
+    case "onboarding-next":
+      if (onboardingIsOpen() && !state.onboardingPending) {
+        state.onboardingStep = Math.min(ONBOARDING_STEP_COUNT - 1, state.onboardingStep + 1);
+        state.onboardingError = "";
+        render();
+      }
+      break;
+    case "onboarding-back":
+      if (onboardingIsOpen() && !state.onboardingPending) {
+        state.onboardingStep = Math.max(0, state.onboardingStep - 1);
+        state.onboardingError = "";
+        render();
+      }
+      break;
     case "reload":
       window.location.reload();
       break;
@@ -3095,6 +3178,11 @@ async function handleSubmit(event) {
     await submitLogin(form);
     return;
   }
+  if (form.matches("[data-onboarding-form]")) {
+    event.preventDefault();
+    await completeOnboarding(form);
+    return;
+  }
   if (form.matches("[data-report-form]")) {
     event.preventDefault();
     await submitPageReport(form);
@@ -3176,6 +3264,50 @@ async function handleSubmit(event) {
     requestAnimationFrame(() => {
       root.querySelector(`[data-context="${CSS.escape(context)}"] textarea`)?.focus();
     });
+  }
+}
+
+async function completeOnboarding(form) {
+  if (state.onboardingPending || !onboardingIsOpen()) return;
+  const data = new FormData(form);
+  const goal = String(data.get("goal") || "").trim();
+  if (!goal) {
+    form.reportValidity();
+    return;
+  }
+  const courseIDs = data.getAll("course_ids").map(String).filter(Boolean);
+  const requestedCoursesText = String(data.get("requested_courses") || "");
+  state.onboardingDraft.goal = goal;
+  state.onboardingDraft.courseIDs = new Set(courseIDs);
+  state.onboardingDraft.requestedCourses = requestedCoursesText;
+  state.onboardingPending = true;
+  state.onboardingError = "";
+  render();
+
+  try {
+    const result = await api.completeOnboarding(learnerID, {
+      goal,
+      course_ids: courseIDs,
+      requested_courses: requestedCourseValues(requestedCoursesText),
+    });
+    state.learningContract = result.learning_contract;
+    state.profile = {
+      ...(state.profile || emptyProfile()),
+      onboarding: result.onboarding,
+      learning_contract: result.learning_contract,
+      interests: result.interests || [],
+    };
+    state.view = "dashboard";
+    state.today = null;
+    state.onboardingError = "";
+    setCourseLocation("");
+    window.scrollTo({ top: 0, behavior: "auto" });
+    await refreshProductSurfaces();
+  } catch (error) {
+    state.onboardingError = errorMessage(error);
+  } finally {
+    state.onboardingPending = false;
+    render();
   }
 }
 
@@ -3672,6 +3804,20 @@ function closeReport() {
 function handleAnswerInput(event) {
   const target = event.target;
   if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) {
+    return;
+  }
+  const onboardingForm = target.closest("[data-onboarding-form]");
+  if (onboardingForm instanceof HTMLFormElement) {
+    if (target.name === "goal") state.onboardingDraft.goal = target.value;
+    if (target.name === "requested_courses") state.onboardingDraft.requestedCourses = target.value;
+    if (target.name === "course_ids" && target instanceof HTMLInputElement) {
+      if (target.checked) state.onboardingDraft.courseIDs.add(target.value);
+      else state.onboardingDraft.courseIDs.delete(target.value);
+    }
+    const submit = onboardingForm.querySelector("[data-onboarding-submit]");
+    if (submit instanceof HTMLButtonElement) {
+      submit.disabled = state.onboardingPending || !state.onboardingDraft.goal.trim();
+    }
     return;
   }
   const readingResponseForm = target.closest("[data-reading-stage-response-form]");

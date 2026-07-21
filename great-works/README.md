@@ -34,7 +34,7 @@ paraphrase, correct, or modernize the source.
 ```sh
 python3 skills/great-works-reading-builder-claude/scripts/audit_reading_bundle.py \
   great-works/<work-id>/<work-id>.bundle.json --strict
-go run ./cmd/aristutor validate-work --file great-works/<work-id>/<work-id>.bundle.json
+go run ./cmd/aris.study validate-work --file great-works/<work-id>/<work-id>.bundle.json
 ```
 
 The Go command runs the exact server-side publication chain offline
@@ -58,7 +58,7 @@ Publishing needs a running backend and a `content_admin` or `system_admin`
 bearer token:
 
 ```sh
-ARISTUTOR_TOKEN=<token> go run ./cmd/aristutor add-work \
+ARIS_STUDY_TOKEN=<token> go run ./cmd/aris.study add-work \
   --file great-works/<work-id>/<work-id>.bundle.json [--api URL]
 ```
 
@@ -71,10 +71,10 @@ revised guides against an already-published edition, bump each guide's
 ## The worked example
 
 `example-iliad/` mirrors the built-in example library
-(`pkg/aristutor/example_library.go`) that the server installs at startup —
+(`pkg/arisstudy/example_library.go`) that the server installs at startup —
 publishing it again is unnecessary. A test keeps the file and the compiled
 example identical; regenerate after changing the Go example with:
 
 ```sh
-UPDATE_GREAT_WORKS_EXAMPLE=1 go test ./pkg/aristutor -run TestGreatWorksIliadBundleMatchesCompiledExample
+UPDATE_GREAT_WORKS_EXAMPLE=1 go test ./pkg/arisstudy -run TestGreatWorksIliadBundleMatchesCompiledExample
 ```

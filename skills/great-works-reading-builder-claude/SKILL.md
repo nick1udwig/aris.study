@@ -1,6 +1,6 @@
 ---
 name: great-works-reading-builder-claude
-description: Transform open-source great works — literature, history, philosophy — into Aristutor Great Works reading bundles: immutable works, editions, verbatim source segments, source packets, and staged reading guides. Use when converting a public-domain text (Standard Ebooks, Project Gutenberg, Wikisource, Perseus) into guided reading with before/during/after/delayed steps, anchored annotation prompts, blind-assessable rubrics, and delayed closed-book retrieval; when extending a published work with new packets or guides; or when validating and publishing great-works/ bundle JSON. This is guided reading, not course authoring — for lesson/problem course graphs use agent-first-course-graph-builder-claude.
+description: Transform open-source great works — literature, history, philosophy — into aris.study Great Works reading bundles: immutable works, editions, verbatim source segments, source packets, and staged reading guides. Use when converting a public-domain text (Standard Ebooks, Project Gutenberg, Wikisource, Perseus) into guided reading with before/during/after/delayed steps, anchored annotation prompts, blind-assessable rubrics, and delayed closed-book retrieval; when extending a published work with new packets or guides; or when validating and publishing great-works/ bundle JSON. This is guided reading, not course authoring — for lesson/problem course graphs use agent-first-course-graph-builder-claude.
 ---
 
 # Great Works Reading Builder (Claude)
@@ -183,13 +183,13 @@ then run:
 python3 skills/great-works-reading-builder-claude/scripts/audit_reading_bundle.py \
   great-works/<work-id>/<work-id>.bundle.json \
   --source-text great-works/<work-id>/sources/<snapshot>.txt --strict
-go run ./cmd/aristutor validate-work --file great-works/<work-id>/<work-id>.bundle.json
+go run ./cmd/aris.study validate-work --file great-works/<work-id>/<work-id>.bundle.json
 ```
 
 Publish with a `content_admin` or `system_admin` token:
 
 ```sh
-ARISTUTOR_TOKEN=<token> go run ./cmd/aristutor add-work --file great-works/<work-id>/<work-id>.bundle.json
+ARIS_STUDY_TOKEN=<token> go run ./cmd/aris.study add-work --file great-works/<work-id>/<work-id>.bundle.json
 ```
 
 Report: the reader contract and promise, the interpretive destination and

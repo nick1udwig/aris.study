@@ -75,7 +75,7 @@ invariants.
 
 `skills/great-works-reading-builder-claude/scripts/audit_reading_bundle.py`
 lints a bundle offline, including verbatim-fidelity checks against
-`--source-text` snapshots. `go run ./cmd/aristutor validate-work --file
+`--source-text` snapshots. `go run ./cmd/aris.study validate-work --file
 <bundle>` runs the exact server publication chain without a server, and
 `serve` idempotently publishes every `*.bundle.json` beneath its
 `--great-works` directory at startup. `add-work` publishes a validated bundle

@@ -1,6 +1,6 @@
 ---
 name: course-graph-builder
-description: Create, extend, revise, connect, and audit source-grounded Aristutor course graphs from textbooks, papers, notes, syllabi, Markdown/PDF/text resources, software repositories, existing lessons, or learner feedback. Use when Codex needs to ingest or add source coverage; write a motivating course opening; turn a codebase into a developer guided tour; create or edit capability-first v3 course JSON; author explicit release-qualified capabilities, evidence contracts, activities, and capability edges; split, merge, move, or remove curriculum entities; build complete prerequisite lessons plus acquisition and reserved-review problem banks; repair dependencies or ambiguous problems; generate and attach diagrams, plots, images, or interactive media; or validate and compare course revisions.
+description: Create, extend, revise, connect, and audit source-grounded aris.study course graphs from textbooks, papers, notes, syllabi, Markdown/PDF/text resources, software repositories, existing lessons, or learner feedback. Use when Codex needs to ingest or add source coverage; write a motivating course opening; turn a codebase into a developer guided tour; create or edit capability-first v3 course JSON; author explicit release-qualified capabilities, evidence contracts, activities, and capability edges; split, merge, move, or remove curriculum entities; build complete prerequisite lessons plus acquisition and reserved-review problem banks; repair dependencies or ambiguous problems; generate and attach diagrams, plots, images, or interactive media; or validate and compare course revisions.
 ---
 
 # Course Graph Builder
@@ -164,7 +164,7 @@ Also compare prompts, examples, choice sets, rubrics, sample answers, and correc
 
 ### 8. Output and validate
 
-- Emit valid Aristutor JSON with stable lowercase-hyphen IDs. Production courses live under `course-graphs/`; do not introduce a built-in Go course seed.
+- Emit valid aris.study JSON with stable lowercase-hyphen IDs. Production courses live under `course-graphs/`; do not introduce a built-in Go course seed.
 - Author the v3 release contract directly. Never omit criteria, evidence policy, capability edges, or activities in expectation that the runtime will derive them. Use `skills/convert-course-graphs` only for a one-time conversion of an existing pre-v3 file.
 - Preserve source anchors in the companion source map or final audit note; do not invent unsupported course JSON fields.
 - Before revising an older unpartitioned course, run `scripts/migrate_problem_partitions.py` and review its thin-bank report. The migration preserves problem content and IDs; it does not pretend a small existing bank meets the newer 4+2 quality target.
@@ -180,8 +180,8 @@ Also compare prompts, examples, choice sets, rubrics, sample answers, and correc
 
   Omit `--source-map` only when the deliverable uses a prose audit note instead of a companion map.
 
-- Load JSON through `go run ./cmd/aristutor validate-course --file path/to/course.json` when working in this repo.
-- After adding a course or editing a cross-course capability edge, run `go run ./cmd/aristutor validate-catalog --courses course-graphs` so both release-qualified endpoints, duplicate declarations, and global prerequisite cycles are checked together.
+- Load JSON through `go run ./cmd/aris.study validate-course --file path/to/course.json` when working in this repo.
+- After adding a course or editing a cross-course capability edge, run `go run ./cmd/aris.study validate-catalog --courses course-graphs` so both release-qualified endpoints, duplicate declarations, and global prerequisite cycles are checked together.
 - For a new or materially rebuilt course, resolve every linter warning and keep `--strict`; a thin prerequisite bank or missing/gated orientation is not complete. When revising older content, record baseline warnings separately and do not attribute them to the candidate, but do not introduce new warnings.
 - When revising an existing graph, compare node IDs and edge sets. A revision that claims finer granularity or changed ordering must contain the corresponding structural change, not only more examples or problems.
 - Test generated and interactive media in the learner frontend, including narrow layouts and static fallbacks. Reconcile the representation ledger: every meaningful visual opportunity must have an artifact or a recorded reason for preferring structured text.

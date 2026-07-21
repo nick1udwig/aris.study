@@ -36,7 +36,7 @@ async function request(path, options = {}) {
   }
   if (!response.ok) {
     if (response.status === 401 && !path.startsWith("/auth/") && typeof window !== "undefined") {
-      window.dispatchEvent(new Event("aristutor:session-expired"));
+      window.dispatchEvent(new Event("aris-study:session-expired"));
     }
     const message = typeof body === "object" && body?.error ? body.error : text || response.statusText;
     throw new APIError(response.status, message);
@@ -69,6 +69,11 @@ export const api = {
     request(`/learners/${segment(learnerID)}/learning-contract`, {
       method: "PUT",
       body: JSON.stringify(contract),
+    }),
+  completeOnboarding: (learnerID, onboarding) =>
+    request(`/learners/${segment(learnerID)}/onboarding`, {
+      method: "PUT",
+      body: JSON.stringify(onboarding),
     }),
   today: (learnerID, minutes = 0) =>
     request(`/learners/${segment(learnerID)}/today${minutes ? `?minutes=${encodeURIComponent(minutes)}` : ""}`),

@@ -1,6 +1,6 @@
 # Course Revision Workflow
 
-Use this reference when extending or editing an existing Aristutor course. Continue to apply the schema and quality rubric; this document adds change-management rules.
+Use this reference when extending or editing an existing aris.study course. Continue to apply the schema and quality rubric; this document adds change-management rules.
 
 ## Contents
 
@@ -153,8 +153,8 @@ python3 skills/agent-first-course-graph-builder/scripts/audit_course_graph.py ca
   --min-problems 6 \
   --min-review-problems 2 \
   --source-map candidate.source-map.json
-go run ./cmd/aristutor validate-course --file candidate.json
-go run ./cmd/aristutor validate-catalog --courses course-graphs
+go run ./cmd/aris.study validate-course --file candidate.json
+go run ./cmd/aris.study validate-catalog --courses course-graphs
 python3 skills/agent-first-course-graph-builder/scripts/audit_course_diff.py \
   baseline.json candidate.json \
   --baseline-source-map baseline.source-map.json \

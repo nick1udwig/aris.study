@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert obsolete Aristutor course graphs to the capability-first v3 contract."""
+"""Convert obsolete aris.study course graphs to the capability-first v3 contract."""
 
 from __future__ import annotations
 

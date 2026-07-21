@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare two Aristutor course graphs and report revision and migration impact."""
+"""Compare two aris.study course graphs and report revision and migration impact."""
 
 from __future__ import annotations
 
