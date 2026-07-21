@@ -445,6 +445,9 @@ func (s Service) validateStageCitations(learnerID ID, attempt ActivityAttempt, c
 	if len(citations) == 0 {
 		return nil
 	}
+	if err := s.validateReadingCitationAnchors(learnerID, attempt, citations); err != nil {
+		return err
+	}
 	if attempt.SourcePacketID == "" {
 		for _, citation := range citations {
 			if err := s.validateCitation(citation, nil); err != nil {
@@ -658,6 +661,9 @@ func (s Service) validateArtifactBodyAndCitations(attempt ActivityAttempt, body 
 	if len(body) > 1_000_000 {
 		return errors.New("artifact body exceeds 1000000 characters")
 	}
+	if err := s.validateReadingCitationAnchors(attempt.LearnerID, attempt, citations); err != nil {
+		return err
+	}
 	if attempt.SourcePacketID == "" {
 		for _, citation := range citations {
 			if err := s.validateCitation(citation, nil); err != nil {
@@ -713,6 +719,57 @@ func (s Service) validateCitation(citation Citation, allowed map[ID]bool) error 
 	}
 	if segment.EditionID != citation.EditionID || segment.StableLocator != citation.Locator {
 		return errors.New("citation does not match the immutable segment locator")
+	}
+	return nil
+}
+
+func (s Service) validateReadingCitationAnchors(learnerID ID, attempt ActivityAttempt, citations []Citation) error {
+	hasAnchors := false
+	for _, citation := range citations {
+		if citation.AnnotationID != "" {
+			hasAnchors = true
+			continue
+		}
+		if citation.StartOffset != 0 || citation.EndOffset != 0 || strings.TrimSpace(citation.Quote) != "" {
+			return errors.New("highlighted citations require annotation_id")
+		}
+	}
+	if !hasAnchors {
+		return nil
+	}
+	if attempt.Definition.Kind != ActivityReading {
+		return errors.New("highlighted citations require a reading activity")
+	}
+	annotations, err := s.Store.ReadingAnnotations(learnerID, attempt.ID)
+	if err != nil {
+		return err
+	}
+	byID := make(map[ID]ReadingAnnotation, len(annotations))
+	for _, annotation := range annotations {
+		byID[annotation.ID] = annotation
+	}
+	for _, citation := range citations {
+		if citation.AnnotationID == "" {
+			continue
+		}
+		annotation, ok := byID[citation.AnnotationID]
+		if !ok {
+			return fmt.Errorf("reading annotation %q does not belong to this attempt", citation.AnnotationID)
+		}
+		if citation.EditionID != annotation.EditionID || citation.SegmentID != annotation.SegmentID ||
+			citation.Locator != annotation.Locator || citation.StartOffset != annotation.StartOffset ||
+			citation.EndOffset != annotation.EndOffset || strings.TrimSpace(citation.Note) != annotation.Body {
+			return fmt.Errorf("citation does not match immutable reading annotation %q", citation.AnnotationID)
+		}
+		segment, segmentErr := s.Store.Segment(annotation.SegmentID)
+		if segmentErr != nil {
+			return segmentErr
+		}
+		runes := []rune(segment.Body)
+		if annotation.StartOffset < 0 || annotation.EndOffset > len(runes) || annotation.EndOffset <= annotation.StartOffset ||
+			citation.Quote != string(runes[annotation.StartOffset:annotation.EndOffset]) {
+			return fmt.Errorf("citation quote does not match immutable reading annotation %q", citation.AnnotationID)
+		}
 	}
 	return nil
 }
@@ -780,6 +837,9 @@ func (s Service) AddDialogueTurn(learnerID, dialogueID ID, request AddDialogueTu
 	if dialogue.AttemptID != "" {
 		attempt, _, err := s.ActivityAttempt(learnerID, dialogue.AttemptID)
 		if err != nil {
+			return DialogueSession{}, err
+		}
+		if err := s.validateReadingCitationAnchors(learnerID, attempt, request.Citations); err != nil {
 			return DialogueSession{}, err
 		}
 		for _, citation := range request.Citations {

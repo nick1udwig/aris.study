@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-import { readingSelectionOffsets, renderActivityLibrary, renderActivityWorkspace } from "../src/activity-workspace.js";
+import { readingSelectionOffsets, renderActivityLibrary, renderActivityWorkspace, toggleReadingHighlight } from "../src/activity-workspace.js";
 
 test("Studio and Reading uses a floating back control and exposes the Iliad source", async ({ page }) => {
   await page.setContent(renderActivityLibrary({
@@ -189,16 +189,16 @@ test("Reading Room reveals bounded segments and creates Unicode-safe selection a
 
   await page.setContent(renderActivityWorkspace({
     ...workspace,
-    annotations: [{ step_id: "during-1", segment_id: "s1", body: "A change in framing" }],
+    annotations: [{ id: "note-1", step_id: "during-1", edition_id: "edition", segment_id: "s1", locator: "book-1", start_offset: 0, end_offset: 6, body: "A change in framing" }],
     readingStageResponseOpen: true,
-    readingStageResponseDraft: { stageID: "during-1", response: "The wording turns memory into an obligation.", citationIDs: ["s1"] },
+    readingStageResponseDraft: { stageID: "during-1", response: "The wording turns memory into an obligation.", citationKeys: ["annotation:note-1"] },
   }));
   const checkpoint = page.getByRole("dialog", { name: "Which phrase changes your prediction?" });
   await expect(checkpoint).toBeVisible();
   await expect(checkpoint.locator("h2 + label + textarea")).toBeVisible();
   await expect(page.getByLabel("Your explanation")).toHaveValue("The wording turns memory into an obligation.");
   await expect(page.getByRole("group", { name: "Citations from the reading" })).toBeVisible();
-  await expect(page.getByRole("checkbox", { name: /book-1 · Opening/ })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: /book-1 · Opening · Highlighted note/ })).toBeChecked();
   await expect(page.getByRole("button", { name: /reading prompt/i })).toHaveCount(0);
 });
 
@@ -223,7 +223,7 @@ test("Reading Room visibly seals immediate feedback during delayed retrieval", a
   await expect(page.getByLabel("Retrieval response")).toBeEditable();
 });
 
-test("Reading notes reveal their anchored highlighted text when tapped", async ({ page }) => {
+test("Reading notes toggle their anchored highlight in the source text", async ({ page }) => {
   await page.setContent(renderActivityWorkspace({
     attempt: {
       id: "reading-notes", status: "active", current_stage_index: 0,
@@ -231,15 +231,18 @@ test("Reading notes reveal their anchored highlighted text when tapped", async (
     },
     packet: { id: "packet", segments: [{ id: "s1", stable_locator: "§1", title: "Opening", body: "alpha beta gamma" }] },
     guide: { steps: [{ id: "during", segment_ids: ["s1"], annotation_prompts: ["What matters?"] }] },
-    annotations: [{ step_id: "during", segment_id: "s1", start_offset: 6, end_offset: 10, body: "The middle term changes the claim." }],
+    annotations: [{ id: "note-middle", step_id: "during", segment_id: "s1", start_offset: 6, end_offset: 10, body: "The middle term changes the claim." }],
   }));
 
-  const note = page.locator(".reading-annotation-detail");
-  await expect(note).not.toHaveAttribute("open", "");
-  await expect(note.getByText("beta", { exact: true })).toBeHidden();
-  await note.getByText("The middle term changes the claim.").click();
-  await expect(note).toHaveAttribute("open", "");
-  await expect(note.getByText("beta", { exact: true })).toBeVisible();
+  const sourceHighlight = page.locator('[data-reading-highlight-id="note-middle"]');
+  await expect(sourceHighlight).toHaveText("beta");
+  await expect(sourceHighlight).not.toHaveClass(/is-visible/);
+  await expect(page.getByRole("button", { name: "Show highlighted text" })).toHaveAttribute("aria-pressed", "false");
+  const functionSource = toggleReadingHighlight.toString();
+  await page.evaluate((source) => (0, eval)(`(${source})`)(document, "note-middle"), functionSource);
+  await expect(sourceHighlight).toHaveClass(/is-visible/);
+  await expect(page.getByRole("button", { name: "Hide highlight" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".reading-annotations blockquote")).toHaveCount(0);
 });
 
 test("Reading checkpoints show formative feedback before continuing", async ({ page }) => {
@@ -260,6 +263,7 @@ test("Reading checkpoints show formative feedback before continuing", async ({ p
   await expect(page.getByLabel("Your explanation")).toHaveAttribute("readonly", "");
   await expect(page.getByRole("button", { name: "Revise answer" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Save and continue" })).toBeVisible();
+  await expect(page.locator(".reading-stage-response-layer")).not.toHaveClass(/is-entering/);
 });
 
 test("Reading final response keeps the prompt first and restores citation choices", async ({ page }) => {
@@ -275,10 +279,11 @@ test("Reading final response keeps the prompt first and restores citation choice
       id: "packet", title: "The Iliad", version: "v1",
       segments: [{ id: "s1", edition_id: "edition", stable_locator: "book-1.p-1", title: "Invocation", body: "Sing the wrath and its cost." }],
     },
+    annotations: [{ id: "wrath-note", step_id: "during", edition_id: "edition", segment_id: "s1", locator: "book-1.p-1", start_offset: 9, end_offset: 14, body: "Wrath drives the widening conflict." }],
     guide: { steps: [{ id: "after", prompt: "Connect wrath, authority, and consequences." }] },
     artifact: {
       artifact: { id: "artifact", current_revision_id: "revision" },
-      revisions: [{ id: "revision", body: "Wrath enlarges private conflict.", citations: [{ segment_id: "s1" }] }],
+      revisions: [{ id: "revision", body: "Wrath enlarges private conflict.", citations: [{ edition_id: "edition", segment_id: "s1", locator: "book-1.p-1", annotation_id: "wrath-note", start_offset: 9, end_offset: 14, quote: "wrath", note: "Wrath drives the widening conflict." }] }],
     },
     readingResponseOpen: true,
   };
@@ -288,5 +293,48 @@ test("Reading final response keeps the prompt first and restores citation choice
   await expect(response.locator(".reading-response-prompt ~ label + textarea")).toBeVisible();
   await expect(page.getByLabel("Final response")).toHaveValue("Wrath enlarges private conflict.");
   await expect(page.getByRole("group", { name: "Citations from the reading" })).toBeVisible();
-  await expect(page.getByRole("checkbox", { name: /book-1.p-1 · Invocation/ })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: /book-1.p-1 · Invocation · Highlighted note/ })).toBeChecked();
+  await expect(page.getByRole("button", { name: "Get feedback" })).toBeVisible();
+});
+
+test("Reading final responses remain in place until formative feedback is reviewed", async ({ page }) => {
+  const base = {
+    attempt: {
+      id: "reading-final-feedback", status: "active", current_stage_index: 0,
+      definition: { kind: "reading", title: "The Iliad", stages: [{ id: "after", kind: "reflect", title: "Interpret", requires_artifact: true }] },
+    },
+    packet: { segments: [{ id: "s1", edition_id: "edition", stable_locator: "§1", body: "A public promise binds the speaker." }] },
+    guide: { steps: [{ id: "after", prompt: "What does the promise change?" }] },
+    readingResponseOpen: true,
+    readingStageResponseDraft: { stageID: "after", response: "It creates a public obligation.", citationKeys: ["segment:s1"] },
+  };
+  await page.setContent(renderActivityWorkspace(base));
+  await expect(page.getByLabel("Final response")).toBeEditable();
+  await expect(page.getByRole("button", { name: "Get feedback" })).toBeVisible();
+
+  await page.setContent(renderActivityWorkspace({
+    ...base,
+    readingStageFeedback: { stageID: "after", feedback: "The public dimension is specific. Which word makes the obligation binding?", history: [] },
+  }));
+  await expect(page.getByLabel("Final response")).toHaveAttribute("readonly", "");
+  await expect(page.getByText(/Which word makes the obligation binding/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Revise answer" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save and continue" })).toBeVisible();
+});
+
+test("Delayed reading announces the spacing gate before revealing the future prompt", async ({ page }) => {
+  await page.setContent(renderActivityWorkspace({
+    attempt: {
+      id: "delayed-reading", status: "active", current_stage_index: 0,
+      stage_available_at: "2099-01-01T00:00:00Z",
+      definition: { kind: "reading", title: "A guide", stages: [{ id: "delayed", kind: "transfer", title: "Reconstruct the claim", instructions: "Explain the claim from memory." }] },
+    },
+    guide: { steps: [{ id: "delayed", prompt: "Explain the claim from memory." }] },
+  }));
+  const gateBeforePrompt = await page.locator(".reading-state-page").evaluate((node) => {
+    const gate = node.querySelector(".delayed-stage");
+    const heading = node.querySelector("h1");
+    return Boolean(gate && heading && (gate.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING));
+  });
+  expect(gateBeforePrompt).toBe(true);
 });

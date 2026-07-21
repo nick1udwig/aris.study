@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"strings"
 	"sync"
+	"time"
 )
 
 type CodexAppServerPlanner struct {
@@ -65,25 +66,31 @@ func (backend CodexAppServerBackend) Generate(ctx context.Context, request LLMRe
 	}
 	effort := normalizedCodexEffort(request.Effort)
 	backend.Logger.Debugf("codex app-server: starting model=%s effort=%s prompt_bytes=%d tools=%d", request.Model, effort, len(prompt), len(request.Tools))
+	started := time.Now()
 	client := NewCodexAppServerClient(bin, cwd)
 	if err := client.Start(ctx); err != nil {
 		return LLMResponse{}, err
 	}
+	processStarted := time.Now()
 	defer client.Close()
 	if err := client.Initialize(ctx); err != nil {
 		return LLMResponse{}, err
 	}
+	initialized := time.Now()
 	threadID, err := client.StartThread(ctx, request.Model, request.Tools...)
 	if err != nil {
 		return LLMResponse{}, err
 	}
+	threadStarted := time.Now()
 	text, err := client.StartTurnAndCollect(ctx, threadID, prompt, CodexTurnOptions{
 		Effort: effort, OutputSchema: request.OutputSchema,
 	})
 	if err != nil {
 		return LLMResponse{}, err
 	}
-	backend.Logger.Debugf("codex app-server: completed model=%s thread=%s output_bytes=%d", request.Model, threadID, len(text))
+	backend.Logger.Debugf("codex app-server: completed model=%s thread=%s duration=%s process_start=%s initialize=%s thread_start=%s model_turn=%s output_bytes=%d",
+		request.Model, threadID, time.Since(started), processStarted.Sub(started), initialized.Sub(processStarted),
+		threadStarted.Sub(initialized), time.Since(threadStarted), len(text))
 	return LLMResponse{
 		Provider: backend.Provider(), Model: request.Model, ID: threadID, Text: text,
 	}, nil

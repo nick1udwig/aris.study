@@ -98,6 +98,35 @@ func TestLLMTutorAndEvaluatorUseSameBackendContract(t *testing.T) {
 	}
 }
 
+func TestReadingFeedbackUsesFastSingleRoundTutorRequest(t *testing.T) {
+	backend := &recordingLLMBackend{
+		provider: "test-provider",
+		respond: func(request LLMRequest) (LLMResponse, error) {
+			return LLMResponse{Provider: "test-provider", Model: request.Model, Text: "Specific formative feedback."}, nil
+		},
+	}
+	tutor := LLMTutor{Backend: backend, Model: "tutor-model", Effort: "medium"}
+	_, err := tutor.AskTutor(context.Background(), TutorRequest{
+		Reading: &TutorReadingContext{
+			AttemptID: "attempt", Step: ReadingGuideStep{ID: "during"},
+			Citations: []Citation{{SegmentID: "segment", Locator: "§1", Quote: "exact phrase", Note: "my note"}},
+		},
+		Learner: LearnerProfile{LearnerID: "learner"},
+		Question: TutorQuestion{
+			LearnerID: "learner", RequestKind: "feedback", Question: "Give feedback.", Response: "My response.",
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if backend.request.Effort != DefaultReadingFeedbackEffort || len(backend.request.Tools) != 0 {
+		t.Fatalf("reading feedback request = %+v", backend.request)
+	}
+	if !strings.Contains(backend.request.Prompt, "exact highlighted notes") || !strings.Contains(backend.request.Prompt, "Do not call tools") {
+		t.Fatalf("reading feedback prompt = %s", backend.request.Prompt)
+	}
+}
+
 func TestLLMTutorParsesTypedGoalIntent(t *testing.T) {
 	backend := &recordingLLMBackend{
 		provider: "test-provider",

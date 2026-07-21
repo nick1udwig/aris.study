@@ -7,8 +7,11 @@ import {
   annotationCountForStage,
   currentArtifactRevision,
   horizontalSwipeDirection,
+  readingCitationOptions,
+  readingCitationSelectionKeys,
   readingPageState,
   selectedPacketCitations,
+  selectedReadingCitations,
   sourcesAreVisible,
 } from "./workspace-model.js";
 import { renderActivityLibrary, renderActivityWorkspace } from "./activity-workspace.js";
@@ -41,6 +44,21 @@ test("closed-book independent work hides sources and builds stable citations", (
   const packet = { segments: [{ id: "s1", edition_id: "e1", stable_locator: "§1" }] };
   assert.equal(sourcesAreVisible(attempt, packet), false);
   assert.deepEqual(selectedPacketCitations(packet, ["s1"]), [{ edition_id: "e1", segment_id: "s1", locator: "§1" }]);
+});
+
+test("reading citations preserve exact highlighted-note anchors", () => {
+  const packet = { segments: [{ id: "s1", edition_id: "e1", stable_locator: "§1", body: "alpha βeta gamma" }] };
+  const annotations = [{
+    id: "note-1", edition_id: "e1", segment_id: "s1", locator: "§1",
+    start_offset: 6, end_offset: 10, body: "The middle term is the hinge.",
+  }];
+  const options = readingCitationOptions(packet, annotations);
+  assert.equal(options[1].quote, "βeta");
+  assert.deepEqual(selectedReadingCitations(packet, annotations, ["annotation:note-1"]), [{
+    edition_id: "e1", segment_id: "s1", locator: "§1", annotation_id: "note-1",
+    start_offset: 6, end_offset: 10, quote: "βeta", note: "The middle term is the hinge.",
+  }]);
+  assert.deepEqual(readingCitationSelectionKeys(packet, annotations, [options[1].citation]), ["annotation:note-1"]);
 });
 
 test("artifact current revision follows immutable lineage pointer", () => {
@@ -121,7 +139,7 @@ test("reading workspace exposes recommendation rationale and gates progression o
   assert.doesNotMatch(gated, /annotation-kind/);
   assert.match(gated, /Add 1 more note before turning the page/);
   assert.doesNotMatch(gated, /FUTURE SPOILER/);
-  const ready = renderActivityWorkspace({ attempt: readingAttempt, packet, guide, annotations: [{ step_id: "during-1", segment_id: "s1", kind: "claim", body: "My note" }] });
+  const ready = renderActivityWorkspace({ attempt: readingAttempt, packet, guide, annotations: [{ id: "note", step_id: "during-1", segment_id: "s1", start_offset: 0, end_offset: 7, kind: "claim", body: "My note" }] });
   assert.doesNotMatch(ready, /Add 1 more anchored annotation/);
   assert.match(ready, /My note/);
 });

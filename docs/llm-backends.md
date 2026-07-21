@@ -13,6 +13,35 @@ Two backends are currently available:
 - `openai` calls the OpenAI Responses API over HTTPS. It is suitable for a
   server that should not depend on an installed or logged-in Codex CLI.
 
+## Latency
+
+The default local Codex backend is optimized for convenience rather than the
+lowest round-trip latency: every request starts and initializes a new
+`codex app-server`, creates a thread, and waits for the complete model turn
+before returning text to the browser. Model inference is normally the largest
+part of the delay, but process startup and full-response buffering add avoidable
+overhead.
+
+Debug logs report `process_start`, `initialize`, `thread_start`, and
+`model_turn` timings for Codex requests. OpenAI Responses logs report each
+round separately. These timings distinguish transport/startup delay from model
+generation and from an extra tool-call round.
+
+Reading feedback defaults to `--reading-feedback-effort low` and receives its
+already-authorized reading context directly, so it does not expose the optional
+learner-context tool. Other tutor and evaluation requests continue to use
+`--tutor-effort medium` by default. Both settings are configurable:
+
+```sh
+go run ./cmd/aris.study serve \
+  --tutor-effort medium \
+  --reading-feedback-effort low
+```
+
+For a deployed server, the direct `openai` backend avoids the per-request local
+Codex process startup. Both current transports return a completed response;
+token streaming is not yet exposed by the HTTP API or learner UI.
+
 ## OpenAI configuration
 
 Set the API key in the server environment, then select the backend:

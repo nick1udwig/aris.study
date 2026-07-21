@@ -157,7 +157,9 @@ func (s Service) AskReadingTutor(ctx context.Context, learnerID, attemptID ID, q
 		return TutorAnswer{}, errors.New("reading tutor requires an active guided-reading stage")
 	}
 	stage := attempt.Definition.Stages[attempt.CurrentStageIndex]
-	if stage.Independent || stage.ClosedBook || (stage.Kind != StageOrient && stage.Kind != StageAttempt) {
+	questionAllowed := requestKind == "question" && !stage.Independent && !stage.ClosedBook && (stage.Kind == StageOrient || stage.Kind == StageAttempt)
+	feedbackAllowed := requestKind == "feedback" && !stage.ClosedBook && (stage.Kind == StageAttempt || stage.Kind == StageReflect)
+	if !questionAllowed && !feedbackAllowed {
 		return TutorAnswer{}, errors.New("reading tutor pauses during independent responses")
 	}
 	if question.StageID != "" && question.StageID != stage.ID {
@@ -177,6 +179,17 @@ func (s Service) AskReadingTutor(ctx context.Context, learnerID, attemptID ID, q
 	}
 	if !access.Available || access.Packet == nil {
 		return TutorAnswer{}, errors.New("reading tutor cannot access text during this stage")
+	}
+	if len(question.Citations) > 100 {
+		return TutorAnswer{}, errors.New("reading feedback cannot include more than 100 citations")
+	}
+	if len(question.Citations) > 0 {
+		if requestKind != "feedback" {
+			return TutorAnswer{}, errors.New("reading citations are only accepted with feedback requests")
+		}
+		if err := s.validateStageCitations(learnerID, attempt, question.Citations); err != nil {
+			return TutorAnswer{}, err
+		}
 	}
 
 	pageIndex := question.PageIndex
@@ -203,22 +216,51 @@ func (s Service) AskReadingTutor(ctx context.Context, learnerID, attemptID ID, q
 		page = &TutorReadingPage{SegmentID: segment.ID, Locator: segment.StableLocator, Title: segment.Title, Body: segment.Body}
 	}
 
-	var readingAnnotations []TutorReadingAnnotation
-	if page != nil {
-		annotations, annotationErr := s.Store.ReadingAnnotations(learnerID, attempt.ID)
-		if annotationErr != nil {
-			return TutorAnswer{}, annotationErr
+	selectedAnnotations := map[ID]bool{}
+	citedSegments := map[ID]bool{}
+	for _, citation := range question.Citations {
+		citedSegments[citation.SegmentID] = true
+		if citation.AnnotationID != "" {
+			selectedAnnotations[citation.AnnotationID] = true
 		}
-		pageRunes := []rune(page.Body)
-		for _, annotation := range annotations {
-			if annotation.StepID != step.ID || annotation.SegmentID != page.SegmentID ||
-				annotation.StartOffset < 0 || annotation.EndOffset > len(pageRunes) || annotation.EndOffset <= annotation.StartOffset {
-				continue
-			}
-			readingAnnotations = append(readingAnnotations, TutorReadingAnnotation{
-				Kind: annotation.Kind, Quote: string(pageRunes[annotation.StartOffset:annotation.EndOffset]), Body: annotation.Body,
+	}
+	var citedPages []TutorReadingPage
+	for _, segment := range access.Packet.Segments {
+		if citedSegments[segment.ID] {
+			citedPages = append(citedPages, TutorReadingPage{
+				SegmentID: segment.ID, Locator: segment.StableLocator, Title: segment.Title, Body: segment.Body,
 			})
 		}
+	}
+	var readingAnnotations []TutorReadingAnnotation
+	annotations, annotationErr := s.Store.ReadingAnnotations(learnerID, attempt.ID)
+	if annotationErr != nil {
+		return TutorAnswer{}, annotationErr
+	}
+	visibleSegments := make(map[ID]Segment, len(access.Packet.Segments))
+	for _, segment := range access.Packet.Segments {
+		visibleSegments[segment.ID] = segment
+	}
+	for _, annotation := range annotations {
+		segment, visible := visibleSegments[annotation.SegmentID]
+		if !visible {
+			continue
+		}
+		selected := selectedAnnotations[annotation.ID]
+		currentPageAnnotation := len(selectedAnnotations) == 0 && page != nil &&
+			annotation.StepID == step.ID && annotation.SegmentID == page.SegmentID
+		if !selected && !currentPageAnnotation {
+			continue
+		}
+		pageRunes := []rune(segment.Body)
+		if annotation.StartOffset < 0 || annotation.EndOffset > len(pageRunes) || annotation.EndOffset <= annotation.StartOffset {
+			continue
+		}
+		readingAnnotations = append(readingAnnotations, TutorReadingAnnotation{
+			AnnotationID: annotation.ID, SegmentID: annotation.SegmentID, Locator: annotation.Locator,
+			StartOffset: annotation.StartOffset, EndOffset: annotation.EndOffset,
+			Kind: annotation.Kind, Quote: string(pageRunes[annotation.StartOffset:annotation.EndOffset]), Body: annotation.Body,
+		})
 	}
 
 	learner, err := s.Learner(learnerID)
@@ -244,7 +286,8 @@ func (s Service) AskReadingTutor(ctx context.Context, learnerID, attemptID ID, q
 		AttemptID: attempt.ID, ActivityID: attempt.ActivityID, ActivityVersion: attempt.ActivityVersion,
 		ActivityTitle: attempt.Definition.Title, GuideID: guide.ID, GuideVersion: guide.Version,
 		Step: step, PageIndex: pageIndex, VisiblePages: len(access.Packet.Segments),
-		WithheldPages: access.Packet.WithheldCount, Page: page, Annotations: readingAnnotations,
+		WithheldPages: access.Packet.WithheldCount, Page: page, CitedPages: citedPages,
+		Citations: append([]Citation(nil), question.Citations...), Annotations: readingAnnotations,
 	}
 	s.Logger.Debugf("reading tutor question start learner=%s attempt=%s stage=%s page=%d kind=%s", learnerID, attempt.ID, stage.ID, pageIndex, requestKind)
 	answer, err := s.Tutor.AskTutor(ctx, TutorRequest{

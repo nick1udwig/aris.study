@@ -238,6 +238,7 @@ func serve(args []string) error {
 	effort := fs.String("effort", arisstudy.DefaultQueuePlannerEffort, "reasoning effort for queue population")
 	tutorModel := fs.String("tutor-model", arisstudy.DefaultTutorModel, "model for tutor chat and written-answer evaluation")
 	tutorEffort := fs.String("tutor-effort", arisstudy.DefaultTutorEffort, "reasoning effort for tutor chat and written-answer evaluation")
+	readingFeedbackEffort := fs.String("reading-feedback-effort", arisstudy.DefaultReadingFeedbackEffort, "reasoning effort for formative reading feedback")
 	freshItemRuntime := fs.Bool("fresh-item-runtime", false, "enable asynchronous runtime problem-bank replenishment")
 	freshItemModel := fs.String("fresh-item-model", arisstudy.DefaultFreshItemModel, "model for runtime item authoring")
 	freshItemEffort := fs.String("fresh-item-effort", arisstudy.DefaultFreshItemEffort, "reasoning effort for runtime item authoring")
@@ -284,7 +285,10 @@ func serve(args []string) error {
 	service.Sessions = sessions
 	service.Authenticator = arisstudy.CompositeAuthenticator{sessions, authenticator}
 	service.Evaluator = arisstudy.LLMAnswerEvaluator{Backend: backend, Model: *tutorModel, Effort: *tutorEffort, Logger: logger}
-	service.Tutor = arisstudy.LLMTutor{Backend: backend, Model: *tutorModel, Effort: *tutorEffort, Logger: logger}
+	service.Tutor = arisstudy.LLMTutor{
+		Backend: backend, Model: *tutorModel, Effort: *tutorEffort,
+		ReadingFeedbackEffort: *readingFeedbackEffort, Logger: logger,
+	}
 	freshItemAgent := arisstudy.LLMFreshItemAgent{
 		Backend: backend, Model: *freshItemModel, Effort: *freshItemEffort, CWD: *freshItemCWD, Logger: logger,
 	}

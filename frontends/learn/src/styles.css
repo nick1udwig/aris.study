@@ -25,6 +25,8 @@
   --code-border: #b9aa91;
   --shadow: rgba(69, 52, 30, 0.16);
   --shadow-deep: rgba(51, 37, 19, 0.24);
+  --surface-corner: 0;
+  --control-corner: 2px;
   --serif: Georgia, "Times New Roman", Times, serif;
   --sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
@@ -4207,7 +4209,7 @@ body:has(.image-viewer) {
   align-items: flex-start;
   padding: 28px;
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: var(--surface-corner);
   background: color-mix(in srgb, var(--paper) 90%, transparent);
   box-shadow: 0 14px 34px rgb(57 45 28 / 7%);
 }
@@ -4591,48 +4593,30 @@ body:has(.image-viewer) {
   color: var(--ink-faint);
 }
 
-.reading-annotation-detail {
-  width: 100%;
+.reading-annotation-body {
+  color: var(--ink);
 }
 
-.reading-annotation-detail summary {
-  display: grid;
-  gap: 4px;
-  cursor: pointer;
-  list-style: none;
-}
-
-.reading-annotation-detail summary::-webkit-details-marker {
-  display: none;
-}
-
-.reading-annotation-detail summary small {
+.reading-highlight-toggle {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  background: transparent;
   color: var(--accent-ink);
+  cursor: pointer;
   font: 750 0.66rem/1.3 var(--sans);
   letter-spacing: 0.035em;
 }
 
-.reading-annotation-detail[open] summary small {
-  font-size: 0;
+.reading-text-highlight {
+  border-bottom: 1px solid transparent;
+  transition: background 120ms ease, border-color 120ms ease;
 }
 
-.reading-annotation-detail[open] summary small::after {
-  content: "Hide highlighted text";
-  font-size: 0.66rem;
-}
-
-.reading-annotation-detail blockquote {
-  margin: 10px 0 5px;
-  padding: 10px 12px;
-  border-left: 2px solid color-mix(in srgb, var(--accent) 55%, var(--line));
-  background: color-mix(in srgb, var(--accent-soft) 34%, var(--paper));
-  color: var(--ink-soft);
-  font: 0.92rem/1.55 var(--serif);
-}
-
-.reading-annotation-detail mark {
+.reading-text-highlight.is-visible {
+  border-bottom-color: color-mix(in srgb, var(--accent) 62%, transparent);
   background: color-mix(in srgb, var(--accent-soft) 68%, transparent);
-  color: inherit;
 }
 
 .reading-annotation-kind {
@@ -4831,11 +4815,11 @@ body:has(.image-viewer) {
 
 .reading-progress-shell > span {
   position: absolute;
-  top: calc(14px + env(safe-area-inset-top));
+  top: calc(var(--app-visual-offset-top, 0px) + 64px + env(safe-area-inset-top));
   right: calc(16px + env(safe-area-inset-right));
   padding: 0.28rem 0.55rem;
   border: 1px solid var(--line-soft);
-  border-radius: 999px;
+  border-radius: var(--surface-corner);
   background: color-mix(in srgb, var(--paper) 90%, transparent);
   color: var(--ink-soft);
   font: 750 0.64rem/1 var(--sans);
@@ -4875,7 +4859,7 @@ body:has(.image-viewer) {
   inset: 10px 2px -8px;
   content: "";
   border: 1px solid var(--line-soft);
-  border-radius: 5px;
+  border-radius: var(--surface-corner);
   background: var(--paper);
   box-shadow: 0 14px 32px var(--shadow);
   transform: rotate(-0.7deg);
@@ -4892,7 +4876,7 @@ body:has(.image-viewer) {
   min-height: calc(100dvh - 176px);
   padding: clamp(36px, 7vw, 76px) clamp(28px, 8vw, 88px) clamp(54px, 8vw, 84px);
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: var(--surface-corner);
   background:
     linear-gradient(color-mix(in srgb, var(--paper) 97%, transparent), color-mix(in srgb, var(--paper) 97%, transparent)),
     repeating-linear-gradient(0deg, transparent 0 31px, color-mix(in srgb, var(--line-soft) 18%, transparent) 32px);
@@ -4979,7 +4963,7 @@ body:has(.image-viewer) {
   padding: 0.65rem 0.9rem;
   transform: translateX(50%);
   border: 1px solid var(--accent);
-  border-radius: 999px;
+  border-radius: var(--control-corner);
   background: var(--accent);
   box-shadow: 0 12px 34px var(--shadow-deep);
   color: var(--paper);
@@ -5035,7 +5019,7 @@ body:has(.image-viewer) {
   gap: 0.55rem;
   padding: 0.55rem 0.85rem;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--control-corner);
   background: color-mix(in srgb, var(--paper) 90%, transparent);
   color: var(--ink);
   font: 750 0.7rem/1 var(--sans);
@@ -5065,14 +5049,14 @@ body:has(.image-viewer) {
 .reading-prompt-bubble {
   position: fixed;
   z-index: 35;
-  top: calc(var(--app-visual-offset-top, 0px) + 82px + env(safe-area-inset-top));
+  top: calc(var(--app-visual-offset-top, 0px) + 104px + env(safe-area-inset-top));
   right: calc(22px + env(safe-area-inset-right));
   width: min(320px, calc(100vw - 32px));
   max-height: min(50dvh, 430px);
   overflow: hidden;
   padding: 0;
   border: 1px solid color-mix(in srgb, var(--accent) 52%, var(--line));
-  border-radius: 18px;
+  border-radius: var(--surface-corner);
   background: color-mix(in srgb, var(--paper-raised) 94%, transparent);
   box-shadow: 0 14px 42px var(--shadow-deep);
   backdrop-filter: blur(16px);
@@ -5141,7 +5125,7 @@ body:has(.image-viewer) {
   justify-content: center;
   padding: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--control-corner);
   background: transparent;
   color: var(--accent);
   font: 800 1rem/1 var(--sans);
@@ -5156,7 +5140,7 @@ body:has(.image-viewer) {
 .reading-prompt-bubble.is-collapsed {
   width: 58px;
   height: 58px;
-  border-radius: 14px;
+  border-radius: var(--surface-corner);
 }
 
 .reading-prompt-bubble.is-collapsed .reading-prompt-toggle {
@@ -5200,7 +5184,7 @@ body:has(.image-viewer) {
   gap: 0.6rem;
   padding: 0.7rem 1rem;
   border: 1px solid var(--accent);
-  border-radius: 999px;
+  border-radius: var(--control-corner);
   background: var(--accent);
   box-shadow: 0 12px 34px var(--shadow-deep);
   color: var(--paper);
@@ -5219,7 +5203,7 @@ body:has(.image-viewer) {
   overflow: auto;
   padding: 18px;
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: var(--surface-corner);
   background: color-mix(in srgb, var(--paper-raised) 97%, transparent);
   box-shadow: 0 20px 54px var(--shadow-deep);
   backdrop-filter: blur(18px);
@@ -5264,7 +5248,7 @@ body:has(.image-viewer) {
   flex: none;
   place-items: center;
   border: 1px solid var(--line-soft);
-  border-radius: 50%;
+  border-radius: var(--control-corner);
   background: transparent;
   color: var(--ink);
   font-size: 1.25rem;
@@ -5304,6 +5288,10 @@ body:has(.image-viewer) {
   padding: 18px;
   background: rgb(30 25 19 / 22%);
   backdrop-filter: blur(3px);
+}
+
+.reading-note-layer,
+.reading-stage-response-layer.is-entering {
   animation: calm-fade-in 180ms ease both;
 }
 
@@ -5313,7 +5301,7 @@ body:has(.image-viewer) {
   gap: 13px;
   padding: 20px;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--surface-corner);
   background: var(--paper-raised);
   box-shadow: 0 22px 62px var(--shadow-deep);
 }
@@ -5330,9 +5318,12 @@ body:has(.image-viewer) {
   overflow: auto;
   padding: clamp(22px, 4vw, 34px);
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: var(--surface-corner);
   background: var(--paper-raised);
   box-shadow: 0 24px 68px var(--shadow-deep);
+}
+
+.reading-stage-response-layer.is-entering .reading-stage-response-modal {
   animation: calm-modal-in 220ms cubic-bezier(0.22, 0.78, 0.28, 1) both;
 }
 
@@ -5354,7 +5345,7 @@ body:has(.image-viewer) {
   flex: none;
   place-items: center;
   border: 1px solid var(--line-soft);
-  border-radius: 50%;
+  border-radius: var(--control-corner);
   background: transparent;
   color: var(--ink);
   font-size: 1.25rem;
@@ -5384,7 +5375,7 @@ body:has(.image-viewer) {
   resize: vertical;
   padding: 15px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--surface-corner);
   background: color-mix(in srgb, var(--page) 35%, var(--paper));
   color: var(--ink);
   font: 1rem/1.6 var(--sans);
@@ -5406,7 +5397,7 @@ body:has(.image-viewer) {
   gap: 6px;
   padding: 14px 16px;
   border: 1px solid color-mix(in srgb, var(--accent) 52%, var(--line));
-  border-radius: 8px;
+  border-radius: var(--surface-corner);
   background: color-mix(in srgb, var(--accent-soft) 28%, var(--paper));
 }
 
@@ -5433,7 +5424,7 @@ body:has(.image-viewer) {
   max-height: 270px;
   overflow: auto;
   padding: 14px;
-  border-radius: 8px;
+  border-radius: var(--surface-corner);
 }
 
 .reading-citation-choices > p {
@@ -5445,7 +5436,7 @@ body:has(.image-viewer) {
 .reading-citation-choices label {
   padding: 10px;
   border: 1px solid transparent;
-  border-radius: 7px;
+  border-radius: var(--surface-corner);
   background: color-mix(in srgb, var(--page) 36%, transparent);
   cursor: pointer;
 }
@@ -5477,6 +5468,17 @@ body:has(.image-viewer) {
   margin-top: 4px;
   color: var(--ink-faint);
   font: 0.76rem/1.45 var(--serif);
+}
+
+.reading-citation-choices q {
+  display: block;
+  margin-top: 5px;
+  color: var(--accent-ink);
+  font: 600 0.82rem/1.45 var(--serif);
+}
+
+.reading-citation-note {
+  border-left-color: color-mix(in srgb, var(--accent) 42%, var(--line)) !important;
 }
 
 @keyframes calm-fade-in {
@@ -5829,7 +5831,7 @@ body:has(.image-viewer) {
   }
 
   .reading-progress-shell > span {
-    top: calc(16px + env(safe-area-inset-top));
+    top: calc(var(--app-visual-offset-top, 0px) + 62px + env(safe-area-inset-top));
     right: calc(10px + env(safe-area-inset-right));
   }
 
@@ -5879,12 +5881,12 @@ body:has(.image-viewer) {
   }
 
   .reading-prompt-bubble {
-    top: calc(var(--app-visual-offset-top, 0px) + 82px + env(safe-area-inset-top));
+    top: calc(var(--app-visual-offset-top, 0px) + 102px + env(safe-area-inset-top));
     right: calc(10px + env(safe-area-inset-right));
     width: min(275px, calc(100vw - 28px));
     max-height: 38dvh;
     padding: 12px 14px 14px;
-    border-radius: 15px;
+    border-radius: var(--surface-corner);
   }
 
   .reading-prompt-bubble p {
@@ -5905,7 +5907,7 @@ body:has(.image-viewer) {
     bottom: calc(74px + env(safe-area-inset-bottom));
     width: calc(100vw - 16px);
     max-height: 70dvh;
-    border-radius: 15px;
+    border-radius: var(--surface-corner);
   }
 
   .reading-response-form textarea {
@@ -5921,7 +5923,7 @@ body:has(.image-viewer) {
   .reading-note-composer {
     width: 100%;
     padding: 18px;
-    border-radius: 18px 18px 10px 10px;
+    border-radius: var(--surface-corner);
   }
 
   .reading-stage-response-layer {
@@ -5935,7 +5937,7 @@ body:has(.image-viewer) {
     max-height: calc(var(--app-visual-height, 100dvh) - 12px);
     gap: 12px;
     padding: 20px 16px max(14px, env(safe-area-inset-bottom));
-    border-radius: 20px 20px 10px 10px;
+    border-radius: var(--surface-corner);
   }
 
   .reading-stage-response-modal h2 {
@@ -6727,11 +6729,6 @@ body.onboarding-open {
 
 .app-header-actions {
   min-width: 0;
-}
-
-.mobile-nav-is-open .app-header-actions {
-  visibility: hidden;
-  pointer-events: none;
 }
 
 .app-chrome-is-obscured .app-header {
