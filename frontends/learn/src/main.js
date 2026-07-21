@@ -1192,6 +1192,7 @@ function renderPlacementHypotheses(title, hypotheses, note) {
 
 function renderDebriefPage() {
   const debrief = state.debrief;
+  const nextBusy = Boolean(debrief?.next && state.productPending === `today:${debrief.next.id}`);
   return `
     <div class="site-shell inner-shell">
       ${renderInnerHeader("Session debrief", "What changed, what used help, and what returns later.")}
@@ -1210,7 +1211,17 @@ function renderDebriefPage() {
           </div>
           ${renderDebriefNotes("What went well", debrief.wins)}
           ${renderDebriefNotes("What will return", debrief.follow_ups)}
-          ${debrief.next ? `<aside class="debrief-next"><p class="kicker">Next recommendation</p><h2>${renderInlineRichText(debrief.next.node_title)}</h2><p>${escapeHTML(debrief.next.why_now)}</p></aside>` : ""}
+          ${debrief.next ? `
+            <aside class="debrief-next">
+              <p class="kicker">Next recommendation</p>
+              <h2>${renderInlineRichText(debrief.next.node_title)}</h2>
+              <p>${escapeHTML(debrief.next.why_now)}</p>
+              <button class="button primary-button" data-action="start-today" data-candidate-id="${escapeAttribute(debrief.next.id)}" type="button" ${state.productPending ? "disabled" : ""}>
+                ${nextBusy ? "Opening…" : debrief.next.resume ? "Resume next step" : "Start next step"}
+              </button>
+              ${state.productError ? `<p class="report-error" role="alert">${escapeHTML(state.productError)}</p>` : ""}
+            </aside>
+          ` : ""}
           <div class="message-actions">
             ${state.work ? `<button class="button primary-button" data-action="resume-after-debrief" type="button">Continue current course</button>` : ""}
             <button class="button" data-action="dashboard" type="button">Return to Today</button>
@@ -4025,9 +4036,12 @@ async function openPlacementReport(courseID) {
 
 async function startTodayCandidate(candidateID) {
   if (!candidateID || state.productPending) return;
-  const firstID = state.today?.items?.[0]?.id || "";
-  const candidate = [...(state.today?.items || []), ...(state.today?.alternatives || [])]
-    .find((item) => item.id === candidateID);
+  const fromDebrief = state.view === "debrief" && state.debrief?.next?.id === candidateID;
+  const firstID = fromDebrief ? candidateID : state.today?.items?.[0]?.id || "";
+  const candidate = fromDebrief
+    ? state.debrief.next
+    : [...(state.today?.items || []), ...(state.today?.alternatives || [])]
+      .find((item) => item.id === candidateID);
   if (!candidate) return;
   state.productPending = `today:${candidateID}`;
   state.productError = "";
@@ -4035,8 +4049,10 @@ async function startTodayCandidate(candidateID) {
   try {
     const result = await api.startToday(learnerID, {
       candidate_id: candidateID,
-      plan_minutes: state.today?.requested_minutes || state.learningContract?.default_session_minutes || 20,
-      override_reason: candidateID === firstID ? "" : "Learner selected a valid alternative from Today.",
+      plan_minutes: fromDebrief ? 0 : state.today?.requested_minutes || state.learningContract?.default_session_minutes || 20,
+      override_reason: fromDebrief
+        ? "Learner followed the post-lesson debrief recommendation."
+        : candidateID === firstID ? "" : "Learner selected a valid alternative from Today.",
     });
     state.productPending = "";
     await refreshProfile();
