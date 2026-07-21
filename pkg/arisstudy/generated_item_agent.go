@@ -1,7 +1,6 @@
 package arisstudy
 
 import (
-	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -242,36 +241,6 @@ func materializeGenerationSkill(skill GenerationSkill) (GenerationSkill, string,
 	materialized.Path = filepath.Join(root, "SKILL.md")
 	materialized.Files = nil
 	return materialized, workspace, cleanup, nil
-}
-
-type CodexFreshItemAgent struct {
-	Bin          string
-	Model        string
-	ReviewModel  string
-	Effort       string
-	ReviewEffort string
-	CWD          string
-	Logger       Logger
-}
-
-func (agent CodexFreshItemAgent) DraftFreshItems(ctx context.Context, request FreshItemDraftRequest) (FreshItemDraftResponse, error) {
-	return agent.llmAgent().DraftFreshItems(ctx, request)
-}
-
-func (agent CodexFreshItemAgent) ReviewFreshItem(ctx context.Context, request FreshItemReviewRequest) (FreshItemReviewResponse, error) {
-	return agent.llmAgent().ReviewFreshItem(ctx, request)
-}
-
-func (agent CodexFreshItemAgent) llmAgent() LLMFreshItemAgent {
-	return LLMFreshItemAgent{
-		Backend:      CodexAppServerBackend{Bin: agent.Bin, CWD: agent.CWD, Logger: agent.Logger},
-		Model:        agent.Model,
-		ReviewModel:  agent.ReviewModel,
-		Effort:       agent.Effort,
-		ReviewEffort: agent.ReviewEffort,
-		CWD:          agent.CWD,
-		Logger:       agent.Logger,
-	}
 }
 
 func BuildFreshItemDraftPrompt(request FreshItemDraftRequest) (string, error) {
