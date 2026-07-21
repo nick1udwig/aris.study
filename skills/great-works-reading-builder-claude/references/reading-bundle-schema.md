@@ -28,9 +28,10 @@ guide. Every packet and guide targets the bundle's single edition. IDs are
 stable lowercase-hyphen strings, unique within their type; locators may also
 use dots.
 
-The worked example is `great-works/example-iliad/example-iliad.bundle.json`,
-held identical to the server's built-in library by
-`TestGreatWorksIliadBundleMatchesCompiledExample`.
+The worked example is
+`great-works/homer-the-iliad/homer-the-iliad.bundle.json`. It uses the same
+authored bundle path as every other Great Works publication; the server has no
+compiled-in reading library.
 
 ## Work
 
