@@ -26,6 +26,7 @@ export function renderAppHeader({
   xpAction = "profile",
   tutorAction = "open-general-tutor",
   tutorLabel = "Chat with Tutor",
+  tutorDisabled = false,
   courseActions = "",
   navigationOpen = false,
 } = {}) {
@@ -39,8 +40,7 @@ export function renderAppHeader({
     </button>
     <div class="app-header-actions">
       ${courseActions ? `<div class="app-course-actions" aria-label="Course tools">${courseActions}</div>` : ""}
-      <button class="app-xp-control" data-action="${escapeHTML(xpAction)}" type="button" aria-label="${xpValue} experience points. Open progress."><span aria-hidden="true">✦</span><strong>${xpValue}</strong><span>XP</span></button><button class="app-circle-control app-tutor-control" data-action="${escapeHTML(tutorAction)}" type="button" aria-label="${escapeHTML(tutorLabel)}" title="${escapeHTML(tutorLabel)}">?</button>
+      <button class="app-xp-control" data-action="${escapeHTML(xpAction)}" type="button" aria-label="${xpValue} experience points. Open progress."><span aria-hidden="true">✦</span><strong>${xpValue}</strong><span>XP</span></button><button class="app-circle-control app-tutor-control" data-action="${escapeHTML(tutorAction)}" type="button" aria-label="${escapeHTML(tutorLabel)}" title="${escapeHTML(tutorLabel)}" ${tutorDisabled ? "disabled" : ""}>?</button>
     </div>
   </header>`;
 }
-

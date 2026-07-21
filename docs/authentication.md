@@ -50,6 +50,11 @@ The server creates the learner profile and login account in its configured
 SQLite data directory. If that learner profile already exists, its tenant and
 learning state are preserved while the login account is added.
 
+Newly created password accounts are marked for the short first-login
+onboarding flow. Completing that interview durably clears the marker. The
+schema migration leaves pre-existing accounts unmarked, so an upgrade does not
+force established learners through a new-user tour.
+
 The SHA-256 value is a reusable credential. Do not commit it, log it, paste it
 into chat, or retain it in shell history. On a shared server, prefer running
 this one-time command from a protected administrative shell.

@@ -92,6 +92,15 @@ func ApplyEvent(profile *LearnerProfile, courses map[ID]Course, event Event) err
 		}
 		profile.LearningContract = payload.Contract
 		profile.Constraints = append([]string(nil), payload.Contract.Constraints...)
+	case EventOnboardingCompleted:
+		var payload OnboardingCompletedPayload
+		if err := decodePayload(event.Payload, &payload); err != nil {
+			return err
+		}
+		profile.Onboarding = payload.Onboarding
+		profile.LearningContract = payload.Contract
+		profile.Interests = append([]string(nil), payload.Interests...)
+		profile.Constraints = append([]string(nil), payload.Contract.Constraints...)
 	case EventTodayPlanOverridden:
 		var payload TodayPlanOverriddenPayload
 		if err := decodePayload(event.Payload, &payload); err != nil {

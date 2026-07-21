@@ -42,10 +42,11 @@ var (
 const dummyArgon2idHash = "$argon2id$v=19$m=65536,t=3,p=4$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
 
 type AuthSession struct {
-	Token     string
-	Username  string
-	Principal Principal
-	ExpiresAt time.Time
+	Token              string
+	Username           string
+	Principal          Principal
+	OnboardingRequired bool
+	ExpiresAt          time.Time
 }
 
 type SessionAuthenticator struct {
@@ -67,14 +68,7 @@ func NewSessionAuthenticator(store Store, secureCookies bool) *SessionAuthentica
 }
 
 func (authenticator *SessionAuthenticator) Authenticate(request *http.Request) (Principal, error) {
-	if authenticator == nil {
-		return Principal{}, ErrUnauthenticated
-	}
-	cookie, err := request.Cookie(SessionCookieName)
-	if err != nil || strings.TrimSpace(cookie.Value) == "" {
-		return Principal{}, ErrUnauthenticated
-	}
-	account, err := authenticator.store.accountForAuthSession(hashToken(cookie.Value), time.Now().UTC())
+	account, err := authenticator.accountForRequest(request)
 	if err != nil {
 		return Principal{}, err
 	}
@@ -83,6 +77,17 @@ func (authenticator *SessionAuthenticator) Authenticate(request *http.Request) (
 		return Principal{}, ErrUnauthenticated
 	}
 	return principal, nil
+}
+
+func (authenticator *SessionAuthenticator) accountForRequest(request *http.Request) (userAccountRecord, error) {
+	if authenticator == nil {
+		return userAccountRecord{}, ErrUnauthenticated
+	}
+	cookie, err := request.Cookie(SessionCookieName)
+	if err != nil || strings.TrimSpace(cookie.Value) == "" {
+		return userAccountRecord{}, ErrUnauthenticated
+	}
+	return authenticator.store.accountForAuthSession(hashToken(cookie.Value), time.Now().UTC())
 }
 
 func (authenticator *SessionAuthenticator) Login(username, clientPasswordHash, remoteAddress string, at time.Time) (AuthSession, error) {
@@ -130,7 +135,8 @@ func (authenticator *SessionAuthenticator) Login(username, clientPasswordHash, r
 	}
 	authenticator.limiter.succeeded(limitKey)
 	return AuthSession{
-		Token: token, Username: account.Username, Principal: principalForAccount(account), ExpiresAt: expiresAt,
+		Token: token, Username: account.Username, Principal: principalForAccount(account),
+		OnboardingRequired: account.OnboardingRequired, ExpiresAt: expiresAt,
 	}, nil
 }
 
@@ -198,7 +204,8 @@ func (authenticator *SessionAuthenticator) RegisterLearner(service Service, user
 	if err != nil {
 		return LearnerProfile{}, err
 	}
-	if err := authenticator.store.createUserAccount(username, profile.LearnerID, passwordHash, service.now()); err != nil {
+	onboardingRequired := !learnerOnboardingCompleted(profile.Onboarding)
+	if err := authenticator.store.createUserAccount(username, profile.LearnerID, passwordHash, onboardingRequired, service.now()); err != nil {
 		return LearnerProfile{}, err
 	}
 	return profile, nil

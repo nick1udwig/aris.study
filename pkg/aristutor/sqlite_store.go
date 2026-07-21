@@ -17,7 +17,7 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-const sqliteSchemaVersion = 19
+const sqliteSchemaVersion = 20
 const sqlTimeLayout = "2006-01-02T15:04:05.000000000Z07:00"
 
 type storeState struct {
@@ -368,6 +368,9 @@ var sqliteMigrations = map[int][]string{
 			FOREIGN KEY (username) REFERENCES user_accounts(username) ON DELETE CASCADE
 		)`,
 		`CREATE INDEX auth_sessions_expiry_idx ON auth_sessions(expires_at)`,
+	},
+	20: {
+		`ALTER TABLE user_accounts ADD COLUMN onboarding_required INTEGER NOT NULL DEFAULT 0`,
 	},
 }
 
@@ -978,7 +981,7 @@ func (s Store) appendEvent(event Event, expectedPlanningRevision *int64) (bool, 
 
 func eventAffectsQueuePlanning(eventType EventType) bool {
 	switch eventType {
-	case EventQueuePlanned, EventContentServed, EventWorkProgressed, EventLessonBetStarted, EventProblemAnswered, EventActivityAssessed, EventAssessmentAdjudicated, EventAssistanceRecorded, EventLessonCompleted, EventLessonFailed, EventReviewCompleted, EventDiagnosticStarted, EventDiagnosticAnswered, EventDiagnosticCancelled, EventRemediationStarted, EventRemediationResolved, EventLearningContractUpdated:
+	case EventQueuePlanned, EventContentServed, EventWorkProgressed, EventLessonBetStarted, EventProblemAnswered, EventActivityAssessed, EventAssessmentAdjudicated, EventAssistanceRecorded, EventLessonCompleted, EventLessonFailed, EventReviewCompleted, EventDiagnosticStarted, EventDiagnosticAnswered, EventDiagnosticCancelled, EventRemediationStarted, EventRemediationResolved, EventLearningContractUpdated, EventOnboardingCompleted:
 		return true
 	default:
 		return false
@@ -1004,6 +1007,9 @@ func ensureLearnerRow(tx *sql.Tx, learnerID ID, createdAt time.Time) error {
 
 func projectQueryableEvent(tx *sql.Tx, event Event) error {
 	switch event.Type {
+	case EventOnboardingCompleted:
+		_, err := tx.Exec(`UPDATE user_accounts SET onboarding_required = 0 WHERE learner_id = ?`, event.LearnerID)
+		return err
 	case EventSessionStarted:
 		startedAt := event.At
 		if value, ok := event.Payload["started_at"].(string); ok {
@@ -1262,6 +1268,7 @@ func loadLearner(reader sqlReader, learnerID ID) (LearnerProfile, error) {
 		PlacementHypotheses map[string]PlacementHypothesis `json:"placement_hypotheses"`
 		ActivityProgress    map[string]ActivityProgress    `json:"activity_progress"`
 		LearningContract    LearningContract               `json:"learning_contract"`
+		Onboarding          LearnerOnboarding              `json:"onboarding"`
 		Rewards             RewardState                    `json:"rewards"`
 	}
 	if err := unmarshalJSONColumn(learningStateJSON, &learningState); err != nil {
@@ -1299,6 +1306,7 @@ func loadLearner(reader sqlReader, learnerID ID) (LearnerProfile, error) {
 	if learningState.LearningContract.Version > 0 {
 		profile.LearningContract = learningState.LearningContract
 	}
+	profile.Onboarding = learningState.Onboarding
 	profile.Rewards = learningState.Rewards
 
 	rows, err := reader.Query(`
@@ -1459,8 +1467,9 @@ func saveLearner(tx *sql.Tx, profile LearnerProfile, fallbackCreatedAt time.Time
 		PlacementHypotheses map[string]PlacementHypothesis `json:"placement_hypotheses"`
 		ActivityProgress    map[string]ActivityProgress    `json:"activity_progress"`
 		LearningContract    LearningContract               `json:"learning_contract"`
+		Onboarding          LearnerOnboarding              `json:"onboarding"`
 		Rewards             RewardState                    `json:"rewards"`
-	}{profile.Diagnostics, profile.Remediations, profile.LessonBets, profile.CapabilityState, profile.PlacementHypotheses, profile.ActivityProgress, profile.LearningContract, profile.Rewards})
+	}{profile.Diagnostics, profile.Remediations, profile.LessonBets, profile.CapabilityState, profile.PlacementHypotheses, profile.ActivityProgress, profile.LearningContract, profile.Onboarding, profile.Rewards})
 	if err != nil {
 		return err
 	}

@@ -70,6 +70,11 @@ export const api = {
       method: "PUT",
       body: JSON.stringify(contract),
     }),
+  completeOnboarding: (learnerID, onboarding) =>
+    request(`/learners/${segment(learnerID)}/onboarding`, {
+      method: "PUT",
+      body: JSON.stringify(onboarding),
+    }),
   today: (learnerID, minutes = 0) =>
     request(`/learners/${segment(learnerID)}/today${minutes ? `?minutes=${encodeURIComponent(minutes)}` : ""}`),
   startToday: (learnerID, selection) =>

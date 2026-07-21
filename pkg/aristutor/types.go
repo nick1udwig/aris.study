@@ -370,6 +370,7 @@ type LearnerProfile struct {
 	PlacementHypotheses map[string]PlacementHypothesis `json:"placement_hypotheses"`
 	ActivityProgress    map[string]ActivityProgress    `json:"activity_progress"`
 	LearningContract    LearningContract               `json:"learning_contract"`
+	Onboarding          LearnerOnboarding              `json:"onboarding"`
 	Queues              map[ID]LessonQueue             `json:"queues"`
 	Notes               map[ID][]LearnerNote           `json:"notes,omitempty"`
 	Diagnostics         map[ID]DiagnosticRecord        `json:"diagnostics,omitempty"`
@@ -567,6 +568,7 @@ const (
 	EventContentReportStatusChanged EventType = "content_report_status_changed"
 	EventNoteAdded                  EventType = "note_added"
 	EventLearningContractUpdated    EventType = "learning_contract_updated"
+	EventOnboardingCompleted        EventType = "onboarding_completed"
 	EventTodayPlanOverridden        EventType = "today_plan_overridden"
 	EventActivityAttemptStarted     EventType = "activity_attempt_started"
 	EventActivityStageSubmitted     EventType = "activity_stage_submitted"
@@ -601,6 +603,12 @@ type LearnerCreatedPayload struct {
 
 type LearningContractUpdatedPayload struct {
 	Contract LearningContract `json:"contract"`
+}
+
+type OnboardingCompletedPayload struct {
+	Onboarding LearnerOnboarding `json:"onboarding"`
+	Contract   LearningContract  `json:"learning_contract"`
+	Interests  []string          `json:"interests,omitempty"`
 }
 
 type LessonCompletedPayload struct {
