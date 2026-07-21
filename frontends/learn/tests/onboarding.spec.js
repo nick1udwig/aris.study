@@ -8,6 +8,8 @@ test("a first login completes the three-step course and goals interview", async 
   ];
   let onboardingRequest = null;
   let todayRequestCount = 0;
+  let releaseOnboardingResponse;
+  const onboardingResponseGate = new Promise((resolve) => { releaseOnboardingResponse = resolve; });
   const profile = {
     learner_id: "learner",
     capability_state: {},
@@ -66,6 +68,7 @@ test("a first login completes the three-step course and goals interview", async 
     }
     if (pathname === "/learners/learner/onboarding") {
       onboardingRequest = request.postDataJSON();
+      await onboardingResponseGate;
       const completed = {
         version: 1,
         completed: true,
@@ -127,7 +130,11 @@ test("a first login completes the three-step course and goals interview", async 
   await page.getByLabel("What do you want to learn or be able to do?").fill("Understand a small compiler");
   await page.locator('input[name="course_ids"][value="compiler"]').check();
   await page.getByLabel("Anything missing that you’d like us to offer?").fill("Ancient Greek\nRhetoric");
+  const submittedDialog = await page.locator("[data-onboarding-dialog]").elementHandle();
   await page.getByRole("button", { name: /Finish and see Today/ }).click();
+  await expect(page.getByRole("button", { name: /Saving your plan/ })).toBeVisible();
+  expect(await submittedDialog.evaluate((element) => element.isConnected)).toBe(true);
+  releaseOnboardingResponse();
 
   await expect(page.locator("[data-onboarding-dialog]")).toHaveCount(0);
   await expect(page.locator(".dashboard-main")).toBeVisible();

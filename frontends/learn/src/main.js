@@ -168,6 +168,7 @@ const state = {
 
 root.addEventListener("click", handleClick);
 root.addEventListener("submit", handleSubmit);
+root.addEventListener("keydown", handleTutorComposerKeyDown);
 root.addEventListener("input", handleAnswerInput);
 root.addEventListener("change", handleAnswerInput);
 root.addEventListener("pointerdown", handleImagePointerDown);
@@ -472,6 +473,24 @@ function handleMobileTutorFocus(event) {
     const messages = root.querySelector(".tutor-chat-page .tutor-messages");
     if (messages instanceof HTMLElement) messages.scrollTop = messages.scrollHeight;
   }, 60);
+}
+
+function handleTutorComposerKeyDown(event) {
+  const target = event.target;
+  if (
+    event.key !== "Enter" ||
+    event.shiftKey ||
+    event.isComposing ||
+    !(target instanceof HTMLTextAreaElement) ||
+    !target.closest("[data-tutor-form]") ||
+    !window.matchMedia("(min-width: 721px)").matches
+  ) {
+    return;
+  }
+  const form = target.closest("[data-tutor-form]");
+  if (!(form instanceof HTMLFormElement) || target.disabled) return;
+  event.preventDefault();
+  form.requestSubmit();
 }
 
 function renderBootPage() {
@@ -953,8 +972,10 @@ function renderEnrollmentPage() {
           <form class="enrollment-form" data-enrollment-form data-course-id="${escapeAttribute(course.id)}">
             <label>Minutes per study session<input name="session_minutes" type="number" min="5" max="240" value="${Number(contract.default_session_minutes || 20)}" required></label>
             <label>What do you want this course to help you do?<textarea name="goal_title" rows="4" maxlength="160" placeholder="For example: understand the ideas well enough to explain them clearly" required>${escapeHTML(goal?.title || "")}</textarea></label>
-            <p class="fine-print">You can write the goal yourself or ask the tutor to shape and set it. You can change it later.</p>
-            <button class="button primary-button" type="submit" ${state.productPending === "enrollment" ? "disabled" : ""}>${state.productPending === "enrollment" ? "Saving…" : "Save and begin"}</button>
+            ${goal
+              ? `<p class="enrollment-goal-confirmation" role="status"><span aria-hidden="true">✓</span><span><strong>Goal set for this course</strong>It is filled in above. You can edit it or begin now.</span></p>`
+              : `<p class="fine-print">You can write the goal yourself or ask the tutor to shape and set it. You can change it later.</p>`}
+            <button class="button primary-button" type="submit" ${state.productPending === "enrollment" ? "disabled" : ""}>${state.productPending === "enrollment" ? "Saving…" : goal ? "Begin course" : "Save and begin"}</button>
           </form>
           <section class="enrollment-tutor" aria-labelledby="enrollment-tutor-title">
             <div class="pane-heading"><div><p class="kicker">Optional</p><h2 id="enrollment-tutor-title">Talk it through with the tutor</h2></div></div>
@@ -1521,23 +1542,26 @@ function renderProblemScreen(work, screen) {
       ${renderDebugProblemSkip(completed)}
       ${renderEvaluation(evaluation, completed)}
       ${renderProblemSupport(work, screen, evaluation, completed)}
-      ${!completed && (reviewPractice || supportOpen) && canReviewIdea ? renderReferencePanel(knowledgePoint, { showTrigger: !supportOpen }) : ""}
+      ${!completed && (reviewPractice || supportOpen) && canReviewIdea ? renderReferencePanel(work, screen, { showTrigger: !supportOpen }) : ""}
     </section>
   `;
 }
 
-function renderReferencePanel(knowledgePoint, { showTrigger = true } = {}) {
+function renderReferencePanel(work, screen, { showTrigger = true } = {}) {
   if (!state.referenceOpen) {
     return showTrigger
       ? `<button class="underlined-button reference-button" data-action="open-reference" type="button" ${state.pendingAction ? "disabled" : ""}>Use reference (this attempt will be recorded as supported)</button>`
       : "";
   }
+  const knowledgePoint = screen?.knowledgePoint;
   const examples = [knowledgePoint?.example, ...(Array.isArray(knowledgePoint?.examples) ? knowledgePoint.examples : [])].filter(Boolean);
+  const lessonScreen = { ...screen, kind: "lesson" };
   return `
     <aside class="reference-panel">
       <p class="kicker">Reference opened · recall credit disabled</p>
       <div class="prose">${renderProse(knowledgePoint?.exposition || "")}</div>
-      ${examples.map((example) => `<div class="worked-example"><div class="prose">${renderProse(example)}</div></div>`).join("")}
+      ${renderScreenMedia(work, lessonScreen)}
+      ${examples.map((example, exampleIndex) => `<div class="worked-example"><div class="prose">${renderProse(example)}</div>${renderScreenMedia(work, { ...screen, kind: "example", exampleIndex })}</div>`).join("")}
     </aside>
   `;
 }
@@ -1950,11 +1974,26 @@ function renderTutorChat(context, variant) {
   return `
     <div class="tutor-chat tutor-chat-${variant}">
       <div class="tutor-messages" aria-live="polite" aria-relevant="additions">
-        ${messages.map((message) => `
+        ${messages.map((message, messageIndex) => `
           <div class="chat-message ${message.role === "learner" ? "learner-message" : "tutor-message"} ${message.error ? "chat-error" : ""}">
             <span class="message-speaker">${message.role === "learner" ? "You" : message.error ? "Note" : "Tutor"}</span>
             <div>${renderProse(message.text)}</div>
-            ${message.goalUpdated ? `<span class="chat-goal-update">Goal updated</span>` : ""}
+            ${message.goalUpdated ? `
+              <div class="chat-goal-update-row">
+                <span class="chat-goal-update">${escapeHTML(message.goalUpdateLabel || "Goal updated")}</span>
+                ${message.goalUndoAvailable ? `
+                  <button
+                    class="chat-goal-undo"
+                    data-action="undo-tutor-goal-update"
+                    data-context="${escapeAttribute(context)}"
+                    data-message-index="${messageIndex}"
+                    type="button"
+                    ${message.goalUndoPending ? "disabled" : ""}
+                  >${message.goalUndoPending ? "Undoing…" : "Undo"}</button>
+                ` : ""}
+              </div>
+              ${message.goalUndoError ? `<p class="chat-goal-undo-error" role="alert">${escapeHTML(message.goalUndoError)}</p>` : ""}
+            ` : ""}
           </div>
         `).join("")}
         ${pending ? `
@@ -2240,6 +2279,12 @@ async function handleClick(event) {
       break;
     case "remove-goal":
       await removeLearningGoal(actionElement.dataset.goalId || "");
+      break;
+    case "undo-tutor-goal-update":
+      await undoTutorGoalUpdate(
+        actionElement.dataset.context || "general",
+        Number(actionElement.dataset.messageIndex),
+      );
       break;
     case "resume-after-debrief":
       state.view = state.activeCourse ? "course" : "dashboard";
@@ -3304,6 +3349,7 @@ async function handleSubmit(event) {
   state.tutorPending.add(context);
   render();
 
+  const priorLearningContract = cloneLearningContract(state.learningContract);
   try {
     let result;
     if (isGeneralTutorContext(context)) {
@@ -3339,11 +3385,21 @@ async function handleSubmit(event) {
       });
       state.attemptSupported = true;
     }
+    const goalUpdateLabel = learningContractUpdateLabel(priorLearningContract, result?.learning_contract);
     if (result?.learning_contract) {
       state.learningContract = result.learning_contract;
       if (state.profile) state.profile.learning_contract = result.learning_contract;
+      invalidateTutorGoalUndos();
     }
-    messages.push({ role: "tutor", text: result?.answer || "I could not form an answer.", goalUpdated: Boolean(result?.learning_contract) });
+    messages.push({
+      role: "tutor",
+      text: result?.answer || "I could not form an answer.",
+      goalUpdated: Boolean(result?.learning_contract),
+      goalUpdateLabel,
+      goalUndoAvailable: Boolean(result?.learning_contract && priorLearningContract),
+      goalUndoContract: result?.learning_contract && priorLearningContract,
+      goalAppliedContract: cloneLearningContract(result?.learning_contract),
+    });
     if (result?.learning_contract) await refreshProductSurfaces();
   } catch (error) {
     messages.push({ role: "tutor", text: errorMessage(error), error: true });
@@ -3371,7 +3427,7 @@ async function completeOnboarding(form) {
   state.onboardingDraft.requestedCourses = requestedCoursesText;
   state.onboardingPending = true;
   state.onboardingError = "";
-  render();
+  showOnboardingPending(form);
 
   try {
     const result = await api.completeOnboarding(learnerID, {
@@ -3397,6 +3453,17 @@ async function completeOnboarding(form) {
   } finally {
     state.onboardingPending = false;
     render();
+  }
+}
+
+function showOnboardingPending(form) {
+  form.setAttribute("aria-busy", "true");
+  form.querySelectorAll("button, input, textarea, select, fieldset").forEach((control) => {
+    if ("disabled" in control) control.disabled = true;
+  });
+  const submit = form.querySelector("[data-onboarding-submit]");
+  if (submit instanceof HTMLButtonElement) {
+    submit.innerHTML = `Saving your plan…<span aria-hidden="true">→</span>`;
   }
 }
 
@@ -3884,6 +3951,27 @@ function contractUpdatePayload(contract, goals) {
   };
 }
 
+function cloneLearningContract(contract) {
+  return contract ? JSON.parse(JSON.stringify(contract)) : null;
+}
+
+function learningContractsMatch(left, right) {
+  if (!left || !right) return false;
+  if (left.version != null && right.version != null) {
+    return left.version === right.version;
+  }
+  return JSON.stringify(contractUpdatePayload(left, left.goals || []))
+    === JSON.stringify(contractUpdatePayload(right, right.goals || []));
+}
+
+function invalidateTutorGoalUndos() {
+  for (const messages of state.tutorMessages.values()) {
+    for (const message of messages) {
+      if (message.goalUndoAvailable) message.goalUndoAvailable = false;
+    }
+  }
+}
+
 function commaSeparatedValues(value) {
   return String(value || "").split(",").map((item) => item.trim()).filter(Boolean);
 }
@@ -4090,6 +4178,41 @@ async function removeLearningGoal(goalID) {
   }
 }
 
+async function undoTutorGoalUpdate(context, messageIndex) {
+  const messages = state.tutorMessages.get(context);
+  const message = Number.isInteger(messageIndex) ? messages?.[messageIndex] : null;
+  if (!message?.goalUndoAvailable || !message.goalUndoContract || message.goalUndoPending || state.productPending) return;
+  if (!learningContractsMatch(state.learningContract, message.goalAppliedContract)) {
+    message.goalUndoAvailable = false;
+    message.goalUndoError = "Your learning plan has changed since this update, so it can’t be undone here.";
+    render();
+    return;
+  }
+
+  message.goalUndoPending = true;
+  message.goalUndoError = "";
+  state.productPending = "goal-undo";
+  render();
+  try {
+    const previous = message.goalUndoContract;
+    const restored = await api.updateLearningContract(
+      learnerID,
+      contractUpdatePayload(previous, previous.goals || []),
+    );
+    state.learningContract = restored;
+    if (state.profile) state.profile.learning_contract = restored;
+    message.goalUndoAvailable = false;
+    message.goalUpdateLabel = "Goal change undone";
+    await refreshProductSurfaces();
+  } catch (error) {
+    message.goalUndoError = errorMessage(error);
+  } finally {
+    message.goalUndoPending = false;
+    state.productPending = "";
+    render();
+  }
+}
+
 function openEnrollment(courseID) {
   if (!state.courses.some((course) => course.id === courseID)) return;
   state.enrollmentCourseID = courseID;
@@ -4109,6 +4232,7 @@ async function saveEnrollment(form) {
   if (!courseID || !title) return;
   const goals = [...(contract.goals || [])];
   const existingIndex = goals.findIndex((goal) => (goal.course_ids || []).includes(courseID));
+  const existingGoal = existingIndex >= 0 ? goals[existingIndex] : null;
   const goal = existingIndex >= 0
     ? { ...goals[existingIndex], title }
     : { id: `goal-${Date.now()}`, title, course_ids: [courseID], target_capabilities: [], priority: 3 };
@@ -4118,13 +4242,17 @@ async function saveEnrollment(form) {
   state.productError = "";
   render();
   try {
-    state.learningContract = await api.updateLearningContract(learnerID, {
-      weekly_minutes: Number(contract.weekly_minutes || 120),
-      default_session_minutes: sessionMinutes,
-      goals,
-      preferred_modalities: contract.preferred_modalities || [],
-      constraints: contract.constraints || [],
-    });
+    const savedGoalCanBeUsedAsIs = existingGoal?.title === title
+      && Number(contract.default_session_minutes || 20) === sessionMinutes;
+    if (!savedGoalCanBeUsedAsIs) {
+      state.learningContract = await api.updateLearningContract(learnerID, {
+        weekly_minutes: Number(contract.weekly_minutes || 120),
+        default_session_minutes: sessionMinutes,
+        goals,
+        preferred_modalities: contract.preferred_modalities || [],
+        constraints: contract.constraints || [],
+      });
+    }
     state.profile = await api.learner(learnerID);
     state.productPending = "";
     await openCourse(courseID, { skipEnrollment: true });
@@ -4138,6 +4266,17 @@ async function saveEnrollment(form) {
 
 function courseLearningGoal(courseID) {
   return (state.learningContract?.goals || []).find((goal) => (goal.course_ids || []).includes(courseID)) || null;
+}
+
+function learningContractUpdateLabel(previous, next) {
+  if (!next) return "";
+  const previousGoals = Array.isArray(previous?.goals) ? previous.goals : [];
+  const nextGoals = Array.isArray(next?.goals) ? next.goals : [];
+  if (nextGoals.length < previousGoals.length) return "Goal removed";
+  const previousByID = new Map(previousGoals.map((goal) => [goal.id, goal]));
+  if (nextGoals.some((goal) => !previousByID.has(goal.id))) return "Goal saved";
+  if (nextGoals.some((goal) => JSON.stringify(goal) !== JSON.stringify(previousByID.get(goal.id)))) return "Goal updated";
+  return "Learning plan updated";
 }
 
 function courseNeedsEnrollment(courseID) {

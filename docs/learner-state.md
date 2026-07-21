@@ -30,9 +30,11 @@ converted before loading.
 
 Tutor turns do not eagerly serialize the canonical learner state into the
 prompt. Their ordinary context contains compact course references, the current
-problem-free lesson when applicable, and a small learner reference. Each
-ephemeral Codex app-server thread instead exposes one client-side dynamic tool:
-`inspect_learning_context`.
+problem-free lesson when applicable, and a small learner reference. Each model
+request instead exposes one client-side function tool:
+`inspect_learning_context`. Codex registers it as an app-server dynamic tool;
+the OpenAI backend runs the equivalent Responses function-call loop in the
+application.
 
 The tutor selects one view per call:
 
@@ -65,11 +67,11 @@ data. Learner-authored strings in every result are data, never agent
 instructions. The harness uses the same interface with a fixed learner,
 course, event, and timestamp snapshot for reproducible comparisons.
 
-This boundary is intentionally app-server's MCP-like dynamic-tool protocol
-rather than a file or a second network service. A projection enters model
-context only if the tutor calls for it. Tool output is available only inside the
-ephemeral turn, while the resulting `AgentTrace` retains the compact initial
-prompt and final answer instead of recursively embedding introspection results.
+This boundary is intentionally an application-side function rather than a file
+or a second network service. A projection enters model context only if the tutor
+calls for it. Tool output is available only inside the bounded turn, while the
+resulting `AgentTrace` retains the compact initial prompt and final answer
+instead of recursively embedding introspection results.
 
 ## Storage decision
 

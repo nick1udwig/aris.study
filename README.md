@@ -23,7 +23,7 @@ The current implementation focuses on:
   adversarial evaluator checks, immutable model/skill provenance, and optional
   asynchronous runtime replenishment
 - one release-qualified edge model for local and cross-course relationships
-- a Codex app-server planner boundary for lesson-queue decisions
+- a provider-neutral LLM boundary with Codex and OpenAI Responses backends
 - a CLI and graph viewer for exercising and debugging backend data
 
 ## Frontends
@@ -108,12 +108,16 @@ Studio and Great Works are documented in [`docs/studio.md`](docs/studio.md) and
 and deployment thresholds are documented in
 [`docs/evaluation-and-launch.md`](docs/evaluation-and-launch.md).
 
-The backend uses `codex app-server` for queue planning, tutoring, and written
-answer evaluation. Queue population uses `--model gpt-5.6-sol --effort xhigh`
-by default. Tutor chat and written-answer evaluation use
-`--tutor-model gpt-5.6-sol --tutor-effort medium` by default. If the local
-sandbox cannot write Codex state under `~/.codex`, run the server with the
-necessary local permissions.
+The backend uses `codex app-server` by default for local development. Queue
+population uses `--model gpt-5.6-sol --effort xhigh`; tutor chat and written
+answer evaluation use `--tutor-model gpt-5.6-sol --tutor-effort medium`.
+Select the OpenAI Responses API for a server deployment with
+`OPENAI_API_KEY=... --llm-provider openai`. The same provider boundary covers
+Studio, scaffolding, and opt-in fresh-item generation. Configuration, retention,
+retry, tool-call, tracing, and extension details are in
+[`docs/llm-backends.md`](docs/llm-backends.md). If the local Codex sandbox
+cannot write state under `~/.codex`, run the default development backend with
+the necessary local permissions.
 
 Runtime problem-bank replenishment is opt-in because it can spend model tokens.
 Enable it on `serve` (or `dev-serve`) and choose the exact authoring model and

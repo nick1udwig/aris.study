@@ -11,6 +11,10 @@ test("a stuck learner can scaffold, review the idea, and switch to an equivalent
   const work = {
     queue: { id: "queue", course_id: "support", session_id: "session", items: [queueItem] },
     item: queueItem,
+    media_assets: [
+      { id: "lesson-diagram", kind: "image", alt: "Relevant evidence map" },
+      { id: "example-diagram", kind: "image", alt: "Rainfall comparison" },
+    ],
     node: {
       id: "supported-lesson",
       title: "Reasoning with support",
@@ -19,6 +23,8 @@ test("a stuck learner can scaffold, review the idea, and switch to an equivalent
         title: "Choose relevant evidence",
         exposition: "Relevant evidence directly bears on the claim being tested.",
         example: "For a claim about rainfall, compare measurements from the same place and period.",
+        media: [{ asset_id: "lesson-diagram", caption: "Map evidence to the claim." }],
+        example_media: [{ example_index: 0, media: [{ asset_id: "example-diagram" }] }],
         problems: [
           {
             id: "first-question",
@@ -127,6 +133,9 @@ test("a stuck learner can scaffold, review the idea, and switch to an equivalent
 
   await support.getByRole("button", { name: "Review the lesson idea" }).click();
   await expect(page.getByText("For a claim about rainfall, compare measurements", { exact: false })).toBeVisible();
+  const reference = page.locator(".reference-panel");
+  await expect(reference.getByRole("button", { name: "Open full-screen image: Relevant evidence map" })).toBeVisible();
+  await expect(reference.getByRole("button", { name: "Open full-screen image: Rainfall comparison" })).toBeVisible();
   expect(assistanceRequests[0]).toMatchObject({
     kind: "reference_opened",
     level: 3,
@@ -232,7 +241,7 @@ test("course tutor follows the current page and accepted answers hide the open r
   let tutor = page.getByRole("dialog", { name: "Ask about this course page" });
   await expect(tutor.getByRole("button", { name: "Back to course" })).toBeVisible();
   await tutor.getByLabel("Ask about this lesson").fill("Clarify this lesson page.");
-  await tutor.getByRole("button", { name: "Send question" }).click();
+  await tutor.getByLabel("Ask about this lesson").press("Enter");
   await tutor.getByRole("button", { name: "Back to course" }).click();
   expect(tutorRequests[0]).toMatchObject({ screen_index: 0, knowledge_point_id: "context-kp", question: "Clarify this lesson page." });
 

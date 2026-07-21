@@ -32,8 +32,10 @@ review model. Reasoning is separately configurable with `--effort`,
 `--review-effort`, and `--evaluator-effort`.
 
 `--skill` accepts a name under `<cwd>/skills`, a skill directory, or an exact
-`SKILL.md` path. The author receives the selected instructions and can read
-their referenced files. Provenance records the skill name and path plus a
+`SKILL.md` path. The author receives the selected instructions and every
+snapshotted referenced file: Codex reads a temporary materialized workspace,
+while a remote API receives the files explicitly as model context. Provenance
+records the skill name and path plus a
 SHA-256 over its regular policy files (excluding standard VCS, dependency, and
 bytecode-cache directories), so a changed reference is a different authoring
 policy. Skill trees containing symlinks are rejected.

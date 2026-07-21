@@ -1,6 +1,7 @@
 # Tutor model comparison harness
 
-The harness replays one fixed trajectory against one or more Codex tutor models without writing learner events. It produces:
+The harness replays one fixed trajectory against one or more models on the
+selected LLM backend without writing learner events. It produces:
 
 - a self-contained, system-light/dark HTML report with model outputs aligned side by side;
 - a JSON report for programmatic diffs;
@@ -41,6 +42,10 @@ events, catalog, or problem-free course content on demand. None of those full
 projections is embedded in the exact initial prompt shown in the report, and a
 single report timestamp is used for every model's snapshot.
 
-The harness deliberately calls the same prompt builders and Codex app-server tutor/evaluator implementations as the application. It does not call HTTP endpoints or write learner events to `.aris.study/aris.study.db`.
+The harness deliberately calls the same prompt builders and provider-neutral
+tutor/evaluator implementations as the application. Use `--llm-provider
+openai` with `OPENAI_API_KEY` to exercise Responses instead of the default Codex
+app-server backend. It does not call learner HTTP endpoints or write learner
+events to `.aris.study/aris.study.db`.
 
 Reports contain unredacted course context, rubrics, sample answers, prompts, and model output. Treat them as debugging artifacts rather than learner-facing pages.

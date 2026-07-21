@@ -728,6 +728,10 @@ type TutorAskedPayload struct {
 	ScreenIndex      int    `json:"screen_index,omitempty"`
 	Tutor            string `json:"tutor,omitempty"`
 	ContentVersion   string `json:"content_version,omitempty"`
+	GoalIntent       string `json:"goal_intent,omitempty"`
+	GoalEvidence     string `json:"goal_evidence,omitempty"`
+	GoalOperation    string `json:"goal_operation,omitempty"`
+	GoalApplied      bool   `json:"goal_applied,omitempty"`
 }
 
 type ReviewCompletedPayload struct {
@@ -964,12 +968,30 @@ type TutorGoalAction struct {
 	Priority   int    `json:"priority,omitempty"`
 }
 
+type TutorGoalIntent string
+
+const (
+	TutorGoalIntentDiscuss TutorGoalIntent = "discuss"
+	TutorGoalIntentPropose TutorGoalIntent = "propose"
+	TutorGoalIntentSave    TutorGoalIntent = "save"
+	TutorGoalIntentRevise  TutorGoalIntent = "revise"
+	TutorGoalIntentRemove  TutorGoalIntent = "remove"
+	TutorGoalIntentStatus  TutorGoalIntent = "status"
+	TutorGoalIntentClarify TutorGoalIntent = "clarify"
+)
+
+type TutorGoalDecision struct {
+	Intent   TutorGoalIntent `json:"intent"`
+	Evidence string          `json:"evidence"`
+	Action   TutorGoalAction `json:"action"`
+}
+
 type TutorAnswer struct {
 	Answer           string                  `json:"answer"`
 	Tutor            string                  `json:"tutor"`
 	LearningContract *LearningContract       `json:"learning_contract,omitempty"`
 	ContentSupply    []FreshItemSupplyStatus `json:"content_supply,omitempty"`
-	GoalAction       *TutorGoalAction        `json:"-"`
+	GoalDecision     *TutorGoalDecision      `json:"-"`
 	AgentTrace       AgentTrace              `json:"agent_trace,omitempty"`
 }
 
