@@ -2,6 +2,7 @@ package arisstudy
 
 import (
 	"crypto/rand"
+	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/base64"
 	"encoding/hex"
@@ -17,16 +18,20 @@ import (
 )
 
 const (
-	SessionCookieName      = "aris_study_session"
-	defaultSessionDuration = 7 * 24 * time.Hour
-	argonMemoryKiB         = 64 * 1024
-	argonIterations        = 3
-	argonParallelism       = 4
-	argonSaltBytes         = 16
-	argonKeyBytes          = 32
-	maximumLoginFailures   = 5
-	loginFailureWindow     = 15 * time.Minute
-	maximumPasswordHashes  = 2
+	SessionCookieName           = "aris_study_session"
+	SecureSessionCookieName     = "__Host-aris_study_session"
+	defaultSessionDuration      = 7 * 24 * time.Hour
+	argonMemoryKiB              = 64 * 1024
+	argonIterations             = 3
+	argonParallelism            = 4
+	argonSaltBytes              = 16
+	argonKeyBytes               = 32
+	maximumLoginFailures        = 5
+	maximumAccountLoginFailures = 10
+	maximumAddressLoginFailures = 50
+	maximumTrackedLoginFailures = 10_000
+	loginFailureWindow          = 15 * time.Minute
+	maximumPasswordHashes       = 2
 )
 
 var (
@@ -50,20 +55,24 @@ type AuthSession struct {
 }
 
 type SessionAuthenticator struct {
-	store         Store
-	secureCookies bool
-	duration      time.Duration
-	limiter       *loginRateLimiter
-	hashSlots     chan struct{}
+	store          Store
+	secureCookies  bool
+	duration       time.Duration
+	limiter        *loginRateLimiter
+	accountLimiter *loginRateLimiter
+	addressLimiter *loginRateLimiter
+	hashSlots      chan struct{}
 }
 
 func NewSessionAuthenticator(store Store, secureCookies bool) *SessionAuthenticator {
 	return &SessionAuthenticator{
-		store:         store,
-		secureCookies: secureCookies,
-		duration:      defaultSessionDuration,
-		limiter:       &loginRateLimiter{failures: map[string]loginFailures{}},
-		hashSlots:     make(chan struct{}, maximumPasswordHashes),
+		store:          store,
+		secureCookies:  secureCookies,
+		duration:       defaultSessionDuration,
+		limiter:        newLoginRateLimiter(maximumLoginFailures),
+		accountLimiter: newLoginRateLimiter(maximumAccountLoginFailures),
+		addressLimiter: newLoginRateLimiter(maximumAddressLoginFailures),
+		hashSlots:      make(chan struct{}, maximumPasswordHashes),
 	}
 }
 
@@ -83,11 +92,11 @@ func (authenticator *SessionAuthenticator) accountForRequest(request *http.Reque
 	if authenticator == nil {
 		return userAccountRecord{}, ErrUnauthenticated
 	}
-	cookie, err := request.Cookie(SessionCookieName)
-	if err != nil || strings.TrimSpace(cookie.Value) == "" {
+	token, err := authenticator.sessionToken(request)
+	if err != nil {
 		return userAccountRecord{}, ErrUnauthenticated
 	}
-	return authenticator.store.accountForAuthSession(hashToken(cookie.Value), time.Now().UTC())
+	return authenticator.store.accountForAuthSession(hashToken(token), time.Now().UTC())
 }
 
 func (authenticator *SessionAuthenticator) Login(username, clientPasswordHash, remoteAddress string, at time.Time) (AuthSession, error) {
@@ -96,7 +105,12 @@ func (authenticator *SessionAuthenticator) Login(username, clientPasswordHash, r
 	}
 	username = strings.TrimSpace(username)
 	limitKey := loginLimitKey(username, remoteAddress)
-	if !authenticator.limiter.allowed(limitKey, at) {
+	accountLimitKey := loginAccountLimitKey(username)
+	addressLimitKey := loginAddressLimitKey(remoteAddress)
+	pairAllowed := authenticator.limiter.allowed(limitKey, at)
+	accountAllowed := authenticator.accountLimiter.allowed(accountLimitKey, at)
+	addressAllowed := authenticator.addressLimiter.allowed(addressLimitKey, at)
+	if !pairAllowed || !accountAllowed || !addressAllowed {
 		return AuthSession{}, ErrLoginRateLimited
 	}
 	if !authenticator.acquireHashSlot() {
@@ -105,7 +119,11 @@ func (authenticator *SessionAuthenticator) Login(username, clientPasswordHash, r
 	defer authenticator.releaseHashSlot()
 
 	passwordInput, passwordInputErr := decodeClientPasswordHash(clientPasswordHash)
-	account, accountErr := authenticator.store.userAccount(username)
+	accountErr := ErrInvalidCredentials
+	var account userAccountRecord
+	if validateUsername(username) == nil {
+		account, accountErr = authenticator.store.userAccount(username)
+	}
 	encodedHash := dummyArgon2idHash
 	if accountErr == nil {
 		encodedHash = account.PasswordHash
@@ -121,6 +139,8 @@ func (authenticator *SessionAuthenticator) Login(username, clientPasswordHash, r
 	}
 	if passwordInputErr != nil || accountErr != nil || verifyErr != nil || !matched {
 		authenticator.limiter.failed(limitKey, at)
+		authenticator.accountLimiter.failed(accountLimitKey, at)
+		authenticator.addressLimiter.failed(addressLimitKey, at)
 		return AuthSession{}, ErrInvalidCredentials
 	}
 
@@ -134,6 +154,7 @@ func (authenticator *SessionAuthenticator) Login(username, clientPasswordHash, r
 		return AuthSession{}, err
 	}
 	authenticator.limiter.succeeded(limitKey)
+	authenticator.accountLimiter.succeeded(accountLimitKey)
 	return AuthSession{
 		Token: token, Username: account.Username, Principal: principalForAccount(account),
 		OnboardingRequired: account.OnboardingRequired, ExpiresAt: expiresAt,
@@ -144,16 +165,16 @@ func (authenticator *SessionAuthenticator) Revoke(request *http.Request) error {
 	if authenticator == nil {
 		return nil
 	}
-	cookie, err := request.Cookie(SessionCookieName)
-	if err != nil || strings.TrimSpace(cookie.Value) == "" {
+	token, err := authenticator.sessionToken(request)
+	if err != nil {
 		return nil
 	}
-	return authenticator.store.deleteAuthSession(hashToken(cookie.Value))
+	return authenticator.store.deleteAuthSession(hashToken(token))
 }
 
 func (authenticator *SessionAuthenticator) Cookie(session AuthSession) *http.Cookie {
 	return &http.Cookie{
-		Name: SessionCookieName, Value: session.Token, Path: "/",
+		Name: authenticator.cookieName(), Value: session.Token, Path: "/",
 		Expires: session.ExpiresAt, MaxAge: int(authenticator.duration.Seconds()),
 		HttpOnly: true, Secure: authenticator.secureCookies, SameSite: http.SameSiteStrictMode,
 	}
@@ -161,9 +182,39 @@ func (authenticator *SessionAuthenticator) Cookie(session AuthSession) *http.Coo
 
 func (authenticator *SessionAuthenticator) ExpiredCookie() *http.Cookie {
 	return &http.Cookie{
-		Name: SessionCookieName, Value: "", Path: "/", Expires: time.Unix(1, 0), MaxAge: -1,
+		Name: authenticator.cookieName(), Value: "", Path: "/", Expires: time.Unix(1, 0), MaxAge: -1,
 		HttpOnly: true, Secure: authenticator != nil && authenticator.secureCookies, SameSite: http.SameSiteStrictMode,
 	}
+}
+
+func (authenticator *SessionAuthenticator) cookieName() string {
+	if authenticator != nil && authenticator.secureCookies {
+		return SecureSessionCookieName
+	}
+	return SessionCookieName
+}
+
+func (authenticator *SessionAuthenticator) sessionToken(request *http.Request) (string, error) {
+	if authenticator == nil || request == nil {
+		return "", ErrUnauthenticated
+	}
+	name := authenticator.cookieName()
+	var token string
+	count := 0
+	for _, cookie := range request.Cookies() {
+		if cookie.Name == name {
+			count++
+			token = cookie.Value
+		}
+	}
+	if count != 1 || token == "" || token != strings.TrimSpace(token) {
+		return "", ErrUnauthenticated
+	}
+	decoded, err := base64.RawURLEncoding.Strict().DecodeString(token)
+	if err != nil || len(decoded) != 32 {
+		return "", ErrUnauthenticated
+	}
+	return token, nil
 }
 
 func (authenticator *SessionAuthenticator) RegisterLearner(service Service, username, clientPasswordHash string) (LearnerProfile, error) {
@@ -304,8 +355,17 @@ type loginFailures struct {
 }
 
 type loginRateLimiter struct {
-	mu       sync.Mutex
-	failures map[string]loginFailures
+	mu              sync.Mutex
+	failures        map[string]loginFailures
+	maximumFailures int
+	maximumEntries  int
+}
+
+func newLoginRateLimiter(maximumFailures int) *loginRateLimiter {
+	return &loginRateLimiter{
+		failures: map[string]loginFailures{}, maximumFailures: maximumFailures,
+		maximumEntries: maximumTrackedLoginFailures,
+	}
 }
 
 func (limiter *loginRateLimiter) allowed(key string, at time.Time) bool {
@@ -316,14 +376,18 @@ func (limiter *loginRateLimiter) allowed(key string, at time.Time) bool {
 		delete(limiter.failures, key)
 		return true
 	}
-	return failure.count < maximumLoginFailures
+	return failure.count < limiter.maximumFailures
 }
 
 func (limiter *loginRateLimiter) failed(key string, at time.Time) {
 	limiter.mu.Lock()
 	defer limiter.mu.Unlock()
+	if limiter.failures == nil {
+		limiter.failures = map[string]loginFailures{}
+	}
 	failure := limiter.failures[key]
 	if !failure.windowEnds.After(at) {
+		limiter.makeRoom(at, key)
 		failure = loginFailures{windowEnds: at.Add(loginFailureWindow)}
 	}
 	failure.count++
@@ -336,10 +400,46 @@ func (limiter *loginRateLimiter) succeeded(key string) {
 	delete(limiter.failures, key)
 }
 
+func (limiter *loginRateLimiter) makeRoom(at time.Time, incoming string) {
+	if _, exists := limiter.failures[incoming]; exists || limiter.maximumEntries <= 0 || len(limiter.failures) < limiter.maximumEntries {
+		return
+	}
+	for key, failure := range limiter.failures {
+		if !failure.windowEnds.After(at) {
+			delete(limiter.failures, key)
+		}
+	}
+	if len(limiter.failures) < limiter.maximumEntries {
+		return
+	}
+	var oldestKey string
+	var oldestEnd time.Time
+	for key, failure := range limiter.failures {
+		if oldestKey == "" || failure.windowEnds.Before(oldestEnd) {
+			oldestKey = key
+			oldestEnd = failure.windowEnds
+		}
+	}
+	delete(limiter.failures, oldestKey)
+}
+
 func loginLimitKey(username, remoteAddress string) string {
+	return loginAccountLimitKey(username) + "\x00" + loginRemoteHost(remoteAddress)
+}
+
+func loginAccountLimitKey(username string) string {
+	usernameDigest := sha256.Sum256([]byte(strings.ToLower(strings.TrimSpace(username))))
+	return "account:" + hex.EncodeToString(usernameDigest[:])
+}
+
+func loginAddressLimitKey(remoteAddress string) string {
+	return "address:" + loginRemoteHost(remoteAddress)
+}
+
+func loginRemoteHost(remoteAddress string) string {
 	host, _, err := net.SplitHostPort(strings.TrimSpace(remoteAddress))
 	if err != nil {
 		host = strings.TrimSpace(remoteAddress)
 	}
-	return strings.ToLower(strings.TrimSpace(username)) + "\x00" + host
+	return strings.ToLower(strings.TrimSpace(host))
 }

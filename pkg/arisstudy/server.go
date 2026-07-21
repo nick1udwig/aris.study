@@ -15,7 +15,14 @@ import (
 	"time"
 )
 
-const defaultShutdownTimeout = 5 * time.Second
+const (
+	defaultShutdownTimeout   = 5 * time.Second
+	defaultReadHeaderTimeout = 5 * time.Second
+	defaultReadTimeout       = 30 * time.Second
+	defaultWriteTimeout      = 15 * time.Minute
+	defaultIdleTimeout       = 2 * time.Minute
+	defaultMaxHeaderBytes    = 64 << 10
+)
 
 func NewHTTPHandler(service Service) http.Handler {
 	return newHTTPHandler(service, "")
@@ -69,7 +76,7 @@ func newHTTPHandler(service Service, frontendDir string) http.Handler {
 		registerFrontendVendor(mux, frontendDir)
 		mux.Handle("/", revalidatingFrontend(http.FileServer(http.Dir(frontendDir))))
 	}
-	return api.logRequests(api.protect(mux))
+	return api.logRequests(api.securityHeaders(api.protect(mux)))
 }
 
 // revalidatingFrontend prevents a development browser from combining source
@@ -136,7 +143,8 @@ func (api httpAPI) login(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusMethodNotAllowed)
 		return
 	}
-	if !requestOriginAllowed(r) {
+	requireHTTPS := api.service.Sessions != nil && api.service.Sessions.secureCookies
+	if !requestLoginOriginAllowed(r, requireHTTPS) {
 		writeAuthError(w, http.StatusForbidden, errors.New("request origin is not allowed"))
 		return
 	}
@@ -179,6 +187,10 @@ func (api httpAPI) authSession(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	if r.Method != http.MethodGet {
 		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	if !requestFetchMetadataAllowed(r) {
+		writeAuthError(w, http.StatusForbidden, errors.New("browser request site is not allowed"))
 		return
 	}
 	if api.service.Sessions == nil {
@@ -450,7 +462,7 @@ func (api httpAPI) courseMedia(w http.ResponseWriter, r *http.Request, courseID,
 	w.Header().Set("Content-Disposition", "inline")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	if resolved.Asset.Kind == MediaInteractive {
-		w.Header().Set("Content-Security-Policy", "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; connect-src 'none'")
+		w.Header().Set("Content-Security-Policy", "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; connect-src 'none'; frame-ancestors 'self'; base-uri 'none'; object-src 'none'")
 	}
 	http.ServeContent(w, r, filepath.Base(resolved.Path), info.ModTime(), file)
 }
@@ -858,7 +870,7 @@ func (api httpAPI) recent(w http.ResponseWriter, r *http.Request, learnerID, cou
 }
 
 func (api httpAPI) next(w http.ResponseWriter, r *http.Request, learnerID, courseID ID) {
-	if r.Method != http.MethodGet {
+	if r.Method != http.MethodPost {
 		w.WriteHeader(http.StatusMethodNotAllowed)
 		return
 	}
@@ -1387,7 +1399,14 @@ func RunHTTP(ctx context.Context, addr string, service Service, frontendDirs ...
 	if len(frontendDirs) > 0 && strings.TrimSpace(frontendDirs[0]) != "" {
 		handler = NewHTTPHandlerWithFrontend(service, frontendDirs[0])
 	}
-	server := &http.Server{Addr: addr, Handler: handler}
+	server := &http.Server{
+		Addr: addr, Handler: handler,
+		ReadHeaderTimeout: defaultReadHeaderTimeout,
+		ReadTimeout:       defaultReadTimeout,
+		WriteTimeout:      defaultWriteTimeout,
+		IdleTimeout:       defaultIdleTimeout,
+		MaxHeaderBytes:    defaultMaxHeaderBytes,
+	}
 	workerCtx, stopWorker := context.WithCancel(ctx)
 	assessmentWorkerDone := make(chan error, 1)
 	if service.ActivityAssessor != nil {

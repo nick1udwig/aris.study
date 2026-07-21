@@ -20,7 +20,7 @@ import (
 )
 
 const learnerTrajectoryVersion = 1
-const learnerTrajectoryAuthToken = "embedded-trajectory-system-admin"
+const learnerTrajectoryAuthToken = "embedded-trajectory-system-admin-token-v1"
 
 type learnerTrajectory struct {
 	Version     int                     `json:"version"`
@@ -682,7 +682,7 @@ func (runner *learnerTrajectoryRunner) completeWork(work arisstudy.WorkItem, wro
 
 func (runner *learnerTrajectoryRunner) nextWork() (arisstudy.WorkItem, error) {
 	var work arisstudy.WorkItem
-	if err := runner.doJSON(http.MethodGet, runner.coursePath("next"), nil, &work); err != nil {
+	if err := runner.doJSON(http.MethodPost, runner.coursePath("next"), nil, &work); err != nil {
 		return arisstudy.WorkItem{}, err
 	}
 	runner.lastWork = work
