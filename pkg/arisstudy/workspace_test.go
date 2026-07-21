@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -232,6 +233,170 @@ func TestActivitySourcePacketIsEnforcedClosedBookAtTheServiceBoundary(t *testing
 	})
 	if err == nil || !strings.Contains(err.Error(), "closed-book") {
 		t.Fatalf("closed-book citation error = %v", err)
+	}
+}
+
+func TestConcurrentStageSubmissionsCommitExactlyOneTransition(t *testing.T) {
+	store := newTestStore(t)
+	service := NewService(store, stubPlanner{})
+	if _, err := service.CreateLearner("learner"); err != nil {
+		t.Fatal(err)
+	}
+	definition, err := service.PublishActivityDefinition(ActivityDefinition{
+		ID: "concurrent-stage", Version: "v1", Kind: ActivityDialogue, Title: "Concurrent stage",
+		EstimatedMinutes: 5, Support: SupportPolicy{MaxAssistanceLevel: 5},
+		Stages: []ActivityStage{{ID: "work", Kind: StageAttempt, Title: "Work", Required: true}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	attempt, err := service.StartActivityAttempt("learner", StartActivityAttemptRequest{
+		ActivityID: definition.ID, ActivityVersion: definition.Version,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ready := make(chan struct{}, 2)
+	release := make(chan struct{})
+	service.Store = &workspaceAppendBarrierRepository{
+		Repository: store, EventType: EventActivityStageSubmitted, Ready: ready, Release: release,
+	}
+	errorsBySubmission := make(chan error, 2)
+	for _, cost := range []int{2, 3} {
+		go func(cost int) {
+			_, err := service.SubmitActivityStage("learner", attempt.ID, SubmitActivityStageRequest{
+				StageID: "work", Response: "concurrent response", AssistanceCost: cost,
+			})
+			errorsBySubmission <- err
+		}(cost)
+	}
+	<-ready
+	<-ready
+	close(release)
+	assertOneWorkspaceCommit(t, errorsBySubmission)
+
+	stored, err := store.ActivityAttempt(attempt.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	submissions, err := store.StageSubmissions(attempt.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stored.CurrentStageIndex != 1 || len(submissions) != 1 || stored.AssistanceCost != submissions[0].AssistanceCost {
+		t.Fatalf("concurrent stage projection = attempt %+v submissions %+v", stored, submissions)
+	}
+	stageEvents := 0
+	events, err := store.EventsForLearner("learner")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, event := range events {
+		if event.Type == EventActivityStageSubmitted {
+			stageEvents++
+		}
+	}
+	if stageEvents != 1 {
+		t.Fatalf("committed stage events = %d, want 1", stageEvents)
+	}
+}
+
+func TestConcurrentArtifactRevisionsCannotForkCurrentLineage(t *testing.T) {
+	store := newTestStore(t)
+	service := NewService(store, stubPlanner{})
+	if _, err := service.CreateLearner("learner"); err != nil {
+		t.Fatal(err)
+	}
+	definition, err := service.PublishActivityDefinition(ActivityDefinition{
+		ID: "concurrent-revision", Version: "v1", Kind: ActivitySourceResponse, Title: "Concurrent revision",
+		EstimatedMinutes: 5, Support: SupportPolicy{MaxAssistanceLevel: 1},
+		Stages: []ActivityStage{{ID: "work", Kind: StageAttempt, Title: "Work", RequiresArtifact: true, Required: true}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	attempt, err := service.StartActivityAttempt("learner", StartActivityAttemptRequest{
+		ActivityID: definition.ID, ActivityVersion: definition.Version,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	artifact, err := service.CreateArtifact("learner", CreateArtifactRequest{
+		AttemptID: attempt.ID, Kind: "response", Title: "Response", StageID: "work", Body: "initial",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	parentID := artifact.Artifact.CurrentRevisionID
+	ready := make(chan struct{}, 2)
+	release := make(chan struct{})
+	service.Store = &workspaceAppendBarrierRepository{
+		Repository: store, EventType: EventArtifactRevisionCreated, Ready: ready, Release: release,
+	}
+	errorsByRevision := make(chan error, 2)
+	for _, body := range []string{"revision from tab A", "revision from tab B"} {
+		go func(body string) {
+			_, err := service.ReviseArtifact("learner", artifact.Artifact.ID, ReviseArtifactRequest{
+				ParentRevisionID: parentID, StageID: "work", Body: body,
+			})
+			errorsByRevision <- err
+		}(body)
+	}
+	<-ready
+	<-ready
+	close(release)
+	assertOneWorkspaceCommit(t, errorsByRevision)
+
+	stored, err := store.Artifact(artifact.Artifact.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	children := 0
+	for _, revision := range stored.Revisions {
+		if revision.ParentRevisionID == parentID {
+			children++
+			if revision.ID != stored.Artifact.CurrentRevisionID {
+				t.Fatalf("committed child %q is not current revision %q", revision.ID, stored.Artifact.CurrentRevisionID)
+			}
+		}
+	}
+	if len(stored.Revisions) != 2 || children != 1 {
+		t.Fatalf("artifact lineage forked: %+v", stored)
+	}
+}
+
+type workspaceAppendBarrierRepository struct {
+	Repository
+	EventType EventType
+	Ready     chan<- struct{}
+	Release   <-chan struct{}
+}
+
+func (repository *workspaceAppendBarrierRepository) AppendEvent(event Event) error {
+	if event.Type == repository.EventType {
+		repository.Ready <- struct{}{}
+		<-repository.Release
+	}
+	return repository.Repository.AppendEvent(event)
+}
+
+func assertOneWorkspaceCommit(t *testing.T, results <-chan error) {
+	t.Helper()
+	succeeded := 0
+	conflicted := 0
+	for range 2 {
+		err := <-results
+		switch {
+		case err == nil:
+			succeeded++
+		case errors.Is(err, ErrWorkspaceConflict):
+			conflicted++
+		default:
+			t.Fatalf("concurrent workspace operation error = %v", err)
+		}
+	}
+	if succeeded != 1 || conflicted != 1 {
+		t.Fatalf("concurrent workspace results: succeeded=%d conflicted=%d", succeeded, conflicted)
 	}
 }
 

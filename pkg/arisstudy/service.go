@@ -122,6 +122,7 @@ type LearnerRepository interface {
 }
 
 var ErrAggregateVersionConflict = errors.New("learner aggregate changed while the event was being committed")
+var ErrWorkspaceConflict = errors.New("workspace changed while the operation was being committed")
 
 // Repository composes immutable content with learner state. RepositorySet lets
 // deployments keep release files while substituting a PostgreSQL-backed

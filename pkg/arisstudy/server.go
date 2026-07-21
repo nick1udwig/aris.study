@@ -1492,7 +1492,7 @@ func writeJSON(w http.ResponseWriter, status int, value any) {
 
 func writeError(w http.ResponseWriter, err error) {
 	status := http.StatusBadRequest
-	if errors.Is(err, ErrAggregateVersionConflict) {
+	if errors.Is(err, ErrAggregateVersionConflict) || errors.Is(err, ErrWorkspaceConflict) {
 		status = http.StatusConflict
 	}
 	writeJSON(w, status, map[string]string{"error": err.Error()})

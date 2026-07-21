@@ -17,7 +17,7 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-const sqliteSchemaVersion = 24
+const sqliteSchemaVersion = 25
 const sqlTimeLayout = "2006-01-02T15:04:05.000000000Z07:00"
 
 type storeState struct {
@@ -446,6 +446,12 @@ var sqliteMigrations = map[int][]string{
 				WHERE id = assessment_jobs.artifact_revision_id), '')
 		END`,
 		`CREATE INDEX assessment_jobs_stage_idx ON assessment_jobs(attempt_id, stage_id, created_at)`,
+	},
+	25: {
+		`CREATE UNIQUE INDEX activity_stage_submissions_stage_idx
+		ON activity_stage_submissions(attempt_id, stage_id)`,
+		`CREATE UNIQUE INDEX artifact_revisions_parent_idx
+		ON artifact_revisions(artifact_id, parent_revision_id) WHERE parent_revision_id <> ''`,
 	},
 }
 
