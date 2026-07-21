@@ -73,6 +73,37 @@ func TestRawEventStreamRequiresSystemAdmin(t *testing.T) {
 	}
 }
 
+func TestLearnerCannotFetchRawEditionSegments(t *testing.T) {
+	service := NewService(newTestStore(t), stubPlanner{})
+	if _, err := service.CreateLearnerInTenant("ada", "school-one"); err != nil {
+		t.Fatal(err)
+	}
+	if err := service.EnsureExampleLibrary(); err != nil {
+		t.Fatal(err)
+	}
+	service.Authenticator = testAuthenticator(t)
+	handler := NewHTTPHandler(service)
+	path := "/works/" + string(ExampleIliadWorkID) + "/editions/" + string(ExampleIliadEditionID) + "/segments"
+
+	learner := httptest.NewRecorder()
+	handler.ServeHTTP(learner, authenticatedRequest(http.MethodGet, path, nil, testAdaToken, ""))
+	if learner.Code != http.StatusForbidden || strings.Contains(learner.Body.String(), "Sing the wrath") {
+		t.Fatalf("learner raw-edition response = %d %q, want forbidden without text", learner.Code, learner.Body.String())
+	}
+
+	catalog := httptest.NewRecorder()
+	handler.ServeHTTP(catalog, authenticatedRequest(http.MethodGet, "/works/"+string(ExampleIliadWorkID), nil, testAdaToken, ""))
+	if catalog.Code != http.StatusOK || strings.Contains(catalog.Body.String(), "Sing the wrath") {
+		t.Fatalf("learner work catalog response = %d %q", catalog.Code, catalog.Body.String())
+	}
+
+	educator := httptest.NewRecorder()
+	handler.ServeHTTP(educator, authenticatedRequest(http.MethodGet, path, nil, testEducatorOneToken, ""))
+	if educator.Code != http.StatusOK || !strings.Contains(educator.Body.String(), "Sing the wrath") {
+		t.Fatalf("educator raw-edition response = %d %q", educator.Code, educator.Body.String())
+	}
+}
+
 func TestAuthorizationClassifiesOnlyExactDebugRoutes(t *testing.T) {
 	service := NewService(newTestStore(t), stubPlanner{})
 	if _, err := service.CreateLearnerInTenant("debug-learner", "school-one"); err != nil {
