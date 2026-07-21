@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "check": "node --check src/main.js && node --check src/app-chrome.js && node --check src/api.js && node --check src/auth.js && node --check src/answer-storage.js && node --check src/draft-storage.js && node --check src/request-generation.js && node --check src/dev-navigation.js && node --check src/model.js && node --check src/onboarding.js && node --check src/rich-text.js && node --check src/workspace-model.js && node --check src/activity-workspace.js",
+    "check": "node --check src/main.js && node --check src/app-chrome.js && node --check src/app-state.js && node --check src/api.js && node --check src/auth.js && node --check src/answer-storage.js && node --check src/draft-storage.js && node --check src/request-generation.js && node --check src/dev-navigation.js && node --check src/model.js && node --check src/onboarding.js && node --check src/rich-text.js && node --check src/workspace-model.js && node --check src/activity-workspace.js",
     "test": "node --test src/*.test.js",
     "test:browser": "playwright test",
     "build": "npm run check && npm run test && vite build",
