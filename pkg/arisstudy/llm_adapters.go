@@ -57,6 +57,7 @@ func (planner LLMPlanner) PlanQueue(ctx context.Context, request PlanRequest) (L
 	return LessonQueue{
 		ID:         ID(fmt.Sprintf("queue_%d", now.UnixNano())),
 		CourseID:   request.Course.ID,
+		ReleaseID:  request.Course.ReleaseID,
 		SessionID:  request.SessionID,
 		Seed:       request.Seed,
 		CreatedAt:  now,

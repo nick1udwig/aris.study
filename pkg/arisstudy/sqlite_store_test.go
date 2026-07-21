@@ -246,16 +246,22 @@ func TestSQLiteStoreImportsLegacyJSONLEvents(t *testing.T) {
 func TestContentSignalsAreQueryableByProblem(t *testing.T) {
 	store := newTestStore(t)
 	tutor := &stubTutor{answer: "Compare the definition with the worked example."}
-	service := NewService(store, stubPlanner{})
+	service := NewService(store, stubPlanner{items: []QueueItem{{Type: QueueLesson, NodeID: "active-learning"}}})
 	service.Tutor = tutor
 	if _, err := service.CreateLearner("learner"); err != nil {
 		t.Fatalf("CreateLearner() error = %v", err)
 	}
-	_, err := service.AskTutor(context.Background(), TutorQuestion{
+	queue, err := service.PlanQueue(context.Background(), PlanQueueOptions{
+		LearnerID: "learner", CourseID: "tmaw", Seed: 37, MaxItems: 1,
+	})
+	if err != nil {
+		t.Fatalf("PlanQueue() error = %v", err)
+	}
+	_, err = service.AskTutor(context.Background(), TutorQuestion{
 		LearnerID:        "learner",
 		CourseID:         "tmaw",
-		SessionID:        "session",
-		QueueID:          "queue",
+		SessionID:        queue.SessionID,
+		QueueID:          queue.ID,
 		NodeID:           "active-learning",
 		KnowledgePointID: "active-learning-core",
 		ProblemID:        "active-learning-core-mc1",
@@ -268,8 +274,8 @@ func TestContentSignalsAreQueryableByProblem(t *testing.T) {
 	if err := service.ReportPage(PageReport{
 		LearnerID:        "learner",
 		CourseID:         "tmaw",
-		SessionID:        "session",
-		QueueID:          "queue",
+		SessionID:        queue.SessionID,
+		QueueID:          queue.ID,
 		NodeID:           "active-learning",
 		KnowledgePointID: "active-learning-core",
 		ProblemID:        "active-learning-core-mc1",

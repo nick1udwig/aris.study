@@ -307,12 +307,12 @@ func TestProblemSelectionPrefersNeverAttemptedAndFreezesWithinQueue(t *testing.T
 	}}}}
 	queueAt := time.Date(2026, 7, 19, 12, 0, 0, 0, time.UTC)
 	learner := NewLearnerProfile("learner")
-	learner.Metadata[problemHistoryPrefix("course", "node", "kp", "exposed")+":first_attempt_at"] = queueAt.Add(-time.Hour).Format(time.RFC3339Nano)
+	learner.Metadata[problemHistoryPrefix("course", "", "node", "kp", "exposed")+":first_attempt_at"] = queueAt.Add(-time.Hour).Format(time.RFC3339Nano)
 	selected := problemsForQueueItemForLearner(node, QueueItem{Type: QueueReview}, learner, "course", queueAt)
 	if selected.KnowledgePoints[0].Problems[0].ID != "fresh" {
 		t.Fatalf("selection did not prioritize never-attempted problem: %+v", selected.KnowledgePoints[0].Problems)
 	}
-	learner.Metadata[problemHistoryPrefix("course", "node", "kp", "exposed")+":first_attempt_at"] = queueAt.Add(time.Minute).Format(time.RFC3339Nano)
+	learner.Metadata[problemHistoryPrefix("course", "", "node", "kp", "exposed")+":first_attempt_at"] = queueAt.Add(time.Minute).Format(time.RFC3339Nano)
 	selected = problemsForQueueItemForLearner(node, QueueItem{Type: QueueReview}, learner, "course", queueAt)
 	if selected.KnowledgePoints[0].Problems[0].ID != "exposed" {
 		t.Fatalf("within-queue selection was reordered after serving: %+v", selected.KnowledgePoints[0].Problems)

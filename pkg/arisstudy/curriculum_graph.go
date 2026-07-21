@@ -488,8 +488,12 @@ func (g *CurriculumGraph) ValidateQueue(queue LessonQueue, profile LearnerProfil
 	if now == nil {
 		now = realClock{}
 	}
-	if _, ok := g.Courses[queue.CourseID]; !ok {
+	course, ok := g.Courses[queue.CourseID]
+	if !ok {
 		return fmt.Errorf("queue references unknown course %q", queue.CourseID)
+	}
+	if err := validateQueueRelease(queue, course); err != nil {
+		return err
 	}
 	frontier := setFromIDs(g.KnowledgeFrontier(profile, queue.CourseID))
 	due := setFromIDs(g.DueReviewIDs(profile, queue.CourseID, now.Now()))

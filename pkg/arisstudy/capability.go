@@ -20,6 +20,7 @@ func (s Service) Capabilities(courseID ID) ([]Capability, error) {
 
 func (s Service) answerEvidence(
 	learner LearnerProfile,
+	course Course,
 	submission AnswerSubmission,
 	items []QueueItem,
 	result AnswerEvaluation,
@@ -36,18 +37,11 @@ func (s Service) answerEvidence(
 			return nil, nil
 		}
 	}
-	releaseID, err := s.Store.CourseReleaseID(submission.CourseID)
-	if err != nil {
-		return nil, err
-	}
+	releaseID := course.ReleaseID
 	reference := CapabilityRef{
 		CourseID: submission.CourseID, ReleaseID: releaseID, CapabilityID: submission.KnowledgePointID,
 	}
 	if err := validateCapabilityRef(reference); err != nil {
-		return nil, err
-	}
-	course, err := s.Course(submission.CourseID)
-	if err != nil {
 		return nil, err
 	}
 	capability, ok := courseCapability(course, reference)

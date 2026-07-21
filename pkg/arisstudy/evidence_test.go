@@ -375,8 +375,13 @@ func TestEncompassingEvidenceUsesAuthoredCriterionRoute(t *testing.T) {
 
 func TestDiagnosticProblemAnswerProducesNoCapabilityObservation(t *testing.T) {
 	service := NewService(newTestStore(t), stubPlanner{})
+	course, err := service.Course("tmaw")
+	if err != nil {
+		t.Fatal(err)
+	}
 	observations, err := service.answerEvidence(
 		NewLearnerProfile("learner"),
+		course,
 		AnswerSubmission{LearnerID: "learner", CourseID: "tmaw", NodeID: "probe"},
 		[]QueueItem{{Type: QueueDiagnostic, NodeID: "probe"}},
 		AnswerEvaluation{Satisfactory: true}, "content", time.Now().UTC(), true,

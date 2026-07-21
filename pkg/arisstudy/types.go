@@ -385,6 +385,7 @@ type Session struct {
 	ID        ID        `json:"id"`
 	LearnerID ID        `json:"learner_id"`
 	CourseID  ID        `json:"course_id"`
+	ReleaseID ID        `json:"release_id"`
 	Seed      int64     `json:"seed"`
 	StartedAt time.Time `json:"started_at"`
 }
@@ -508,6 +509,7 @@ type LearnerNote struct {
 type LessonQueue struct {
 	ID         ID          `json:"id"`
 	CourseID   ID          `json:"course_id"`
+	ReleaseID  ID          `json:"release_id"`
 	SessionID  ID          `json:"session_id"`
 	Seed       int64       `json:"seed"`
 	CreatedAt  time.Time   `json:"created_at"`
@@ -614,6 +616,7 @@ type OnboardingCompletedPayload struct {
 }
 
 type LessonCompletedPayload struct {
+	ReleaseID            ID    `json:"release_id,omitempty"`
 	Correct              int   `json:"correct"`
 	Total                int   `json:"total"`
 	Attempts             int   `json:"attempts,omitempty"`
@@ -625,6 +628,7 @@ type LessonCompletedPayload struct {
 }
 
 type LessonFailedPayload struct {
+	ReleaseID        ID     `json:"release_id,omitempty"`
 	KnowledgePointID ID     `json:"knowledge_point_id,omitempty"`
 	Reason           string `json:"reason,omitempty"`
 	RemediationID    ID     `json:"remediation_id,omitempty"`
@@ -632,6 +636,7 @@ type LessonFailedPayload struct {
 
 type ProblemAnsweredPayload struct {
 	QueueID          ID                           `json:"queue_id,omitempty"`
+	ReleaseID        ID                           `json:"release_id,omitempty"`
 	KnowledgePointID ID                           `json:"knowledge_point_id"`
 	ProblemID        ID                           `json:"problem_id"`
 	Answer           string                       `json:"answer"`
@@ -738,6 +743,7 @@ type TutorAskedPayload struct {
 
 type ReviewCompletedPayload struct {
 	QueueID                 ID    `json:"queue_id,omitempty"`
+	ReleaseID               ID    `json:"release_id,omitempty"`
 	Correct                 int   `json:"correct"`
 	Total                   int   `json:"total"`
 	Attempts                int   `json:"attempts,omitempty"`
@@ -791,6 +797,7 @@ type DiagnosticStartedPayload struct {
 }
 
 type DiagnosticAnsweredPayload struct {
+	ReleaseID         ID    `json:"release_id,omitempty"`
 	Passed            bool  `json:"passed"`
 	AverageDurationMS int64 `json:"average_duration_ms,omitempty"`
 	TimedAttempts     int   `json:"timed_attempts,omitempty"`
@@ -885,6 +892,7 @@ type StartLessonBetRequest struct {
 // evidence remains event-scoped independently of this checklist.
 type ProblemCompletion struct {
 	CourseID         ID        `json:"course_id"`
+	ReleaseID        ID        `json:"release_id,omitempty"`
 	NodeID           ID        `json:"node_id"`
 	KnowledgePointID ID        `json:"knowledge_point_id"`
 	ProblemID        ID        `json:"problem_id"`

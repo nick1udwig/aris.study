@@ -13,7 +13,8 @@ import {
 export function renderActivityLibrary({ activities = [], attempts = [], works = [], readingRecommendations = null, pending = "", error = "", showAppNavigation = true } = {}) {
   const latest = new Map();
   attempts.forEach((attempt) => {
-    if (!latest.has(attempt.activity_id)) latest.set(attempt.activity_id, attempt);
+    const key = activityVersionKey(attempt.activity_id, attempt.activity_version);
+    if (!latest.has(key)) latest.set(key, attempt);
   });
   return `
     <div class="site-shell inner-shell">
@@ -27,7 +28,7 @@ export function renderActivityLibrary({ activities = [], attempts = [], works = 
         ${error ? `<p class="report-error" role="alert">${escapeHTML(error)}</p>` : ""}
         ${renderReadingRecommendations(readingRecommendations, latest, pending)}
         <div class="workspace-library-grid">
-          ${activities.map((activity) => renderActivityCard(activity, latest.get(activity.id), pending)).join("") || `
+          ${activities.map((activity) => renderActivityCard(activity, latest.get(activityVersionKey(activity.id, activity.version)), pending)).join("") || `
             <section class="workspace-empty" aria-labelledby="workspace-empty-title">
               <p class="kicker">Studio</p>
               <h2 id="workspace-empty-title">No studio activities yet</h2>
@@ -48,9 +49,13 @@ function renderReadingRecommendations(recommendations, attempts, pending) {
   return `<section class="reading-next-work" aria-labelledby="reading-next-title">
     <div class="reading-next-heading"><div><p class="kicker">Great Works guide · ${escapeHTML(recommendations.policy_version || "inspectable policy")}</p><h2 id="reading-next-title">${recommended ? "A useful work to read next" : "Build the foundations for your next work"}</h2></div></div>
     <p>${escapeHTML(recommendations.explanation || "The recommendation combines readiness, goals, interests, and prior work.")}</p>
-    ${recommended ? renderRecommendedWork(recommended, attempts.get(recommended.guide?.activity_id), pending, true) : ""}
-    ${(recommendations.alternatives || []).length ? `<details class="reading-alternatives"><summary>Compare ${(recommendations.alternatives || []).length} other guided work(s)</summary><div>${recommendations.alternatives.map((item) => renderRecommendedWork(item, attempts.get(item.guide?.activity_id), pending, false)).join("")}</div></details>` : ""}
+    ${recommended ? renderRecommendedWork(recommended, attempts.get(activityVersionKey(recommended.guide?.activity_id, recommended.guide?.activity_version)), pending, true) : ""}
+    ${(recommendations.alternatives || []).length ? `<details class="reading-alternatives"><summary>Compare ${(recommendations.alternatives || []).length} other guided work(s)</summary><div>${recommendations.alternatives.map((item) => renderRecommendedWork(item, attempts.get(activityVersionKey(item.guide?.activity_id, item.guide?.activity_version)), pending, false)).join("")}</div></details>` : ""}
   </section>`;
+}
+
+function activityVersionKey(activityID, activityVersion) {
+  return `${activityID || ""}\u0000${activityVersion || ""}`;
 }
 
 function renderRecommendedWork(recommendation, attempt, pending, primary) {
