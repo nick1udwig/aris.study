@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { api } from "./api.js";
+import { APIError, api } from "./api.js";
 
 test("next work item is requested as an idempotent mutation", async () => {
   const originalFetch = globalThis.fetch;
@@ -63,6 +63,51 @@ test("a mutation retry after a server failure reuses its idempotency key", async
   }
   assert.equal(keys.length, 2);
   assert.equal(keys[1], keys[0]);
+});
+
+test("structured backend error codes survive message copy changes", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    error: "There is currently nothing queued for this learner.",
+    code: "queue_unavailable",
+  }), {
+    status: 409,
+    headers: { "Content-Type": "application/json" },
+  });
+  try {
+    await assert.rejects(api.next("learner", "course"), (error) => {
+      assert.ok(error instanceof APIError);
+      assert.equal(error.status, 409);
+      assert.equal(error.code, "queue_unavailable");
+      return true;
+    });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("a definitive queue conflict gets a new idempotency key after recovery", async () => {
+  const originalFetch = globalThis.fetch;
+  const keys = [];
+  globalThis.fetch = async (_path, options) => {
+    keys.push(options.headers.get("Idempotency-Key"));
+    return new Response(JSON.stringify({
+      error: "There is currently nothing queued for this learner.",
+      code: "queue_unavailable",
+    }), {
+      status: 409,
+      headers: { "Content-Type": "application/json" },
+    });
+  };
+  try {
+    await assert.rejects(api.next("recovered-learner", "recovered-course"), { code: "queue_unavailable" });
+    await assert.rejects(api.next("recovered-learner", "recovered-course"), { code: "queue_unavailable" });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+  assert.equal(keys.length, 2);
+  assert.ok(keys[0]);
+  assert.notEqual(keys[1], keys[0]);
 });
 
 test("an expired session raises a recoverable event without reloading the page", async () => {

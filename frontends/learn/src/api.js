@@ -1,15 +1,24 @@
 import { sha256 } from "@noble/hashes/sha2.js";
 
 export class APIError extends Error {
-  /** @param {number} status @param {string} message */
-  constructor(status, message) {
+  /** @param {number} status @param {string} message @param {string} [code] */
+  constructor(status, message, code = "") {
     super(message);
     this.name = "APIError";
     this.status = status;
+    this.code = code;
   }
 }
 
 const uncertainMutationKeys = new Map();
+
+const definitiveConflictCodes = new Set([
+  "aggregate_conflict",
+  "course_release_changed",
+  "idempotency_key_conflict",
+  "queue_unavailable",
+  "workspace_conflict",
+]);
 
 function mutationKey() {
   if (globalThis.crypto?.randomUUID) {
@@ -58,7 +67,11 @@ async function request(path, options = {}) {
       body = text;
     }
   }
-  if (generatedMutation && (response.ok || (response.status >= 400 && response.status < 500 && response.status !== 409))) {
+  const errorCode = typeof body === "object" && typeof body?.code === "string" ? body.code : "";
+  const definitiveClientResponse = response.status >= 400
+    && response.status < 500
+    && (response.status !== 409 || definitiveConflictCodes.has(errorCode));
+  if (generatedMutation && (response.ok || definitiveClientResponse)) {
     uncertainMutationKeys.delete(generatedMutation.fingerprint);
   }
   if (!response.ok) {
@@ -66,7 +79,7 @@ async function request(path, options = {}) {
       window.dispatchEvent(new Event("aris-study:session-expired"));
     }
     const message = typeof body === "object" && body?.error ? body.error : text || response.statusText;
-    throw new APIError(response.status, message);
+    throw new APIError(response.status, message, errorCode);
   }
   return body;
 }

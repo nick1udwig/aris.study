@@ -453,5 +453,5 @@ func cloneHeader(header http.Header) map[string][]string {
 }
 
 func writeAuthError(writer http.ResponseWriter, status int, err error) {
-	writeJSON(writer, status, map[string]string{"error": err.Error()})
+	writeJSONError(writer, status, err)
 }

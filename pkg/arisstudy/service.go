@@ -125,6 +125,7 @@ type LearnerRepository interface {
 var ErrAggregateVersionConflict = errors.New("learner aggregate changed while the event was being committed")
 var ErrWorkspaceConflict = errors.New("workspace changed while the operation was being committed")
 var ErrCourseReleaseChanged = errors.New("course release changed while work was in progress")
+var ErrQueueUnavailable = errors.New("learner queue is unavailable")
 
 // Repository composes immutable content with learner state. RepositorySet lets
 // deployments keep release files while substituting a PostgreSQL-backed
@@ -791,7 +792,7 @@ func (s Service) ReplenishQueue(ctx context.Context, opts PlanQueueOptions) (Les
 	}
 	queue, ok := learner.Queues[opts.CourseID]
 	if !ok {
-		return LessonQueue{}, fmt.Errorf("no queue for learner %q course %q", opts.LearnerID, opts.CourseID)
+		return LessonQueue{}, fmt.Errorf("%w: no queue for learner %q course %q", ErrQueueUnavailable, opts.LearnerID, opts.CourseID)
 	}
 	if err := validateQueueRelease(queue, course); err != nil {
 		return LessonQueue{}, err
@@ -1200,7 +1201,7 @@ func (s Service) NextWorkItem(learnerID, courseID ID) (WorkItem, error) {
 		if (work.Item.RemediationID != "" || !remediationPending) && !queueNeedsFreshAttemptScope(learner, work.Queue) {
 			return s.recordContentServed(learnerID, work)
 		}
-		err = fmt.Errorf("queue %q has no actionable remaining items after its attempt scope closed", work.Queue.ID)
+		err = fmt.Errorf("%w: queue %q has no actionable remaining items after its attempt scope closed", ErrQueueUnavailable, work.Queue.ID)
 	}
 	if !isQueueUnavailableError(err) {
 		return WorkItem{}, err
@@ -1226,7 +1227,7 @@ func (s Service) nextWorkItemFromQueue(learnerID, courseID ID) (WorkItem, error)
 	}
 	queue, ok := learner.Queues[courseID]
 	if !ok {
-		return WorkItem{}, fmt.Errorf("no queue for learner %q course %q", learnerID, courseID)
+		return WorkItem{}, fmt.Errorf("%w: no queue for learner %q course %q", ErrQueueUnavailable, learnerID, courseID)
 	}
 	if err := validateQueueRelease(queue, course); err != nil {
 		return WorkItem{}, err
@@ -1297,7 +1298,7 @@ func (s Service) nextWorkItemFromQueue(learnerID, courseID ID) (WorkItem, error)
 			}
 		}
 	}
-	return WorkItem{}, fmt.Errorf("queue %q has no actionable remaining items", queue.ID)
+	return WorkItem{}, fmt.Errorf("%w: queue %q has no actionable remaining items", ErrQueueUnavailable, queue.ID)
 }
 
 func (s Service) learnerWorkItemWithSupply(course Course, queue LessonQueue, item QueueItem, node LessonNode, learner LearnerProfile, trigger FreshItemJobTrigger) (WorkItem, error) {
@@ -3000,7 +3001,7 @@ func (s Service) RecentQueue(learnerID, courseID ID) (LessonQueue, error) {
 	}
 	queue, ok := learner.Queues[courseID]
 	if !ok {
-		return LessonQueue{}, fmt.Errorf("no queue for learner %q course %q", learnerID, courseID)
+		return LessonQueue{}, fmt.Errorf("%w: no queue for learner %q course %q", ErrQueueUnavailable, learnerID, courseID)
 	}
 	if err := validateQueueRelease(queue, course); err != nil {
 		return LessonQueue{}, err
@@ -3088,14 +3089,7 @@ func completedProblemsFrom(profile LearnerProfile, courseID, queueID, nodeID ID)
 }
 
 func isQueueUnavailableError(err error) bool {
-	if err == nil {
-		return false
-	}
-	if errors.Is(err, ErrCourseReleaseChanged) {
-		return true
-	}
-	message := err.Error()
-	return strings.Contains(message, "no queue") || strings.Contains(message, "no actionable remaining items")
+	return errors.Is(err, ErrQueueUnavailable) || errors.Is(err, ErrCourseReleaseChanged)
 }
 
 func validateQueueRelease(queue LessonQueue, course Course) error {

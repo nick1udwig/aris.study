@@ -517,7 +517,7 @@ func mergeQueueItems(courseID ID, fixed, planned []QueueItem, limit int, curricu
 }
 
 func errorsNoAvailableWork(courseID ID) error {
-	return fmt.Errorf("course %q has no actionable remaining items: no frontier lesson or due review", courseID)
+	return fmt.Errorf("%w: course %q has no actionable remaining items: no frontier lesson or due review", ErrQueueUnavailable, courseID)
 }
 
 func hasLearningHistory(profile LearnerProfile, course Course) bool {
