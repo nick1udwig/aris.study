@@ -118,9 +118,34 @@ func TestGenericActivitySourceArtifactDialogueAndAssessmentLifecycle(t *testing.
 	if err != nil || attempt.CurrentStageIndex != 1 {
 		t.Fatalf("SubmitActivityStage() = %+v, %v", attempt, err)
 	}
+	invalidCompletion, err := NewEvent(EventActivityAttemptCompleted, "learner", attempt.CourseID,
+		attempt.SessionID, attempt.Definition.NodeID, ActivityAttemptCompletedPayload{
+			AttemptID: attempt.ID,
+			AssessmentJobs: []AssessmentJob{{
+				ID: "invalid-final-assessment", LearnerID: "learner", AttemptID: "another-attempt",
+				ArtifactRevisionID: revised.Artifact.CurrentRevisionID, StageID: "initial",
+				Kind: assessmentKindFormative, Rubric: *attempt.Definition.Rubric,
+				Status: AssessmentQueued, CreatedAt: now,
+			}},
+		})
+	if err != nil {
+		t.Fatal(err)
+	}
+	invalidCompletion.At = now
+	if err := store.AppendEvent(invalidCompletion); err == nil || !strings.Contains(err.Error(), "does not match") {
+		t.Fatalf("invalid atomic completion error = %v", err)
+	}
+	stillActive, err := store.ActivityAttempt(attempt.ID)
+	if err != nil || stillActive.Status != AttemptActive {
+		t.Fatalf("failed finalization changed attempt = %+v, %v", stillActive, err)
+	}
 	attempt, err = service.CompleteActivityAttempt("learner", attempt.ID)
 	if err != nil || attempt.Status != AttemptCompleted {
 		t.Fatalf("CompleteActivityAttempt() = %+v, %v", attempt, err)
+	}
+	retried, err := service.CompleteActivityAttempt("learner", attempt.ID)
+	if err != nil || retried.Status != AttemptCompleted || retried.ID != attempt.ID {
+		t.Fatalf("idempotent CompleteActivityAttempt() = %+v, %v", retried, err)
 	}
 
 	dialogue, err := service.StartDialogue("learner", StartDialogueRequest{AttemptID: attempt.ID, Mode: "socratic"})

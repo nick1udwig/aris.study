@@ -63,11 +63,24 @@ func projectWorkspaceEvent(tx *sql.Tx, event Event) error {
 			return err
 		}
 		result, err := tx.Exec(`UPDATE activity_attempts SET status = 'completed', completed_at = ?
-			WHERE id = ? AND status = 'active'`, formatSQLTime(event.At), payload.AttemptID)
+			WHERE id = ? AND status = 'active'
+			AND current_stage_index = json_array_length(definition_json, '$.stages')`,
+			formatSQLTime(event.At), payload.AttemptID)
 		if err != nil {
 			return err
 		}
-		return requireOneRow(result, "active activity attempt", payload.AttemptID)
+		if err := requireWorkspaceCAS(result, "activity completion", payload.AttemptID); err != nil {
+			return err
+		}
+		for _, job := range payload.AssessmentJobs {
+			if job.AttemptID != payload.AttemptID || job.LearnerID != event.LearnerID {
+				return errors.New("completion assessment job does not match its activity attempt")
+			}
+			if err := insertAssessmentJobProjection(tx, job, true); err != nil {
+				return err
+			}
+		}
+		return nil
 	case EventArtifactRevisionCreated:
 		var payload ArtifactRevisionCreatedPayload
 		if err := decodePayload(event.Payload, &payload); err != nil {
@@ -155,12 +168,7 @@ func projectWorkspaceEvent(tx *sql.Tx, event Event) error {
 		if err := decodePayload(event.Payload, &job); err != nil {
 			return err
 		}
-		rubric, _ := json.Marshal(job.Rubric)
-		_, err := tx.Exec(`INSERT INTO assessment_jobs(id, learner_id, attempt_id,
-			artifact_revision_id, stage_id, kind, rubric_json, status, created_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, job.ID, job.LearnerID, job.AttemptID,
-			job.ArtifactRevisionID, job.StageID, job.Kind, string(rubric), job.Status, formatSQLTime(job.CreatedAt))
-		return err
+		return insertAssessmentJobProjection(tx, job, false)
 	case EventActivityAssessed:
 		var payload ActivityAssessedPayload
 		if err := decodePayload(event.Payload, &payload); err != nil {
@@ -236,6 +244,38 @@ func projectWorkspaceEvent(tx *sql.Tx, event Event) error {
 	default:
 		return nil
 	}
+}
+
+func insertAssessmentJobProjection(tx *sql.Tx, job AssessmentJob, allowExisting bool) error {
+	if job.ID == "" || job.LearnerID == "" || job.AttemptID == "" ||
+		job.ArtifactRevisionID == "" || job.StageID == "" || job.Kind == "" ||
+		job.Status != AssessmentQueued || job.CreatedAt.IsZero() {
+		return errors.New("queued assessment job is incomplete")
+	}
+	var existing ID
+	err := tx.QueryRow(`SELECT id FROM assessment_jobs
+		WHERE learner_id = ? AND attempt_id = ? AND artifact_revision_id = ?
+		AND stage_id = ? AND kind = ? AND status <> 'failed' LIMIT 1`,
+		job.LearnerID, job.AttemptID, job.ArtifactRevisionID, job.StageID, job.Kind).Scan(&existing)
+	if err == nil {
+		if allowExisting {
+			return nil
+		}
+		return fmt.Errorf("%w: assessment job %q already exists", ErrWorkspaceConflict, existing)
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	rubric, err := json.Marshal(job.Rubric)
+	if err != nil {
+		return fmt.Errorf("encode assessment rubric: %w", err)
+	}
+	_, err = tx.Exec(`INSERT INTO assessment_jobs(id, learner_id, attempt_id,
+		artifact_revision_id, stage_id, kind, rubric_json, status, created_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, job.ID, job.LearnerID, job.AttemptID,
+		job.ArtifactRevisionID, job.StageID, job.Kind, string(rubric), job.Status,
+		formatSQLTime(job.CreatedAt))
+	return err
 }
 
 func requireWorkspaceCAS(result sql.Result, kind string, id ID) error {

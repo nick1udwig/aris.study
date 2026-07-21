@@ -36,8 +36,32 @@ test("activity stage state is bounded and reports progress", () => {
     index: 1,
     stage: attempt.definition.stages[1],
     complete: false,
+    stagesComplete: false,
+    terminal: false,
+    readyToFinalize: false,
     percent: 50,
   });
+});
+
+test("submitted final stages remain recoverable until the server finalizes them", () => {
+  const terminalAttempt = { ...attempt, current_stage_index: attempt.definition.stages.length };
+  assert.deepEqual(activityStageState(terminalAttempt), {
+    stages: attempt.definition.stages,
+    index: 2,
+    stage: null,
+    complete: false,
+    stagesComplete: true,
+    terminal: true,
+    readyToFinalize: true,
+    percent: 100,
+  });
+  const pendingHTML = renderActivityWorkspace({ attempt: terminalAttempt });
+  assert.match(pendingHTML, /data-action="finalize-activity"/);
+  assert.match(pendingHTML, /Your final response is saved/);
+
+  const completedHTML = renderActivityWorkspace({ attempt: { ...terminalAttempt, status: "completed" } });
+  assert.doesNotMatch(completedHTML, /data-action="finalize-activity"/);
+  assert.match(completedHTML, /Your work is preserved/);
 });
 
 test("closed-book independent work hides sources and builds stable citations", () => {
