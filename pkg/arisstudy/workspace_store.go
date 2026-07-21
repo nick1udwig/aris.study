@@ -621,7 +621,7 @@ func (s Store) AssessmentJob(id ID) (AssessmentJob, error) {
 		return AssessmentJob{}, err
 	}
 	job, err := scanAssessmentJob(db.QueryRow(`SELECT id, learner_id, attempt_id,
-		artifact_revision_id, kind, rubric_json, status, worker_id, result_json, error,
+		artifact_revision_id, stage_id, kind, rubric_json, status, worker_id, result_json, error,
 		created_at, started_at, completed_at, attempt_count, available_at, lease_expires_at
 		FROM assessment_jobs WHERE id = ?`, id))
 	if errors.Is(err, sql.ErrNoRows) {
@@ -635,7 +635,7 @@ func (s Store) AssessmentJobs(learnerID ID) ([]AssessmentJob, error) {
 	if err != nil {
 		return nil, err
 	}
-	rows, err := db.Query(`SELECT id, learner_id, attempt_id, artifact_revision_id, kind,
+	rows, err := db.Query(`SELECT id, learner_id, attempt_id, artifact_revision_id, stage_id, kind,
 		rubric_json, status, worker_id, result_json, error, created_at, started_at, completed_at
 		, attempt_count, available_at, lease_expires_at
 		FROM assessment_jobs WHERE learner_id = ? ORDER BY created_at DESC, id`, learnerID)
@@ -658,7 +658,7 @@ func scanAssessmentJob(scanner editionScanner) (AssessmentJob, error) {
 	var job AssessmentJob
 	var rubric, result, created, started, completed, available, leaseExpires string
 	err := scanner.Scan(&job.ID, &job.LearnerID, &job.AttemptID, &job.ArtifactRevisionID,
-		&job.Kind, &rubric, &job.Status, &job.WorkerID, &result, &job.Error,
+		&job.StageID, &job.Kind, &rubric, &job.Status, &job.WorkerID, &result, &job.Error,
 		&created, &started, &completed, &job.AttemptCount, &available, &leaseExpires)
 	if err != nil {
 		return AssessmentJob{}, err

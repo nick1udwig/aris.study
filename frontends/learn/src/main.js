@@ -2203,7 +2203,7 @@ async function handleClick(event) {
       await queueWorkspaceAssessment();
       break;
     case "queue-stage-assessment":
-      await queueWorkspaceAssessment("blind");
+      await queueWorkspaceAssessment();
       break;
     case "refresh-assessment":
       await refreshWorkspaceAssessment();
@@ -3745,28 +3745,24 @@ async function submitWorkspaceResponse(form) {
       state.activeAssessment = await api.queueAssessment(learnerID, {
         attempt_id: attempt.id,
         artifact_revision_id: artifactRevisionID,
-        kind: "blind",
       });
     }
     if (attempt.definition?.kind === "studio" && stage.kind === "transfer") {
       state.activeAssessment = await api.queueAssessment(learnerID, {
         attempt_id: attempt.id,
         artifact_revision_id: artifactRevisionID,
-        kind: "transfer",
       });
     }
     if (attempt.definition?.kind === "reading" && stage.kind === "reflect") {
       state.activeAssessment = await api.queueAssessment(learnerID, {
         attempt_id: attempt.id,
         artifact_revision_id: artifactRevisionID,
-        kind: "reading_after",
       });
     }
     if (attempt.definition?.kind === "reading" && stage.kind === "transfer") {
       state.activeAssessment = await api.queueAssessment(learnerID, {
         attempt_id: attempt.id,
         artifact_revision_id: artifactRevisionID,
-        kind: "reading_delayed",
       });
     }
     if (activityStageState(state.activeAttempt).complete && state.activeAttempt.status !== "completed") {
@@ -3900,7 +3896,7 @@ function assessmentForActivityStage(attempt, assessments) {
   return null;
 }
 
-async function queueWorkspaceAssessment(kind = "blind") {
+async function queueWorkspaceAssessment() {
   const attempt = state.activeAttempt;
   const revision = currentArtifactRevision(state.activeArtifact);
   if (!attempt || !revision || state.workspacePending) return;
@@ -3911,7 +3907,6 @@ async function queueWorkspaceAssessment(kind = "blind") {
     state.activeAssessment = await api.queueAssessment(learnerID, {
       attempt_id: attempt.id,
       artifact_revision_id: revision.id,
-      kind,
     });
   } catch (error) {
     state.workspaceError = errorMessage(error);

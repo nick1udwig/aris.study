@@ -17,7 +17,7 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-const sqliteSchemaVersion = 23
+const sqliteSchemaVersion = 24
 const sqlTimeLayout = "2006-01-02T15:04:05.000000000Z07:00"
 
 type storeState struct {
@@ -427,6 +427,25 @@ var sqliteMigrations = map[int][]string{
 		), '')`,
 		`CREATE UNIQUE INDEX problem_attempts_operation_idx
 		ON problem_attempts(operation_id) WHERE operation_id <> ''`,
+	},
+	24: {
+		`ALTER TABLE assessment_jobs ADD COLUMN stage_id TEXT NOT NULL DEFAULT ''`,
+		`UPDATE assessment_jobs
+		SET stage_id = CASE
+			WHEN kind = 'blind' THEN COALESCE((
+				SELECT json_extract(stage.value, '$.id')
+				FROM activity_attempts AS attempt,
+					json_each(attempt.definition_json, '$.stages') AS stage
+				WHERE attempt.id = assessment_jobs.attempt_id
+					AND json_extract(attempt.definition_json, '$.kind') = 'studio'
+					AND json_extract(stage.value, '$.kind') = 'assess'
+				LIMIT 1
+			), (SELECT stage_id FROM artifact_revisions
+				WHERE id = assessment_jobs.artifact_revision_id), '')
+			ELSE COALESCE((SELECT stage_id FROM artifact_revisions
+				WHERE id = assessment_jobs.artifact_revision_id), '')
+		END`,
+		`CREATE INDEX assessment_jobs_stage_idx ON assessment_jobs(attempt_id, stage_id, created_at)`,
 	},
 }
 

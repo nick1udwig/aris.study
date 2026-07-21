@@ -106,10 +106,13 @@ func TestReadingGuideEnforcesSpoilersAnnotationsDelayedRetrievalAndFeedbackSeal(
 		t.Fatalf("after-reading submission = %+v, %v", attempt, err)
 	}
 	afterJob, err := service.QueueAssessment("reader", QueueAssessmentRequest{
-		AttemptID: attempt.ID, ArtifactRevisionID: afterArtifact.Artifact.CurrentRevisionID, Kind: "reading_after",
+		AttemptID: attempt.ID, ArtifactRevisionID: afterArtifact.Artifact.CurrentRevisionID,
 	})
 	if err != nil {
 		t.Fatal(err)
+	}
+	if afterJob.Kind != assessmentKindReadingAfter || afterJob.StageID != "after" {
+		t.Fatalf("server-derived after-reading assessment target = %+v", afterJob)
 	}
 	afterJob, handled, err := service.RunNextAssessment(context.Background(), "reading-worker")
 	if err != nil || !handled || afterJob.Status != AssessmentCompleted {
@@ -146,10 +149,13 @@ func TestReadingGuideEnforcesSpoilersAnnotationsDelayedRetrievalAndFeedbackSeal(
 		t.Fatalf("feedback did not release after delayed retrieval = %+v", visible)
 	}
 	delayedJob, err := service.QueueAssessment("reader", QueueAssessmentRequest{
-		AttemptID: attempt.ID, ArtifactRevisionID: delayedArtifact.Artifact.CurrentRevisionID, Kind: "reading_delayed",
+		AttemptID: attempt.ID, ArtifactRevisionID: delayedArtifact.Artifact.CurrentRevisionID,
 	})
 	if err != nil {
 		t.Fatal(err)
+	}
+	if delayedJob.Kind != assessmentKindReadingDelayed || delayedJob.StageID != "delayed" {
+		t.Fatalf("server-derived delayed-reading assessment target = %+v", delayedJob)
 	}
 	attempt, err = service.CompleteActivityAttempt("reader", attempt.ID)
 	if err != nil || attempt.Status != AttemptCompleted {

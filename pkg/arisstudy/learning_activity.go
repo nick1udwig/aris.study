@@ -217,6 +217,9 @@ func validateStudioStages(stages []ActivityStage) error {
 	if !stages[2].RequiresArtifact || !stages[4].RequiresArtifact || !stages[4].RequiresAssessment {
 		return errors.New("studio revision and blind-assessment stages must preserve and assess an artifact")
 	}
+	if !stages[4].WithholdFeedback || !stages[5].WithholdFeedback {
+		return errors.New("studio assessment feedback must remain sealed through the transfer stage")
+	}
 	if !stages[5].RequiresArtifact || !stages[5].Independent || stages[5].DelayedHours < 24 || stages[5].Novelty != NoveltyTransfer {
 		return errors.New("studio transfer must be an independent artifact delayed by at least 24 hours and marked transfer")
 	}
