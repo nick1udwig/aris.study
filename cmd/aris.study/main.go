@@ -228,24 +228,25 @@ func setQueryValue(values url.Values, name, value string) {
 
 func serve(args []string) error {
 	fs := flag.NewFlagSet("serve", flag.ExitOnError)
+	llmFlags := addLLMProviderFlags(fs)
 	addr := fs.String("addr", "127.0.0.1:8080", "HTTP listen address")
 	data := fs.String("data", ".aris.study", "data directory")
 	coursesDir := fs.String("courses", "course-graphs", "course graph directory")
 	greatWorksDir := fs.String("great-works", "great-works", "Great Works reading bundle directory; empty disables authored bundle discovery")
 	codexBin := fs.String("codex-bin", "codex", "codex executable")
-	model := fs.String("model", arisstudy.DefaultQueuePlannerModel, "Codex model for queue population")
-	effort := fs.String("effort", arisstudy.DefaultQueuePlannerEffort, "Codex reasoning effort for queue population")
-	tutorModel := fs.String("tutor-model", arisstudy.DefaultTutorModel, "Codex model for tutor chat and written-answer evaluation")
-	tutorEffort := fs.String("tutor-effort", arisstudy.DefaultTutorEffort, "Codex reasoning effort for tutor chat and written-answer evaluation")
+	model := fs.String("model", arisstudy.DefaultQueuePlannerModel, "model for queue population")
+	effort := fs.String("effort", arisstudy.DefaultQueuePlannerEffort, "reasoning effort for queue population")
+	tutorModel := fs.String("tutor-model", arisstudy.DefaultTutorModel, "model for tutor chat and written-answer evaluation")
+	tutorEffort := fs.String("tutor-effort", arisstudy.DefaultTutorEffort, "reasoning effort for tutor chat and written-answer evaluation")
 	freshItemRuntime := fs.Bool("fresh-item-runtime", false, "enable asynchronous runtime problem-bank replenishment")
-	freshItemModel := fs.String("fresh-item-model", arisstudy.DefaultFreshItemModel, "Codex model for runtime item authoring")
+	freshItemModel := fs.String("fresh-item-model", arisstudy.DefaultFreshItemModel, "model for runtime item authoring")
 	freshItemEffort := fs.String("fresh-item-effort", arisstudy.DefaultFreshItemEffort, "reasoning effort for runtime item authoring")
 	freshItemReviewModel := fs.String("fresh-item-review-model", "", "independent review model; defaults to --fresh-item-model")
 	freshItemReviewEffort := fs.String("fresh-item-review-effort", "", "independent review effort; defaults to --fresh-item-effort")
 	freshItemEvaluatorModel := fs.String("fresh-item-evaluator-model", "", "answer-check model; defaults to --fresh-item-review-model")
 	freshItemEvaluatorEffort := fs.String("fresh-item-evaluator-effort", arisstudy.DefaultTutorEffort, "reasoning effort for runtime answer checks")
 	freshItemSkill := fs.String("fresh-item-skill", "course-graph-builder", "skill name, directory, or SKILL.md for runtime item authoring")
-	freshItemCWD := fs.String("fresh-item-cwd", ".", "working directory for runtime skill resolution and Codex")
+	freshItemCWD := fs.String("fresh-item-cwd", ".", "working directory for runtime skill resolution and local model backends")
 	freshItemMinimum := fs.Int("fresh-item-minimum", 2, "enqueue when fewer unexposed items remain in a capability partition")
 	freshItemBatch := fs.Int("fresh-item-batch", 2, "approved items requested per runtime replenishment job")
 	freshItemMaxRounds := fs.Int("fresh-item-max-rounds", 3, "authoring rounds per runtime job attempt")
@@ -272,20 +273,26 @@ func serve(args []string) error {
 	if err != nil {
 		return fmt.Errorf("load auth config: %w", err)
 	}
+	backend, err := llmFlags.backend(*codexBin, "", logger)
+	if err != nil {
+		return fmt.Errorf("configure LLM backend: %w", err)
+	}
 	store := arisstudy.NewStoreWithCourseRoot(*data, *coursesDir)
 	sessions := arisstudy.NewSessionAuthenticator(store, *secureCookies)
-	planner := arisstudy.CodexAppServerPlanner{Bin: *codexBin, Model: *model, Effort: *effort, Logger: logger}
+	planner := arisstudy.LLMPlanner{Backend: backend, Model: *model, Effort: *effort, Logger: logger}
 	service := arisstudy.NewService(store, planner)
 	service.Sessions = sessions
 	service.Authenticator = arisstudy.CompositeAuthenticator{sessions, authenticator}
-	service.Evaluator = arisstudy.CodexAppServerEvaluator{Bin: *codexBin, Model: *tutorModel, Effort: *tutorEffort, Logger: logger}
-	service.Tutor = arisstudy.CodexAppServerTutor{Bin: *codexBin, Model: *tutorModel, Effort: *tutorEffort, Logger: logger}
-	freshItemAgent := arisstudy.CodexFreshItemAgent{
-		Bin: *codexBin, Model: *freshItemModel, Effort: *freshItemEffort, CWD: *freshItemCWD, Logger: logger,
+	service.Evaluator = arisstudy.LLMAnswerEvaluator{Backend: backend, Model: *tutorModel, Effort: *tutorEffort, Logger: logger}
+	service.Tutor = arisstudy.LLMTutor{Backend: backend, Model: *tutorModel, Effort: *tutorEffort, Logger: logger}
+	freshItemAgent := arisstudy.LLMFreshItemAgent{
+		Backend: backend, Model: *freshItemModel, Effort: *freshItemEffort, CWD: *freshItemCWD, Logger: logger,
 	}
-	service.Scaffolder = freshItemAgent
-	service.StudioGuide = arisstudy.CodexStudioGuide{Bin: *codexBin, Model: *tutorModel, Effort: *tutorEffort, Logger: logger}
-	service.ActivityAssessor = arisstudy.CodexActivityAssessor{Bin: *codexBin, Model: *tutorModel, Effort: *tutorEffort, Logger: logger}
+	service.Scaffolder = arisstudy.LLMProblemScaffolder{
+		Backend: backend, Model: *freshItemModel, Effort: *freshItemEffort, CWD: *freshItemCWD, Logger: logger,
+	}
+	service.StudioGuide = arisstudy.LLMStudioGuide{Backend: backend, Model: *tutorModel, Effort: *tutorEffort, Logger: logger}
+	service.ActivityAssessor = arisstudy.LLMActivityAssessor{Backend: backend, Model: *tutorModel, Effort: *tutorEffort, Logger: logger}
 	if *freshItemRuntime {
 		skill, skillErr := arisstudy.LoadGenerationSkill(*freshItemCWD, *freshItemSkill)
 		if skillErr != nil {
@@ -306,7 +313,7 @@ func serve(args []string) error {
 		runtime := arisstudy.FreshItemRuntime{
 			Generator: freshItemAgent, Reviewer: freshItemAgent,
 			EvaluatorFactory: func(model, effort string) arisstudy.AnswerEvaluator {
-				return arisstudy.CodexAppServerEvaluator{Bin: *codexBin, Model: model, Effort: effort, CWD: *freshItemCWD, Logger: logger}
+				return arisstudy.LLMAnswerEvaluator{Backend: backend, Model: model, Effort: effort, CWD: *freshItemCWD, Logger: logger}
 			},
 			Model: *freshItemModel, Effort: *freshItemEffort,
 			ReviewModel: reviewModel, ReviewEffort: reviewEffort,
@@ -344,7 +351,7 @@ func serve(args []string) error {
 		logger.Infof("graph viewer: %s (backend %s)", developmentGraphViewerURL, backendURL)
 	}
 	logger.Infof("aris.study backend listening addr=http://%s data=%s courses=%s log_level=%s", *addr, *data, *coursesDir, *logLevel)
-	logger.Infof("codex app-server bin=%s planner_model=%s planner_effort=%s tutor_evaluator_model=%s tutor_evaluator_effort=%s", *codexBin, *model, *effort, *tutorModel, *tutorEffort)
+	logger.Infof("LLM provider=%s planner_model=%s planner_effort=%s tutor_evaluator_model=%s tutor_evaluator_effort=%s", backend.Provider(), *model, *effort, *tutorModel, *tutorEffort)
 	logger.Infof("debug UI enabled=%t", *debugUI)
 	logger.Infof("authentication enabled cookie_secure=%t operational_config=%s", *secureCookies, *authConfig)
 	if !*secureCookies {
@@ -360,12 +367,13 @@ func serve(args []string) error {
 
 func tutorHarness(args []string) error {
 	fs := flag.NewFlagSet("tutor-harness", flag.ExitOnError)
+	llmFlags := addLLMProviderFlags(fs)
 	trajectoryPath := fs.String("trajectory", "", "trajectory JSON file")
-	modelsValue := fs.String("models", arisstudy.DefaultTutorModel, "comma-separated Codex models")
-	effort := fs.String("effort", arisstudy.DefaultTutorEffort, "Codex reasoning effort")
+	modelsValue := fs.String("models", arisstudy.DefaultTutorModel, "comma-separated model IDs")
+	effort := fs.String("effort", arisstudy.DefaultTutorEffort, "model reasoning effort")
 	coursesDir := fs.String("courses", "course-graphs", "course graph directory")
 	codexBin := fs.String("codex-bin", "codex", "codex executable")
-	cwd := fs.String("cwd", "", "working directory for Codex app-server")
+	cwd := fs.String("cwd", "", "working directory for local model backends")
 	out := fs.String("out", "tutor-comparison.html", "self-contained HTML report")
 	jsonOut := fs.String("json-out", "", "machine-readable report; defaults beside HTML")
 	timeout := fs.Duration("timeout", 30*time.Minute, "overall harness timeout")
@@ -402,10 +410,15 @@ func tutorHarness(args []string) error {
 		fmt.Printf("valid tutor trajectory: %s (%d steps)\n", trajectory.Name, len(trajectory.Steps))
 		return nil
 	}
+	backend, err := llmFlags.backend(*codexBin, *cwd, logger)
+	if err != nil {
+		return fmt.Errorf("configure LLM backend: %w", err)
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), *timeout)
 	defer cancel()
 	report, err := arisstudy.RunTutorHarness(ctx, arisstudy.TutorHarnessConfig{
 		Bin:        *codexBin,
+		Backend:    backend,
 		Models:     strings.Split(*modelsValue, ","),
 		Effort:     *effort,
 		CWD:        *cwd,
@@ -1972,7 +1985,7 @@ func printUsage() {
 	fmt.Print(`usage: aris.study <command>
 
 backend:
-  serve                 run backend HTTP server with Codex app-server planner
+  serve                 run backend HTTP server with a Codex or OpenAI LLM backend
   dev-serve             run learner/graph dev UIs and restart on Go/course changes
   codex-smoke           start codex app-server over stdio and initialize it
   runtime-config        show learner frontend runtime flags

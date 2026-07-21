@@ -525,31 +525,10 @@ type CodexStudioGuide struct {
 }
 
 func (guide CodexStudioGuide) Guide(ctx context.Context, request StudioGuideRequest) (StudioGuideResponse, error) {
-	data, err := json.MarshalIndent(request, "", "  ")
-	if err != nil {
-		return StudioGuideResponse{}, err
-	}
-	prompt := `You are the bounded Studio ` + request.Mode + ` inside aris.study.
-Your job is to increase the learner's thinking, not replace it. Inspect the
-artifact against the structured rubric and allowed source packet. Return one
-to three Socratic questions, at most three observations, and exactly one small
-next move. Never write replacement prose, a model answer, a completed argument,
-or a direct solution. Set direct_answer=true if your own output violates that
-boundary so the product can reject it. The critic may name rubric gaps but must
-still leave the repair to the learner.
-
-Context:
-` + string(data)
-	raw, err := runCodexStructured(ctx, guide.Bin, guide.Model, guide.Effort, guide.CWD, prompt, studioGuideOutputSchema(), guide.Logger)
-	if err != nil {
-		return StudioGuideResponse{}, err
-	}
-	var response StudioGuideResponse
-	if err := parseStructuredJSON(raw, &response); err != nil {
-		return StudioGuideResponse{}, err
-	}
-	response.PolicyVersion = studioGuidePolicyVersion
-	return response, nil
+	return (LLMStudioGuide{
+		Backend: CodexAppServerBackend{Bin: guide.Bin, CWD: guide.CWD, Logger: guide.Logger},
+		Model:   guide.Model, Effort: guide.Effort, CWD: guide.CWD, Logger: guide.Logger,
+	}).Guide(ctx, request)
 }
 
 type CodexActivityAssessor struct {
@@ -558,55 +537,10 @@ type CodexActivityAssessor struct {
 }
 
 func (assessor CodexActivityAssessor) Assess(ctx context.Context, request BlindAssessmentRequest) (AssessmentResult, error) {
-	data, err := json.MarshalIndent(request, "", "  ")
-	if err != nil {
-		return AssessmentResult{}, err
-	}
-	prompt := `You are a blind assessor inside aris.study. Judge only the artifact,
-the immutable source packet, and the structured rubric below. You have no learner
-identity, coaching transcript, prior score, or mastery estimate; do not infer
-them. Score every rubric criterion separately. Cite only supplied source segment
-IDs and exact stable locators. Abstain when the packet or artifact is insufficient.
-Use ambiguous=true when defensible readings would materially change the score.
-Do not reward polish unless the rubric asks for it.
-
-Assessment material:
-` + string(data)
-	raw, err := runCodexStructured(ctx, assessor.Bin, assessor.Model, assessor.Effort, assessor.CWD, prompt, assessmentOutputSchema(request.Rubric), assessor.Logger)
-	if err != nil {
-		return AssessmentResult{}, err
-	}
-	var result AssessmentResult
-	if err := parseStructuredJSON(raw, &result); err != nil {
-		return AssessmentResult{}, err
-	}
-	result.Assessor = "codex-blind-assessor"
-	result.PolicyVersion = blindAssessmentPolicyVersion
-	return result, nil
-}
-
-func runCodexStructured(ctx context.Context, bin, model, effort, cwd, prompt string, schema any, logger Logger) (string, error) {
-	if strings.TrimSpace(bin) == "" {
-		bin = "codex"
-	}
-	if strings.TrimSpace(model) == "" {
-		model = DefaultTutorModel
-	}
-	effort = normalizedCodexEffort(effort)
-	client := NewCodexAppServerClient(bin, cwd)
-	if err := client.Start(ctx); err != nil {
-		return "", err
-	}
-	defer client.Close()
-	if err := client.Initialize(ctx); err != nil {
-		return "", err
-	}
-	threadID, err := client.StartThread(ctx, model)
-	if err != nil {
-		return "", err
-	}
-	logger.Debugf("structured learning agent start model=%s thread=%s prompt_bytes=%d", model, threadID, len(prompt))
-	return client.StartTurnAndCollect(ctx, threadID, prompt, CodexTurnOptions{Effort: effort, OutputSchema: schema})
+	return (LLMActivityAssessor{
+		Backend: CodexAppServerBackend{Bin: assessor.Bin, CWD: assessor.CWD, Logger: assessor.Logger},
+		Model:   assessor.Model, Effort: assessor.Effort, CWD: assessor.CWD, Logger: assessor.Logger,
+	}).Assess(ctx, request)
 }
 
 func parseStructuredJSON(raw string, target any) error {

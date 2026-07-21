@@ -12,7 +12,6 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
-	"time"
 	"unicode/utf8"
 )
 
@@ -256,112 +255,23 @@ type CodexFreshItemAgent struct {
 }
 
 func (agent CodexFreshItemAgent) DraftFreshItems(ctx context.Context, request FreshItemDraftRequest) (FreshItemDraftResponse, error) {
-	materialized, workspace, cleanup, err := materializeGenerationSkill(request.Skill)
-	if err != nil {
-		return FreshItemDraftResponse{}, fmt.Errorf("materialize generation skill: %w", err)
-	}
-	defer cleanup()
-	request.Skill = materialized
-	prompt, err := BuildFreshItemDraftPrompt(request)
-	if err != nil {
-		return FreshItemDraftResponse{}, err
-	}
-	model := strings.TrimSpace(request.Model)
-	if model == "" {
-		model = strings.TrimSpace(agent.Model)
-	}
-	if model == "" {
-		model = DefaultFreshItemModel
-	}
-	effort := strings.TrimSpace(request.Effort)
-	if effort == "" {
-		effort = strings.TrimSpace(agent.Effort)
-	}
-	if effort == "" {
-		effort = DefaultFreshItemEffort
-	}
-	raw, threadID, err := agent.run(ctx, model, effort, prompt, freshItemDraftOutputSchema(request), workspace)
-	if err != nil {
-		return FreshItemDraftResponse{}, err
-	}
-	var decoded struct {
-		Items []GeneratedItemDraft `json:"items"`
-	}
-	if err := parseStructuredJSON(raw, &decoded); err != nil {
-		return FreshItemDraftResponse{}, err
-	}
-	if len(decoded.Items) == 0 {
-		return FreshItemDraftResponse{}, errors.New("fresh-item agent returned no drafts")
-	}
-	return FreshItemDraftResponse{
-		Items: decoded.Items,
-		Trace: AgentTrace{Provider: "codex-app-server", ThreadID: threadID, Prompt: prompt, Raw: raw, At: time.Now().UTC()},
-	}, nil
+	return agent.llmAgent().DraftFreshItems(ctx, request)
 }
 
 func (agent CodexFreshItemAgent) ReviewFreshItem(ctx context.Context, request FreshItemReviewRequest) (FreshItemReviewResponse, error) {
-	prompt, err := BuildFreshItemReviewPrompt(request)
-	if err != nil {
-		return FreshItemReviewResponse{}, err
-	}
-	model := strings.TrimSpace(request.Model)
-	if model == "" {
-		model = strings.TrimSpace(agent.ReviewModel)
-	}
-	if model == "" {
-		model = strings.TrimSpace(agent.Model)
-	}
-	if model == "" {
-		model = DefaultFreshItemModel
-	}
-	effort := strings.TrimSpace(request.Effort)
-	if effort == "" {
-		effort = strings.TrimSpace(agent.ReviewEffort)
-	}
-	if effort == "" {
-		effort = strings.TrimSpace(agent.Effort)
-	}
-	if effort == "" {
-		effort = DefaultFreshItemEffort
-	}
-	raw, threadID, err := agent.run(ctx, model, effort, prompt, freshItemReviewOutputSchema(request.Capability.Criteria), agent.CWD)
-	if err != nil {
-		return FreshItemReviewResponse{}, err
-	}
-	var review GeneratedItemReview
-	if err := parseStructuredJSON(raw, &review); err != nil {
-		return FreshItemReviewResponse{}, err
-	}
-	return FreshItemReviewResponse{
-		Review: review,
-		Trace:  AgentTrace{Provider: "codex-app-server", ThreadID: threadID, Prompt: prompt, Raw: raw, At: time.Now().UTC()},
-	}, nil
+	return agent.llmAgent().ReviewFreshItem(ctx, request)
 }
 
-func (agent CodexFreshItemAgent) run(ctx context.Context, model, effort, prompt string, schema any, cwd string) (string, string, error) {
-	bin := strings.TrimSpace(agent.Bin)
-	if bin == "" {
-		bin = "codex"
+func (agent CodexFreshItemAgent) llmAgent() LLMFreshItemAgent {
+	return LLMFreshItemAgent{
+		Backend:      CodexAppServerBackend{Bin: agent.Bin, CWD: agent.CWD, Logger: agent.Logger},
+		Model:        agent.Model,
+		ReviewModel:  agent.ReviewModel,
+		Effort:       agent.Effort,
+		ReviewEffort: agent.ReviewEffort,
+		CWD:          agent.CWD,
+		Logger:       agent.Logger,
 	}
-	agent.Logger.Debugf("fresh-item agent starting model=%s effort=%s prompt_bytes=%d", model, normalizedCodexEffort(effort), len(prompt))
-	client := NewCodexAppServerClient(bin, cwd)
-	if err := client.Start(ctx); err != nil {
-		return "", "", err
-	}
-	defer client.Close()
-	if err := client.Initialize(ctx); err != nil {
-		return "", "", err
-	}
-	threadID, err := client.StartThread(ctx, model)
-	if err != nil {
-		return "", "", err
-	}
-	raw, err := client.StartTurnAndCollect(ctx, threadID, prompt, CodexTurnOptions{Effort: effort, OutputSchema: schema})
-	if err != nil {
-		return "", threadID, err
-	}
-	agent.Logger.Debugf("fresh-item agent completed model=%s thread=%s raw_bytes=%d", model, threadID, len(raw))
-	return raw, threadID, nil
 }
 
 func BuildFreshItemDraftPrompt(request FreshItemDraftRequest) (string, error) {

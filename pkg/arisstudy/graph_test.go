@@ -695,8 +695,9 @@ func TestGeneralTutorCanSetAndReviseAnExplicitlyRequestedGoal(t *testing.T) {
 	store := newTestStore(t)
 	tutor := &stubTutor{
 		answer: "I set that as your course goal.",
-		goalAction: &TutorGoalAction{
-			Operation: "upsert", Title: "Explain active learning clearly", CourseIDs: []ID{"tmaw"}, Priority: 3,
+		goalDecision: &TutorGoalDecision{
+			Intent: TutorGoalIntentSave, Evidence: "lets make that a goal",
+			Action: TutorGoalAction{Operation: "upsert", Title: "Explain active learning clearly", CourseIDs: []ID{"tmaw"}, Priority: 3},
 		},
 	}
 	service := NewService(store, stubPlanner{})
@@ -706,8 +707,11 @@ func TestGeneralTutorCanSetAndReviseAnExplicitlyRequestedGoal(t *testing.T) {
 	}
 	answer, err := service.AskGeneralTutor(context.Background(), TutorQuestion{
 		LearnerID: "learner", GoalCourseID: "tmaw",
-		Conversation: []TutorConversationTurn{{Role: "learner", Content: "I want to use this material in my teaching."}},
-		Question:     "Please set that as my learning goal.",
+		Conversation: []TutorConversationTurn{
+			{Role: "learner", Content: "I want to use this material in my teaching."},
+			{Role: "tutor", Content: "A concrete goal would be to explain active learning clearly."},
+		},
+		Question: "ok nice, lets make that a goal",
 	})
 	if err != nil {
 		t.Fatalf("AskGeneralTutor() error = %v", err)
@@ -719,12 +723,53 @@ func TestGeneralTutorCanSetAndReviseAnExplicitlyRequestedGoal(t *testing.T) {
 	if goal.Title != "Explain active learning clearly" || !containsID(goal.CourseIDs, "tmaw") {
 		t.Fatalf("goal = %+v, want course-scoped tutor goal", goal)
 	}
-	if len(tutor.last.Question.Conversation) != 1 || tutor.last.Question.GoalCourseID != "tmaw" {
+	if len(tutor.last.Question.Conversation) != 2 || tutor.last.Question.GoalCourseID != "tmaw" {
 		t.Fatalf("tutor context = %+v, want conversation and enrollment course", tutor.last.Question)
 	}
+	if answer.Answer != "Done — I saved your learning goal: Explain active learning clearly" {
+		t.Fatalf("answer = %q, want an unambiguous save confirmation", answer.Answer)
+	}
+	events, err := store.EventsForLearner("learner")
+	if err != nil {
+		t.Fatalf("EventsForLearner() error = %v", err)
+	}
+	var logged TutorAskedPayload
+	if err := decodePayload(events[len(events)-1].Payload, &logged); err != nil {
+		t.Fatalf("decode tutor event error = %v", err)
+	}
+	if logged.GoalIntent != "save" || logged.GoalEvidence != "lets make that a goal" || logged.GoalOperation != "upsert" || !logged.GoalApplied {
+		t.Fatalf("logged goal decision = %+v", logged)
+	}
 
-	tutor.goalAction = &TutorGoalAction{
-		Operation: "upsert", GoalID: goal.ID, Title: "Teach active learning with concrete examples", CourseIDs: []ID{"tmaw"}, Priority: 4,
+	tutor.answer = "Yes — I set it."
+	tutor.goalDecision = &TutorGoalDecision{
+		Intent: TutorGoalIntentStatus,
+		Action: TutorGoalAction{Operation: "none", Priority: 3},
+	}
+	status, err := service.AskGeneralTutor(context.Background(), TutorQuestion{
+		LearnerID: "learner", GoalCourseID: "tmaw",
+		Conversation: []TutorConversationTurn{
+			{Role: "tutor", Content: "A concrete goal would be to explain active learning clearly."},
+			{Role: "learner", Content: "ok nice, lets make that a goal"},
+			{Role: "tutor", Content: answer.Answer},
+		},
+		Question: "ok did you set it",
+	})
+	if err != nil {
+		t.Fatalf("AskGeneralTutor() status error = %v", err)
+	}
+	if status.LearningContract != nil || status.Answer != "Yes — it’s saved. Your learning goal for this course is: Explain active learning clearly" {
+		t.Fatalf("status answer = %+v, want authoritative saved-goal confirmation", status)
+	}
+	if tutor.calls != 2 {
+		t.Fatalf("tutor calls = %d, want the model to classify both learner turns", tutor.calls)
+	}
+
+	tutor.goalDecision = &TutorGoalDecision{
+		Intent: TutorGoalIntentRevise, Evidence: "Revise my learning goal",
+		Action: TutorGoalAction{
+			Operation: "upsert", GoalID: goal.ID, Title: "Teach active learning with concrete examples", CourseIDs: []ID{"tmaw"}, Priority: 4,
+		},
 	}
 	revised, err := service.AskGeneralTutor(context.Background(), TutorQuestion{
 		LearnerID: "learner", Question: "Revise my learning goal to focus on teaching with examples.",
@@ -741,8 +786,9 @@ func TestGeneralTutorIgnoresUnrequestedGoalMutation(t *testing.T) {
 	store := newTestStore(t)
 	tutor := &stubTutor{
 		answer: "Here is how the course is organized.",
-		goalAction: &TutorGoalAction{
-			Operation: "upsert", Title: "An unsolicited goal", CourseIDs: []ID{"tmaw"}, Priority: 3,
+		goalDecision: &TutorGoalDecision{
+			Intent: TutorGoalIntentDiscuss,
+			Action: TutorGoalAction{Operation: "upsert", Title: "An unsolicited goal", CourseIDs: []ID{"tmaw"}, Priority: 3},
 		},
 	}
 	service := NewService(store, stubPlanner{})
@@ -768,21 +814,162 @@ func TestGeneralTutorIgnoresUnrequestedGoalMutation(t *testing.T) {
 	}
 }
 
-func TestTutorGoalEditRequestRequiresAnExplicitInstruction(t *testing.T) {
+func TestGeneralTutorRejectsMutationWithoutLatestTurnEvidence(t *testing.T) {
+	store := newTestStore(t)
+	tutor := &stubTutor{
+		answer: "I saved it.",
+		goalDecision: &TutorGoalDecision{
+			Intent: TutorGoalIntentSave, Evidence: "please save this goal",
+			Action: TutorGoalAction{
+				Operation: "upsert", Title: "Explain active learning clearly", CourseIDs: []ID{"tmaw"}, Priority: 3,
+			},
+		},
+	}
+	service := NewService(store, stubPlanner{})
+	service.Tutor = tutor
+	if _, err := service.CreateLearner("learner"); err != nil {
+		t.Fatalf("CreateLearner() error = %v", err)
+	}
+	answer, err := service.AskGeneralTutor(context.Background(), TutorQuestion{
+		LearnerID: "learner", GoalCourseID: "tmaw", Question: "ok nice, lets make that a goal",
+	})
+	if err != nil {
+		t.Fatalf("AskGeneralTutor() error = %v", err)
+	}
+	if answer.LearningContract != nil || !strings.Contains(answer.Answer, "Nothing was changed") {
+		t.Fatalf("answer = %+v, want rejected unsupported mutation", answer)
+	}
+	profile, err := service.Learner("learner")
+	if err != nil {
+		t.Fatalf("Learner() error = %v", err)
+	}
+	if len(profile.LearningContract.Goals) != 0 {
+		t.Fatalf("learner goals = %+v, want no mutation", profile.LearningContract.Goals)
+	}
+}
+
+func TestGeneralTutorAnswersGoalStatusFromStoredContract(t *testing.T) {
+	store := newTestStore(t)
+	service := NewService(store, stubPlanner{})
+	tutor := &stubTutor{
+		answer: "I’ve set your goal now.",
+		goalDecision: &TutorGoalDecision{
+			Intent: TutorGoalIntentStatus,
+			Action: TutorGoalAction{Operation: "upsert", Title: "Explain active learning clearly", CourseIDs: []ID{"tmaw"}, Priority: 3},
+		},
+	}
+	service.Tutor = tutor
+	if _, err := service.CreateLearner("learner"); err != nil {
+		t.Fatalf("CreateLearner() error = %v", err)
+	}
+
+	answer, err := service.AskGeneralTutor(context.Background(), TutorQuestion{
+		LearnerID: "learner", GoalCourseID: "tmaw", Question: "Did you set the goal?",
+	})
+	if err != nil {
+		t.Fatalf("AskGeneralTutor() error = %v", err)
+	}
+	if answer.LearningContract != nil || answer.Answer != "No — it isn’t saved yet. I don’t see a learning goal for this course." {
+		t.Fatalf("answer = %+v, want an authoritative not-saved confirmation", answer)
+	}
+	profile, err := service.Learner("learner")
+	if err != nil {
+		t.Fatalf("Learner() error = %v", err)
+	}
+	if len(profile.LearningContract.Goals) != 0 {
+		t.Fatalf("learner goals = %+v, want no mutation", profile.LearningContract.Goals)
+	}
+	if tutor.calls != 1 {
+		t.Fatalf("tutor calls = %d, want the model to classify the status request", tutor.calls)
+	}
+}
+
+func TestTutorGoalMutationDecisionRequiresEvidenceAndAConsistentAction(t *testing.T) {
 	tests := []struct {
+		name     string
 		question string
-		want     bool
+		decision TutorGoalDecision
+		wantErr  bool
 	}{
-		{"Please set that as my learning goal.", true},
-		{"Revise my learning goal to focus on teaching.", true},
-		{"Could you remove the old goal?", true},
-		{"What goals are currently set?", false},
-		{"I am upset about my current goal.", false},
-		{"How does this course fit my objectives?", false},
+		{
+			name: "natural save", question: "ok nice, lets make that a goal",
+			decision: TutorGoalDecision{
+				Intent: TutorGoalIntentSave, Evidence: "lets make that a goal",
+				Action: TutorGoalAction{Operation: "upsert"},
+			},
+		},
+		{
+			name: "case insensitive quote", question: "Please REMOVE that goal.",
+			decision: TutorGoalDecision{
+				Intent: TutorGoalIntentRemove, Evidence: "remove that goal",
+				Action: TutorGoalAction{Operation: "remove"},
+			},
+		},
+		{
+			name: "missing evidence", question: "save it",
+			decision: TutorGoalDecision{Intent: TutorGoalIntentSave, Action: TutorGoalAction{Operation: "upsert"}},
+			wantErr:  true,
+		},
+		{
+			name: "paraphrased evidence", question: "ok nice, lets make that a goal",
+			decision: TutorGoalDecision{
+				Intent: TutorGoalIntentSave, Evidence: "please save this goal",
+				Action: TutorGoalAction{Operation: "upsert"},
+			},
+			wantErr: true,
+		},
+		{
+			name: "save with remove action", question: "save this goal",
+			decision: TutorGoalDecision{
+				Intent: TutorGoalIntentSave, Evidence: "save this goal",
+				Action: TutorGoalAction{Operation: "remove"},
+			},
+			wantErr: true,
+		},
+		{
+			name: "status is not a mutation", question: "did you save it",
+			decision: TutorGoalDecision{
+				Intent: TutorGoalIntentStatus, Evidence: "did you save it",
+				Action: TutorGoalAction{Operation: "upsert"},
+			},
+			wantErr: true,
+		},
 	}
 	for _, test := range tests {
-		if got := tutorGoalEditRequested(test.question); got != test.want {
-			t.Errorf("tutorGoalEditRequested(%q) = %t, want %t", test.question, got, test.want)
+		t.Run(test.name, func(t *testing.T) {
+			err := validateTutorGoalMutationDecision(test.question, test.decision)
+			if (err != nil) != test.wantErr {
+				t.Fatalf("validateTutorGoalMutationDecision() error = %v, wantErr %t", err, test.wantErr)
+			}
+		})
+	}
+}
+
+func TestGeneralTutorPromptDelegatesNaturalGoalIntentAndCarriesSavedState(t *testing.T) {
+	profile := NewLearnerProfile("learner")
+	profile.LearningContract.Goals = []LearningGoal{{
+		ID: "goal-existing", Title: "Explain active learning", CourseIDs: []ID{"tmaw"}, Priority: 3,
+	}}
+	prompt, err := BuildTutorPrompt(TutorRequest{
+		Courses: []Course{MathAcademyWayCourse()}, Learner: profile,
+		Question: TutorQuestion{
+			Question: "ok nice, lets make that a goal",
+			Conversation: []TutorConversationTurn{
+				{Role: "tutor", Content: "I suggest a concrete learning goal."},
+			},
+		},
+	})
+	if err != nil {
+		t.Fatalf("BuildTutorPrompt() error = %v", err)
+	}
+	for _, required := range []string{`"current_goals"`, `"title": "Explain active learning"`, `“ok nice, lets make that a goal”`, `“Did you set it?” is "status"`} {
+		if !strings.Contains(prompt, required) {
+			t.Fatalf("general tutor prompt omitted %s", required)
+		}
+	}
+	for _, forbidden := range []string{"goal_edit_authorized", "goal_status_requested"} {
+		if strings.Contains(prompt, forbidden) {
+			t.Fatalf("general tutor prompt retained hand-written intent gate %q", forbidden)
 		}
 	}
 }
@@ -1032,16 +1219,16 @@ func (p stubPlanner) PlanQueue(_ context.Context, req PlanRequest) (LessonQueue,
 }
 
 type stubTutor struct {
-	answer     string
-	goalAction *TutorGoalAction
-	last       TutorRequest
-	calls      int
+	answer       string
+	goalDecision *TutorGoalDecision
+	last         TutorRequest
+	calls        int
 }
 
 func (t *stubTutor) AskTutor(_ context.Context, req TutorRequest) (TutorAnswer, error) {
 	t.calls++
 	t.last = req
-	return TutorAnswer{Answer: t.answer, Tutor: "test-stub", GoalAction: t.goalAction}, nil
+	return TutorAnswer{Answer: t.answer, Tutor: "test-stub", GoalDecision: t.goalDecision}, nil
 }
 
 func containsID(ids []ID, target ID) bool {

@@ -10,7 +10,6 @@ import (
 	"os/exec"
 	"strings"
 	"sync"
-	"time"
 )
 
 type CodexAppServerPlanner struct {
@@ -27,62 +26,66 @@ const (
 )
 
 func (p CodexAppServerPlanner) PlanQueue(ctx context.Context, req PlanRequest) (LessonQueue, error) {
-	prompt, err := BuildPlannerPrompt(req)
-	if err != nil {
-		return LessonQueue{}, err
+	return (LLMPlanner{
+		Backend: CodexAppServerBackend{Bin: p.Bin, CWD: p.CWD, Logger: p.Logger},
+		Model:   p.Model, Effort: p.Effort, Logger: p.Logger,
+	}).PlanQueue(ctx, req)
+}
+
+// CodexAppServerBackend implements the provider-neutral model boundary using a
+// fresh, ephemeral, read-only Codex app-server thread for each request.
+type CodexAppServerBackend struct {
+	Bin    string
+	CWD    string
+	Logger Logger
+}
+
+func (backend CodexAppServerBackend) Provider() string { return LLMProviderCodexAppServer }
+
+func (backend CodexAppServerBackend) Generate(ctx context.Context, request LLMRequest) (LLMResponse, error) {
+	if err := validateLLMRequest(request); err != nil {
+		return LLMResponse{}, err
 	}
-	bin := p.Bin
+	bin := strings.TrimSpace(backend.Bin)
 	if bin == "" {
 		bin = "codex"
 	}
-	model := p.Model
-	if model == "" {
-		model = DefaultQueuePlannerModel
+	cwd := backend.CWD
+	prompt := request.Prompt
+	if request.Workspace != nil {
+		if strings.TrimSpace(request.Workspace.Directory) != "" {
+			cwd = request.Workspace.Directory
+		} else {
+			var err error
+			prompt, err = promptWithContextFiles(prompt, request.Workspace.Files)
+			if err != nil {
+				return LLMResponse{}, err
+			}
+		}
 	}
-	effort := p.Effort
-	if strings.TrimSpace(effort) == "" {
-		effort = DefaultQueuePlannerEffort
-	}
-	effort = normalizedCodexEffort(effort)
-	p.Logger.Debugf("planner: starting codex app-server model=%s effort=%s prompt_bytes=%d frontier=%v due_capabilities=%v", model, effort, len(prompt), req.Frontier, req.DueCapabilities)
-	client := NewCodexAppServerClient(bin, p.CWD)
+	effort := normalizedCodexEffort(request.Effort)
+	backend.Logger.Debugf("codex app-server: starting model=%s effort=%s prompt_bytes=%d tools=%d", request.Model, effort, len(prompt), len(request.Tools))
+	client := NewCodexAppServerClient(bin, cwd)
 	if err := client.Start(ctx); err != nil {
-		return LessonQueue{}, err
+		return LLMResponse{}, err
 	}
 	defer client.Close()
 	if err := client.Initialize(ctx); err != nil {
-		return LessonQueue{}, err
+		return LLMResponse{}, err
 	}
-	threadID, err := client.StartThread(ctx, model)
+	threadID, err := client.StartThread(ctx, request.Model, request.Tools...)
 	if err != nil {
-		return LessonQueue{}, err
+		return LLMResponse{}, err
 	}
-	raw, err := client.StartTurnAndCollect(ctx, threadID, prompt, CodexTurnOptions{
-		Effort:       effort,
-		OutputSchema: plannerOutputSchema(req.MaxItems),
+	text, err := client.StartTurnAndCollect(ctx, threadID, prompt, CodexTurnOptions{
+		Effort: effort, OutputSchema: request.OutputSchema,
 	})
 	if err != nil {
-		return LessonQueue{}, err
+		return LLMResponse{}, err
 	}
-	p.Logger.Debugf("planner: completed codex turn thread=%s raw_bytes=%d", threadID, len(raw))
-	items, err := parsePlannerItems(raw)
-	if err != nil {
-		return LessonQueue{}, err
-	}
-	return LessonQueue{
-		ID:        ID(fmt.Sprintf("queue_%d", time.Now().UnixNano())),
-		CourseID:  req.Course.ID,
-		SessionID: req.SessionID,
-		Seed:      req.Seed,
-		CreatedAt: time.Now().UTC(),
-		Items:     items,
-		AgentTrace: AgentTrace{
-			Provider: "codex-app-server",
-			ThreadID: threadID,
-			Prompt:   prompt,
-			Raw:      raw,
-			At:       time.Now().UTC(),
-		},
+	backend.Logger.Debugf("codex app-server: completed model=%s thread=%s output_bytes=%d", request.Model, threadID, len(text))
+	return LLMResponse{
+		Provider: backend.Provider(), Model: request.Model, ID: threadID, Text: text,
 	}, nil
 }
 
@@ -103,15 +106,9 @@ type CodexTurnOptions struct {
 	OutputSchema any
 }
 
-// CodexDynamicTool is a thread-scoped, client-implemented tool exposed through
-// the app-server protocol. Tool results enter model context only when the model
-// elects to call the tool.
-type CodexDynamicTool struct {
-	Name        string
-	Description string
-	InputSchema any
-	Handler     func(context.Context, json.RawMessage) (string, error)
-}
+// CodexDynamicTool is retained as a compatibility alias. New integrations use
+// the provider-neutral LLMTool directly.
+type CodexDynamicTool = LLMTool
 
 func NewCodexAppServerClient(bin, cwd string) *CodexAppServerClient {
 	return &CodexAppServerClient{bin: bin, cwd: cwd}
@@ -557,14 +554,14 @@ func parsePlannerItems(raw string) ([]QueueItem, error) {
 	start := strings.Index(candidate, "{")
 	end := strings.LastIndex(candidate, "}")
 	if start < 0 || end < start {
-		return nil, errors.New("codex planner response did not contain JSON")
+		return nil, errors.New("planner response did not contain JSON")
 	}
 	var decoded response
 	if err := json.Unmarshal([]byte(candidate[start:end+1]), &decoded); err != nil {
 		return nil, err
 	}
 	if len(decoded.Items) == 0 {
-		return nil, errors.New("codex planner returned an empty queue")
+		return nil, errors.New("planner returned an empty queue")
 	}
 	for i := range decoded.Items {
 		decoded.Items[i].AgentRank = i + 1

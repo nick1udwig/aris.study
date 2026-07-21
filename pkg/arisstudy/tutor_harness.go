@@ -42,6 +42,7 @@ type TutorTrajectoryStep struct {
 
 type TutorHarnessConfig struct {
 	Bin        string
+	Backend    LLMBackend
 	Models     []string
 	Effort     string
 	CWD        string
@@ -165,9 +166,12 @@ func RunTutorHarness(ctx context.Context, config TutorHarnessConfig) (TutorHarne
 	if err := config.Trajectory.Validate(config.Course); err != nil {
 		return TutorHarnessReport{}, err
 	}
-	effort := normalizedCodexEffort(config.Effort)
+	effort := normalizedLLMEffort(config.Effort)
 	if strings.TrimSpace(config.Effort) == "" {
 		effort = DefaultTutorEffort
+	}
+	if config.Backend == nil {
+		config.Backend = CodexAppServerBackend{Bin: config.Bin, CWD: config.CWD, Logger: config.Logger}
 	}
 	learner := harnessLearner(config.Trajectory)
 	report := TutorHarnessReport{
@@ -232,7 +236,7 @@ func runTutorHarnessStep(ctx context.Context, config TutorHarnessConfig, learner
 			return result
 		}
 		result.Prompt = prompt
-		tutor := CodexAppServerTutor{Bin: config.Bin, Model: model, Effort: effort, CWD: config.CWD, Logger: config.Logger}
+		tutor := LLMTutor{Backend: config.Backend, Model: model, Effort: effort, Logger: config.Logger}
 		answer, err := tutor.AskTutor(ctx, request)
 		if err != nil {
 			result.Error = err.Error()
@@ -270,7 +274,7 @@ func runTutorHarnessStep(ctx context.Context, config TutorHarnessConfig, learner
 			return result
 		}
 		result.Prompt = prompt
-		evaluator := CodexAppServerEvaluator{Bin: config.Bin, Model: model, Effort: effort, CWD: config.CWD, Logger: config.Logger}
+		evaluator := LLMAnswerEvaluator{Backend: config.Backend, Model: model, Effort: effort, CWD: config.CWD, Logger: config.Logger}
 		evaluation, err := evaluator.EvaluateAnswer(ctx, request)
 		if err != nil {
 			result.Error = err.Error()

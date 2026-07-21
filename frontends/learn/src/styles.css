@@ -3935,6 +3935,34 @@ body:has(.image-viewer) {
   resize: vertical;
 }
 
+.enrollment-goal-confirmation {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.7rem;
+  margin: 0;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--success) 45%, var(--line));
+  background: var(--success-soft);
+  color: var(--success);
+  font: 0.72rem/1.4 var(--sans);
+}
+
+.enrollment-goal-confirmation > span:first-child {
+  display: grid;
+  width: 1.7rem;
+  height: 1.7rem;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-weight: 800;
+}
+
+.enrollment-goal-confirmation strong {
+  display: block;
+  font-size: 0.78rem;
+}
+
 .enrollment-tutor,
 .plan-tutor {
   overflow: hidden;
@@ -3954,9 +3982,15 @@ body:has(.image-viewer) {
   margin-top: 2rem;
 }
 
+.chat-goal-update-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-top: 0.55rem;
+}
+
 .chat-goal-update {
   display: inline-flex;
-  margin-top: 0.55rem;
   padding: 0.2rem 0.45rem;
   border: 1px solid var(--success);
   border-radius: 999px;
@@ -3964,6 +3998,27 @@ body:has(.image-viewer) {
   font: 800 0.62rem/1 var(--sans);
   letter-spacing: 0.04em;
   text-transform: uppercase;
+}
+
+.chat-goal-undo {
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  font: 700 0.68rem/1.2 var(--sans);
+}
+
+.chat-goal-undo:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.chat-goal-undo-error {
+  margin: 0.45rem 0 0;
+  color: var(--danger);
+  font: 0.72rem/1.4 var(--sans);
 }
 
 .contract-goals {

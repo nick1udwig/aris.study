@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"time"
 )
 
 type AnswerEvaluator interface {
@@ -59,58 +58,10 @@ type CodexAppServerEvaluator struct {
 }
 
 func (e CodexAppServerEvaluator) EvaluateAnswer(ctx context.Context, req AnswerEvaluationRequest) (AnswerEvaluation, error) {
-	prompt, err := BuildAnswerEvaluationPrompt(req)
-	if err != nil {
-		return AnswerEvaluation{}, err
-	}
-	bin := e.Bin
-	if bin == "" {
-		bin = "codex"
-	}
-	model := e.Model
-	if model == "" {
-		model = DefaultTutorModel
-	}
-	effort := e.Effort
-	if strings.TrimSpace(effort) == "" {
-		effort = DefaultTutorEffort
-	}
-	effort = normalizedCodexEffort(effort)
-	e.Logger.Debugf("answer evaluator: starting codex app-server model=%s effort=%s prompt_bytes=%d", model, effort, len(prompt))
-	client := NewCodexAppServerClient(bin, e.CWD)
-	if err := client.Start(ctx); err != nil {
-		return AnswerEvaluation{}, err
-	}
-	defer client.Close()
-	if err := client.Initialize(ctx); err != nil {
-		return AnswerEvaluation{}, err
-	}
-	threadID, err := client.StartThread(ctx, model)
-	if err != nil {
-		return AnswerEvaluation{}, err
-	}
-	raw, err := client.StartTurnAndCollect(ctx, threadID, prompt, CodexTurnOptions{
-		Effort:       effort,
-		OutputSchema: answerEvaluationOutputSchema(req.Capability.Criteria),
-	})
-	if err != nil {
-		return AnswerEvaluation{}, err
-	}
-	eval, err := parseAnswerEvaluation(raw)
-	if err != nil {
-		return AnswerEvaluation{}, err
-	}
-	eval = finalizeAnswerEvaluation(eval, req.Problem, req.Capability)
-	eval.Evaluator = "codex-app-server"
-	eval.AgentTrace = AgentTrace{
-		Provider: "codex-app-server",
-		ThreadID: threadID,
-		Prompt:   prompt,
-		Raw:      raw,
-		At:       time.Now().UTC(),
-	}
-	e.Logger.Debugf("answer evaluator: completed thread=%s satisfactory=%t raw_bytes=%d", threadID, eval.Satisfactory, len(raw))
-	return eval, nil
+	return (LLMAnswerEvaluator{
+		Backend: CodexAppServerBackend{Bin: e.Bin, CWD: e.CWD, Logger: e.Logger},
+		Model:   e.Model, Effort: e.Effort, CWD: e.CWD, Logger: e.Logger,
+	}).EvaluateAnswer(ctx, req)
 }
 
 func answerEvaluationOutputSchema(criteria []CapabilityCriterion) map[string]any {

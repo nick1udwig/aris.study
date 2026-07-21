@@ -15,6 +15,7 @@ import (
 
 func generateItems(args []string) error {
 	fs := flag.NewFlagSet("generate-items", flag.ContinueOnError)
+	llmFlags := addLLMProviderFlags(fs)
 	dataRoot := fs.String("data", ".aris.study", "content-adjunct database directory")
 	coursesRoot := fs.String("courses", "course-graphs", "course graph directory")
 	courseID := fs.String("course", "", "exact target course id")
@@ -24,14 +25,14 @@ func generateItems(args []string) error {
 	partitionValue := fs.String("partition", string(arisstudy.GeneratedPartitionReview), "item partition: acquisition or review")
 	maxRounds := fs.Int("max-rounds", 3, "maximum authoring rounds before failing incomplete")
 	codexBin := fs.String("codex-bin", "codex", "codex executable")
-	model := fs.String("model", arisstudy.DefaultFreshItemModel, "Codex model for item authoring")
-	reviewModel := fs.String("review-model", "", "Codex model for independent item review; defaults to --model")
-	evaluatorModel := fs.String("evaluator-model", "", "Codex model for positive/negative answer checks; defaults to --review-model")
+	model := fs.String("model", arisstudy.DefaultFreshItemModel, "model for item authoring")
+	reviewModel := fs.String("review-model", "", "model for independent item review; defaults to --model")
+	evaluatorModel := fs.String("evaluator-model", "", "model for positive/negative answer checks; defaults to --review-model")
 	effort := fs.String("effort", arisstudy.DefaultFreshItemEffort, "reasoning effort for item authoring")
 	reviewEffort := fs.String("review-effort", "", "reasoning effort for item review; defaults to --effort")
 	evaluatorEffort := fs.String("evaluator-effort", "medium", "reasoning effort for answer checks")
 	skillValue := fs.String("skill", "course-graph-builder", "skill name, directory, or SKILL.md used for authoring")
-	cwd := fs.String("cwd", ".", "working directory for skill resolution and Codex app-server")
+	cwd := fs.String("cwd", ".", "working directory for skill resolution and local model backends")
 	timeout := fs.Duration("timeout", 45*time.Minute, "overall generation and validation timeout")
 	jsonOut := fs.String("json-out", "-", "generation report path; '-' writes stdout")
 	logLevel := fs.String("log-level", "info", "log level: debug, info, warn, error")
@@ -59,19 +60,23 @@ func generateItems(args []string) error {
 		return err
 	}
 	logger := arisstudy.NewLogger(level, os.Stderr)
+	backend, err := llmFlags.backend(*codexBin, "", logger)
+	if err != nil {
+		return fmt.Errorf("configure LLM backend: %w", err)
+	}
 	skill, err := arisstudy.LoadGenerationSkill(*cwd, *skillValue)
 	if err != nil {
 		return fmt.Errorf("load generation skill: %w", err)
 	}
 	store := arisstudy.NewStoreWithCourseRoot(*dataRoot, *coursesRoot)
-	agent := arisstudy.CodexFreshItemAgent{
-		Bin: *codexBin, Model: *model, ReviewModel: resolvedReviewModel,
+	agent := arisstudy.LLMFreshItemAgent{
+		Backend: backend, Model: *model, ReviewModel: resolvedReviewModel,
 		Effort: *effort, ReviewEffort: resolvedReviewEffort, CWD: *cwd, Logger: logger,
 	}
 	pipeline := arisstudy.FreshItemPipeline{
 		Repository: store, Generator: agent, Reviewer: agent,
-		Evaluator: arisstudy.CodexAppServerEvaluator{
-			Bin: *codexBin, Model: resolvedEvaluatorModel, Effort: *evaluatorEffort, CWD: *cwd, Logger: logger,
+		Evaluator: arisstudy.LLMAnswerEvaluator{
+			Backend: backend, Model: resolvedEvaluatorModel, Effort: *evaluatorEffort, CWD: *cwd, Logger: logger,
 		},
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), *timeout)

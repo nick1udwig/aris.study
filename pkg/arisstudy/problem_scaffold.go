@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"time"
 )
 
 const maxProblemScaffoldRunes = 12_000
@@ -37,41 +36,10 @@ type ProblemScaffoldResponse struct {
 }
 
 func (agent CodexFreshItemAgent) GenerateProblemScaffold(ctx context.Context, request ProblemScaffoldAgentRequest) (ProblemScaffoldResponse, error) {
-	prompt, err := BuildProblemScaffoldPrompt(request)
-	if err != nil {
-		return ProblemScaffoldResponse{}, err
-	}
-	model := strings.TrimSpace(agent.Model)
-	if model == "" {
-		model = DefaultFreshItemModel
-	}
-	effort := strings.TrimSpace(agent.Effort)
-	if effort == "" {
-		effort = DefaultFreshItemEffort
-	}
-	raw, threadID, err := agent.run(ctx, model, effort, prompt, problemScaffoldOutputSchema(), agent.CWD)
-	if err != nil {
-		return ProblemScaffoldResponse{}, err
-	}
-	var decoded struct {
-		Scaffold string `json:"scaffold"`
-	}
-	if err := parseStructuredJSON(raw, &decoded); err != nil {
-		return ProblemScaffoldResponse{}, err
-	}
-	scaffold := strings.TrimSpace(decoded.Scaffold)
-	if scaffold == "" {
-		return ProblemScaffoldResponse{}, errors.New("problem scaffolder returned no guidance")
-	}
-	if len([]rune(scaffold)) > maxProblemScaffoldRunes {
-		return ProblemScaffoldResponse{}, fmt.Errorf("problem scaffold exceeds %d characters", maxProblemScaffoldRunes)
-	}
-	return ProblemScaffoldResponse{
-		Scaffold: scaffold,
-		AgentTrace: AgentTrace{
-			Provider: "codex-app-server", ThreadID: threadID, Prompt: prompt, Raw: raw, At: time.Now().UTC(),
-		},
-	}, nil
+	return (LLMProblemScaffolder{
+		Backend: CodexAppServerBackend{Bin: agent.Bin, CWD: agent.CWD, Logger: agent.Logger},
+		Model:   agent.Model, Effort: agent.Effort, CWD: agent.CWD, Logger: agent.Logger,
+	}).GenerateProblemScaffold(ctx, request)
 }
 
 func BuildProblemScaffoldPrompt(request ProblemScaffoldAgentRequest) (string, error) {

@@ -9,7 +9,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-	"unicode"
 )
 
 const (
@@ -2237,24 +2236,51 @@ func (s Service) AskGeneralTutor(ctx context.Context, question TutorQuestion) (T
 	if err != nil {
 		return TutorAnswer{}, err
 	}
-	if answer.GoalAction != nil && strings.ToLower(strings.TrimSpace(answer.GoalAction.Operation)) != "none" {
-		if tutorGoalEditRequested(question.Question) {
-			contract, changed, updateErr := s.applyTutorGoalAction(question.LearnerID, question.GoalCourseID, *answer.GoalAction)
+	goalApplied := false
+	if answer.GoalDecision != nil {
+		decision := *answer.GoalDecision
+		intent := TutorGoalIntent(strings.ToLower(strings.TrimSpace(string(decision.Intent))))
+		operation := strings.ToLower(strings.TrimSpace(decision.Action.Operation))
+		switch intent {
+		case TutorGoalIntentStatus:
+			if operation != "" && operation != "none" {
+				s.Logger.Warnf("ignored goal action on status intent learner=%s operation=%s", question.LearnerID, operation)
+			}
+			answer.Answer = tutorGoalStatusAnswer(learner.LearningContract, question.GoalCourseID)
+		case TutorGoalIntentSave, TutorGoalIntentRevise, TutorGoalIntentRemove:
+			if decisionErr := validateTutorGoalMutationDecision(question.Question, decision); decisionErr != nil {
+				s.Logger.Warnf("rejected tutor goal decision learner=%s intent=%s error=%v", question.LearnerID, intent, decisionErr)
+				answer.Answer = "I understood that as a request to change your learning goal, but I couldn’t validate the requested action. Nothing was changed."
+				break
+			}
+			contract, changed, updateErr := s.applyTutorGoalAction(question.LearnerID, question.GoalCourseID, decision.Action)
 			if updateErr != nil {
 				return TutorAnswer{}, updateErr
 			}
 			if changed {
 				answer.LearningContract = &contract
+				answer.Answer = tutorGoalActionConfirmation(decision)
+				goalApplied = true
 			}
-		} else {
-			s.Logger.Debugf("ignored unsolicited tutor goal action learner=%s operation=%s", question.LearnerID, answer.GoalAction.Operation)
+		default:
+			if operation != "" && operation != "none" {
+				s.Logger.Warnf("ignored goal action without mutation intent learner=%s intent=%s operation=%s", question.LearnerID, intent, operation)
+				answer.Answer = "I haven’t changed your learning goal."
+			}
 		}
 	}
-	event, err := NewEvent(EventTutorAsked, question.LearnerID, "", "", "", TutorAskedPayload{
+	payload := TutorAskedPayload{
 		Question: question.Question,
 		Answer:   answer.Answer,
 		Tutor:    answer.Tutor,
-	})
+	}
+	if answer.GoalDecision != nil {
+		payload.GoalIntent = strings.ToLower(strings.TrimSpace(string(answer.GoalDecision.Intent)))
+		payload.GoalEvidence = strings.TrimSpace(answer.GoalDecision.Evidence)
+		payload.GoalOperation = strings.ToLower(strings.TrimSpace(answer.GoalDecision.Action.Operation))
+		payload.GoalApplied = goalApplied
+	}
+	event, err := NewEvent(EventTutorAsked, question.LearnerID, "", "", "", payload)
 	if err != nil {
 		return TutorAnswer{}, err
 	}
@@ -2293,33 +2319,70 @@ func normalizedTutorConversation(turns []TutorConversationTurn) []TutorConversat
 	return normalized
 }
 
-func tutorGoalEditRequested(question string) bool {
-	words := strings.FieldsFunc(strings.ToLower(strings.TrimSpace(question)), func(character rune) bool {
-		return !unicode.IsLetter(character) && !unicode.IsNumber(character)
-	})
-	question = strings.Join(words, " ")
-	padded := " " + question + " "
-	mentionsGoal := strings.Contains(padded, " goal ") || strings.Contains(padded, " goals ") ||
-		strings.Contains(padded, " objective ") || strings.Contains(padded, " objectives ") ||
-		strings.Contains(padded, " learning plan ")
-	if !mentionsGoal {
-		return false
-	}
-	for _, action := range []string{"set", "save", "make", "change", "update", "edit", "revise", "replace", "remove", "delete"} {
-		if strings.HasPrefix(question, action+" ") {
-			return true
+func validateTutorGoalMutationDecision(question string, decision TutorGoalDecision) error {
+	intent := TutorGoalIntent(strings.ToLower(strings.TrimSpace(string(decision.Intent))))
+	operation := strings.ToLower(strings.TrimSpace(decision.Action.Operation))
+	switch intent {
+	case TutorGoalIntentSave, TutorGoalIntentRevise:
+		if operation != "upsert" {
+			return fmt.Errorf("intent %q requires an upsert action", intent)
 		}
-		for _, request := range []string{
-			"please " + action, "can you " + action, "could you " + action, "would you " + action,
-			"i want you to " + action, "i would like you to " + action, "i d like you to " + action,
-			"help me " + action, "i want to " + action, "i need to " + action,
-		} {
-			if strings.Contains(question, request) {
-				return true
-			}
+	case TutorGoalIntentRemove:
+		if operation != "remove" {
+			return fmt.Errorf("intent %q requires a remove action", intent)
+		}
+	default:
+		return fmt.Errorf("intent %q is not a goal mutation", intent)
+	}
+	evidence := strings.TrimSpace(decision.Evidence)
+	if evidence == "" {
+		return errors.New("goal mutation requires evidence from the latest learner message")
+	}
+	if !strings.Contains(strings.ToLower(question), strings.ToLower(evidence)) {
+		return errors.New("goal mutation evidence is not an exact span of the latest learner message")
+	}
+	return nil
+}
+
+func tutorGoalActionConfirmation(decision TutorGoalDecision) string {
+	switch TutorGoalIntent(strings.ToLower(strings.TrimSpace(string(decision.Intent)))) {
+	case TutorGoalIntentSave:
+		return fmt.Sprintf("Done — I saved your learning goal: %s", strings.TrimSpace(decision.Action.Title))
+	case TutorGoalIntentRevise:
+		return fmt.Sprintf("Done — I updated your learning goal: %s", strings.TrimSpace(decision.Action.Title))
+	case TutorGoalIntentRemove:
+		return "Done — I removed that learning goal."
+	default:
+		return "Done — I updated your learning goals."
+	}
+}
+
+func tutorGoalStatusAnswer(contract LearningContract, preferredCourseID ID) string {
+	contract = effectiveLearningContract(contract)
+	goals := make([]LearningGoal, 0, len(contract.Goals))
+	for _, goal := range contract.Goals {
+		if preferredCourseID == "" || idInSlice(goal.CourseIDs, preferredCourseID) {
+			goals = append(goals, goal)
 		}
 	}
-	return false
+	if len(goals) == 0 {
+		if preferredCourseID != "" {
+			return "No — it isn’t saved yet. I don’t see a learning goal for this course."
+		}
+		return "No — you don’t have a saved learning goal yet."
+	}
+	if len(goals) == 1 {
+		if preferredCourseID != "" {
+			return fmt.Sprintf("Yes — it’s saved. Your learning goal for this course is: %s", goals[0].Title)
+		}
+		return fmt.Sprintf("Yes — it’s saved. Your learning goal is: %s", goals[0].Title)
+	}
+	var answer strings.Builder
+	fmt.Fprintf(&answer, "You have %d saved learning goals:", len(goals))
+	for _, goal := range goals {
+		fmt.Fprintf(&answer, "\n- %s", goal.Title)
+	}
+	return answer.String()
 }
 
 func (s Service) ReportPage(report PageReport) error {
