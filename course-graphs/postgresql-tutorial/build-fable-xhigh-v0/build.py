@@ -91,6 +91,23 @@ KP_MEDIA = {
     ],
 }
 
+KP_EXAMPLE_MEDIA = {
+    "pg-orientation-core": [
+        {
+            "example_index": 0,
+            "media": [
+                {"asset_id": "fx-orientation-journey", "role": "worked example diagram"}
+            ],
+        },
+        {
+            "example_index": 2,
+            "media": [
+                {"asset_id": "fx-orientation-journey", "role": "worked example diagram"}
+            ],
+        },
+    ],
+}
+
 
 def prereq(from_id: str, to_id: str, label: str) -> dict:
     return {
@@ -262,6 +279,8 @@ def main() -> None:
         for kp_obj in node_obj["knowledge_points"]:
             if kp_obj["id"] in KP_MEDIA:
                 kp_obj["media"] = KP_MEDIA[kp_obj["id"]]
+            if kp_obj["id"] in KP_EXAMPLE_MEDIA:
+                kp_obj["example_media"] = KP_EXAMPLE_MEDIA[kp_obj["id"]]
     OUT.write_text(json.dumps(COURSE, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"wrote {OUT}")
 

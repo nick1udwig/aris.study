@@ -1141,7 +1141,26 @@
               "role": "lesson diagram"
             }
           ],
-          "example_media": [],
+          "example_media": [
+            {
+              "example_index": 0,
+              "media": [
+                {
+                  "asset_id": "fx-orientation-journey",
+                  "role": "worked example diagram"
+                }
+              ]
+            },
+            {
+              "example_index": 2,
+              "media": [
+                {
+                  "asset_id": "fx-orientation-journey",
+                  "role": "worked example diagram"
+                }
+              ]
+            }
+          ],
           "key_prerequisites": []
         }
       ],

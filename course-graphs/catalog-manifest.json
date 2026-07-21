@@ -85,7 +85,7 @@
       "graph_path": "postgresql-tutorial/postgresql-tutorial-fable-xhigh-sol-u-v0.json",
       "source_map_path": "postgresql-tutorial/postgresql-tutorial-fable-xhigh-sol-u-v0.source-map.json",
       "status": "alpha",
-      "graph_sha256": "f3c92c5efe84a125e9183bf8deb9d4cace741ff0b0215ed15b92462e7f4b772f",
+      "graph_sha256": "92faa120ee45bc9fb777794821eac87f2458cc6e87ecedb44b9994d04ebe8e26",
       "source_map_sha256": "d7f72a9be9044a0677d0fd80a580d0cc9a8e9deaba683268f16a91ea21a5dc3f",
       "quality_exceptions": [
         "content-debt:postgresql-tutorial-fable-xhigh-v0:strict-4-plus-2-audit"
