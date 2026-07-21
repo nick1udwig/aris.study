@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"reflect"
 	"sort"
 	"strings"
 	"sync"
@@ -917,149 +916,6 @@ func (s Service) ReplenishQueue(ctx context.Context, opts PlanQueueOptions) (Les
 	return currentQueue, nil
 }
 
-func actionableQueueItems(queue LessonQueue, learner LearnerProfile, graph *Graph, now time.Time, debugUI bool) []QueueItem {
-	items := make([]QueueItem, 0, len(queue.Items))
-	for _, item := range queue.Items {
-		if _, ok := graph.Nodes[item.NodeID]; !ok {
-			continue
-		}
-		switch item.Type {
-		case QueueLesson:
-			definition, _ := lessonActivityForNode(graph.Course, item.NodeID)
-			progress := learner.ActivityProgress[ActivityRef{ID: definition.ID, Version: definition.Version}.QualifiedID()]
-			started := queueItemStarted(learner, queue.CourseID, queue.ID, item.NodeID)
-			state := nodeLearningState(graph.Course, item.NodeID, learner)
-			confirmationBlocked := item.RemediationID == "" && !started && (state.RecoveryRequired || state.NeedsCleanConfirmation)
-			if (started || !nodeProgressionSatisfied(state)) && !confirmationBlocked && !isUnresolvedRemediationTarget(learner, queue.CourseID, item.NodeID) &&
-				lessonAttemptFresh(progress, queue.CreatedAt) &&
-				(item.RemediationID == "" || remediationQueueItemActionable(learner, queue.CourseID, item)) {
-				items = append(items, item)
-			}
-		case QueueReview:
-			forcedAvailable := debugUI && item.DebugForce && reviewAttemptFresh(learner, graph.Course, item, queue.CreatedAt)
-			if (nodeCapabilityReviewDue(learner, queue.CourseID, graph.Course.ReleaseID, item.NodeID, now) && reviewAttemptFresh(learner, graph.Course, item, queue.CreatedAt)) || forcedAvailable {
-				items = append(items, item)
-			}
-		case QueueRemedy:
-			if remediationQueueItemActionable(learner, queue.CourseID, item) {
-				items = append(items, item)
-			}
-		case QueueRetest:
-			if remediationQueueItemActionable(learner, queue.CourseID, item) && remediationAttemptFresh(learner, item, queue.CreatedAt) {
-				items = append(items, item)
-			}
-		case QueueDiagnostic:
-			diagnostic := learner.Diagnostics[queue.CourseID]
-			if diagnostic.Status == "active" && !diagnostic.Tested[item.NodeID] {
-				items = append(items, item)
-			}
-		}
-	}
-	return items
-}
-
-func remediationQueueItemActionable(learner LearnerProfile, courseID ID, item QueueItem) bool {
-	remediation, ok := learner.Remediations[item.RemediationID]
-	if !ok || remediation.Status != RemediationOpen {
-		return false
-	}
-	switch item.Type {
-	case QueueRetest:
-		return remediation.Target.CourseID == courseID && remediation.Target.NodeID == item.NodeID &&
-			remediationPrerequisitesComplete(remediation) && !capabilitySatisfied(learner, remediation.TargetCapability, CapabilityReadyToLayer)
-	case QueueLesson, QueueRemedy:
-		for _, prerequisite := range remediation.Prerequisites {
-			state := learner.CapabilityState[prerequisite.QualifiedID()]
-			if prerequisite.CourseID == courseID && state.RollupNode.NodeID == item.NodeID {
-				if remediation.CompletedPrerequisites[prerequisite.QualifiedID()] {
-					return false
-				}
-				if item.Type == QueueRemedy {
-					return capabilitySatisfied(learner, prerequisite, CapabilityReadyToLayer)
-				}
-				return !capabilitySatisfied(learner, prerequisite, CapabilityReadyToLayer)
-			}
-		}
-	}
-	return false
-}
-
-// A failed lesson closes that queue-scoped attempt. Starting it again in the
-// same queue would replay completed problems and aggregate old mistakes into
-// the new score, so retries must be served from a queue created after failure.
-func lessonAttemptFresh(progress ActivityProgress, queueCreatedAt time.Time) bool {
-	lastFinished := progress.LastFailureAt
-	if progress.LastCompletedAt.After(lastFinished) {
-		lastFinished = progress.LastCompletedAt
-	}
-	return lastFinished.IsZero() || !lastFinished.After(queueCreatedAt)
-}
-
-func queueItemStarted(profile LearnerProfile, courseID, queueID, nodeID ID) bool {
-	if queueID == "" || nodeID == "" {
-		return false
-	}
-	if stringFromAny(profile.Metadata[servedContentMetadataKey(courseID, queueID, nodeID, "served_at")]) != "" {
-		return true
-	}
-	if len(completedProblemsFrom(profile, courseID, queueID, nodeID)) > 0 {
-		return true
-	}
-	_, ok := storedWorkScreen(profile, courseID, queueID, nodeID)
-	return ok
-}
-
-func queueItemFinished(profile LearnerProfile, courseID, queueID, nodeID ID) bool {
-	finished, _ := profile.Metadata[finishedQueueItemKey(courseID, queueID, nodeID)].(bool)
-	return finished
-}
-
-func finishedQueueItemKey(courseID, queueID, nodeID ID) string {
-	return fmt.Sprintf("finished_queue_item:%s:%s:%s", courseID, queueID, nodeID)
-}
-
-// A delayed retrieval needs an attempt scope created after the preceding
-// lesson or review. Otherwise node-level problem statistics from acquisition
-// can be mistaken for evidence from the review bank.
-func reviewAttemptFresh(learner LearnerProfile, course Course, item QueueItem, queueCreatedAt time.Time) bool {
-	references := append([]CapabilityRef(nil), item.ReviewOf...)
-	if len(references) == 0 {
-		if definition, err := lessonActivityForNode(course, item.NodeID); err == nil {
-			references = definition.CapabilityTargets
-		}
-	}
-	for _, reference := range references {
-		if learner.CapabilityState[reference.QualifiedID()].LastObservedAt.After(queueCreatedAt) {
-			return false
-		}
-	}
-	return true
-}
-
-func reviewAttemptFreshByNode(learner LearnerProfile, courseID ID, item QueueItem, queueCreatedAt time.Time) bool {
-	references := append([]CapabilityRef(nil), item.ReviewOf...)
-	if len(references) == 0 {
-		for _, state := range learner.CapabilityState {
-			if state.Capability.CourseID == courseID && state.RollupNode.NodeID == item.NodeID {
-				references = append(references, state.Capability)
-			}
-		}
-	}
-	for _, reference := range references {
-		if learner.CapabilityState[reference.QualifiedID()].LastObservedAt.After(queueCreatedAt) {
-			return false
-		}
-	}
-	return true
-}
-
-// Retest failures update the durable remediation case. A retest item created
-// before that update is the completed attempt, not a reusable retry token.
-func remediationAttemptFresh(learner LearnerProfile, item QueueItem, queueCreatedAt time.Time) bool {
-	remediation, ok := learner.Remediations[item.RemediationID]
-	return ok && !remediation.UpdatedAt.After(queueCreatedAt)
-}
-
 // Once a case has an actionable prerequisite or retest in this course, it
 // interrupts unrelated queue work. Asking the same materializer used by the
 // local selector avoids blocking a course while its next remediation step
@@ -1084,38 +940,6 @@ func (s Service) remediationWorkPending(learner LearnerProfile, courseID ID) (bo
 		return false, fmt.Errorf("course %q not found", courseID)
 	}
 	return len(appendRemediationItems(course, curriculum, learner, nil, 1)) > 0, nil
-}
-
-// Answer evidence and completed-problem markers are scoped by queue ID. Once
-// any lesson or retest attempt in a queue has failed, rotate the queue before
-// serving more work so that a later retry cannot inherit that evidence or be
-// starved by perpetual replenishment of the old queue.
-func queueNeedsFreshAttemptScope(learner LearnerProfile, queue LessonQueue) bool {
-	for _, item := range queue.Items {
-		switch item.Type {
-		case QueueLesson:
-			if !lessonAttemptFresh(nodeActivityProgress(learner, queue.CourseID, item.NodeID), queue.CreatedAt) {
-				return true
-			}
-		case QueueRetest:
-			if item.RemediationID != "" && !remediationAttemptFresh(learner, item, queue.CreatedAt) {
-				return true
-			}
-		}
-	}
-	return false
-}
-
-func queueItemNodeIDs(items []QueueItem) []ID {
-	ids := make([]ID, 0, len(items))
-	for _, item := range items {
-		ids = append(ids, item.NodeID)
-	}
-	return ids
-}
-
-func sameQueueItems(left, right []QueueItem) bool {
-	return reflect.DeepEqual(left, right)
 }
 
 func (s Service) QueueRemaining(learnerID, courseID ID) (int, error) {
@@ -1237,66 +1061,17 @@ func (s Service) nextWorkItemFromQueue(learnerID, courseID ID) (WorkItem, error)
 		return WorkItem{}, err
 	}
 	s.Logger.Debugf("next work item scan learner=%s course=%s queue=%s items=%d", learnerID, courseID, queue.ID, len(queue.Items))
-	diagnosticActive := learner.Diagnostics[courseID].Status == "active"
-	for _, item := range queue.Items {
+	for _, item := range actionableQueueItems(queue, learner, graph, s.now(), s.DebugUI) {
 		node, ok := graph.Nodes[item.NodeID]
 		if !ok {
 			continue
 		}
-		switch item.Type {
-		case QueueLesson:
-			if diagnosticActive {
-				continue
-			}
-			definition, _ := lessonActivityForNode(course, item.NodeID)
-			progress := learner.ActivityProgress[ActivityRef{ID: definition.ID, Version: definition.Version}.QualifiedID()]
-			started := queueItemStarted(learner, courseID, queue.ID, item.NodeID)
-			state := nodeLearningState(course, item.NodeID, learner)
-			confirmationBlocked := item.RemediationID == "" && !started && (state.RecoveryRequired || state.NeedsCleanConfirmation)
-			if (started || !nodeProgressionSatisfied(state)) && !confirmationBlocked && !isUnresolvedRemediationTarget(learner, courseID, item.NodeID) &&
-				lessonAttemptFresh(progress, queue.CreatedAt) &&
-				(item.RemediationID == "" || remediationQueueItemActionable(learner, courseID, item)) {
-				s.Logger.Debugf("next work item selected learner=%s course=%s queue=%s type=%s node=%s reason=%q", learnerID, courseID, queue.ID, item.Type, item.NodeID, item.Reason)
-				return s.learnerWorkItemWithSupply(course, queue, item, node, learner, FreshItemTriggerRuntime)
-			}
-		case QueueReview:
-			if diagnosticActive {
-				continue
-			}
-			forcedAvailable := s.DebugUI && item.DebugForce && reviewAttemptFresh(learner, course, item, queue.CreatedAt)
-			if (nodeCapabilityReviewDue(learner, courseID, course.ReleaseID, item.NodeID, s.now()) && reviewAttemptFresh(learner, course, item, queue.CreatedAt)) || forcedAvailable {
-				s.Logger.Debugf("next work item selected learner=%s course=%s queue=%s type=%s node=%s reason=%q", learnerID, courseID, queue.ID, item.Type, item.NodeID, item.Reason)
-				return s.learnerWorkItemWithSupply(course, queue, item, node, learner, FreshItemTriggerRuntime)
-			}
-		case QueueRemedy:
-			if diagnosticActive {
-				continue
-			}
-			if item.RemediationID != "" {
-				if remediationQueueItemActionable(learner, courseID, item) {
-					s.Logger.Debugf("next work item selected learner=%s course=%s queue=%s type=%s node=%s remediation=%s", learnerID, courseID, queue.ID, item.Type, item.NodeID, item.RemediationID)
-					return s.learnerWorkItemWithSupply(course, queue, item, node, learner, FreshItemTriggerRuntime)
-				}
-				continue
-			}
-			if reviewAttemptFresh(learner, course, item, queue.CreatedAt) {
-				s.Logger.Debugf("next work item selected learner=%s course=%s queue=%s type=%s node=%s reason=%q", learnerID, courseID, queue.ID, item.Type, item.NodeID, item.Reason)
-				return s.learnerWorkItemWithSupply(course, queue, item, node, learner, FreshItemTriggerRuntime)
-			}
-		case QueueRetest:
-			if diagnosticActive {
-				continue
-			}
-			if remediationQueueItemActionable(learner, courseID, item) && remediationAttemptFresh(learner, item, queue.CreatedAt) {
-				s.Logger.Debugf("next work item selected learner=%s course=%s queue=%s type=%s node=%s remediation=%s", learnerID, courseID, queue.ID, item.Type, item.NodeID, item.RemediationID)
-				return s.learnerWorkItemWithSupply(course, queue, item, node, learner, FreshItemTriggerRuntime)
-			}
-		case QueueDiagnostic:
-			diagnostic := learner.Diagnostics[courseID]
-			if diagnostic.Status == "active" && !diagnostic.Tested[item.NodeID] {
-				return learnerWorkItem(course, queue, item, node, workPositionFrom(learner, courseID, queue.ID, item.NodeID), learner)
-			}
+		s.Logger.Debugf("next work item selected learner=%s course=%s queue=%s type=%s node=%s reason=%q remediation=%s",
+			learnerID, courseID, queue.ID, item.Type, item.NodeID, item.Reason, item.RemediationID)
+		if item.Type == QueueDiagnostic {
+			return learnerWorkItem(course, queue, item, node, workPositionFrom(learner, courseID, queue.ID, item.NodeID), learner)
 		}
+		return s.learnerWorkItemWithSupply(course, queue, item, node, learner, FreshItemTriggerRuntime)
 	}
 	return WorkItem{}, fmt.Errorf("%w: queue %q has no actionable remaining items", ErrQueueUnavailable, queue.ID)
 }
