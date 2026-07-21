@@ -175,6 +175,58 @@ class CourseDiffTests(unittest.TestCase):
         self.assertEqual(report["summary"]["nodes_added"], 0)
         self.assertEqual(report["issues"], [])
 
+    def test_capability_policy_and_criteria_changes_are_release_impact(self) -> None:
+        baseline = sample_course()
+        candidate = deepcopy(baseline)
+        capability = candidate["capabilities"][0]
+        capability["evidence_policy"]["minimum_ready_observations"] = 3
+        capability["criteria"].append({
+            "id": "transfer",
+            "title": "Transfers the method",
+            "description": "Applies the method in a distinct context.",
+            "minimum_score": 0.8,
+        })
+
+        report = _build_report(
+            Path("baseline.json"), Path("candidate.json"),
+            baseline, candidate, None, None,
+        )
+        self.assertEqual(report["summary"]["course_fields_changed"], 0)
+        self.assertEqual(report["summary"]["capabilities_changed"], 1)
+        self.assertEqual(
+            report["changes"]["capabilities"]["changed"][0]["fields"],
+            ["criteria", "evidence_policy"],
+        )
+        self.assertTrue(any(
+            item["code"] == "capability_semantics_changed"
+            for item in report["issues"]
+        ))
+
+    def test_activity_target_and_prerequisite_changes_are_release_impact(self) -> None:
+        baseline = sample_course()
+        candidate = deepcopy(baseline)
+        activity = candidate["activities"][0]
+        activity["capability_targets"] = [candidate["capabilities"][1]["ref"]]
+        activity["prerequisite_capabilities"] = [{
+            "capability": candidate["capabilities"][0]["ref"],
+            "minimum_level": "ready_to_layer",
+        }]
+
+        report = _build_report(
+            Path("baseline.json"), Path("candidate.json"),
+            baseline, candidate, None, None,
+        )
+        self.assertEqual(report["summary"]["course_fields_changed"], 0)
+        self.assertEqual(report["summary"]["activities_changed"], 1)
+        self.assertEqual(
+            report["changes"]["activities"]["changed"][0]["fields"],
+            ["capability_targets", "prerequisite_capabilities"],
+        )
+        self.assertTrue(any(
+            item["code"] == "activity_semantics_changed"
+            for item in report["issues"]
+        ))
+
     def test_json_cli_output_is_machine_readable(self) -> None:
         course = sample_course()
         with tempfile.TemporaryDirectory() as directory:

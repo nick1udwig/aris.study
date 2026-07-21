@@ -134,6 +134,36 @@ test("prefers complete lesson nodes and projects schema-v3 edges onto them", () 
   );
 });
 
+test("complete lesson projection retains cross-course capability endpoints", () => {
+  const graph = normalizeGraph({
+    schema_version: 3,
+    id: "advanced",
+    release_id: "advanced@1",
+    edges: [],
+    nodes: [{ id: "local-lesson", title: "Local lesson", knowledge_points: [] }],
+    capabilities: [{
+      ref: { course_id: "advanced", release_id: "advanced@1", capability_id: "local" },
+      title: "Local capability",
+      rollup_node: { course_id: "advanced", node_id: "local-lesson" },
+      criteria: [],
+    }],
+    capability_edges: [{
+      from: { course_id: "foundations", release_id: "foundations@2", capability_id: "external" },
+      to: { course_id: "advanced", release_id: "advanced@1", capability_id: "local" },
+      kind: "prerequisite",
+    }],
+  });
+
+  assert.equal(graph.nodeKind, "lesson");
+  assert.deepEqual(graph.nodes.map((node) => node.id), [
+    "local-lesson",
+    "foundations::foundations@2::external",
+  ]);
+  assert.equal(graph.nodes[1].entityKind, "external-capability");
+  assert.equal(graph.edges[0].from, "foundations::foundations@2::external");
+  assert.equal(graph.edges[0].to, "local-lesson");
+});
+
 test("continues to normalize legacy node graphs", () => {
   const graph = normalizeGraph({
     id: "legacy",
