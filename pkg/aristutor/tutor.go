@@ -277,7 +277,7 @@ func generalTutorOutputSchema(req TutorRequest) map[string]any {
 					"goal_id":    map[string]any{"type": "string", "enum": goalIDs},
 					"title":      map[string]any{"type": "string"},
 					"motivation": map[string]any{"type": "string"},
-					"course_ids": map[string]any{"type": "array", "uniqueItems": true, "items": map[string]any{"type": "string", "enum": courseIDs}},
+					"course_ids": map[string]any{"type": "array", "items": map[string]any{"type": "string", "enum": courseIDs}},
 					"priority":   map[string]any{"type": "integer", "minimum": 1, "maximum": 5},
 				},
 				"required": []string{"operation", "goal_id", "title", "motivation", "course_ids", "priority"},
