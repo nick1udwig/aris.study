@@ -17,7 +17,7 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-const sqliteSchemaVersion = 20
+const sqliteSchemaVersion = 21
 const sqlTimeLayout = "2006-01-02T15:04:05.000000000Z07:00"
 
 type storeState struct {
@@ -371,6 +371,33 @@ var sqliteMigrations = map[int][]string{
 	},
 	20: {
 		`ALTER TABLE user_accounts ADD COLUMN onboarding_required INTEGER NOT NULL DEFAULT 0`,
+	},
+	21: {
+		`ALTER TABLE idempotency_records RENAME TO idempotency_records_v20`,
+		`CREATE TABLE idempotency_records (
+			scope TEXT NOT NULL,
+			idempotency_key TEXT NOT NULL,
+			request_hash TEXT NOT NULL,
+			claim_token TEXT NOT NULL DEFAULT '',
+			state TEXT NOT NULL,
+			status_code INTEGER NOT NULL DEFAULT 0,
+			response_headers_json TEXT NOT NULL DEFAULT '{}',
+			response_body BLOB NOT NULL DEFAULT X'',
+			created_at TEXT NOT NULL,
+			updated_at TEXT NOT NULL,
+			PRIMARY KEY (scope, idempotency_key),
+			CHECK (state IN ('pending', 'committed', 'completed'))
+		)`,
+		`INSERT INTO idempotency_records(
+			scope, idempotency_key, request_hash, state, status_code,
+			response_headers_json, response_body, created_at, updated_at
+		) SELECT scope, idempotency_key, request_hash, state, status_code,
+			response_headers_json, response_body, created_at, updated_at
+		FROM idempotency_records_v20`,
+		`DROP TABLE idempotency_records_v20`,
+		`CREATE INDEX idempotency_updated_idx ON idempotency_records(updated_at)`,
+		`ALTER TABLE events ADD COLUMN operation_id TEXT NOT NULL DEFAULT ''`,
+		`CREATE INDEX events_operation_idx ON events(operation_id) WHERE operation_id <> ''`,
 	},
 }
 
@@ -884,7 +911,7 @@ var sqliteSchemaV1 = []string{
 }
 
 func (s Store) AppendEvent(event Event) error {
-	_, err := s.appendEvent(event, nil)
+	_, err := s.appendEvent(event, nil, nil)
 	return err
 }
 
@@ -892,10 +919,19 @@ func (s Store) AppendEvent(event Event) error {
 // result when capability knowledge, review clocks, or the active queue changed
 // during generation.
 func (s Store) AppendEventIfPlanningVersion(event Event, expected int64) (bool, error) {
-	return s.appendEvent(event, &expected)
+	return s.appendEvent(event, &expected, nil)
 }
 
-func (s Store) appendEvent(event Event, expectedPlanningRevision *int64) (bool, error) {
+func (s Store) AppendEventForIdempotency(event Event, operation IdempotencyOperation) error {
+	_, err := s.appendEvent(event, nil, &operation)
+	return err
+}
+
+func (s Store) AppendEventIfPlanningVersionForIdempotency(event Event, expected int64, operation IdempotencyOperation) (bool, error) {
+	return s.appendEvent(event, &expected, &operation)
+}
+
+func (s Store) appendEvent(event Event, expectedPlanningRevision *int64, operation *IdempotencyOperation) (bool, error) {
 	if event.ID == "" {
 		return false, errors.New("event id is required")
 	}
@@ -904,6 +940,15 @@ func (s Store) appendEvent(event Event, expectedPlanningRevision *int64) (bool, 
 	}
 	if event.At.IsZero() {
 		event.At = time.Now().UTC()
+	}
+	if operation == nil && event.OperationID != "" {
+		return false, errors.New("event operation id requires an idempotency claim")
+	}
+	if operation != nil {
+		if err := operation.Validate(); err != nil {
+			return false, err
+		}
+		event.OperationID = operation.ID
 	}
 	payload, err := json.Marshal(event.Payload)
 	if err != nil {
@@ -940,8 +985,8 @@ func (s Store) appendEvent(event Event, expectedPlanningRevision *int64) (bool, 
 		}
 	}
 	if _, err := tx.Exec(`
-		INSERT INTO events(id, event_type, occurred_at, learner_id, course_id, session_id, node_id, payload_json)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+		INSERT INTO events(id, event_type, occurred_at, learner_id, course_id, session_id, node_id, operation_id, payload_json)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		event.ID,
 		event.Type,
 		formatSQLTime(event.At),
@@ -949,6 +994,7 @@ func (s Store) appendEvent(event Event, expectedPlanningRevision *int64) (bool, 
 		event.CourseID,
 		event.SessionID,
 		event.NodeID,
+		event.OperationID,
 		string(payload),
 	); err != nil {
 		return false, fmt.Errorf("append event %q: %w", event.ID, err)
@@ -972,6 +1018,11 @@ func (s Store) appendEvent(event Event, expectedPlanningRevision *int64) (bool, 
 	}
 	if err := projectQueryableEvent(tx, event); err != nil {
 		return false, err
+	}
+	if operation != nil {
+		if err := commitIdempotencyMutation(tx, *operation, time.Now().UTC()); err != nil {
+			return false, err
+		}
 	}
 	if err := tx.Commit(); err != nil {
 		return false, err
@@ -1558,7 +1609,7 @@ func (s Store) EventsForLearner(learnerID ID) ([]Event, error) {
 
 func loadEvents(reader sqlReader, where string, args []any) ([]Event, error) {
 	rows, err := reader.Query(`
-		SELECT id, event_type, occurred_at, learner_id, course_id, session_id, node_id, payload_json
+		SELECT id, event_type, occurred_at, learner_id, course_id, session_id, node_id, operation_id, payload_json
 		FROM events `+where+` ORDER BY occurred_at, id`, args...)
 	if err != nil {
 		return nil, err
@@ -1570,7 +1621,7 @@ func loadEvents(reader sqlReader, where string, args []any) ([]Event, error) {
 		var occurredAt, payloadJSON string
 		if err := rows.Scan(
 			&event.ID, &event.Type, &occurredAt, &event.LearnerID, &event.CourseID,
-			&event.SessionID, &event.NodeID, &payloadJSON,
+			&event.SessionID, &event.NodeID, &event.OperationID, &payloadJSON,
 		); err != nil {
 			return nil, err
 		}
@@ -1809,10 +1860,10 @@ func (s Store) importLegacyEventLog(db *sql.DB) error {
 			}
 		}
 		if _, err := tx.Exec(`
-			INSERT INTO events(id, event_type, occurred_at, learner_id, course_id, session_id, node_id, payload_json)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+			INSERT INTO events(id, event_type, occurred_at, learner_id, course_id, session_id, node_id, operation_id, payload_json)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			event.ID, event.Type, formatSQLTime(event.At), event.LearnerID, event.CourseID,
-			event.SessionID, event.NodeID, string(payload),
+			event.SessionID, event.NodeID, event.OperationID, string(payload),
 		); err != nil {
 			return fmt.Errorf("import legacy event %q: %w", event.ID, err)
 		}

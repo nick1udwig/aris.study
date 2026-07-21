@@ -587,14 +587,15 @@ const (
 )
 
 type Event struct {
-	ID        ID        `json:"id"`
-	Type      EventType `json:"type"`
-	At        time.Time `json:"at"`
-	LearnerID ID        `json:"learner_id,omitempty"`
-	CourseID  ID        `json:"course_id,omitempty"`
-	SessionID ID        `json:"session_id,omitempty"`
-	NodeID    ID        `json:"node_id,omitempty"`
-	Payload   jsonMap   `json:"payload,omitempty"`
+	ID          ID        `json:"id"`
+	Type        EventType `json:"type"`
+	At          time.Time `json:"at"`
+	LearnerID   ID        `json:"learner_id,omitempty"`
+	CourseID    ID        `json:"course_id,omitempty"`
+	SessionID   ID        `json:"session_id,omitempty"`
+	NodeID      ID        `json:"node_id,omitempty"`
+	OperationID ID        `json:"operation_id,omitempty"`
+	Payload     jsonMap   `json:"payload,omitempty"`
 }
 
 type LearnerCreatedPayload struct {

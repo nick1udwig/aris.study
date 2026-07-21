@@ -81,6 +81,8 @@ type ContentRepository interface {
 type LearnerRepository interface {
 	AppendEvent(event Event) error
 	AppendEventIfPlanningVersion(event Event, expected int64) (bool, error)
+	AppendEventForIdempotency(event Event, operation IdempotencyOperation) error
+	AppendEventIfPlanningVersionForIdempotency(event Event, expected int64, operation IdempotencyOperation) (bool, error)
 	Learner(learnerID ID) (LearnerProfile, error)
 	LearnerWithPlanningVersion(learnerID ID) (LearnerProfile, int64, error)
 	ProblemAttemptStats(learnerID, courseID, sessionID, queueID, nodeID ID) (ProblemAttemptStats, error)
@@ -109,9 +111,9 @@ type LearnerRepository interface {
 	AssessmentOperationsSummary() (AssessmentOperationsSummary, error)
 	ContentAnalytics(filter ContentAnalyticsFilter) ([]ContentMetric, error)
 	ContentSignals(filter ContentSignalFilter) ([]ContentSignal, error)
-	ClaimIdempotency(scope, key, requestHash string, at time.Time) (IdempotencyResult, bool, error)
-	CompleteIdempotency(scope, key, requestHash string, result IdempotencyResult, at time.Time) error
-	ReleaseIdempotency(scope, key, requestHash string) error
+	ClaimIdempotency(scope, key, requestHash, claimToken string, at time.Time) (IdempotencyResult, bool, error)
+	CompleteIdempotency(scope, key, requestHash, claimToken string, result IdempotencyResult, at time.Time) error
+	SealIdempotency(scope, key, requestHash, claimToken string, at time.Time) error
 	LoadEvents() ([]Event, error)
 	EventsForLearner(learnerID ID) ([]Event, error)
 }

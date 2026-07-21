@@ -33,6 +33,15 @@ func NewHTTPHandlerWithFrontend(service Service, frontendDir string) http.Handle
 }
 
 func newHTTPHandler(service Service, frontendDir string) http.Handler {
+	routeFactory := func(routeService Service) http.Handler {
+		return newHTTPRoutes(routeService, frontendDir)
+	}
+	mux := routeFactory(service)
+	api := httpAPI{service: service, routeFactory: routeFactory}
+	return api.logRequests(api.securityHeaders(api.protect(mux)))
+}
+
+func newHTTPRoutes(service Service, frontendDir string) http.Handler {
 	mux := http.NewServeMux()
 	api := httpAPI{service: service}
 	mux.HandleFunc("/healthz", api.health)
@@ -76,7 +85,7 @@ func newHTTPHandler(service Service, frontendDir string) http.Handler {
 		registerFrontendVendor(mux, frontendDir)
 		mux.Handle("/", revalidatingFrontend(http.FileServer(http.Dir(frontendDir))))
 	}
-	return api.logRequests(api.securityHeaders(api.protect(mux)))
+	return mux
 }
 
 // revalidatingFrontend prevents a development browser from combining source
@@ -104,7 +113,8 @@ func registerFrontendVendor(mux *http.ServeMux, frontendDir string) {
 }
 
 type httpAPI struct {
-	service Service
+	service      Service
+	routeFactory func(Service) http.Handler
 }
 
 func (api httpAPI) health(w http.ResponseWriter, r *http.Request) {
@@ -1207,35 +1217,36 @@ func (api httpAPI) diagnostic(w http.ResponseWriter, r *http.Request, learnerID,
 }
 
 func (api httpAPI) replenishQueueIfLowAsync(learnerID, courseID ID) {
-	needed, err := api.service.QueueNeedsReplenishment(learnerID, courseID)
+	service := serviceWithoutIdempotencyOperation(api.service)
+	needed, err := service.QueueNeedsReplenishment(learnerID, courseID)
 	if err != nil {
-		api.service.Logger.Warnf("background queue check failed learner=%s course=%s error=%v", learnerID, courseID, err)
+		service.Logger.Warnf("background queue check failed learner=%s course=%s error=%v", learnerID, courseID, err)
 		return
 	}
-	if !needed || !api.service.BeginQueueReplenishment(learnerID, courseID) {
+	if !needed || !service.BeginQueueReplenishment(learnerID, courseID) {
 		return
 	}
-	api.service.Logger.Debugf("background queue replenishment scheduled learner=%s course=%s", learnerID, courseID)
+	service.Logger.Debugf("background queue replenishment scheduled learner=%s course=%s", learnerID, courseID)
 	go func() {
-		defer api.service.EndQueueReplenishment(learnerID, courseID)
+		defer service.EndQueueReplenishment(learnerID, courseID)
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 		defer cancel()
-		_, err := api.service.ReplenishQueue(ctx, PlanQueueOptions{LearnerID: learnerID, CourseID: courseID, MaxItems: 5})
+		_, err := service.ReplenishQueue(ctx, PlanQueueOptions{LearnerID: learnerID, CourseID: courseID, MaxItems: 5})
 		if isPlannerQueueValidationError(err) {
-			api.service.Logger.Warnf("background planner returned an invalid queue; retrying learner=%s course=%s error=%v", learnerID, courseID, err)
-			_, err = api.service.ReplenishQueue(ctx, PlanQueueOptions{LearnerID: learnerID, CourseID: courseID, MaxItems: 5})
+			service.Logger.Warnf("background planner returned an invalid queue; retrying learner=%s course=%s error=%v", learnerID, courseID, err)
+			_, err = service.ReplenishQueue(ctx, PlanQueueOptions{LearnerID: learnerID, CourseID: courseID, MaxItems: 5})
 		}
 		if err != nil {
 			if isPlannerQueueValidationError(err) {
-				if _, floorErr := api.service.EnsureQueueFloor(learnerID, courseID); floorErr == nil {
-					api.service.Logger.Warnf("background planner returned invalid queues twice; retaining local queue learner=%s course=%s error=%v", learnerID, courseID, err)
+				if _, floorErr := service.EnsureQueueFloor(learnerID, courseID); floorErr == nil {
+					service.Logger.Warnf("background planner returned invalid queues twice; retaining local queue learner=%s course=%s error=%v", learnerID, courseID, err)
 					return
 				}
 			}
-			api.service.Logger.Warnf("background queue replenishment failed learner=%s course=%s error=%v", learnerID, courseID, err)
+			service.Logger.Warnf("background queue replenishment failed learner=%s course=%s error=%v", learnerID, courseID, err)
 			return
 		}
-		api.service.Logger.Debugf("background queue replenishment completed learner=%s course=%s", learnerID, courseID)
+		service.Logger.Debugf("background queue replenishment completed learner=%s course=%s", learnerID, courseID)
 	}()
 }
 

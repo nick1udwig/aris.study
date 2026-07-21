@@ -4,10 +4,12 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 const (
@@ -292,6 +294,50 @@ func TestMutationsRequireAndReplayIdempotencyKeys(t *testing.T) {
 	if conflict.Code != http.StatusConflict {
 		t.Fatalf("changed request status = %d, want %d", conflict.Code, http.StatusConflict)
 	}
+}
+
+func TestCommittedMutationSurvivesIdempotencyResponseFailure(t *testing.T) {
+	store := newTestStore(t)
+	repository := completionFailingRepository{Repository: store}
+	service := NewService(repository, stubPlanner{})
+	service.Authenticator = testAuthenticator(t)
+	handler := NewHTTPHandler(service)
+
+	first := httptest.NewRecorder()
+	handler.ServeHTTP(first, authenticatedRequest(http.MethodPost, "/learners/ada", nil, testSystemToken, "durable-create-ada"))
+	if first.Code != http.StatusInternalServerError {
+		t.Fatalf("completion failure status = %d body=%s", first.Code, first.Body.String())
+	}
+
+	retry := httptest.NewRecorder()
+	handler.ServeHTTP(retry, authenticatedRequest(http.MethodPost, "/learners/ada", nil, testSystemToken, "durable-create-ada"))
+	if retry.Code != http.StatusConflict || retry.Header().Get("Idempotent-Replayed") != "true" ||
+		retry.Header().Get("Idempotency-Status") != "committed" {
+		t.Fatalf("committed retry status=%d replay=%q operation=%q body=%s",
+			retry.Code, retry.Header().Get("Idempotent-Replayed"), retry.Header().Get("Idempotency-Status"), retry.Body.String())
+	}
+	if !bytes.Contains(retry.Body.Bytes(), []byte(`"operation_committed":true`)) {
+		t.Fatalf("committed retry body = %s", retry.Body.String())
+	}
+	events, err := store.EventsForLearner("ada")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(events) != 1 || events[0].Type != EventLearnerCreated || events[0].OperationID == "" {
+		t.Fatalf("durable operation events = %+v, want one operation-linked learner creation", events)
+	}
+}
+
+type completionFailingRepository struct {
+	Repository
+}
+
+func (repository completionFailingRepository) CompleteIdempotency(
+	scope, key, requestHash, claimToken string,
+	result IdempotencyResult,
+	at time.Time,
+) error {
+	return errors.New("injected idempotency completion failure")
 }
 
 func TestNextWorkItemIsAnIdempotentMutation(t *testing.T) {
