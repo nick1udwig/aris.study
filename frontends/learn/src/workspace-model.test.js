@@ -131,6 +131,35 @@ test("workspace markup has landmarks, labels, progress semantics, and no hidden 
   assert.doesNotMatch(html, /SECRET/);
 });
 
+test("workspace rendering restores a stage-scoped draft and its evidence metadata", () => {
+  const draftingAttempt = {
+    id: "draft-attempt",
+    status: "active",
+    current_stage_index: 0,
+    definition: {
+      kind: "studio",
+      title: "Draft studio",
+      support: { max_assistance_level: 3 },
+      stages: [{ id: "draft", title: "Draft", kind: "attempt", requires_artifact: true }],
+    },
+  };
+  const html = renderActivityWorkspace({
+    attempt: draftingAttempt,
+    packet: { segments: [{ id: "source-1", stable_locator: "§1", title: "Claim", body: "Source" }] },
+    workspaceResponseDraft: {
+      attemptID: "draft-attempt",
+      stageID: "draft",
+      response: "Unsaved <argument>",
+      citationSegments: ["source-1"],
+      assistanceCost: 2,
+    },
+  });
+  assert.match(html, /Unsaved &lt;argument&gt;/);
+  assert.match(html, /name="citation_segment" value="source-1" checked/);
+  assert.match(html, /option value="2" selected/);
+  assert.match(html, /data-attempt-id="draft-attempt" data-stage-id="draft"/);
+});
+
 test("reading workspace exposes recommendation rationale and gates progression on anchored notes", () => {
   const recommendationHTML = renderActivityLibrary({
     readingRecommendations: {

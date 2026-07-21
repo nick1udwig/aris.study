@@ -64,3 +64,27 @@ test("a mutation retry after a server failure reuses its idempotency key", async
   assert.equal(keys.length, 2);
   assert.equal(keys[1], keys[0]);
 });
+
+test("an expired session raises a recoverable event without reloading the page", async () => {
+  const originalFetch = globalThis.fetch;
+  const originalWindow = globalThis.window;
+  const browser = new EventTarget();
+  let expired = 0;
+  let reloads = 0;
+  browser.location = { reload: () => { reloads += 1; } };
+  browser.addEventListener("aris-study:session-expired", () => { expired += 1; });
+  globalThis.window = browser;
+  globalThis.fetch = async () => new Response('{"error":"session expired"}', {
+    status: 401,
+    headers: { "Content-Type": "application/json" },
+  });
+  try {
+    await assert.rejects(api.learner("learner"), /session expired/);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalWindow === undefined) delete globalThis.window;
+    else globalThis.window = originalWindow;
+  }
+  assert.equal(expired, 1);
+  assert.equal(reloads, 0);
+});

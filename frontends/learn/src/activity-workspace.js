@@ -98,6 +98,7 @@ export function renderActivityWorkspace({
   readingResponseOpen = false,
   readingStageResponseOpen = false,
   readingStageResponseDraft = null,
+  workspaceResponseDraft = null,
   readingStageFeedback = null,
   readingStageResponseAnimate = false,
   readingVisibleHighlightIDs = [],
@@ -151,7 +152,7 @@ export function renderActivityWorkspace({
           ${error ? `<p class="report-error" role="alert">${escapeHTML(error)}</p>` : ""}
           ${stageState.terminal
             ? renderCompletedWorkspace(attempt, artifact, assessment, pending)
-            : renderActiveStage({ attempt, definition, stage, revision, packet, sourceVisible, assessment, guidance, guideStep, annotations, pending })}
+            : renderActiveStage({ attempt, definition, stage, revision, packet, sourceVisible, assessment, guidance, guideStep, annotations, pending, workspaceResponseDraft })}
         </section>
         <aside class="source-packet-panel" aria-label="Source packet">
           ${packet ? sourceVisible ? renderSourcePacket(packet) : `<div class="closed-book-boundary"><span aria-hidden="true">◫</span><strong>Sources closed for this stage</strong><p>${escapeHTML(packet.closed_reason || "Your source packet will return after the independent attempt.")}</p></div>` : `<div class="source-empty"><strong>No source packet</strong><p>This activity draws on your existing knowledge.</p></div>`}
@@ -208,7 +209,7 @@ function renderReadingWorkspace({
   } else if (hasTextPage) {
     content = renderReadingPageDeck({ packet, pageState: pages, stage, guideStep, annotations, annotationsReady, annotationCount, pending, readingVisibleHighlightIDs });
   } else {
-    content = renderReadingStatePage({ packet, stage, guideStep, sourceVisible, assessment, pending });
+    content = renderReadingStatePage({ attempt, packet, stage, guideStep, sourceVisible, assessment, pending });
   }
 
   return `<div class="activity-workspace reading-workspace">
@@ -223,8 +224,8 @@ function renderReadingWorkspace({
     </main>
     ${!stageState.terminal && !delayed && hasTextPage && !readingModalOpen ? renderFloatingReadingPrompt({ stage, guideStep, annotationCount, requiredAnnotations, position: readingPromptPosition, collapsed: readingPromptCollapsed }) : ""}
     ${!stageState.terminal && !delayed && stage?.requires_artifact && !readingModalOpen ? renderReadingResponseControls({ attempt, stage, revision, assessment, packet, guideStep, annotations, sourceVisible, pending, open: readingResponseOpen, draft: readingStageResponseDraft, feedback: readingStageFeedback }) : ""}
-    ${readingAnnotationComposer ? renderReadingAnnotationComposer(readingAnnotationComposer, pending) : ""}
-    ${readingStageResponseOpen ? renderReadingStageResponse({ stage, guideStep, packet, annotations, draft: readingStageResponseDraft, feedback: readingStageFeedback, pending, error, animate: readingStageResponseAnimate }) : ""}
+    ${readingAnnotationComposer ? renderReadingAnnotationComposer(attempt, stage, readingAnnotationComposer, pending) : ""}
+    ${readingStageResponseOpen ? renderReadingStageResponse({ attempt, stage, guideStep, packet, annotations, draft: readingStageResponseDraft, feedback: readingStageFeedback, pending, error, animate: readingStageResponseAnimate }) : ""}
   </div>`;
 }
 
@@ -263,7 +264,7 @@ function renderReadingPageDeck({ packet, pageState, stage, guideStep, annotation
   </section>`;
 }
 
-function renderReadingStatePage({ packet, stage, guideStep, sourceVisible, assessment, pending }) {
+function renderReadingStatePage({ attempt, packet, stage, guideStep, sourceVisible, assessment, pending }) {
   if (!stage) return `<section class="reading-state-page"><p>There is no active reading step.</p></section>`;
   const independent = stage.independent
     ? `<div class="independence-boundary"><strong>Independent evidence</strong><span>Complete this response without reopening the text or earlier feedback.</span></div>`
@@ -275,7 +276,7 @@ function renderReadingStatePage({ packet, stage, guideStep, sourceVisible, asses
     return `<section class="reading-state-page reading-orient-page" aria-labelledby="activity-stage-title">
       <p class="kicker">Before reading</p><h1 id="activity-stage-title">${escapeHTML(stage.title)}</h1>
       <p>${escapeHTML(guideStep?.prompt || stage.instructions || "Prepare to read.")}</p>
-      <form data-workspace-response-form><input type="hidden" name="response" value=""><input type="hidden" name="assistance_cost" value="0"><button class="button primary-button" type="submit" ${pending ? "disabled" : ""}>${pending === "submit-stage" ? "Opening…" : "Begin reading"}</button></form>
+      <form data-workspace-response-form data-attempt-id="${escapeAttribute(attempt.id)}" data-stage-id="${escapeAttribute(stage.id)}"><input type="hidden" name="response" value=""><input type="hidden" name="assistance_cost" value="0"><button class="button primary-button" type="submit" ${pending ? "disabled" : ""}>${pending === "submit-stage" ? "Opening…" : "Begin reading"}</button></form>
     </section>`;
   }
   return `<section class="reading-state-page" aria-labelledby="activity-stage-title">
@@ -308,9 +309,9 @@ function renderFloatingReadingPrompt({ stage, guideStep, annotationCount, requir
   </aside>`;
 }
 
-function renderReadingAnnotationComposer(composer, pending) {
+function renderReadingAnnotationComposer(attempt, stage, composer, pending) {
   return `<div class="reading-note-layer" data-action="cancel-reading-annotation" role="presentation">
-    <form class="reading-note-composer" data-reading-annotation-form data-reading-annotation-dialog data-segment-id="${escapeAttribute(composer.segmentID || "")}" role="dialog" aria-modal="true" aria-labelledby="reading-note-title">
+    <form class="reading-note-composer" data-reading-annotation-form data-reading-annotation-dialog data-attempt-id="${escapeAttribute(attempt.id)}" data-stage-id="${escapeAttribute(stage?.id || "")}" data-segment-id="${escapeAttribute(composer.segmentID || "")}" role="dialog" aria-modal="true" aria-labelledby="reading-note-title">
       <div class="reading-note-heading"><div><span>Note on</span><strong id="reading-note-title">“${escapeHTML(composer.quote || "Highlighted text")}”</strong></div><button data-action="cancel-reading-annotation" type="button" aria-label="Cancel note">×</button></div>
       <input type="hidden" name="segment_id" value="${escapeAttribute(composer.segmentID || "")}"><input type="hidden" name="start_offset" value="${Number(composer.startOffset)}"><input type="hidden" name="end_offset" value="${Number(composer.endOffset)}"><input type="hidden" name="kind" value="marginalia">
       <label for="reading-note-body">Your note</label><textarea id="reading-note-body" name="body" rows="4" maxlength="10000" placeholder="What do you notice?" required>${escapeHTML(composer.body || "")}</textarea>
@@ -319,13 +320,13 @@ function renderReadingAnnotationComposer(composer, pending) {
   </div>`;
 }
 
-function renderReadingStageResponse({ stage, guideStep, packet, annotations, draft, feedback, pending, error, animate }) {
+function renderReadingStageResponse({ attempt, stage, guideStep, packet, annotations, draft, feedback, pending, error, animate }) {
   const prompt = readingPrimaryPrompt(stage, guideStep);
   const selected = draft?.stageID === stage?.id ? (draft.citationKeys || draft.citationIDs || []) : [];
   const reviewed = readingFeedbackReviewed(feedback, stage);
   const revising = feedback?.stageID === stage?.id && feedback.revising;
   return `<div class="reading-stage-response-layer ${animate ? "is-entering" : ""}" data-action="cancel-reading-stage-response" role="presentation">
-    <form class="reading-stage-response-modal" data-workspace-response-form data-reading-stage-response-form data-reading-stage-response-dialog role="dialog" aria-modal="true" aria-labelledby="reading-stage-response-title">
+    <form class="reading-stage-response-modal" data-workspace-response-form data-reading-stage-response-form data-reading-stage-response-dialog data-attempt-id="${escapeAttribute(attempt.id)}" data-stage-id="${escapeAttribute(stage?.id || "")}" role="dialog" aria-modal="true" aria-labelledby="reading-stage-response-title">
       <div class="reading-stage-response-heading">
         <p class="kicker">Before the next page</p>
         <button data-action="cancel-reading-stage-response" type="button" aria-label="Close explanation">×</button>
@@ -361,7 +362,7 @@ function renderReadingResponseControls({ attempt, stage, revision, assessment, p
     ${open ? `<aside class="reading-response-bubble" id="reading-response-bubble" role="dialog" aria-modal="false" aria-labelledby="reading-response-title">
       <div class="reading-response-heading"><div><span>${escapeHTML(attempt.definition?.title || "Guided reading")}</span><strong id="reading-response-title">${escapeHTML(stage.title || label)}</strong></div><button data-action="toggle-reading-response" type="button" aria-label="Close response">×</button></div>
       ${stage.kind === "transfer" && assessment?.feedback_withheld ? `<p class="reading-response-sealed">Earlier feedback stays sealed until this response is saved.</p>` : ""}
-      <form class="workspace-response-form reading-response-form" data-workspace-response-form ${feedbackEnabled ? "data-reading-feedback-form" : ""}>
+      <form class="workspace-response-form reading-response-form" data-workspace-response-form data-attempt-id="${escapeAttribute(attempt.id)}" data-stage-id="${escapeAttribute(stage.id)}" ${feedbackEnabled ? "data-reading-feedback-form" : ""}>
         <p class="reading-response-prompt">${escapeHTML(prompt)}</p>
         <label for="workspace-response">${label}</label><textarea id="workspace-response" name="response" rows="9" maxlength="200000" ${reviewed ? "readonly" : ""} required>${escapeHTML(response)}</textarea>
         ${sourceVisible ? renderReadingCitationChoices(packet, annotations, selected, "Citations from the reading") : ""}
@@ -419,7 +420,7 @@ function readingFeedbackSubmitLabel({ pending, reviewed, feedback }) {
   return feedback?.error ? "Continue without feedback" : "Save and continue";
 }
 
-function renderActiveStage({ attempt, definition, stage, revision, packet, sourceVisible, assessment, guidance, guideStep, annotations, pending }) {
+function renderActiveStage({ attempt, definition, stage, revision, packet, sourceVisible, assessment, guidance, guideStep, annotations, pending, workspaceResponseDraft }) {
   const availableAt = Date.parse(attempt.stage_available_at || "");
   const delayed = Number.isFinite(availableAt) && availableAt > Date.now();
   const header = `
@@ -445,12 +446,17 @@ function renderActiveStage({ attempt, definition, stage, revision, packet, sourc
     ? stage.kind === "coach" ? "Ask the coach and continue" : "Run criterion critic"
     : "Save and continue";
   const annotationsReady = !stage.requires_annotations || annotationCountForStage(annotations, stage.id) >= Number(stage.requires_annotations);
+  const draft = workspaceResponseDraft?.attemptID === attempt.id && workspaceResponseDraft?.stageID === stage.id
+    ? workspaceResponseDraft
+    : null;
+  const response = draft ? String(draft.response || "") : intervention ? "" : revision?.body || "";
+  const selectedSegments = new Set(draft?.citationSegments || []);
   return `${header}
-    <form class="workspace-response-form" data-workspace-response-form>
+    <form class="workspace-response-form" data-workspace-response-form data-attempt-id="${escapeAttribute(attempt.id)}" data-stage-id="${escapeAttribute(stage.id)}">
       <label for="workspace-response">${label}</label>
-      <textarea id="workspace-response" name="response" rows="14" maxlength="200000" required>${intervention ? "" : escapeHTML(revision?.body || "")}</textarea>
-      ${sourceVisible && packet?.segments?.length ? `<fieldset class="workspace-citations"><legend>Cite the source segments you used</legend>${packet.segments.map((segment) => `<label><input type="checkbox" name="citation_segment" value="${escapeAttribute(segment.id)}"><span><strong>${escapeHTML(segment.stable_locator)}</strong> ${escapeHTML(segment.title || "Source segment")}</span></label>`).join("")}</fieldset>` : ""}
-      ${intervention ? "" : `<label class="workspace-assistance"><span>Assistance used</span><select name="assistance_cost">${renderAssistanceOptions(definition.support?.max_assistance_level)}</select></label>`}
+      <textarea id="workspace-response" name="response" rows="14" maxlength="200000" required>${escapeHTML(response)}</textarea>
+      ${sourceVisible && packet?.segments?.length ? `<fieldset class="workspace-citations"><legend>Cite the source segments you used</legend>${packet.segments.map((segment) => `<label><input type="checkbox" name="citation_segment" value="${escapeAttribute(segment.id)}" ${selectedSegments.has(segment.id) ? "checked" : ""}><span><strong>${escapeHTML(segment.stable_locator)}</strong> ${escapeHTML(segment.title || "Source segment")}</span></label>`).join("")}</fieldset>` : ""}
+      ${intervention ? "" : `<label class="workspace-assistance"><span>Assistance used</span><select name="assistance_cost">${renderAssistanceOptions(definition.support?.max_assistance_level, draft?.assistanceCost)}</select></label>`}
       ${!annotationsReady ? `<p class="annotation-gate-note" role="status">Add ${Number(stage.requires_annotations) - annotationCountForStage(annotations, stage.id)} more anchored annotation(s) in the source panel to continue.</p>` : ""}
       <button class="button primary-button" type="submit" ${pending || !annotationsReady ? "disabled" : ""}>${pending === "submit-stage" ? "Working…" : button}</button>
     </form>`;
@@ -584,10 +590,11 @@ function backArrowIcon() {
   return `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5"></path></svg>`;
 }
 
-function renderAssistanceOptions(maximum) {
+function renderAssistanceOptions(maximum, selected = 0) {
   const labels = ["None", "Prompt or nudge", "Substantive coaching", "Worked support", "Direct model", "Full solution"];
   const max = Math.max(0, Math.min(5, Number(maximum ?? 0)));
-  return labels.slice(0, max + 1).map((label, level) => `<option value="${level}">${label}</option>`).join("");
+  const selectedLevel = Math.max(0, Math.min(max, Number(selected ?? 0)));
+  return labels.slice(0, max + 1).map((label, level) => `<option value="${level}" ${level === selectedLevel ? "selected" : ""}>${label}</option>`).join("");
 }
 
 function escapeHTML(value) {

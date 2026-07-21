@@ -7,6 +7,11 @@ import {
   writeStoredAnswer,
 } from "./answer-storage.js";
 import {
+  clearStoredDraft,
+  readStoredDraft,
+  writeStoredDraft,
+} from "./draft-storage.js";
+import {
   graphViewerCourseURL,
   learnerCourseURL,
   requestedCourseID,
@@ -34,6 +39,7 @@ import {
   requestedCourseValues,
 } from "./onboarding.js";
 import { renderInlineRichText, renderRichText } from "./rich-text.js";
+import { createRequestGeneration } from "./request-generation.js";
 import { renderActivityLibrary, renderActivityWorkspace, readingSelectionOffsets, toggleReadingHighlight } from "./activity-workspace.js";
 import {
   activityArtifactForStage,
@@ -59,12 +65,15 @@ const imageZoomSteps = [1, 1.35, 1.8, 2.5, 3.25, 4];
 const minimumImageZoom = imageZoomSteps[0];
 const maximumImageZoom = imageZoomSteps.at(-1);
 let renderRevision = 0;
+const courseRequests = createRequestGeneration();
+const workspaceRequests = createRequestGeneration();
 const state = {
   authenticated: false,
   authChecked: false,
   loginPending: false,
   loginError: "",
   loginUsername: "",
+  sessionExpired: false,
   onboardingEligible: false,
   onboardingStep: 0,
   onboardingDraft: {
@@ -95,6 +104,7 @@ const state = {
   courseFinished: false,
   tutorOpen: false,
   tutorMessages: new Map(),
+  tutorDrafts: new Map(),
   tutorPending: new Set(),
   reportOpen: false,
   reportDraft: "",
@@ -131,6 +141,8 @@ const state = {
   activeAssessment: null,
   studioGuidance: null,
   activeAnnotations: [],
+  workspaceLoadAttemptID: "",
+  workspaceResponseDraft: null,
   workspacePending: "",
   workspaceError: "",
   workspaceStageStartedAt: Date.now(),
@@ -223,7 +235,7 @@ synchronizeVisualViewport();
 window.addEventListener("resize", synchronizeVisualViewport);
 window.visualViewport?.addEventListener("resize", synchronizeVisualViewport);
 window.visualViewport?.addEventListener("scroll", synchronizeVisualViewport);
-window.addEventListener("aris-study:session-expired", () => window.location.reload(), { once: true });
+window.addEventListener("aris-study:session-expired", handleSessionExpired, { once: true });
 
 bootstrap();
 
@@ -280,6 +292,7 @@ async function bootstrap() {
 }
 
 function render() {
+  captureVisibleDrafts();
   const revision = ++renderRevision;
   const onboardingOpen = onboardingIsOpen();
   document.body.classList.toggle("onboarding-open", onboardingOpen);
@@ -360,6 +373,7 @@ function render() {
         readingResponseOpen: state.readingResponseOpen,
         readingStageResponseOpen: state.readingStageResponseOpen,
         readingStageResponseDraft: state.readingStageResponseDraft,
+        workspaceResponseDraft: state.workspaceResponseDraft,
         readingStageFeedback: state.readingStageFeedback,
         readingStageResponseAnimate: state.readingStageResponseAnimate,
         readingVisibleHighlightIDs: [...state.readingVisibleHighlightIDs],
@@ -458,6 +472,25 @@ function useAuthenticatedSession(session) {
   lessonBetTipStorageKey = `aris.study.${learnerID}.lesson-bet-tip-dismissed`;
   state.betTipVisible = !readBooleanPreference(lessonBetTipStorageKey);
   state.authenticated = true;
+  state.sessionExpired = false;
+}
+
+function handleSessionExpired() {
+  captureVisibleDrafts();
+  courseRequests.invalidate();
+  workspaceRequests.invalidate();
+  state.sessionExpired = true;
+  state.authenticated = false;
+  state.authChecked = true;
+  state.loading = false;
+  state.loginPending = false;
+  state.loginError = "";
+  state.pendingAction = "";
+  state.workspacePending = "";
+  state.productPending = "";
+  state.tutorPending.clear();
+  render();
+  requestAnimationFrame(() => root.querySelector("#login-password")?.focus());
 }
 
 function synchronizeVisualViewport() {
@@ -519,6 +552,7 @@ function renderLoginPage() {
         <p class="kicker">aris.study</p>
         <h1 id="login-title">Open your learning desk.</h1>
         <p class="lede">Sign in with the account your administrator created for you.</p>
+        ${state.sessionExpired ? `<p class="login-error" role="status">Your session expired. Sign in again to continue. Drafts from this device have been preserved.</p>` : ""}
         <form class="login-form" data-login-form>
           <label for="login-username">Username</label>
           <input id="login-username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="80" value="${escapeAttribute(state.loginUsername)}" required autofocus>
@@ -2019,7 +2053,7 @@ function renderTutorChat(context, variant) {
           placeholder="${isEnrollment ? "How does this course fit your goals?" : isGeneral ? "Ask about your plan or courses…" : isReading ? "Ask about a word or passage…" : "Ask about this page…"}"
           ${pending ? "disabled" : ""}
           required
-        ></textarea>
+        >${escapeHTML(tutorDraft(context))}</textarea>
         <button type="submit" ${pending ? "disabled" : ""} aria-label="Send question"><span aria-hidden="true">↑</span></button>
       </form>
       <p class="tutor-fine-print">${isGeneral ? "The tutor can set or revise a goal when you ask it to." : isReading ? "Uses this page and its reading prompt. Later pages stay sealed." : "For concepts and examples. Tutor help pauses during problems."}</p>
@@ -2154,6 +2188,7 @@ async function handleClick(event) {
       break;
     case "open-general-tutor":
       if (state.mobileNavOpen) await closeMobileNav({ restoreFocus: false });
+      invalidateRouteLoads();
       state.catalogSearchOpen = false;
       state.tutorOpen = false;
       state.view = "tutor";
@@ -2178,6 +2213,7 @@ async function handleClick(event) {
       break;
     case "courses":
       if (state.mobileNavOpen) await closeMobileNav({ restoreFocus: false });
+      invalidateRouteLoads();
       state.catalogSearchOpen = false;
       state.view = "courses";
       state.tutorOpen = false;
@@ -2185,6 +2221,7 @@ async function handleClick(event) {
       break;
     case "activities":
       if (state.mobileNavOpen) await closeMobileNav({ restoreFocus: false });
+      invalidateRouteLoads();
       state.catalogSearchOpen = false;
       state.view = "activities";
       state.workspaceError = "";
@@ -2277,12 +2314,14 @@ async function handleClick(event) {
       await openKnowledgeMap();
       break;
     case "return-to-course":
+      invalidateRouteLoads();
       state.progressCourseID = "";
       state.view = state.activeCourse ? "course" : "dashboard";
       renderAndTop();
       break;
     case "learning-plan":
       if (state.mobileNavOpen) await closeMobileNav({ restoreFocus: false });
+      invalidateRouteLoads();
       state.view = "plan";
       state.productError = "";
       renderAndTop();
@@ -2307,11 +2346,13 @@ async function handleClick(event) {
       );
       break;
     case "resume-after-debrief":
+      invalidateRouteLoads();
       state.view = state.activeCourse ? "course" : "dashboard";
       renderAndTop();
       break;
     case "profile":
       if (state.mobileNavOpen) await closeMobileNav({ restoreFocus: false });
+      invalidateRouteLoads();
       state.progressCourseID = "";
       state.catalogSearchOpen = false;
       state.view = "profile";
@@ -3011,15 +3052,19 @@ function openReadingAnnotationFromDraft() {
   if (!draft || state.readingAnnotationComposer || state.workspacePending) return;
   state.readingAnnotationComposer = { ...draft };
   state.readingSelectionDraft = null;
+  persistReadingAnnotationDraft();
   window.getSelection()?.removeAllRanges();
   render();
   requestAnimationFrame(() => root.querySelector("#reading-note-body")?.focus());
 }
 
 function closeReadingAnnotationComposer() {
+  const attempt = state.activeAttempt;
+  const stage = activityStageState(attempt).stage;
   const segmentID = state.readingAnnotationComposer?.segmentID || "";
   state.readingAnnotationComposer = null;
   state.readingSelectionDraft = null;
+  clearReadingAnnotationDraft(attempt, stage);
   render();
   if (segmentID) requestAnimationFrame(() => root.querySelector(`[data-reading-segment-body][data-segment-id="${CSS.escape(segmentID)}"]`)?.focus());
 }
@@ -3450,6 +3495,8 @@ async function handleSubmit(event) {
       goalUndoContract: result?.learning_contract && priorLearningContract,
       goalAppliedContract: cloneLearningContract(result?.learning_contract),
     });
+    form.removeAttribute("data-tutor-form");
+    setTutorDraft(context, "");
     if (result?.learning_contract) await refreshProductSurfaces();
   } catch (error) {
     messages.push({ role: "tutor", text: errorMessage(error), error: true });
@@ -3545,6 +3592,9 @@ async function submitLogin(form) {
 
 async function startActivity(activityID, activityVersion) {
   if (!activityID || state.workspacePending) return;
+  const originView = state.view;
+  const requestGeneration = workspaceRequests.begin();
+  courseRequests.invalidate();
   state.workspacePending = `start:${activityID}`;
   state.workspaceError = "";
   render();
@@ -3553,14 +3603,19 @@ async function startActivity(activityID, activityVersion) {
       activity_id: activityID,
       activity_version: activityVersion,
     });
+    if (!workspaceRequests.isCurrent(requestGeneration) || state.view !== originView) return;
     state.activityAttempts = [attempt, ...state.activityAttempts.filter((item) => item.id !== attempt.id)];
     state.workspacePending = "";
-    await openActivityAttempt(attempt.id);
+    await openActivityAttempt(attempt.id, requestGeneration);
   } catch (error) {
-    state.workspaceError = errorMessage(error);
+    if (workspaceRequests.isCurrent(requestGeneration) && state.view === originView) {
+      state.workspaceError = errorMessage(error);
+    }
   } finally {
-    state.workspacePending = "";
-    render();
+    if (workspaceRequests.isCurrent(requestGeneration) && state.workspacePending === `start:${activityID}`) {
+      state.workspacePending = "";
+      render();
+    }
   }
 }
 
@@ -3602,9 +3657,13 @@ function visibleElement(selector) {
   return [...root.querySelectorAll(selector)].find((element) => element instanceof HTMLElement && element.getClientRects().length) || null;
 }
 
-async function openActivityAttempt(attemptID) {
+async function openActivityAttempt(attemptID, existingGeneration = null) {
   if (!attemptID) return;
+  captureVisibleDrafts();
+  const requestGeneration = existingGeneration ?? workspaceRequests.begin();
+  courseRequests.invalidate();
   state.view = "activity";
+  state.workspaceLoadAttemptID = attemptID;
   state.activeAttempt = null;
   state.activePacket = null;
   state.activeArtifact = null;
@@ -3612,6 +3671,7 @@ async function openActivityAttempt(attemptID) {
   state.activeAssessment = null;
   state.studioGuidance = null;
   state.activeAnnotations = [];
+  state.workspaceResponseDraft = null;
   state.tutorOpen = false;
   state.readingStageFeedback = null;
   state.readingStageResponseAnimate = false;
@@ -3621,31 +3681,50 @@ async function openActivityAttempt(attemptID) {
   renderAndTop();
   try {
     const response = await api.activityAttempt(learnerID, attemptID);
-    state.activeAttempt = response?.attempt || null;
+    if (!workspaceRequestIsCurrent(requestGeneration, attemptID)) return;
+    const attempt = response?.attempt || null;
+    if (!attempt) throw new Error("The activity attempt was not found.");
     const [artifactResponse, assessmentResponse, packet, annotationResponse] = await Promise.all([
       api.artifacts(learnerID),
       api.assessments(learnerID),
-      loadActivityPacket(state.activeAttempt),
-      state.activeAttempt?.definition?.kind === "reading"
+      loadActivityPacket(attempt),
+      attempt.definition?.kind === "reading"
         ? api.readingAnnotations(learnerID, attemptID)
         : Promise.resolve({ annotations: [] }),
     ]);
-    state.activePacket = packet;
+    if (!workspaceRequestIsCurrent(requestGeneration, attemptID)) return;
     const artifactSummaries = (artifactResponse?.artifacts || []).filter((item) => item.attempt_id === attemptID);
     const artifactDetails = await Promise.all(artifactSummaries.map((item) => api.artifact(learnerID, item.id)));
-    state.activeArtifact = activityArtifactForStage(state.activeAttempt, artifactDetails);
-    state.activeAnnotations = annotationResponse?.annotations || [];
-    state.activeAssessment = assessmentForActivityStage(
-      state.activeAttempt,
+    if (!workspaceRequestIsCurrent(requestGeneration, attemptID)) return;
+    const activeArtifact = activityArtifactForStage(attempt, artifactDetails);
+    const activeAssessment = assessmentForActivityStage(
+      attempt,
       (assessmentResponse?.assessments || []).filter((item) => item.attempt_id === attemptID),
     );
+    state.activeAttempt = attempt;
+    state.activePacket = packet;
+    state.activeArtifact = activeArtifact;
+    state.activeAnnotations = annotationResponse?.annotations || [];
+    state.activeAssessment = activeAssessment;
     state.workspaceStageStartedAt = Date.now();
+    synchronizeReadingUIStage();
+    restoreWorkspaceDraft(attempt);
   } catch (error) {
-    state.workspaceError = errorMessage(error);
+    if (workspaceRequestIsCurrent(requestGeneration, attemptID)) {
+      state.workspaceError = errorMessage(error);
+    }
   } finally {
-    state.workspacePending = "";
-    render();
+    if (workspaceRequestIsCurrent(requestGeneration, attemptID)) {
+      state.workspacePending = "";
+      render();
+    }
   }
+}
+
+function workspaceRequestIsCurrent(generation, attemptID) {
+  return workspaceRequests.isCurrent(generation)
+    && state.view === "activity"
+    && state.workspaceLoadAttemptID === attemptID;
 }
 
 async function submitWorkspaceResponse(form) {
@@ -3678,6 +3757,8 @@ async function submitWorkspaceResponse(form) {
     const isStudioIntervention = attempt.definition?.kind === "studio" && ["coach", "reflect"].includes(stage.kind);
     if (isStudioIntervention) {
       const result = await api.studioIntervention(learnerID, attempt.id, { message: response, duration_ms: durationMS });
+      form.removeAttribute("data-workspace-response-form");
+      clearWorkspaceStageDraft(attempt, stage);
       state.activeAttempt = result.attempt;
       state.activeDialogue = result.dialogue;
       state.studioGuidance = result.guidance;
@@ -3730,7 +3811,7 @@ async function submitWorkspaceResponse(form) {
       });
       dialogueID = state.activeDialogue.id;
     }
-    state.activeAttempt = await api.submitActivityStage(learnerID, attempt.id, {
+    const submittedAttempt = await api.submitActivityStage(learnerID, attempt.id, {
       stage_id: stage.id,
       response: stage.requires_artifact ? "" : response,
       artifact_revision_id: artifactRevisionID,
@@ -3739,6 +3820,9 @@ async function submitWorkspaceResponse(form) {
       duration_ms: durationMS,
       citations,
     });
+    form.removeAttribute("data-workspace-response-form");
+    clearWorkspaceStageDraft(attempt, stage);
+    state.activeAttempt = submittedAttempt;
     if (readingFeedbackResponse) {
       state.readingStageResponseOpen = false;
       state.readingResponseOpen = false;
@@ -3870,6 +3954,7 @@ async function submitReadingAnnotation(form) {
       body,
     });
     state.activeAnnotations = [...state.activeAnnotations, annotation];
+    clearReadingAnnotationDraft(attempt, activityStageState(attempt).stage);
     state.readingAnnotationComposer = null;
   } catch (error) {
     state.workspaceError = errorMessage(error);
@@ -4108,7 +4193,7 @@ function closeReport() {
 
 function handleAnswerInput(event) {
   const target = event.target;
-  if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) {
+  if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement)) {
     return;
   }
   const onboardingForm = target.closest("[data-onboarding-form]");
@@ -4125,18 +4210,28 @@ function handleAnswerInput(event) {
     }
     return;
   }
-  const readingResponseForm = target.closest("[data-reading-stage-response-form], [data-reading-feedback-form]");
-  if (readingResponseForm instanceof HTMLFormElement) {
-    const data = new FormData(readingResponseForm);
-    const stage = activityStageState(state.activeAttempt).stage;
-    state.readingStageResponseDraft = {
-      stageID: stage?.id || "",
-      response: String(data.get("response") || ""),
-      citationKeys: data.getAll("citation_reference").map(String),
-    };
+  const tutorForm = target.closest("[data-tutor-form]");
+  if (tutorForm instanceof HTMLFormElement && target.name === "question") {
+    setTutorDraft(tutorForm.dataset.context || "general", target.value);
     return;
   }
-  if (!target.matches("[data-answer-input]")) {
+  const reportForm = target.closest("[data-report-form]");
+  if (reportForm instanceof HTMLFormElement && target.name === "message") {
+    state.reportDraft = target.value;
+    return;
+  }
+  const annotationForm = target.closest("[data-reading-annotation-form]");
+  if (annotationForm instanceof HTMLFormElement && target.name === "body") {
+    if (state.readingAnnotationComposer) state.readingAnnotationComposer.body = target.value;
+    persistReadingAnnotationDraft();
+    return;
+  }
+  const workspaceForm = target.closest("[data-workspace-response-form]");
+  if (workspaceForm instanceof HTMLFormElement) {
+    captureWorkspaceDraft(workspaceForm);
+    return;
+  }
+  if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) || !target.matches("[data-answer-input]")) {
     return;
   }
   const screen = currentScreen();
@@ -4162,6 +4257,7 @@ function handleAnswerInput(event) {
 }
 
 function showDashboard() {
+  invalidateRouteLoads();
   setCourseLocation("");
   state.view = "dashboard";
   state.progressCourseID = "";
@@ -4180,7 +4276,19 @@ function showDashboard() {
   refreshProductSurfaces();
 }
 
+function invalidateRouteLoads() {
+  captureVisibleDrafts();
+  courseRequests.invalidate();
+  workspaceRequests.invalidate();
+  state.workspaceLoadAttemptID = "";
+  if (state.pendingAction === "load-course") state.pendingAction = "";
+  if (state.workspacePending === "load-workspace" || state.workspacePending.startsWith("start:")) {
+    state.workspacePending = "";
+  }
+}
+
 async function openKnowledgeMap() {
+  invalidateRouteLoads();
   state.view = "map";
   state.productPending = "map";
   state.productError = "";
@@ -4197,6 +4305,7 @@ async function openKnowledgeMap() {
 
 async function openPlacementReport(courseID) {
   if (!courseID) return;
+  invalidateRouteLoads();
   state.view = "placement";
   state.placementReport = null;
   state.productPending = "placement";
@@ -4305,6 +4414,7 @@ async function undoTutorGoalUpdate(context, messageIndex) {
 
 function openEnrollment(courseID) {
   if (!state.courses.some((course) => course.id === courseID)) return;
+  invalidateRouteLoads();
   state.enrollmentCourseID = courseID;
   state.view = "enroll";
   state.productError = "";
@@ -4382,6 +4492,12 @@ async function openCourse(courseID, { skipEnrollment = false } = {}) {
     openEnrollment(courseID);
     return;
   }
+  captureVisibleDrafts();
+  const requestGeneration = courseRequests.begin();
+  workspaceRequests.invalidate();
+  state.workspaceLoadAttemptID = "";
+  state.workspacePending = "";
+  state.pendingAction = "";
   setCourseLocation(course.id);
   state.activeCourse = course;
   state.progressCourseID = "";
@@ -4395,7 +4511,7 @@ async function openCourse(courseID, { skipEnrollment = false } = {}) {
   state.debugOpen = false;
   state.resetLessonScroll = true;
   renderAndTop();
-  await loadCourseWork(true);
+  await loadCourseWork(true, requestGeneration);
 }
 
 async function startDiagnostic(courseID) {
@@ -4453,11 +4569,13 @@ async function exitDiagnostic() {
   }
 }
 
-async function loadCourseWork(allowGeneration) {
+async function loadCourseWork(allowGeneration, existingGeneration = null) {
   const course = state.activeCourse;
-  if (!course || state.pendingAction) {
+  if (!course || (existingGeneration === null && state.pendingAction)) {
     return;
   }
+  const requestGeneration = existingGeneration ?? courseRequests.begin();
+  const isCurrent = () => courseRequestIsCurrent(requestGeneration, course.id);
   state.pendingAction = "load-course";
   state.courseError = "";
   state.courseFinished = false;
@@ -4470,7 +4588,9 @@ async function loadCourseWork(allowGeneration) {
     let work;
     try {
       work = await api.next(learnerID, course.id);
+      if (!isCurrent()) return;
     } catch (error) {
+      if (!isCurrent()) return;
       if (!allowGeneration || !isUnavailableQueue(error)) {
         throw error;
       }
@@ -4488,15 +4608,25 @@ async function loadCourseWork(allowGeneration) {
       state.courseMessage = "Preparing your next lesson…";
       render();
       await api.generateQueue(learnerID, course.id);
+      if (!isCurrent()) return;
       work = await api.next(learnerID, course.id);
+      if (!isCurrent()) return;
     }
-    setWork(work);
+    if (isCurrent()) setWork(work);
   } catch (error) {
-    state.courseError = errorMessage(error);
+    if (isCurrent()) state.courseError = errorMessage(error);
   } finally {
-    state.pendingAction = "";
-    render();
+    if (isCurrent()) {
+      state.pendingAction = "";
+      render();
+    }
   }
+}
+
+function courseRequestIsCurrent(generation, courseID) {
+  return courseRequests.isCurrent(generation)
+    && state.view === "course"
+    && state.activeCourse?.id === courseID;
 }
 
 function setWork(work) {
@@ -4894,6 +5024,165 @@ function answerStorageScope(work) {
     itemType: work?.item?.type || "",
     remediationID: work?.item?.remediation_id || "",
   };
+}
+
+function tutorDraftScope(context) {
+  return { learnerID, surface: "tutor", context };
+}
+
+function tutorDraft(context) {
+  if (!state.tutorDrafts.has(context)) {
+    const stored = readStoredDraft(browserStorage(), tutorDraftScope(context));
+    state.tutorDrafts.set(context, typeof stored?.question === "string" ? stored.question : "");
+  }
+  return state.tutorDrafts.get(context) || "";
+}
+
+function setTutorDraft(context, question) {
+  const value = String(question || "");
+  state.tutorDrafts.set(context, value);
+  if (value) {
+    writeStoredDraft(browserStorage(), tutorDraftScope(context), { question: value });
+  } else {
+    clearStoredDraft(browserStorage(), tutorDraftScope(context));
+  }
+}
+
+function workspaceDraftScope(attemptID, stageID) {
+  return { learnerID, surface: "workspace", attemptID, stageID };
+}
+
+function captureWorkspaceDraft(form) {
+  if (!(form instanceof HTMLFormElement)) return null;
+  const activeStage = activityStageState(state.activeAttempt).stage;
+  const attemptID = form.dataset.attemptId || state.activeAttempt?.id || "";
+  const stageID = form.dataset.stageId || activeStage?.id || "";
+  if (!attemptID || !stageID) return null;
+  const data = new FormData(form);
+  const prior = state.workspaceResponseDraft?.attemptID === attemptID && state.workspaceResponseDraft?.stageID === stageID
+    ? state.workspaceResponseDraft
+    : readStoredDraft(browserStorage(), workspaceDraftScope(attemptID, stageID));
+  const draft = {
+    ...(prior || {}),
+    attemptID,
+    stageID,
+    response: String(data.get("response") || ""),
+    citationKeys: data.getAll("citation_reference").map(String),
+    citationSegments: data.getAll("citation_segment").map(String),
+    assistanceCost: Number(data.get("assistance_cost") || 0),
+    formKind: form.matches("[data-reading-stage-response-form]")
+      ? "reading-stage"
+      : form.matches("[data-reading-feedback-form]")
+        ? "reading-feedback"
+        : state.activeAttempt?.definition?.kind === "reading"
+          ? "reading"
+          : "workspace",
+  };
+  state.workspaceResponseDraft = draft;
+  if (state.activeAttempt?.id === attemptID && state.activeAttempt?.definition?.kind === "reading") {
+    state.readingStageResponseDraft = {
+      stageID,
+      response: draft.response,
+      citationKeys: draft.citationKeys,
+    };
+  }
+  writeStoredDraft(browserStorage(), workspaceDraftScope(attemptID, stageID), draft);
+  return draft;
+}
+
+function persistReadingAnnotationDraft() {
+  const attempt = state.activeAttempt;
+  const stage = activityStageState(attempt).stage;
+  const composer = state.readingAnnotationComposer;
+  if (!attempt || !stage || !composer) return;
+  const scope = workspaceDraftScope(attempt.id, stage.id);
+  const prior = state.workspaceResponseDraft?.attemptID === attempt.id && state.workspaceResponseDraft?.stageID === stage.id
+    ? state.workspaceResponseDraft
+    : readStoredDraft(browserStorage(), scope) || {};
+  const draft = {
+    ...prior,
+    attemptID: attempt.id,
+    stageID: stage.id,
+    annotation: { ...composer },
+  };
+  state.workspaceResponseDraft = draft;
+  writeStoredDraft(browserStorage(), scope, draft);
+}
+
+function clearReadingAnnotationDraft(attempt = state.activeAttempt, stage = activityStageState(attempt).stage) {
+  if (!attempt || !stage) return;
+  const scope = workspaceDraftScope(attempt.id, stage.id);
+  const prior = state.workspaceResponseDraft?.attemptID === attempt.id && state.workspaceResponseDraft?.stageID === stage.id
+    ? state.workspaceResponseDraft
+    : readStoredDraft(browserStorage(), scope);
+  if (!prior) return;
+  const { annotation: _discarded, ...draft } = prior;
+  if (draft.response || draft.citationKeys?.length || draft.citationSegments?.length || Number(draft.assistanceCost || 0) > 0) {
+    state.workspaceResponseDraft = draft;
+    writeStoredDraft(browserStorage(), scope, draft);
+  } else {
+    if (state.workspaceResponseDraft?.attemptID === attempt.id && state.workspaceResponseDraft?.stageID === stage.id) {
+      state.workspaceResponseDraft = null;
+    }
+    clearStoredDraft(browserStorage(), scope);
+  }
+}
+
+function clearWorkspaceStageDraft(attempt, stage) {
+  const attemptID = typeof attempt === "string" ? attempt : attempt?.id || "";
+  const stageID = typeof stage === "string" ? stage : stage?.id || "";
+  if (!attemptID || !stageID) return;
+  clearStoredDraft(browserStorage(), workspaceDraftScope(attemptID, stageID));
+  if (state.workspaceResponseDraft?.attemptID === attemptID && state.workspaceResponseDraft?.stageID === stageID) {
+    state.workspaceResponseDraft = null;
+  }
+}
+
+function restoreWorkspaceDraft(attempt) {
+  const stage = activityStageState(attempt).stage;
+  if (!attempt || !stage) {
+    state.workspaceResponseDraft = null;
+    return;
+  }
+  const stored = readStoredDraft(browserStorage(), workspaceDraftScope(attempt.id, stage.id));
+  if (!stored) {
+    state.workspaceResponseDraft = null;
+    return;
+  }
+  const draft = { ...stored, attemptID: attempt.id, stageID: stage.id };
+  state.workspaceResponseDraft = draft;
+  if (attempt.definition?.kind !== "reading") return;
+  if (typeof draft.response === "string") {
+    state.readingStageResponseDraft = {
+      stageID: stage.id,
+      response: draft.response,
+      citationKeys: Array.isArray(draft.citationKeys) ? draft.citationKeys.map(String) : [],
+    };
+    if (draft.formKind === "reading-stage") state.readingStageResponseOpen = true;
+    if (["reading", "reading-feedback"].includes(draft.formKind)) state.readingResponseOpen = true;
+  }
+  if (draft.annotation && typeof draft.annotation === "object" && !Array.isArray(draft.annotation)) {
+    state.readingAnnotationComposer = { ...draft.annotation };
+  }
+}
+
+function captureVisibleDrafts() {
+  root.querySelectorAll("[data-tutor-form]").forEach((form) => {
+    if (!(form instanceof HTMLFormElement)) return;
+    const input = form.elements.namedItem("question");
+    if (input instanceof HTMLTextAreaElement) setTutorDraft(form.dataset.context || "general", input.value);
+  });
+  root.querySelectorAll("[data-workspace-response-form]").forEach((form) => captureWorkspaceDraft(form));
+  const annotationForm = root.querySelector("[data-reading-annotation-form]");
+  if (annotationForm instanceof HTMLFormElement) {
+    const body = annotationForm.elements.namedItem("body");
+    if (body instanceof HTMLTextAreaElement && state.readingAnnotationComposer) {
+      state.readingAnnotationComposer.body = body.value;
+      persistReadingAnnotationDraft();
+    }
+  }
+  const report = root.querySelector("[data-report-form] textarea[name='message']");
+  if (report instanceof HTMLTextAreaElement) state.reportDraft = report.value;
 }
 
 function browserStorage() {
