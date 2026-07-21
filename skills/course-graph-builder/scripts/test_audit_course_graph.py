@@ -1,3 +1,7 @@
+import json
+import subprocess
+import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -247,6 +251,47 @@ class CourseOpeningAuditTests(unittest.TestCase):
         self.assertTrue(
             any("requires criterion mappings" in item.message for item in diagnostics)
         )
+
+
+class AuditorEntrypointTests(unittest.TestCase):
+    def test_legacy_entrypoints_delegate_to_the_canonical_auditor(self):
+        scripts = Path(__file__).resolve().parent
+        skills = scripts.parents[1]
+        entrypoints = [
+            scripts / "audit_course_graph.py",
+            skills / "agent-first-course-graph-builder" / "scripts" / "audit_course_graph.py",
+            skills / "agent-first-course-graph-builder-claude" / "scripts" / "audit_course_graph.py",
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            course_path = Path(directory) / "course.json"
+            course_path.write_text(
+                json.dumps(course([node("ordinary-lesson")])), encoding="utf-8"
+            )
+
+            def run(entrypoint):
+                return subprocess.run(
+                    [
+                        sys.executable,
+                        str(entrypoint),
+                        str(course_path),
+                        "--min-problems",
+                        "2",
+                        "--min-review-problems",
+                        "1",
+                        "--max-diagnostics",
+                        "0",
+                    ],
+                    check=False,
+                    capture_output=True,
+                    text=True,
+                )
+
+            canonical = run(entrypoints[0])
+            for entrypoint in entrypoints[1:]:
+                delegated = run(entrypoint)
+                self.assertEqual(delegated.returncode, canonical.returncode, entrypoint)
+                self.assertEqual(delegated.stdout, canonical.stdout, entrypoint)
+                self.assertEqual(delegated.stderr, canonical.stderr, entrypoint)
 
 
 if __name__ == "__main__":
