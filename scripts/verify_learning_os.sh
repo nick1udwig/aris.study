@@ -4,8 +4,8 @@ set -euo pipefail
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd "${script_dir}/.." && pwd)"
 attestation_path="${1:-${repo_root}/artifacts/verification-attestation.json}"
-trajectory_report_dir="${ARISTUTOR_TRAJECTORY_REPORT_DIR:-/tmp/aristutor-trajectory-reports}"
-task_gocache="${GOCACHE:-/tmp/aristutor-go-cache}"
+trajectory_report_dir="${ARIS_STUDY_TRAJECTORY_REPORT_DIR:-/tmp/aris-study-trajectory-reports}"
+task_gocache="${GOCACHE:-/tmp/aris-study-go-cache}"
 export GOCACHE="${task_gocache}"
 
 cd "${repo_root}"
@@ -27,12 +27,12 @@ trajectory_count=0
 for trajectory in trajectories/learners/*.json; do
   trajectory_count=$((trajectory_count + 1))
   report_name="$(basename "${trajectory}" .json)"
-  go run ./cmd/aristutor learner-trajectory \
+  go run ./cmd/aris.study learner-trajectory \
     --file "${trajectory}" \
     --json-out "${trajectory_report_dir}/${report_name}.json"
 done
 
-npm run test:browser --workspace @aristutor/learn
+npm run test:browser --workspace @aris.study/learn
 browser_count="$(awk '/^test\(/ { count += 1 } END { print count + 0 }' frontends/learn/tests/*.spec.js)"
 commit_sha="$(git rev-parse HEAD)"
 

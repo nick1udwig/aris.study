@@ -15,7 +15,7 @@ adapters, and dispatches HTTP requests through the production router without
 opening a network port:
 
 ```sh
-go run ./cmd/aristutor learner-trajectory \
+go run ./cmd/aris.study learner-trajectory \
   --file trajectories/learners/strong-latin.json \
   --json-out /tmp/strong-latin-report.json
 ```
@@ -30,7 +30,7 @@ because correct-answer lookup, forced review, and debug skip are explicit
 trajectory tools:
 
 ```sh
-go run ./cmd/aristutor learner-trajectory \
+go run ./cmd/aris.study learner-trajectory \
   --file trajectories/learners/medium-compiler.json \
   --api http://127.0.0.1:8080 \
   --learner medium-compiler-run-2
@@ -44,7 +44,7 @@ Run the checked-in suite with:
 
 ```sh
 for trajectory in trajectories/learners/*.json; do
-  go run ./cmd/aristutor learner-trajectory --file "$trajectory"
+  go run ./cmd/aris.study learner-trajectory --file "$trajectory"
 done
 ```
 
@@ -76,7 +76,7 @@ done
 - `medium-latin-multi-kp.json` reaches a three-knowledge-point, six-problem
   consonant lesson, passes after initial errors, establishes closed-book
   retrieval evidence, and then records reference-assisted practice separately.
-- `weak-aristutor-direct-retest.json` opens a remediation case whose target has
+- `weak-aris-study-direct-retest.json` opens a remediation case whose target has
   no authored key prerequisites and verifies that the next intervention is an
   immediate target retest rather than an empty or unrelated queue.
 - `weak-math-academy-remedy-relearning.json` fails retrieval of a ready

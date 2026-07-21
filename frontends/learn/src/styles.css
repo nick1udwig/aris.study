@@ -6150,12 +6150,14 @@ body.onboarding-open {
 }
 
 .onboarding-card {
+  --onboarding-card-padding: clamp(1.25rem, 3.5vw, 2rem);
+
   position: relative;
   z-index: 1;
   width: min(500px, 100%);
   max-height: calc(100dvh - 2rem);
   overflow-y: auto;
-  padding: clamp(1.25rem, 3.5vw, 2rem);
+  padding: var(--onboarding-card-padding);
   border: 1px solid var(--ink);
   background:
     linear-gradient(var(--paper), var(--paper)),
@@ -6172,12 +6174,13 @@ body.onboarding-open {
 .onboarding-heading {
   position: sticky;
   z-index: 2;
-  top: 0;
+  top: calc(0px - var(--onboarding-card-padding));
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
-  padding-bottom: 1rem;
+  margin: calc(0px - var(--onboarding-card-padding)) calc(0px - var(--onboarding-card-padding)) 0;
+  padding: var(--onboarding-card-padding) var(--onboarding-card-padding) 1rem;
   border-bottom: 1px solid var(--line);
   background: var(--paper);
 }
@@ -6458,9 +6461,10 @@ body.onboarding-open {
   }
 
   .onboarding-card {
+    --onboarding-card-padding: 1.15rem;
+
     width: 100%;
     max-height: min(70dvh, 590px);
-    padding: 1.15rem;
   }
 
   .onboarding-card[data-step="3"] {

@@ -1,6 +1,6 @@
 # Course Graph Schema
 
-Use this reference when outputting an Aristutor course graph.
+Use this reference when outputting an aris.study course graph.
 
 ## Course
 
@@ -424,7 +424,7 @@ of a capability, use `prerequisite_capabilities` with an explicit
 external endpoints, duplicate ownership, and cycles spanning releases:
 
 ```sh
-go run ./cmd/aristutor validate-catalog --courses course-graphs
+go run ./cmd/aris.study validate-catalog --courses course-graphs
 ```
 
 ## Runtime Course Convention
@@ -436,8 +436,8 @@ For course JSON in this repository, run both the pedagogical/structural linter a
 ```sh
 python3 skills/course-graph-builder/scripts/audit_course_graph.py path/to/course.json \
   --min-problems 6 --min-review-problems 2
-go run ./cmd/aristutor validate-course --file path/to/course.json
-go run ./cmd/aristutor validate-catalog --courses course-graphs
+go run ./cmd/aris.study validate-course --file path/to/course.json
+go run ./cmd/aris.study validate-catalog --courses course-graphs
 ```
 
 `LoadCourseFile` enforces schema v3, exact capability evidence contracts,

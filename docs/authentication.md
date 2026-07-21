@@ -1,6 +1,6 @@
 # Authentication and mutation integrity
 
-Aristutor uses database-backed username/password accounts for learners and
+aris.study uses database-backed username/password accounts for learners and
 opaque cookie sessions for the browser. There is no public registration route.
 Only a `system_admin` bearer token may create an account through the
 `create-learner` CLI.
@@ -24,25 +24,39 @@ Copy `auth.example.json` outside version control, replace its sample values,
 and restrict the file to its owner. Start the backend with that file:
 
 ```sh
-go run ./cmd/aristutor serve \
+go run ./cmd/aris.study serve \
   --auth-config /secure/path/auth.json \
   --secure-cookies
 ```
 
 Generate the same SHA-256 hex value the browser will generate, then pass it to
-the existing admin CLI. The username is also the learner ID:
+the admin CLI. The username is also the learner ID:
 
 ```sh
-read -rsp 'New learner password: ' ARISTUTOR_NEW_PASSWORD; echo
-ARISTUTOR_PASSWORD_SHA256="$(printf %s "$ARISTUTOR_NEW_PASSWORD" | sha256sum | cut -d' ' -f1)"
-unset ARISTUTOR_NEW_PASSWORD
+read -rsp 'New learner password: ' ARIS_STUDY_NEW_PASSWORD; echo
+ARIS_STUDY_PASSWORD_SHA256="$(printf %s "$ARIS_STUDY_NEW_PASSWORD" | sha256sum | cut -d' ' -f1)"
+unset ARIS_STUDY_NEW_PASSWORD
 
-ARISTUTOR_TOKEN="$SYSTEM_ADMIN_TOKEN" \
-  go run ./cmd/aristutor create-learner learner "$ARISTUTOR_PASSWORD_SHA256" \
+ARIS_STUDY_TOKEN="$SYSTEM_ADMIN_TOKEN" \
+  go run ./cmd/aris.study create-learner learner "$ARIS_STUDY_PASSWORD_SHA256" \
   --api https://learn.example.com
 
-unset ARISTUTOR_PASSWORD_SHA256
+unset ARIS_STUDY_PASSWORD_SHA256
 ```
+
+Alternatively, pass the raw password with `--raw-password`; the CLI converts it
+to the same lowercase SHA-256 digest before sending the request:
+
+```sh
+read -rsp 'New learner password: ' ARIS_STUDY_NEW_PASSWORD; echo
+ARIS_STUDY_TOKEN="$SYSTEM_ADMIN_TOKEN" \
+  go run ./cmd/aris.study create-learner learner "$ARIS_STUDY_NEW_PASSWORD" \
+  --raw-password --api https://learn.example.com
+unset ARIS_STUDY_NEW_PASSWORD
+```
+
+Because the raw value is a command-line argument, it may be visible briefly in
+the local process list. Prefer the pre-hashed workflow on shared machines.
 
 The command calls `POST /admin/learners`; ordinary learner and content-admin
 principals cannot use that route. Reusing an existing username is rejected.
@@ -82,7 +96,7 @@ same-origin validation sees the public application host.
 Static bearer tokens remain available for system administration, content
 operations, educators, and automated CLI workflows. They are not used by the
 learner frontend. Token entries may use `token_sha256` so the bearer secret is
-not present in the config file. CLI requests read `ARISTUTOR_TOKEN`.
+not present in the config file. CLI requests read `ARIS_STUDY_TOKEN`.
 
 Roles are:
 

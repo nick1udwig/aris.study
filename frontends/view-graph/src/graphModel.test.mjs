@@ -75,6 +75,65 @@ test("keeps cross-course capability edges by adding an external endpoint", () =>
   assert.equal(graph.edges[0].to, "local");
 });
 
+test("prefers complete lesson nodes and projects schema-v3 edges onto them", () => {
+  const graph = normalizeGraph({
+    schema_version: 3,
+    id: "algebra",
+    release_id: "algebra@1",
+    title: "Algebra",
+    edges: [],
+    nodes: [
+      {
+        id: "variable-lesson",
+        title: "Variable meanings",
+        knowledge_points: [{
+          id: "variables",
+          title: "Variable referents",
+          exposition: "A variable keeps one meaning within a problem.",
+          examples: ["Let p be the poster price."],
+          problems: [{ id: "variables-1", prompt: "What does p represent?" }],
+        }],
+      },
+      {
+        id: "expression-lesson",
+        title: "Build expressions",
+        knowledge_points: [{ id: "expressions", title: "Expressions", problems: [] }],
+      },
+    ],
+    capabilities: [
+      {
+        ref: { course_id: "algebra", release_id: "algebra@1", capability_id: "variables" },
+        rollup_node: { course_id: "algebra", node_id: "variable-lesson" },
+      },
+      {
+        ref: { course_id: "algebra", release_id: "algebra@1", capability_id: "expressions" },
+        rollup_node: { course_id: "algebra", node_id: "expression-lesson" },
+      },
+    ],
+    capability_edges: [{
+      from: { course_id: "algebra", release_id: "algebra@1", capability_id: "variables" },
+      to: { course_id: "algebra", release_id: "algebra@1", capability_id: "expressions" },
+      kind: "prerequisite",
+      metadata: { label: "Stable referents come before expression building." },
+    }],
+  });
+
+  assert.equal(graph.nodeKind, "lesson");
+  assert.deepEqual(graph.nodes.map((node) => node.id), ["variable-lesson", "expression-lesson"]);
+  assert.equal(graph.nodes[0].raw.knowledge_points[0].exposition, "A variable keeps one meaning within a problem.");
+  assert.deepEqual(graph.nodes[0].raw.knowledge_points[0].examples, ["Let p be the poster price."]);
+  assert.equal(graph.nodes[0].raw.knowledge_points[0].problems[0].prompt, "What does p represent?");
+  assert.deepEqual(
+    graph.edges.map(({ from, to, kind, label }) => ({ from, to, kind, label })),
+    [{
+      from: "variable-lesson",
+      to: "expression-lesson",
+      kind: "prerequisite",
+      label: "Stable referents come before expression building.",
+    }],
+  );
+});
+
 test("continues to normalize legacy node graphs", () => {
   const graph = normalizeGraph({
     id: "legacy",

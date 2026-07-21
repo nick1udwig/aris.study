@@ -36,7 +36,7 @@ async function request(path, options = {}) {
   }
   if (!response.ok) {
     if (response.status === 401 && !path.startsWith("/auth/") && typeof window !== "undefined") {
-      window.dispatchEvent(new Event("aristutor:session-expired"));
+      window.dispatchEvent(new Event("aris-study:session-expired"));
     }
     const message = typeof body === "object" && body?.error ? body.error : text || response.statusText;
     throw new APIError(response.status, message);

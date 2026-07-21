@@ -2,7 +2,7 @@
 
 Status: accepted
 
-Aristutor implements the Daily Mastery Tutor, Great Works Academy, and Lyceum
+aris.study implements the Daily Mastery Tutor, Great Works Academy, and Lyceum
 Studio as activity surfaces over one deterministic learning core. They do not
 own separate learner profiles or independent notions of mastery.
 

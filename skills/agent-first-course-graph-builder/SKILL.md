@@ -1,6 +1,6 @@
 ---
 name: agent-first-course-graph-builder
-description: Design, create, extend, revise, and audit motivated Aristutor course graphs by choosing the learner journey before mining the provided materials, then grounding every final lesson and instructional claim with precise citations from those materials. Use when Codex needs to turn textbooks, papers, notes, syllabi, Markdown/PDF/text resources, software repositories, existing lessons, or feedback into course JSON without inheriting the source's chapter order or voice; author atomic prerequisite lessons, worked examples, acquisition and reserved-review problem banks, media, internal or inter-course edges, source maps, repository guided tours, or learner-state-safe revisions; and validate the result against Aristutor's graph protocol and learning-science constraints.
+description: Design, create, extend, revise, and audit motivated aris.study course graphs by choosing the learner journey before mining the provided materials, then grounding every final lesson and instructional claim with precise citations from those materials. Use when Codex needs to turn textbooks, papers, notes, syllabi, Markdown/PDF/text resources, software repositories, existing lessons, or feedback into course JSON without inheriting the source's chapter order or voice; author atomic prerequisite lessons, worked examples, acquisition and reserved-review problem banks, media, internal or inter-course edges, source maps, repository guided tours, or learner-state-safe revisions; and validate the result against aris.study's graph protocol and learning-science constraints.
 ---
 
 # Agent-First Course Graph Builder
@@ -14,7 +14,7 @@ Require all of these outcomes:
 3. Ground every final knowledge point and every material instructional claim in the provided evidence corpus.
 4. Narrow, replace, merge, or remove anything the corpus does not support. Never attach a merely adjacent citation.
 5. Preserve atomic mastery, active practice, prerequisite, review, remediation, media, and graph-integrity constraints.
-6. Emit valid Aristutor JSON without inventing citation fields in the runtime graph.
+6. Emit valid aris.study JSON without inventing citation fields in the runtime graph.
 7. Make every learner-facing page earn its place: write for understanding, action, efficient study, and durable recall, using the representation whose structure best carries the meaning.
 
 ## Required references
@@ -173,7 +173,7 @@ Use minimal blocking for initial acquisition. Design review cases for later spac
 
 ## Citation artifact and JSON protocol
 
-Keep the Aristutor course JSON unchanged. Store citations and grounding evidence in `<course-id>.source-map.json` or, only when the deliverable cannot include a sidecar, in a final audit note.
+Keep the aris.study course JSON unchanged. Store citations and grounding evidence in `<course-id>.source-map.json` or, only when the deliverable cannot include a sidecar, in a final audit note.
 
 Populate the source map after Pass A. Map from each designed knowledge point to its supporting source anchor; do not inventory the corpus first and map source atoms forward. Every final node and knowledge point must have at least one verified entry from the user-provided evidence corpus. Use the existing `direct`, `synthesis`, and `inferred` source roles, but an inferred prerequisite still needs a supporting provided-material citation if it remains a taught node.
 
@@ -195,8 +195,8 @@ python3 skills/agent-first-course-graph-builder/scripts/audit_course_graph.py pa
   --min-review-problems 2 \
   --source-map path/to/course.source-map.json \
   --strict
-go run ./cmd/aristutor validate-course --file path/to/course.json
-go run ./cmd/aristutor validate-catalog --courses course-graphs
+go run ./cmd/aris.study validate-course --file path/to/course.json
+go run ./cmd/aris.study validate-catalog --courses course-graphs
 ```
 
 For revisions also run:

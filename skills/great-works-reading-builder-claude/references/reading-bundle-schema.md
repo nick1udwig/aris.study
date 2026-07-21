@@ -1,8 +1,8 @@
 # Reading Bundle Schema
 
 Use this reference when writing great-works bundle JSON. The protocol is a
-fixed constraint implemented in `pkg/aristutor/corpus.go`,
-`pkg/aristutor/reading.go`, and `pkg/aristutor/learning_activity.go`: do not
+fixed constraint implemented in `pkg/arisstudy/corpus.go`,
+`pkg/arisstudy/reading.go`, and `pkg/arisstudy/learning_activity.go`: do not
 add, rename, or repurpose fields. The Go loader rejects unknown fields and
 trailing JSON. Server-computed values — content hashes, fingerprints,
 activity identity, `created_at` stamps — are never authored; omit them.
@@ -258,8 +258,8 @@ certify independent capability evidence.
 python3 skills/great-works-reading-builder-claude/scripts/audit_reading_bundle.py \
   great-works/<work-id>/<work-id>.bundle.json \
   --source-text great-works/<work-id>/sources/<snapshot>.txt --strict
-go run ./cmd/aristutor validate-work --file great-works/<work-id>/<work-id>.bundle.json
-ARISTUTOR_TOKEN=<token> go run ./cmd/aristutor add-work \
+go run ./cmd/aris.study validate-work --file great-works/<work-id>/<work-id>.bundle.json
+ARIS_STUDY_TOKEN=<token> go run ./cmd/aris.study add-work \
   --file great-works/<work-id>/<work-id>.bundle.json [--api URL] [--skip-work] [--skip-packets]
 ```
 
@@ -268,7 +268,7 @@ and provenance gates; resolve every warning for a new bundle. `validate-work`
 runs the exact server publication chain offline. `add-work` re-validates and
 POSTs `/admin/works`, `/admin/source-packets`, `/admin/reading-guides` in
 dependency order; it needs a `content_admin` or `system_admin` bearer token
-in `ARISTUTOR_TOKEN`. Use the skip flags when the edition or packets are
+in `ARIS_STUDY_TOKEN`. Use the skip flags when the edition or packets are
 already live. Publishing is not idempotent for works and editions — an
 existing edition means you ship guides with `--skip-work --skip-packets`, or
 a new edition version if the text itself changed.

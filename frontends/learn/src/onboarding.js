@@ -51,14 +51,14 @@ export function renderOnboarding({ step = 0, courses = [], draft = {}, pending =
       </div>`
     : "";
 
-  return `<section class="onboarding-layer onboarding-step-${stepNumber}" aria-label="Welcome to Aristutor">
+  return `<section class="onboarding-layer onboarding-step-${stepNumber}" aria-label="Welcome to aris.study">
     ${safeStep < 2
       ? `<div class="onboarding-spotlight" data-onboarding-spotlight aria-hidden="true"><span>${spotlightLabel}</span></div>`
       : `<div class="onboarding-scrim" aria-hidden="true"></div>`}
     <article class="onboarding-card" data-onboarding-dialog data-step="${stepNumber}" role="dialog" aria-modal="true" aria-labelledby="onboarding-title" tabindex="-1">
       <header class="onboarding-heading">
         <div>
-          <p class="kicker">Welcome to Aristutor · under 3 minutes</p>
+          <p class="kicker">Welcome to aris.study · under 3 minutes</p>
           <p class="onboarding-step-label">Step ${stepNumber} of ${ONBOARDING_STEP_COUNT}</p>
         </div>
         <ol class="onboarding-progress" aria-label="Onboarding progress">
@@ -79,6 +79,10 @@ function renderCoursesIntroduction() {
     <div class="onboarding-course-rhythm" aria-label="The course rhythm">
       <span><b>1</b> Read</span><i aria-hidden="true">→</i><span><b>2</b> See</span><i aria-hidden="true">→</i><span><b>3</b> Try</span>
     </div>
+    <aside class="onboarding-reading-note">
+      <span aria-hidden="true">◇</span>
+      <div><strong>There’s a reading curriculum, too.</strong><p>Studio &amp; Reading lets you work with source texts, make notes, and write short responses.</p></div>
+    </aside>
     <p class="onboarding-note">The real course library is highlighted behind this page.</p>
   </div>`;
 }
@@ -88,10 +92,6 @@ function renderTutorIntroduction() {
     <p class="onboarding-eyebrow">Help, without giving away the work</p>
     <h2 id="onboarding-title">The tutor is always one tap away.</h2>
     <p>Use the highlighted <strong>?</strong> for another explanation or a small example whenever you’re learning. The tutor pauses during questions so the answer stays yours.</p>
-    <aside class="onboarding-reading-note">
-      <span aria-hidden="true">◇</span>
-      <div><strong>There’s a reading curriculum, too.</strong><p>Studio &amp; Reading lets you work with source texts, make notes, and write short responses.</p></div>
-    </aside>
   </div>`;
 }
 
@@ -112,7 +112,7 @@ function renderOnboardingInterview(courses, draft, selected, pending, error) {
       <div class="onboarding-course-options">
         ${courses.length ? courses.map((course, index) => `<label class="onboarding-course-option">
           <input type="checkbox" name="course_ids" value="${escapeAttribute(course.id)}" ${selected.has(course.id) ? "checked" : ""}>
-          <span><strong>${escapeHTML(course.title || "Untitled course")}</strong><small>${escapeHTML(index < 3 ? "Suggested · " : "")}${escapeHTML(course.source || "Aristutor course")}</small></span>
+          <span><strong>${escapeHTML(course.title || "Untitled course")}</strong><small>${escapeHTML(index < 3 ? "Suggested · " : "")}${escapeHTML(course.source || "aris.study course")}</small></span>
         </label>`).join("") : `<p class="onboarding-empty-courses">No courses are on the shelf yet. Tell us what you’d like to see below.</p>`}
       </div>
     </fieldset>
@@ -123,7 +123,7 @@ function renderOnboardingInterview(courses, draft, selected, pending, error) {
     ${error ? `<p class="onboarding-error" role="alert">${escapeHTML(error)}</p>` : ""}
     <div class="onboarding-actions">
       <button class="button" data-action="onboarding-back" type="button" ${pending ? "disabled" : ""}>Back</button>
-      <button class="button primary-button" data-onboarding-submit type="submit" ${pending || !String(draft.goal || "").trim() ? "disabled" : ""}>${pending ? "Saving your plan…" : "Finish and explore courses"}<span aria-hidden="true">→</span></button>
+      <button class="button primary-button" data-onboarding-submit type="submit" ${pending || !String(draft.goal || "").trim() ? "disabled" : ""}>${pending ? "Saving your plan…" : "Finish and see Today"}<span aria-hidden="true">→</span></button>
     </div>
   </form>`;
 }
