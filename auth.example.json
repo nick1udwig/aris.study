@@ -1,7 +1,7 @@
 {
   "tokens": [
     {
-      "token": "replace-with-a-long-random-learner-token",
+      "token": "foo",
       "principal": {
         "id": "principal-learner",
         "role": "learner",

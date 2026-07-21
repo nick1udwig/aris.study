@@ -9,7 +9,7 @@ The harness replays one fixed trajectory against one or more Codex tutor models 
 Run the checked-in example:
 
 ```sh
-go run ./cmd/aristutor tutor-harness \
+go run ./cmd/aris.study tutor-harness \
   --trajectory docs/tutor-trajectory.example.json \
   --models gpt-5.6-sol,gpt-5.5 \
   --effort medium \
@@ -41,6 +41,6 @@ events, catalog, or problem-free course content on demand. None of those full
 projections is embedded in the exact initial prompt shown in the report, and a
 single report timestamp is used for every model's snapshot.
 
-The harness deliberately calls the same prompt builders and Codex app-server tutor/evaluator implementations as the application. It does not call HTTP endpoints or write learner events to `.aristutor/aristutor.db`.
+The harness deliberately calls the same prompt builders and Codex app-server tutor/evaluator implementations as the application. It does not call HTTP endpoints or write learner events to `.aris.study/aris.study.db`.
 
 Reports contain unredacted course context, rubrics, sample answers, prompts, and model output. Treat them as debugging artifacts rather than learner-facing pages.

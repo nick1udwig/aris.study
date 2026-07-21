@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lint Aristutor course JSON for structural and recurring quality failures."""
+"""Lint aris.study course JSON for structural and recurring quality failures."""
 
 from __future__ import annotations
 
@@ -1315,7 +1315,7 @@ def _audit_source_map(path: Path, data: Any, course: dict[str, Any], auditor: Au
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("course", type=Path, help="Aristutor course JSON")
+    parser.add_argument("course", type=Path, help="aris.study course JSON")
     parser.add_argument(
         "--source-map",
         type=Path,

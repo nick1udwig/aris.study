@@ -52,6 +52,7 @@ test("a stuck learner can scaffold, review the idea, and switch to an equivalent
       remediations: {},
       rewards: {},
       metadata: {},
+      onboarding: { completed: true, completed_at: "2026-07-20T12:00:00Z" },
     }],
     ["/learners/learner/today", { items: [], alternatives: [] }],
     ["/learners/learner/weekly-outlook", {}],

@@ -32,7 +32,7 @@ Consequences: a prerequisite edge is a hard gate — add one only when a represe
 
 A lesson is several knowledge points of increasing difficulty, each a worked example plus adaptive practice (lines 1589-1607; typical shape: 150-300 lessons per course, 3-4 knowledge points per lesson, 2-5 questions each, lines 6719-6725). Content is roughly 10x more finely scaffolded than a textbook (lines 3633-3649). Micro-scaffolding: worked examples reduce initial cognitive load, subgoal labeling chunks procedures, dual coding adds diagrams throughout the curriculum (lines 3651-3663).
 
-Consequences: split any step a learner could fail independently; keep worked examples complete (input, reasoning, outcome); label subgoals inside multi-step examples; create the diagram when a relationship is spatial, quantitative, temporal, structural, causal, or transformational. Aristutor's lesson node is its unit of unlocking, scheduling, and review, so the default here is one minimum knowledge point per node — finer-grained mastery signals than Math Academy's 3-4-part lessons — grouping several only when they share the same gate, modality, mastery decision, and remediation.
+Consequences: split any step a learner could fail independently; keep worked examples complete (input, reasoning, outcome); label subgoals inside multi-step examples; create the diagram when a relationship is spatial, quantitative, temporal, structural, causal, or transformational. aris.study's lesson node is its unit of unlocking, scheduling, and review, so the default here is one minimum knowledge point per node — finer-grained mastery signals than Math Academy's 3-4-part lessons — grouping several only when they share the same gate, modality, mastery decision, and remediation.
 
 ### 5. Key prerequisites for targeted remediation
 
@@ -82,7 +82,7 @@ Concepts and procedures are mutually reinforcing and intermingled; procedural fl
 
 Consequences: give learners a zoo of concrete cases before asking for the compressing abstraction; do not front-load theory nodes whose payoff arrives many lessons later; do not claim "deep understanding" the problems never exercise.
 
-## Aristutor operational mapping
+## aris.study operational mapping
 
 These are this repository's policies operationalizing the constraints above — do not misattribute exact numbers to *The Math Academy Way*:
 

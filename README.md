@@ -1,6 +1,6 @@
-# Aristutor
+# aris.study
 
-Aristutor is an MVP backend and CLI for an agentic tutor.
+aris.study is an MVP backend and CLI for an agentic tutor.
 
 The current implementation focuses on:
 
@@ -40,7 +40,7 @@ For frontend development with hot reload, automatic Go recompilation, and
 backend restart, run:
 
 ```sh
-go run ./cmd/aristutor dev-serve \
+go run ./cmd/aris.study dev-serve \
   --addr 127.0.0.1:8080 \
   --debug-ui \
   --auth-config /secure/path/auth.json
@@ -80,7 +80,7 @@ builder reference.
 ## Run
 
 ```sh
-go run ./cmd/aristutor serve \
+go run ./cmd/aris.study serve \
   --addr 127.0.0.1:8080 \
   --courses course-graphs \
   --great-works great-works \
@@ -99,7 +99,7 @@ Authentication is mandatory for learner data and mutations. Copy
 `auth.example.json`, replace its sample secrets, and see
 [`docs/authentication.md`](docs/authentication.md). Learners sign in with a
 backend-created username and password; the browser keeps an opaque session in
-an HttpOnly cookie. Operational CLI requests read `ARISTUTOR_TOKEN`. Every
+an HttpOnly cookie. Operational CLI requests read `ARIS_STUDY_TOKEN`. Every
 mutation is durably idempotent.
 The learner-facing planning policy and endpoints are documented in
 [`docs/learning-product.md`](docs/learning-product.md).
@@ -120,7 +120,7 @@ Enable it on `serve` (or `dev-serve`) and choose the exact authoring model and
 skill:
 
 ```sh
-go run ./cmd/aristutor serve \
+go run ./cmd/aris.study serve \
   --auth-config /secure/path/auth.json \
   --fresh-item-runtime \
   --fresh-item-model gpt-5.6-sol \
@@ -146,12 +146,12 @@ routes return 404 when debug mode is off.
 ## CLI
 
 ```sh
-go run ./cmd/aristutor courses
-go run ./cmd/aristutor export-course the-math-academy-way --out /tmp/the-math-academy-way.json
-go run ./cmd/aristutor validate-course --file course-graphs/tmaw/skill-generated-sol-u-v0.json
-go run ./cmd/aristutor validate-work --file great-works/example-iliad/example-iliad.bundle.json
-go run ./cmd/aristutor add-work --file great-works/example-iliad/example-iliad.bundle.json
-go run ./cmd/aristutor generate-items \
+go run ./cmd/aris.study courses
+go run ./cmd/aris.study export-course the-math-academy-way --out /tmp/the-math-academy-way.json
+go run ./cmd/aris.study validate-course --file course-graphs/tmaw/skill-generated-sol-u-v0.json
+go run ./cmd/aris.study validate-work --file great-works/example-iliad/example-iliad.bundle.json
+go run ./cmd/aris.study add-work --file great-works/example-iliad/example-iliad.bundle.json
+go run ./cmd/aris.study generate-items \
   --course the-math-academy-way \
   --release the-math-academy-way@0 \
   --capability tutoring-challenge-core \
@@ -159,12 +159,14 @@ go run ./cmd/aristutor generate-items \
   --skill course-graph-builder \
   --count 2 --partition review \
   --json-out /tmp/generated-items.json
-go run ./cmd/aristutor create-learner ada "$PASSWORD_SHA256"
-go run ./cmd/aristutor frontier ada the-math-academy-way
-go run ./cmd/aristutor generate-queue ada the-math-academy-way --seed 42 --max 3
-go run ./cmd/aristutor status ada
-go run ./cmd/aristutor events ada
-go run ./cmd/aristutor help
+go run ./cmd/aris.study create-learner ada "$PASSWORD_SHA256"
+# Or hash a raw password in the CLI before sending it:
+go run ./cmd/aris.study create-learner ada "$PASSWORD" --raw-password
+go run ./cmd/aris.study frontier ada the-math-academy-way
+go run ./cmd/aris.study generate-queue ada the-math-academy-way --seed 42 --max 3
+go run ./cmd/aris.study status ada
+go run ./cmd/aris.study events ada
+go run ./cmd/aris.study help
 ```
 
 The debugging CLI mirrors the learner frontend routes. In addition to the
@@ -185,7 +187,7 @@ runtime problem bank. See [`docs/generated-items.md`](docs/generated-items.md).
 Compare tutor behavior across models with a fixed, non-mutating trajectory:
 
 ```sh
-go run ./cmd/aristutor tutor-harness \
+go run ./cmd/aris.study tutor-harness \
   --trajectory docs/tutor-trajectory.example.json \
   --models gpt-5.6-sol,gpt-5.5 \
   --effort medium \
@@ -198,14 +200,14 @@ Exercise the complete learner workflow without starting a model or binding a
 server port:
 
 ```sh
-go run ./cmd/aristutor learner-trajectory \
+go run ./cmd/aris.study learner-trajectory \
   --file trajectories/learners/strong-latin.json \
   --json-out /tmp/strong-latin-report.json
 ```
 
 Nine checked-in strong, medium, and weak scenarios drive the production HTTP
 handler and SQLite projection across Latin, algebra, LLVM, compiler design,
-Aristutor internals, and the Math Academy Way. They cover successful and failed
+aris.study internals, and the Math Academy Way. They cover successful and failed
 placement, written-only grading, multi-point lessons, contextual problem
 reports, media, reference-assisted and closed-book review, prerequisite
 relearning, direct retest, recovery, and escalation. See
@@ -235,7 +237,7 @@ in the error instead of silently overriding one graph.
 
 Course graph authoring is documented in `docs/course-graph-authoring.md`. The
 project skill at `skills/course-graph-builder` defines the repeatable workflow
-for converting textbooks, notes, and other course resources into Aristutor
+for converting textbooks, notes, and other course resources into aris.study
 course graphs and is the normative publication workflow. Run
 `python3 scripts/verify_catalog.py` before publishing content.
 
@@ -261,7 +263,7 @@ Diagnostic placement is stored separately as an expiring hypothesis: it can
 open an acquisition frontier, but cannot certify a higher capability level or
 masquerade as assessment evidence. Direct evidence supersedes the hypothesis.
 
-Learner data lives in `.aristutor/aristutor.db`. SQLite stores the immutable
+Learner data lives in `.aris.study/aris.study.db`. SQLite stores the immutable
 event log, criterion observations, queues, notes, sessions, problem attempts,
 tutor chats, content reports, and a transactional learner projection whose
 knowledge and review clocks are keyed by release-qualified capability.
@@ -273,7 +275,7 @@ remediation interrupts unrelated queued work. References, tutor dialogue, and
 emitted hints are recorded against the active attempt and change what can
 count as independent retrieval. Escalated remediation has an owned,
 tenant-authorized resolution route instead of a terminal dead end. If an old
-`.aristutor/events.jsonl` exists and the SQL event table is empty, it is
+`.aris.study/events.jsonl` exists and the SQL event table is empty, it is
 imported automatically and left untouched as a backup.
 
 The `content_quality_signals` SQL view unifies tutor chats and reported errors,
@@ -288,7 +290,7 @@ Run the complete commit-level learning-system gate locally with:
 
 ```sh
 npx playwright install chromium
-scripts/verify_learning_os.sh /tmp/aristutor-verification.json
+scripts/verify_learning_os.sh /tmp/aris-study-verification.json
 ```
 
 It runs Go tests and vet, frontend tests and builds, immutable catalog checks,

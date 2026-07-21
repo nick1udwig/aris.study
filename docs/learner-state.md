@@ -2,7 +2,7 @@
 
 ## The state model
 
-Aristutor does not persist lesson or node mastery. The canonical learner model
+aris.study does not persist lesson or node mastery. The canonical learner model
 has three independent projections:
 
 1. `CapabilityState` answers what the learner has demonstrated for one exact
@@ -80,7 +80,7 @@ application instances or background workers can write the same learner
 concurrently. The repository boundary and migration contract are described in
 [`architecture/0003-postgresql-and-durable-jobs.md`](architecture/0003-postgresql-and-durable-jobs.md).
 
-The default database is `.aristutor/aristutor.db`. Its important state groups
+The default database is `.aris.study/aris.study.db`. Its important state groups
 are:
 
 - `events`: immutable domain events used to explain and replay learner state;

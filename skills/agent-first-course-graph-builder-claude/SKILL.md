@@ -1,6 +1,6 @@
 ---
 name: agent-first-course-graph-builder-claude
-description: Design, author, revise, and audit Aristutor course graphs teacher-first, planning the learner journey and drafting the teaching before opening the provided materials, then holding every taught claim accountable to citations from those materials. Use when converting textbooks, papers, notes, syllabi, Markdown/PDF/text resources, or software repositories into course JSON that reads like a fluent tutor rather than an annotated source; when writing motivating openings, atomic prerequisite lessons, worked examples, acquisition and reserved-review problem banks, instructional media, or prerequisite/association/encompassing edges; when extending, repairing, or restructuring existing courses without breaking learner state; when building repository guided tours grounded in pinned code lines; or when validating course JSON, companion source maps, and the cross-course catalog.
+description: Design, author, revise, and audit aris.study course graphs teacher-first, planning the learner journey and drafting the teaching before opening the provided materials, then holding every taught claim accountable to citations from those materials. Use when converting textbooks, papers, notes, syllabi, Markdown/PDF/text resources, or software repositories into course JSON that reads like a fluent tutor rather than an annotated source; when writing motivating openings, atomic prerequisite lessons, worked examples, acquisition and reserved-review problem banks, instructional media, or prerequisite/association/encompassing edges; when extending, repairing, or restructuring existing courses without breaking learner state; when building repository guided tours grounded in pinned code lines; or when validating course JSON, companion source maps, and the cross-course catalog.
 ---
 
 # Agent-First Course Graph Builder (Claude)
@@ -15,7 +15,7 @@ This skill enforces the tutor's order of operations. Require all of these outcom
 2. Every lesson reads as direct teaching in a natural tutor voice, with examples motivated by the learner's journey.
 3. Every taught claim is cited to the declared course materials or revised until it can be; a node that cannot be grounded is revised, replaced, removed, or explicitly escalated — never shipped uncited.
 4. Every Math Academy-derived learning constraint holds: atomic knowledge points, witnessed prerequisite gates, minimum-dose instruction before active practice, 4+2 partitioned problem banks, spaced-review reserves, precise key prerequisites, disciplined encompassing edges.
-5. The output is valid Aristutor JSON under the unchanged graph protocol, with citations in the companion source map, passing the linter and the Go validators.
+5. The output is valid aris.study JSON under the unchanged graph protocol, with citations in the companion source map, passing the linter and the Go validators.
 
 ## Required references
 
@@ -104,7 +104,7 @@ Course JSON stays protocol-pure — no citation fields. Record grounding in the 
 
 ## Output and validation
 
-Emit valid Aristutor JSON with stable lowercase-hyphen IDs under `course-graphs/`, unique across the loaded catalog. Then run:
+Emit valid aris.study JSON with stable lowercase-hyphen IDs under `course-graphs/`, unique across the loaded catalog. Then run:
 
 ```sh
 python3 skills/agent-first-course-graph-builder-claude/scripts/audit_course_graph.py path/to/course.json \
@@ -112,8 +112,8 @@ python3 skills/agent-first-course-graph-builder-claude/scripts/audit_course_grap
   --min-review-problems 2 \
   --source-map path/to/course.source-map.json \
   --strict
-go run ./cmd/aristutor validate-course --file path/to/course.json
-go run ./cmd/aristutor validate-catalog --courses course-graphs
+go run ./cmd/aris.study validate-course --file path/to/course.json
+go run ./cmd/aris.study validate-catalog --courses course-graphs
 ```
 
 For a revision, preserve a baseline and also run:

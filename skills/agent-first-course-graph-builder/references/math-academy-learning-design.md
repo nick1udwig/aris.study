@@ -2,7 +2,7 @@
 
 Use this reference to preserve the learning-science constraints of *The Math Academy Way* while designing the teaching arc independently of source organization.
 
-The direct local source is [`course-sources/the-math-academy-way.md`](../../../course-sources/the-math-academy-way.md). Line anchors below refer to that file. The Aristutor 4+2 problem-bank policy and JSON protocol are repository decisions derived from these principles; do not misattribute them as exact Math Academy rules.
+The direct local source is [`course-sources/the-math-academy-way.md`](../../../course-sources/the-math-academy-way.md). Line anchors below refer to that file. The aris.study 4+2 problem-bank policy and JSON protocol are repository decisions derived from these principles; do not misattribute them as exact Math Academy rules.
 
 ## Why agent-first design is faithful to the source
 
@@ -50,7 +50,7 @@ Apply this by:
 - using diagrams or structured representations when they reduce load;
 - removing cues in later review and transfer problems.
 
-Aristutor uses the lesson node as its unit of unlocking, mastery, scheduling, and review. Defaulting to one minimum knowledge point per node can therefore be more diagnostically precise than Math Academy's typical multi-part lesson. Group several only when they share the same gate, modality, mastery decision, and remediation.
+aris.study uses the lesson node as its unit of unlocking, mastery, scheduling, and review. Defaulting to one minimum knowledge point per node can therefore be more diagnostically precise than Math Academy's typical multi-part lesson. Group several only when they share the same gate, modality, mastery decision, and remediation.
 
 ### Layering and concrete-to-abstract progression
 
@@ -79,14 +79,14 @@ Apply this by:
 
 Lines 4060-4268 explain that appropriately spaced successful review restores and strengthens memory, that intervals should adapt, and that richer tasks can compress repetitions when they truly encompass earlier skills. Lines 4535-4579 explain retrieval practice: effortful recall with feedback is more effective than rereading, especially when repeated across time and varied applications.
 
-Aristutor operationalizes this with explicit acquisition and reserved-review partitions. For new or materially rebuilt content, keep:
+aris.study operationalizes this with explicit acquisition and reserved-review partitions. For new or materially rebuilt content, keep:
 
 - at least four fresh acquisition cases with `reserved_for_review: false`;
 - at least two different, undisclosed retrieval cases with `reserved_for_review: true`;
 - no reserved case in exposition, examples, placement, or initial practice;
 - reduced scaffolding and changed evidence, context, or representation in review cases.
 
-The 4+2 authored bank is an Aristutor quality policy, not a literal count prescribed by *The Math Academy Way*. It provides enough distinct cases for initial evidence and later retrieval while the runtime selects subsets adaptively.
+The 4+2 authored bank is an aris.study quality policy, not a literal count prescribed by *The Math Academy Way*. It provides enough distinct cases for initial evidence and later retrieval while the runtime selects subsets adaptively.
 
 ### Targeted remediation and content accountability
 

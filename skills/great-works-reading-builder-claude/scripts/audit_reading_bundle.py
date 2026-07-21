@@ -5,7 +5,7 @@ Mirrors the server-side publication invariants (WorkPublication.Prepare,
 SourcePacket.Prepare, ReadingGuide.Prepare, rubric validation) and adds the
 quality gates the server cannot check: source fidelity against pinned text
 snapshots, spoiler discipline, provenance completeness, and prompt craft.
-Run `go run ./cmd/aristutor validate-work --file <bundle>` as well; the Go
+Run `go run ./cmd/aris.study validate-work --file <bundle>` as well; the Go
 command executes the exact server code paths.
 """
 

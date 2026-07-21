@@ -1,6 +1,6 @@
 # Generated assessment items
 
-Aristutor can expand a problem bank without weakening the capability or
+aris.study can expand a problem bank without weakening the capability or
 evidence contract in two ways: an explicit offline publication command or an
 opt-in runtime scheduler backed by durable jobs. In both modes, models propose
 and review content while code owns targeting, approval, and publication.
@@ -10,8 +10,8 @@ and review content while code owns targeting, approval, and publication.
 Target one immutable course release and one local capability:
 
 ```sh
-go run ./cmd/aristutor generate-items \
-  --data .aristutor \
+go run ./cmd/aris.study generate-items \
+  --data .aris.study \
   --courses course-graphs \
   --course the-math-academy-way \
   --release the-math-academy-way@0 \
@@ -54,7 +54,7 @@ accordingly.
 Runtime generation is disabled by default. Enable it when starting the server:
 
 ```sh
-go run ./cmd/aristutor serve \
+go run ./cmd/aris.study serve \
   --auth-config /secure/path/auth.json \
   --fresh-item-runtime \
   --fresh-item-model gpt-5.6-sol \
@@ -94,12 +94,12 @@ Content and system administrators can explicitly enqueue and inspect jobs:
 
 ```sh
 curl -X POST http://127.0.0.1:8080/admin/fresh-item-jobs \
-  -H "Authorization: Bearer $ARISTUTOR_TOKEN" \
+  -H "Authorization: Bearer $ARIS_STUDY_TOKEN" \
   -H "Idempotency-Key: replenish-active-learning-review" \
   -H 'Content-Type: application/json' \
   -d '{"target":{"course_id":"the-math-academy-way","release_id":"the-math-academy-way@0","capability_id":"tutoring-challenge-core"},"partition":"review","count":2}'
 
-curl -H "Authorization: Bearer $ARISTUTOR_TOKEN" \
+curl -H "Authorization: Bearer $ARIS_STUDY_TOKEN" \
   'http://127.0.0.1:8080/admin/fresh-item-jobs?course=the-math-academy-way&status=queued'
 ```
 
