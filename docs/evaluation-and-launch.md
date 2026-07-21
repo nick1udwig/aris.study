@@ -1,6 +1,6 @@
 # Evaluation, controlled studies, and launch gates
 
-Aristutor optimizes for learning efficiency and durable knowledge, not chat
+aris.study optimizes for learning efficiency and durable knowledge, not chat
 engagement. Model changes and product treatments therefore pass three separate
 boundaries: offline assessor evaluation, controlled learning-outcome studies,
 and a versioned launch-readiness policy. None of these paths can write capability evidence or levels

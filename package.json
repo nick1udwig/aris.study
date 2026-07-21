@@ -1,5 +1,5 @@
 {
-  "name": "aristutor-frontends",
+  "name": "aris.study-frontends",
   "private": true,
   "version": "0.1.0",
   "workspaces": [
@@ -7,12 +7,12 @@
   ],
   "scripts": {
     "dev": "npm run dev:learn",
-    "dev:learn": "npm run dev --workspace @aristutor/learn",
-    "dev:view-graph": "npm run dev --workspace @aristutor/view-graph",
+    "dev:learn": "npm run dev --workspace @aris.study/learn",
+    "dev:view-graph": "npm run dev --workspace @aris.study/view-graph",
     "build": "npm run build --workspaces --if-present",
-    "build:learn": "npm run build --workspace @aristutor/learn",
-    "build:view-graph": "npm run build --workspace @aristutor/view-graph",
-    "serve:learn": "npm run serve --workspace @aristutor/learn",
-    "serve:view-graph": "npm run serve --workspace @aristutor/view-graph"
+    "build:learn": "npm run build --workspace @aris.study/learn",
+    "build:view-graph": "npm run build --workspace @aris.study/view-graph",
+    "serve:learn": "npm run serve --workspace @aris.study/learn",
+    "serve:view-graph": "npm run serve --workspace @aris.study/view-graph"
   }
 }

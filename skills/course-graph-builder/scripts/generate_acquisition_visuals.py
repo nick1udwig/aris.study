@@ -28,7 +28,7 @@ from typing import Any, Iterable
 REPO = Path(__file__).resolve().parents[3]
 
 COURSES = {
-    "aristutor": REPO / "course-graphs/aristutor/aristutor-theory-and-practice-sol-u-v0.json",
+    "aris-study": REPO / "course-graphs/aris-study/aris-study-theory-and-practice-sol-u-v0.json",
     "latin": REPO / "course-graphs/dooge-latin-for-beginners/skill-generated-sol-u-v0.json",
     "llvm": REPO / "course-graphs/llvm-kaleidoscope/llvm-kaleidoscope-sol-u-v0.json",
     "algebra": REPO / "course-graphs/math/boyden-first-book-algebra-notation-sol-u-v0.json",
@@ -647,10 +647,10 @@ RENDERERS = {
 VISUALS: list[Visual] = []
 
 
-# Aristutor repository tour: one exact architecture, state, or decision view per node.
+# aris.study repository tour: one exact architecture, state, or decision view per node.
 VISUALS += [
     V(
-        "aristutor", "aristutor-system-orientation", "aristutor-system-contract-map",
+        "aris-study", "aris-study-system-orientation", "aris-study-system-contract-map",
         "An Aristotle-level tutor is a system, not a transcript",
         "Model judgment, authored learning contracts, and deterministic state each own a different job",
         "Classify each product decision by the layer that is allowed to make it.",
@@ -664,7 +664,7 @@ VISUALS += [
         ],
     ),
     V(
-        "aristutor", "aristutor-course-model", "aristutor-course-ownership-map",
+        "aris-study", "aris-study-course-model", "aris-study-course-ownership-map",
         "Place content where its learning behavior lives",
         "Capability, activity, and presentation are separate authored contracts",
         "Trace each content fragment to the narrowest entity that owns its instructional behavior.",
@@ -684,7 +684,7 @@ VISUALS += [
         callout="Knowledge comes from criterion evidence; finishing or viewing a presentation changes only activity state.",
     ),
     V(
-        "aristutor", "aristutor-edge-semantics", "aristutor-edge-semantics-map",
+        "aris-study", "aris-study-edge-semantics", "aris-study-edge-semantics-map",
         "Three edges, three scheduling meanings",
         "Direction follows the task witness—not chapter order or topical similarity",
         "Compare prerequisite, encompassing, and association edges by the learner behavior each one changes.",
@@ -698,7 +698,7 @@ VISUALS += [
         ],
     ),
     V(
-        "aristutor", "aristutor-catalog-assembly", "aristutor-catalog-assembly-map",
+        "aris-study", "aris-study-catalog-assembly", "aris-study-catalog-assembly-map",
         "A catalog is one graph assembled from many files",
         "Release-qualified capabilities and single edge ownership keep the union coherent",
         "Follow a cross-course capability prerequisite and verify that local presentation IDs remain local.",
@@ -716,7 +716,7 @@ VISUALS += [
         callout="Store one release-qualified capability edge in the dependent course and validate the global DAG.",
     ),
     V(
-        "aristutor", "aristutor-knowledge-frontier", "aristutor-knowledge-frontier-map",
+        "aris-study", "aris-study-knowledge-frontier", "aris-study-knowledge-frontier-map",
         "The frontier is the eligible boundary",
         "An activity is eligible only when every capability requirement meets its authored level",
         "Inspect capability evidence and separate placement—not screen position—to identify the frontier.",
@@ -735,7 +735,7 @@ VISUALS += [
         callout="Frontier = not-yet-ready activities whose complete capability requirement set is satisfied. Here: {R}.",
     ),
     V(
-        "aristutor", "aristutor-event-projection", "aristutor-event-projection-sequence",
+        "aris-study", "aris-study-event-projection", "aris-study-event-projection-sequence",
         "One learner action, one atomic projection transaction",
         "The immutable event and all queryable views must agree before the response leaves the service",
         "Trace a submitted answer through the event append and each projection updated in the same transaction.",
@@ -753,7 +753,7 @@ VISUALS += [
         callout="If the event append commits without its projections—or vice versa—replay and query state diverge.",
     ),
     V(
-        "aristutor", "aristutor-mastery-evidence", "aristutor-mastery-evidence-flow",
+        "aris-study", "aris-study-mastery-evidence", "aris-study-mastery-evidence-flow",
         "Capability levels follow criterion evidence—not lesson completion",
         "Activity progress and knowledge state answer different questions",
         "Read the answer observations in order, then separate the capability projection from the activity rollup.",
@@ -771,7 +771,7 @@ VISUALS += [
         callout="Finish updates ActivityProgress only. A later localized failure may open remediation without erasing unrelated capability evidence.",
     ),
     V(
-        "aristutor", "aristutor-diagnostic-placement", "aristutor-diagnostic-boundary-map",
+        "aris-study", "aris-study-diagnostic-placement", "aris-study-diagnostic-boundary-map",
         "Probe near the estimated knowledge boundary",
         "A diagnostic updates navigation hypotheses, never synthetic knowledge evidence",
         "Choose the next depth-bounded probe near the provisional placement boundary.",
@@ -788,7 +788,7 @@ VISUALS += [
         callout="A pass grants time-bounded placement only at ready level; ordinary criterion evidence must confirm it.",
     ),
     V(
-        "aristutor", "aristutor-review-scheduling", "aristutor-review-state-transitions",
+        "aris-study", "aris-study-review-scheduling", "aris-study-review-state-transitions",
         "Review evidence changes the next interval",
         "Full retrieval, mapped partial practice, and a lapse do not carry equal evidence",
         "Follow each evidence event to the resulting review-strength and due-state transition.",
@@ -806,7 +806,7 @@ VISUALS += [
         callout="The scheduler remains explainable because every due-date change names the evidence type that caused it.",
     ),
     V(
-        "aristutor", "aristutor-queue-optimization", "aristutor-queue-set-cover",
+        "aris-study", "aris-study-queue-optimization", "aris-study-queue-set-cover",
         "Choose tasks that cover urgent review without redundant work",
         "Candidate activities must be frontier-eligible; complete mapped evidence routes determine due coverage",
         "Compare capability coverage and select the smallest high-urgency subset that leaves no critical due capability unsupported.",
@@ -825,7 +825,7 @@ VISUALS += [
         callout="Selected subset {X, Y}: all due capabilities have complete mapped coverage; Z adds no new evidence route.",
     ),
     V(
-        "aristutor", "aristutor-planner-boundary", "aristutor-planner-validation-gates",
+        "aris-study", "aris-study-planner-boundary", "aris-study-planner-validation-gates",
         "The model proposes; deterministic code admits",
         "Eligibility, duplication, and stale-state checks remain backend-owned constraints",
         "Push a proposed queue item through the validation gates and stop at the first failed invariant.",
@@ -844,7 +844,7 @@ VISUALS += [
         callout="A fluent explanation cannot override a failed invariant; the backend returns the rejection reason.",
     ),
     V(
-        "aristutor", "aristutor-tutor-evaluator", "aristutor-tutor-evaluator-boundaries",
+        "aris-study", "aris-study-tutor-evaluator", "aris-study-tutor-evaluator-boundaries",
         "Tutor help and evaluator judgment have different evidence boundaries",
         "Both must stay grounded; neither may leak hidden answer intent into the learner interaction",
         "Compare the allowed inputs and outputs of the tutor and evaluator lanes.",
@@ -858,7 +858,7 @@ VISUALS += [
         ],
     ),
     V(
-        "aristutor", "aristutor-work-cycle", "aristutor-learner-work-cycle",
+        "aris-study", "aris-study-work-cycle", "aris-study-learner-work-cycle",
         "A learner click crosses five ownership boundaries",
         "The next screen is a projection of validated state, not a frontend guess",
         "Trace one page action from the browser through persistence and back to the next projected page.",
@@ -877,7 +877,7 @@ VISUALS += [
         callout="On failure, the response carries the service error; the frontend does not synthesize a successful state transition.",
     ),
     V(
-        "aristutor", "aristutor-course-publication", "aristutor-course-publication-pipeline",
+        "aris-study", "aris-study-course-publication", "aris-study-course-publication-pipeline",
         "Publication turns source evidence into one canonical graph",
         "Coverage, representations, active problems, and catalog invariants each have a verification gate",
         "Follow a source atom through the ledgers, learner content, validators, and canonical catalog artifact.",
@@ -896,7 +896,7 @@ VISUALS += [
         callout="A source map proves coverage; successful JSON parsing alone does not prove instructional quality.",
     ),
     V(
-        "aristutor", "aristutor-quality-verification", "aristutor-verification-boundaries",
+        "aris-study", "aris-study-quality-verification", "aris-study-verification-boundaries",
         "Start verification at the narrowest failure boundary",
         "Evidence should reproduce the defect before broader suites are asked to explain it",
         "Map each symptom to the first repository tool that can prove or falsify it.",

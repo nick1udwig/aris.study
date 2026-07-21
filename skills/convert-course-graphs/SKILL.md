@@ -1,6 +1,6 @@
 ---
 name: convert-course-graphs
-description: Convert pre-v3 Aristutor course JSON or a manifest-managed course catalog to the mandatory capability-first v3 graph contract with release-qualified capabilities, authored evidence contracts, capability edges, and explicit activities. Use when a graph lacks schema_version 3, when a catalog must be migrated after the graph-contract cutover, or when validating that converted graph, source-map, manifest, and hash metadata are current. Do not add a runtime adapter or dual-read path.
+description: Convert pre-v3 aris.study course JSON or a manifest-managed course catalog to the mandatory capability-first v3 graph contract with release-qualified capabilities, authored evidence contracts, capability edges, and explicit activities. Use when a graph lacks schema_version 3, when a catalog must be migrated after the graph-contract cutover, or when validating that converted graph, source-map, manifest, and hash metadata are current. Do not add a runtime adapter or dual-read path.
 ---
 
 # Convert Course Graphs
@@ -9,7 +9,7 @@ Convert obsolete authored files once, then let the normal runtime reject them. T
 
 ## Non-negotiable boundary
 
-- Never change `pkg/aristutor` to decode, default, synthesize, or serve an old graph.
+- Never change `pkg/arisstudy` to decode, default, synthesize, or serve an old graph.
 - Never add aliases, optional schema fallbacks, feature flags, or a second graph model.
 - Preserve lesson, knowledge-point, problem, edge, media, and source-map content. The conversion adds release-qualified contract data; it does not rewrite teaching content.
 - Treat the conversion as a breaking alpha migration. Replace or reset alpha data deliberately instead of carrying compatibility code.
@@ -55,14 +55,14 @@ Run all applicable checks after conversion:
 ```sh
 python3 -m unittest skills/convert-course-graphs/scripts/test_convert_course_graphs.py
 python3 scripts/verify_catalog.py --courses course-graphs
-GOCACHE=/tmp/aristutor-go-cache go test ./...
-GOCACHE=/tmp/aristutor-go-cache go vet ./...
+GOCACHE=/tmp/aris-study-go-cache go test ./...
+GOCACHE=/tmp/aris-study-go-cache go vet ./...
 ```
 
 For a single graph, also run:
 
 ```sh
-go run ./cmd/aristutor validate-course --file path/to/course.json
+go run ./cmd/aris.study validate-course --file path/to/course.json
 ```
 
 If validation fails, repair the emitted v3 data or the original content. Do not make the runtime more permissive.

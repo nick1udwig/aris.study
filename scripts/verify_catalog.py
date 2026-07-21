@@ -142,7 +142,7 @@ def verify(catalog: pathlib.Path, run_go_validation: bool = True) -> None:
             [
                 "go",
                 "run",
-                "./cmd/aristutor",
+                "./cmd/aris.study",
                 "validate-catalog",
                 "--courses",
                 str(catalog),

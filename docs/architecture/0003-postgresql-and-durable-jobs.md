@@ -2,7 +2,7 @@
 
 Status: accepted
 
-Aristutor keeps immutable authored content separate from mutable, tenant-owned
+aris.study keeps immutable authored content separate from mutable, tenant-owned
 learner state. The Go service now expresses that separation directly:
 
 - `ContentRepository` owns catalog releases, works, editions, source packets,

@@ -13,8 +13,8 @@ interface FileEntry {
 }
 
 const repositoryRoot = fileURLToPath(new URL("../..", import.meta.url));
-const ignoredDirs = new Set([".git", ".aristutor", "dist", "node_modules"]);
-const backend = process.env.ARISTUTOR_API || "http://127.0.0.1:8080";
+const ignoredDirs = new Set([".git", ".aris.study", "dist", "node_modules"]);
+const backend = process.env.ARIS_STUDY_API || "http://127.0.0.1:8080";
 
 export default defineConfig({
   plugins: [repoFileServer(repositoryRoot)],
@@ -32,7 +32,7 @@ export default defineConfig({
 
 function repoFileServer(root: string): Plugin {
   return {
-    name: "aristutor-repo-file-server",
+    name: "aris-study-repo-file-server",
     configureServer(server) {
       server.middlewares.use(fileMiddleware(root));
     },

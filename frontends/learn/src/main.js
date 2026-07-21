@@ -215,7 +215,7 @@ synchronizeVisualViewport();
 window.addEventListener("resize", synchronizeVisualViewport);
 window.visualViewport?.addEventListener("resize", synchronizeVisualViewport);
 window.visualViewport?.addEventListener("scroll", synchronizeVisualViewport);
-window.addEventListener("aristutor:session-expired", () => window.location.reload(), { once: true });
+window.addEventListener("aris-study:session-expired", () => window.location.reload(), { once: true });
 
 bootstrap();
 
@@ -444,7 +444,7 @@ function useAuthenticatedSession(session) {
   // Updated servers always send this flag. Treat its absence as eligible so
   // local mocks and rolling deployments still fall back to the profile state.
   state.onboardingEligible = session?.onboarding_required !== false;
-  lessonBetTipStorageKey = `aristutor.${learnerID}.lesson-bet-tip-dismissed`;
+  lessonBetTipStorageKey = `aris.study.${learnerID}.lesson-bet-tip-dismissed`;
   state.betTipVisible = !readBooleanPreference(lessonBetTipStorageKey);
   state.authenticated = true;
 }
@@ -472,7 +472,7 @@ function renderBootPage() {
   return `
     <main class="boot-page" aria-busy="true">
       <div class="book-mark" aria-hidden="true">A</div>
-      <p class="kicker">Aristutor</p>
+      <p class="kicker">aris.study</p>
       <h1>Opening your book…</h1>
       <div class="ink-loader" aria-hidden="true"><span></span><span></span><span></span></div>
     </main>
@@ -484,7 +484,7 @@ function renderLoginPage() {
     <main class="login-page">
       <section class="login-card" aria-labelledby="login-title">
         <div class="book-mark" aria-hidden="true">A</div>
-        <p class="kicker">Aristutor</p>
+        <p class="kicker">aris.study</p>
         <h1 id="login-title">Open your learning desk.</h1>
         <p class="lede">Sign in with the account your administrator created for you.</p>
         <form class="login-form" data-login-form>
@@ -505,9 +505,9 @@ function renderLoadError() {
     <main class="boot-page error-page">
       <div class="book-mark" aria-hidden="true">!</div>
       <p class="kicker">The book would not open</p>
-      <h1>Aristutor is out of reach.</h1>
+      <h1>aris.study is out of reach.</h1>
       <p class="lede">${escapeHTML(state.loadError)}</p>
-      <p class="fine-print">Start the backend with <code>aristutor serve</code>, then try again.</p>
+      <p class="fine-print">Start the backend with <code>aris-study serve</code>, then try again.</p>
       <button class="button primary-button" data-action="reload" type="button">Try again</button>
     </main>
   `;
@@ -673,7 +673,7 @@ function renderMobileDashboardNav(recent) {
   const open = state.mobileNavOpen;
   return `<div class="mobile-nav-backdrop ${open ? "is-open" : ""}" data-action="close-mobile-nav" aria-hidden="${!open}">
     <aside class="mobile-dashboard-nav" id="mobile-dashboard-nav" data-mobile-nav-panel role="dialog" aria-modal="true" aria-labelledby="mobile-nav-title" ${open ? "" : "inert"}>
-      <div class="mobile-nav-heading"><div><span class="kicker">Aristutor</span><strong id="mobile-nav-title">Your learning</strong></div><button data-action="close-mobile-nav" type="button" aria-label="Close navigation">×</button></div>
+      <div class="mobile-nav-heading"><div><span class="kicker">aris.study</span><strong id="mobile-nav-title">Your learning</strong></div><button data-action="close-mobile-nav" type="button" aria-label="Close navigation">×</button></div>
       <nav class="mobile-primary-nav" aria-label="Main navigation">
         <button data-action="dashboard" type="button" ${state.view === "dashboard" ? 'aria-current="page"' : ""}><span><b aria-hidden="true">⌂</b><strong>Today</strong></span><span aria-hidden="true">→</span></button>
         <button data-action="courses" type="button" ${state.view === "courses" ? 'aria-current="page"' : ""}><span><b aria-hidden="true">▤</b><strong>All Courses</strong></span><span aria-hidden="true">→</span></button>
@@ -853,7 +853,7 @@ function renderNoRecentCourses() {
 function renderCoursesPage() {
   return `
     <div class="site-shell inner-shell">
-      ${renderInnerHeader("Course library", "Choose a course, then Aristutor will find your next useful lesson.")}
+      ${renderInnerHeader("Course library", "Choose a course, then aris.study will find your next useful lesson.")}
       <main class="library-main">
         <div class="section-heading">
           <p class="kicker">The shelves</p>
@@ -864,7 +864,7 @@ function renderCoursesPage() {
           ${state.courses.map(renderCourseCard).join("") || `
             <div class="empty-library">
               <h2>The shelves are empty.</h2>
-              <p>Add a course through the Aristutor backend and it will appear here.</p>
+              <p>Add a course through the aris.study backend and it will appear here.</p>
             </div>
           `}
         </div>
@@ -884,9 +884,9 @@ function renderCourseCard(course, index) {
     <article class="course-card">
       <div class="course-card-index" aria-hidden="true">${roman(index + 1)}</div>
       <div class="course-card-copy">
-        <p class="course-card-meta">${escapeHTML(course.source || "Aristutor course")}</p>
+        <p class="course-card-meta">${escapeHTML(course.source || "aris.study course")}</p>
         <h2>${renderInlineRichText(course.title)}</h2>
-        <div class="course-description rich-text">${renderRichText(course.description || "A course in the Aristutor library.")}</div>
+        <div class="course-description rich-text">${renderRichText(course.description || "A course in the aris.study library.")}</div>
         ${renderProgressSummary(progress)}
       </div>
       <div class="course-card-actions">
@@ -917,7 +917,7 @@ function renderEnrollmentPage() {
         <section class="product-title-block">
           <p class="kicker">${escapeHTML(course.source || "Course")}</p>
           <h1>${renderInlineRichText(course.title)}</h1>
-          <p>Choose a manageable session length and tell Aristutor what you want this course to help you do.</p>
+          <p>Choose a manageable session length and tell aris.study what you want this course to help you do.</p>
         </section>
         ${state.productError ? `<p class="report-error" role="alert">${escapeHTML(state.productError)}</p>` : ""}
         <div class="enrollment-grid">
@@ -965,7 +965,7 @@ function renderProfilePage() {
         <section class="profile-title-block">
           <p class="kicker">Profile · ${escapeHTML(learnerID)}</p>
           <h1>Your learning record</h1>
-          <p>These facts come from Aristutor’s event-sourced learner state, including review timing and tracked recovery work.</p>
+          <p>These facts come from aris.study’s event-sourced learner state, including review timing and tracked recovery work.</p>
         </section>
         <section class="profile-ledger" aria-label="Current learner statistics">
           ${renderLedgerRow("Capabilities ready to layer", String(readyCapabilities), "Acquisition demonstrated against authored criteria")}
@@ -1327,7 +1327,7 @@ function renderCourseStage(course, screen) {
         <section class="course-message-card error-card">
           <p class="kicker">Recovery plan paused</p>
           <h1>This topic needs a different approach.</h1>
-          <p>Two recovery checks did not yet verify the target skill, so Aristutor has stopped repeating the same plan. The result is saved for a tutor or content review.</p>
+          <p>Two recovery checks did not yet verify the target skill, so aris.study has stopped repeating the same plan. The result is saved for a tutor or content review.</p>
           <div class="message-actions">
             <button class="button primary-button" data-action="dashboard" type="button">Return to dashboard</button>
             <button class="button" data-action="profile" type="button">View learner state</button>
@@ -1377,7 +1377,7 @@ function renderCourseStage(course, screen) {
         <div class="book-mark" aria-hidden="true">${escapeHTML((course.title || "A").charAt(0))}</div>
         <p class="kicker">${renderInlineRichText(course.title)}</p>
         <h1>${escapeHTML(state.courseMessage || "Finding your place…")}</h1>
-        <p>Aristutor is looking at your learner state and choosing the next useful page.</p>
+        <p>aris.study is looking at your learner state and choosing the next useful page.</p>
         <div class="ink-loader" aria-hidden="true"><span></span><span></span><span></span></div>
       </section>
     `;
@@ -1945,7 +1945,7 @@ function renderInnerHeader(title, subtitle) {
 function renderFooter() {
   return `
     <footer class="site-footer">
-      <span>Aristutor</span><span aria-hidden="true">·</span><span>Learn by doing</span>
+      <span>aris.study</span><span aria-hidden="true">·</span><span>Learn by doing</span>
     </footer>
   `;
 }
@@ -3297,11 +3297,12 @@ async function completeOnboarding(form) {
       learning_contract: result.learning_contract,
       interests: result.interests || [],
     };
-    state.view = "courses";
+    state.view = "dashboard";
+    state.today = null;
     state.onboardingError = "";
     setCourseLocation("");
     window.scrollTo({ top: 0, behavior: "auto" });
-    void refreshProductSurfaces();
+    await refreshProductSurfaces();
   } catch (error) {
     state.onboardingError = errorMessage(error);
   } finally {

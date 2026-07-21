@@ -21,13 +21,13 @@ class AcquisitionVisualLayoutTests(unittest.TestCase):
         self.assertLess(labels["transformer"], 245)
 
     def test_graph_expands_canvas_to_keep_callout_below_nodes(self):
-        visual = self.visual("aristutor-course-ownership-map")
+        visual = self.visual("aris-study-course-ownership-map")
         root = ET.fromstring(visuals.render_graph(visual))
         self.assertGreater(float(root.attrib["height"]), 700)
 
     def test_graph_rejects_overlapping_nodes(self):
         visual = visuals.Visual(
-            course="aristutor",
+            course="aris-study",
             node="test",
             asset_id="overlap-test",
             title="Overlap test",

@@ -1,4 +1,4 @@
-const ANSWER_STORAGE_PREFIX = "aristutor.answers.v1";
+const ANSWER_STORAGE_PREFIX = "aris.study.answers.v1";
 
 /**
  * Keep answer drafts isolated to one learner and one concrete queue item. A

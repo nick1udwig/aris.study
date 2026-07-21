@@ -21,7 +21,15 @@ test("the tour stays at three steps and ends with the learner interview", () => 
   assert.match(html, /Step 3 of 3/);
   assert.match(html, /What would make learning here worthwhile/);
   assert.match(html, /value="latin" checked/);
-  assert.match(html, /Finish and explore courses/);
+  assert.match(html, /Finish and see Today/);
+});
+
+test("the reading curriculum is introduced on the first tour step", () => {
+  const firstStep = renderOnboarding({ step: 0 });
+  const secondStep = renderOnboarding({ step: 1 });
+
+  assert.match(firstStep, /There’s a reading curriculum, too\./);
+  assert.doesNotMatch(secondStep, /There’s a reading curriculum, too\./);
 });
 
 test("requested course ideas are trimmed and deduplicated", () => {

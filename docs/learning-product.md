@@ -15,8 +15,8 @@ learners. The tour introduces the course
 rhythm, spotlights the persistent tutor control and its question-time boundary,
 points to the Studio & Reading curriculum, and then asks for one learning goal,
 available course interests, and optional requests for courses that do not exist
-yet. Completing the flow lands on the usable course library; it is not a
-separate tutorial application.
+yet. Completing the flow refreshes and lands on Today; it is not a separate
+tutorial application.
 
 `PUT /learners/{learner}/onboarding` completes the interview once. The
 `onboarding_completed` event stores the versioned interview and completion
@@ -46,7 +46,7 @@ eligible.
 ## Today policy
 
 `GET /learners/{learner}/today?minutes=20` is read-only and deterministic. It
-collects candidates from every loaded course and applies this order:
+collects candidates related to enrolled courses and applies this order:
 
 1. resume an active course, Studio, dialogue, source-response, or Great Works
    attempt without losing its fresh-item boundary;
