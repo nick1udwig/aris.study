@@ -6,7 +6,9 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
+	"time"
 )
 
 func TestSQLiteSchemaMigratesIncrementally(t *testing.T) {
@@ -25,6 +27,19 @@ func TestSQLiteSchemaMigratesIncrementally(t *testing.T) {
 	}
 	if _, err := db.Exec(`INSERT INTO schema_migrations(version, applied_at) VALUES (1, 'fixture')`); err != nil {
 		t.Fatalf("record v1 fixture: %v", err)
+	}
+	if _, err := db.Exec(`INSERT INTO learners(id, created_at) VALUES ('ordered-learner', 'fixture')`); err != nil {
+		t.Fatalf("insert migration learner fixture: %v", err)
+	}
+	for _, fixture := range []struct {
+		id string
+		at string
+	}{{"inserted-first", "2026-07-21T13:00:00Z"}, {"inserted-second", "2026-07-21T12:00:00Z"}} {
+		if _, err := db.Exec(`
+			INSERT INTO events(id, event_type, occurred_at, learner_id, payload_json)
+			VALUES (?, 'note_added', ?, 'ordered-learner', '{}')`, fixture.id, fixture.at); err != nil {
+			t.Fatalf("insert migration event fixture: %v", err)
+		}
 	}
 	if err := db.Close(); err != nil {
 		t.Fatalf("Close() error = %v", err)
@@ -46,6 +61,38 @@ func TestSQLiteSchemaMigratesIncrementally(t *testing.T) {
 	}
 	if _, err := migrated.Exec(`INSERT INTO learners(id, created_at, planning_revision) VALUES ('migration-check', '', 3)`); err != nil {
 		t.Fatalf("planning_revision column was not added: %v", err)
+	}
+	rows, err := migrated.Query(`
+		SELECT id, learner_sequence FROM events
+		WHERE learner_id = 'ordered-learner' ORDER BY learner_sequence`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	var ordered []string
+	for rows.Next() {
+		var id string
+		var sequence int64
+		if err := rows.Scan(&id, &sequence); err != nil {
+			t.Fatal(err)
+		}
+		ordered = append(ordered, id)
+		if sequence != int64(len(ordered)) {
+			t.Fatalf("backfilled sequence = %d, want %d", sequence, len(ordered))
+		}
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(ordered, []string{"inserted-first", "inserted-second"}) {
+		t.Fatalf("backfilled event order = %v", ordered)
+	}
+	var aggregateVersion int64
+	if err := migrated.QueryRow(`SELECT aggregate_version FROM learners WHERE id = 'ordered-learner'`).Scan(&aggregateVersion); err != nil {
+		t.Fatal(err)
+	}
+	if aggregateVersion != 2 {
+		t.Fatalf("backfilled aggregate version = %d, want 2", aggregateVersion)
 	}
 	var generatedItemsTable string
 	if err := migrated.QueryRow(`SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'generated_items'`).Scan(&generatedItemsTable); err != nil {
@@ -93,6 +140,52 @@ func TestSQLiteStorePersistsLearnerProjectionAcrossStoreInstances(t *testing.T) 
 	}
 	if _, err := os.Stat(filepath.Join(dataRoot, "events.jsonl")); !os.IsNotExist(err) {
 		t.Fatalf("new writes should not create legacy events.jsonl; stat error = %v", err)
+	}
+}
+
+func TestLearnerReplayUsesDatabaseCommitSequenceInsteadOfEventTimestamp(t *testing.T) {
+	store := newTestStore(t)
+	service := NewService(store, stubPlanner{})
+	if _, err := service.CreateLearner("learner"); err != nil {
+		t.Fatal(err)
+	}
+	base := time.Date(2026, 7, 21, 12, 0, 0, 0, time.UTC)
+	contracts := []LearningContract{
+		{Version: 2, PolicyVersion: LearningContractPolicyVersion, WeeklyMinutes: 120, DefaultSessionMinutes: 20, Constraints: []string{"first"}},
+		{Version: 3, PolicyVersion: LearningContractPolicyVersion, WeeklyMinutes: 180, DefaultSessionMinutes: 30, Constraints: []string{"second"}},
+	}
+	for index, contract := range contracts {
+		event, err := NewEvent(EventLearningContractUpdated, "learner", "", "", "", LearningContractUpdatedPayload{Contract: contract})
+		if err != nil {
+			t.Fatal(err)
+		}
+		event.At = base.Add(time.Duration(1-index) * time.Hour)
+		if err := store.AppendEvent(event); err != nil {
+			t.Fatal(err)
+		}
+	}
+	events, err := store.EventsForLearner("learner")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for index, event := range events {
+		if event.Sequence != int64(index+1) {
+			t.Fatalf("event %d sequence = %d, want %d", index, event.Sequence, index+1)
+		}
+	}
+	if events[len(events)-2].At.Before(events[len(events)-1].At) {
+		t.Fatalf("fixture timestamps are not reversed: %+v", events)
+	}
+	live, err := store.Learner("learner")
+	if err != nil {
+		t.Fatal(err)
+	}
+	replayed, err := ReplayLearner("learner", nil, events)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(replayed.LearningContract, live.LearningContract) || live.LearningContract.Version != 3 {
+		t.Fatalf("live contract = %+v, replayed = %+v", live.LearningContract, replayed.LearningContract)
 	}
 }
 

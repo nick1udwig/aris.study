@@ -39,10 +39,19 @@ func (s Service) UpdateLearningContract(learnerID ID, update LearningContractUpd
 	if learnerID == "" {
 		return LearningContract{}, errors.New("learner id is required")
 	}
-	profile, err := s.Learner(learnerID)
+	profile, aggregateVersion, err := s.Store.LearnerWithAggregateVersion(learnerID)
 	if err != nil {
 		return LearningContract{}, err
 	}
+	return s.updateLearningContractAtVersion(learnerID, profile, aggregateVersion, update)
+}
+
+func (s Service) updateLearningContractAtVersion(
+	learnerID ID,
+	profile LearnerProfile,
+	aggregateVersion int64,
+	update LearningContractUpdate,
+) (LearningContract, error) {
 	contract, err := s.validatedLearningContract(update)
 	if err != nil {
 		return LearningContract{}, err
@@ -56,14 +65,18 @@ func (s Service) UpdateLearningContract(learnerID ID, update LearningContractUpd
 		return LearningContract{}, err
 	}
 	event.At = contract.UpdatedAt
-	if err := s.Store.AppendEvent(event); err != nil {
+	stored, err := s.Store.AppendEventIfAggregateVersion(event, aggregateVersion)
+	if err != nil {
 		return LearningContract{}, err
+	}
+	if !stored {
+		return LearningContract{}, ErrAggregateVersionConflict
 	}
 	return contract, nil
 }
 
 func (s Service) applyTutorGoalAction(learnerID, preferredCourseID ID, action TutorGoalAction) (LearningContract, bool, error) {
-	profile, err := s.Learner(learnerID)
+	profile, aggregateVersion, err := s.Store.LearnerWithAggregateVersion(learnerID)
 	if err != nil {
 		return LearningContract{}, false, err
 	}
@@ -158,7 +171,7 @@ func (s Service) applyTutorGoalAction(learnerID, preferredCourseID ID, action Tu
 		return LearningContract{}, false, fmt.Errorf("unsupported tutor goal operation %q", operation)
 	}
 
-	updated, err := s.UpdateLearningContract(learnerID, LearningContractUpdate{
+	updated, err := s.updateLearningContractAtVersion(learnerID, profile, aggregateVersion, LearningContractUpdate{
 		WeeklyMinutes: contract.WeeklyMinutes, DefaultSessionMinutes: contract.DefaultSessionMinutes,
 		Goals: goals, PreferredModalities: contract.PreferredModalities, Constraints: contract.Constraints,
 	})
