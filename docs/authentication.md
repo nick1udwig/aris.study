@@ -20,8 +20,12 @@ development. Browser-side hashing does not replace transport security.
 ## Create a learner account
 
 Keep at least one long, random `system_admin` token in the static auth config.
-Copy `auth.example.json` outside version control, replace its sample values,
-and restrict the file to its owner. Start the backend with that file:
+Copy `auth.example.json` outside version control, replace every blank token,
+and restrict the file to its owner. Blank, non-ASCII, whitespace-containing,
+and plaintext tokens shorter than 32 bytes are rejected at startup. For
+example, generate a secret with `openssl rand -base64 32`; alternatively
+configure its lowercase SHA-256 digest as `token_sha256` so the bearer secret
+is not stored in the file. Start the backend with that file:
 
 ```sh
 go run ./cmd/aris.study serve \
@@ -78,18 +82,27 @@ this one-time command from a protected administrative shell.
 Successful login creates a random 256-bit opaque session token. Only its
 SHA-256 digest is stored in SQLite. The browser receives the token in a
 host-only cookie with `HttpOnly`, `SameSite=Strict`, and a seven-day expiry.
-Pass `--secure-cookies` in every HTTPS deployment so the cookie also has the
-`Secure` attribute; omit it only for local HTTP development.
+HTTPS deployments use the `__Host-aris_study_session` cookie name and the
+`Secure` attribute, preventing a sibling host from setting a competing Domain
+cookie. A non-loopback `--addr` is rejected unless `--secure-cookies` is
+present; omit it only for loopback HTTP development.
 
 `POST /auth/logout` deletes the server-side session and expires the cookie.
 Login failures return a generic message, unknown usernames take the same
-Argon2id verification path, and repeated failures for a username/address pair
-are throttled for fifteen minutes. Concurrent memory-hard password checks are
-bounded to protect the server from resource exhaustion. Browser mutations must
-also carry a same-host `Origin`, complementing the strict SameSite cookie.
+Argon2id verification path, and repeated failures are throttled per
+username/address pair, per username across addresses, and across usernames at
+one address for fifteen minutes.
+The in-memory limiter has a fixed entry bound, and concurrent memory-hard
+password checks are bounded to protect server resources. Login requires an
+explicit same-origin `Origin` or `Referer`. Cookie-authenticated mutations also
+require browser provenance, and protected requests reject cross-site and
+same-site Fetch Metadata values. These checks complement the strict SameSite
+cookie rather than replacing it.
 
 When TLS terminates at a reverse proxy, preserve the original `Host` header so
-same-origin validation sees the public application host.
+same-origin validation sees the public application host. The built-in login
+limiter observes the TCP peer address; multi-instance or reverse-proxy
+deployments should also enforce login throttling at the trusted edge.
 
 ## Operational bearer tokens
 
@@ -103,9 +116,16 @@ Roles are:
 - `learner`: may read and mutate only its own learner ID in its tenant.
 - `educator`: may read learners in its tenant; raw event access remains
   separate from normal progress views.
-- `content_admin`: may inspect raw course content, quality data, debug tools,
-  and adjudication routes, but cannot create password accounts.
-- `system_admin`: full operational access, including learner account creation.
+- `content_admin`: may inspect raw course content, aggregate quality data,
+  same-tenant learner debug tools in explicit local debug mode, and
+  adjudication routes, but cannot create password accounts or read the global
+  raw learner-event stream.
+- `system_admin`: full operational access, including learner account creation
+  and the global raw event stream.
+
+`--debug-ui` exposes answer keys and forced learner mutations, so `serve`
+accepts it only on a loopback listen address. It must never be enabled on a
+shared or public deployment.
 
 ## Idempotent mutations
 
@@ -113,4 +133,20 @@ Authenticated application POST, PUT, PATCH, and DELETE requests require an
 `Idempotency-Key`. Keys are scoped to principal, method, and route. The server
 hashes the request, durably stores the completed status, headers, and body, and
 returns the stored response for an exact replay. Reusing a key with different
-request bytes is rejected. The browser and CLI generate keys automatically.
+request bytes is rejected. Ambiguous keys and mutation bodies larger than 8
+MiB are rejected. The browser and CLI generate keys automatically. Fetching
+the next work item is state-changing and therefore uses `POST`, not `GET`.
+
+All responses receive clickjacking, MIME-sniffing, referrer, and permissions
+headers. Secure-cookie deployments also emit HSTS. The HTTP server bounds
+request headers and read, write, and idle time. The write limit is fifteen
+minutes to accommodate model-backed requests; deployments should set matching
+or stricter proxy timeouts for their model latency.
+
+## Current assurance boundaries
+
+Sessions have a seven-day absolute lifetime but no separate idle timeout. The
+account system does not yet provide MFA or self-service password change and
+recovery. Educator authority is tenant-wide rather than assignment-specific.
+Deployments that need those controls must add them before treating this as a
+high-assurance or multi-school identity system.

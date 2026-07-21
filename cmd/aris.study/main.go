@@ -12,6 +12,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -258,8 +259,11 @@ func serve(args []string) error {
 	graphViewer := fs.Bool("graph-viewer", false, "run the development course graph viewer")
 	webDir := fs.String("web-dir", "frontends/learn", "learner frontend directory; empty disables web serving")
 	authConfig := fs.String("auth-config", "", "static bearer-token configuration file (required)")
-	secureCookies := fs.Bool("secure-cookies", false, "mark login cookies Secure; required when serving through HTTPS")
+	secureCookies := fs.Bool("secure-cookies", false, "use __Host- Secure login cookies; required for non-loopback serving behind HTTPS")
 	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if err := validateServeSecurity(*addr, *secureCookies, *debugUI); err != nil {
 		return err
 	}
 	level, err := arisstudy.ParseLogLevel(*logLevel)
@@ -367,6 +371,29 @@ func serve(args []string) error {
 	ctx, stopSignals := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stopSignals()
 	return arisstudy.RunHTTP(ctx, *addr, service, *webDir)
+}
+
+func validateServeSecurity(addr string, secureCookies, debugUI bool) error {
+	host, _, err := net.SplitHostPort(strings.TrimSpace(addr))
+	if err != nil {
+		return fmt.Errorf("invalid --addr %q: %w", addr, err)
+	}
+	host = strings.TrimSuffix(strings.ToLower(strings.TrimSpace(host)), ".")
+	addressHost := host
+	if zone := strings.LastIndex(addressHost, "%"); zone >= 0 {
+		addressHost = addressHost[:zone]
+	}
+	loopback := host == "localhost"
+	if ip := net.ParseIP(addressHost); ip != nil {
+		loopback = ip.IsLoopback()
+	}
+	if debugUI && !loopback {
+		return errors.New("--debug-ui exposes hidden answers and is restricted to a loopback --addr")
+	}
+	if !secureCookies && !loopback {
+		return errors.New("non-loopback serving requires --secure-cookies; insecure session cookies are allowed only on loopback")
+	}
+	return nil
 }
 
 func tutorHarness(args []string) error {
@@ -1248,7 +1275,7 @@ func planQueue(api, learnerID, courseID string, seed int64, maxItems int) (ariss
 }
 
 func fetchNextWorkItem(api, learnerID, courseID string) (arisstudy.WorkItem, []byte, error) {
-	data, err := requestBytes(http.MethodGet, api, fmt.Sprintf("/learners/%s/courses/%s/next", learnerID, courseID), nil)
+	data, err := requestBytes(http.MethodPost, api, fmt.Sprintf("/learners/%s/courses/%s/next", learnerID, courseID), nil)
 	if err != nil {
 		return arisstudy.WorkItem{}, nil, err
 	}

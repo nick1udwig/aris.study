@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-const authorizedTestToken = "aris-study-test-system-token"
+const authorizedTestToken = "aris-study-test-system-token-00000001"
 
 var authorizedTestRequestSequence atomic.Uint64
 

@@ -6,7 +6,15 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
+)
+
+const (
+	testAdaToken          = "test-token-ada-000000000000000000000001"
+	testEducatorOneToken  = "test-token-educator-0000000000000000001"
+	testContentAdminToken = "test-token-content-admin-000000000000001"
+	testSystemToken       = "test-token-system-admin-0000000000000001"
 )
 
 func TestProtectedLearnerRoutesRequireIdentityAndIsolateLearners(t *testing.T) {
@@ -27,21 +35,94 @@ func TestProtectedLearnerRoutesRequireIdentityAndIsolateLearners(t *testing.T) {
 	}
 
 	owned := httptest.NewRecorder()
-	handler.ServeHTTP(owned, authenticatedRequest(http.MethodGet, "/learners/ada", nil, "ada-token", ""))
+	handler.ServeHTTP(owned, authenticatedRequest(http.MethodGet, "/learners/ada", nil, testAdaToken, ""))
 	if owned.Code != http.StatusOK {
 		t.Fatalf("owned learner status = %d body=%s", owned.Code, owned.Body.String())
 	}
 
 	crossLearner := httptest.NewRecorder()
-	handler.ServeHTTP(crossLearner, authenticatedRequest(http.MethodGet, "/learners/grace", nil, "ada-token", ""))
+	handler.ServeHTTP(crossLearner, authenticatedRequest(http.MethodGet, "/learners/grace", nil, testAdaToken, ""))
 	if crossLearner.Code != http.StatusForbidden {
 		t.Fatalf("cross learner status = %d, want %d", crossLearner.Code, http.StatusForbidden)
 	}
 
 	crossTenantEducator := httptest.NewRecorder()
-	handler.ServeHTTP(crossTenantEducator, authenticatedRequest(http.MethodGet, "/learners/grace", nil, "educator-one-token", ""))
+	handler.ServeHTTP(crossTenantEducator, authenticatedRequest(http.MethodGet, "/learners/grace", nil, testEducatorOneToken, ""))
 	if crossTenantEducator.Code != http.StatusForbidden {
 		t.Fatalf("cross tenant educator status = %d, want %d", crossTenantEducator.Code, http.StatusForbidden)
+	}
+}
+
+func TestRawEventStreamRequiresSystemAdmin(t *testing.T) {
+	service := NewService(newTestStore(t), stubPlanner{})
+	service.Authenticator = testAuthenticator(t)
+	handler := NewHTTPHandler(service)
+
+	contentAdmin := httptest.NewRecorder()
+	handler.ServeHTTP(contentAdmin, authenticatedRequest(http.MethodGet, "/events", nil, testContentAdminToken, ""))
+	if contentAdmin.Code != http.StatusForbidden {
+		t.Fatalf("content-admin event stream = %d, want %d", contentAdmin.Code, http.StatusForbidden)
+	}
+
+	systemAdmin := httptest.NewRecorder()
+	handler.ServeHTTP(systemAdmin, authenticatedRequest(http.MethodGet, "/events", nil, testSystemToken, ""))
+	if systemAdmin.Code != http.StatusOK {
+		t.Fatalf("system-admin event stream = %d body=%s", systemAdmin.Code, systemAdmin.Body.String())
+	}
+}
+
+func TestAuthorizationClassifiesOnlyExactDebugRoutes(t *testing.T) {
+	service := NewService(newTestStore(t), stubPlanner{})
+	if _, err := service.CreateLearnerInTenant("debug-learner", "school-one"); err != nil {
+		t.Fatal(err)
+	}
+	token := "debug-named-learner-token-000000000000001"
+	authenticator, err := NewStaticTokenAuthenticator([]StaticTokenEntry{{
+		Token: token,
+		Principal: Principal{
+			ID: "debug-named-principal", Role: RoleLearner, TenantID: "school-one", LearnerID: "debug-learner",
+		},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	service.Authenticator = authenticator
+
+	response := httptest.NewRecorder()
+	NewHTTPHandler(service).ServeHTTP(response, authenticatedRequest(http.MethodGet, "/learners/debug-learner", nil, token, ""))
+	if response.Code != http.StatusOK {
+		t.Fatalf("ordinary debug-named learner route = %d body=%s", response.Code, response.Body.String())
+	}
+}
+
+func TestLearnerCannotReassignExistingProfileTenant(t *testing.T) {
+	service := NewService(newTestStore(t), stubPlanner{})
+	if _, err := service.CreateLearnerInTenant("ada", "school-one"); err != nil {
+		t.Fatal(err)
+	}
+	token := "wrong-tenant-learner-token-000000000000001"
+	authenticator, err := NewStaticTokenAuthenticator([]StaticTokenEntry{{
+		Token: token,
+		Principal: Principal{
+			ID: "wrong-tenant-principal", Role: RoleLearner, TenantID: "school-two", LearnerID: "ada",
+		},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	service.Authenticator = authenticator
+
+	response := httptest.NewRecorder()
+	NewHTTPHandler(service).ServeHTTP(response, authenticatedRequest(http.MethodPost, "/learners/ada", nil, token, "create-self"))
+	if response.Code != http.StatusForbidden {
+		t.Fatalf("wrong-tenant learner creation = %d, want %d", response.Code, http.StatusForbidden)
+	}
+	profile, err := service.Learner("ada")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if profile.TenantID != "school-one" {
+		t.Fatalf("profile tenant = %q, want school-one", profile.TenantID)
 	}
 }
 
@@ -62,7 +143,7 @@ func TestLearnerCourseRepresentationsNeverExposeAnswers(t *testing.T) {
 	assertCourseAnswersHidden(t, safe)
 
 	adminResponse := httptest.NewRecorder()
-	handler.ServeHTTP(adminResponse, authenticatedRequest(http.MethodGet, "/admin/courses/tmaw", nil, "system-token", ""))
+	handler.ServeHTTP(adminResponse, authenticatedRequest(http.MethodGet, "/admin/courses/tmaw", nil, testSystemToken, ""))
 	if adminResponse.Code != http.StatusOK {
 		t.Fatalf("admin course status = %d body=%s", adminResponse.Code, adminResponse.Body.String())
 	}
@@ -75,7 +156,7 @@ func TestLearnerCourseRepresentationsNeverExposeAnswers(t *testing.T) {
 	}
 
 	learnerAdminAttempt := httptest.NewRecorder()
-	handler.ServeHTTP(learnerAdminAttempt, authenticatedRequest(http.MethodGet, "/admin/courses/tmaw", nil, "ada-token", ""))
+	handler.ServeHTTP(learnerAdminAttempt, authenticatedRequest(http.MethodGet, "/admin/courses/tmaw", nil, testAdaToken, ""))
 	if learnerAdminAttempt.Code != http.StatusForbidden {
 		t.Fatalf("learner admin status = %d, want %d", learnerAdminAttempt.Code, http.StatusForbidden)
 	}
@@ -109,7 +190,7 @@ func TestDebugUIAllowsLearnerOwnedDebugRoutes(t *testing.T) {
 	NewHTTPHandler(service).ServeHTTP(disabled, authenticatedRequest(
 		http.MethodPost,
 		"/learners/ada/courses/tmaw/debug-skip-problem",
-		bytes.NewBuffer(payload), "ada-token", "debug-skip-disabled",
+		bytes.NewBuffer(payload), testAdaToken, "debug-skip-disabled",
 	))
 	if disabled.Code != http.StatusForbidden {
 		t.Fatalf("disabled learner debug skip status = %d, want %d", disabled.Code, http.StatusForbidden)
@@ -121,7 +202,7 @@ func TestDebugUIAllowsLearnerOwnedDebugRoutes(t *testing.T) {
 	handler.ServeHTTP(accepted, authenticatedRequest(
 		http.MethodPost,
 		"/learners/ada/courses/tmaw/debug-skip-problem",
-		bytes.NewBuffer(payload), "ada-token", "debug-skip-enabled",
+		bytes.NewBuffer(payload), testAdaToken, "debug-skip-enabled",
 	))
 	if accepted.Code != http.StatusOK || !bytes.Contains(accepted.Body.Bytes(), []byte(`"evaluator":"debug-skip"`)) {
 		t.Fatalf("enabled learner debug skip = %d %q", accepted.Code, accepted.Body.String())
@@ -131,15 +212,28 @@ func TestDebugUIAllowsLearnerOwnedDebugRoutes(t *testing.T) {
 	handler.ServeHTTP(crossLearner, authenticatedRequest(
 		http.MethodPost,
 		"/learners/grace/courses/tmaw/debug-skip-problem",
-		bytes.NewBuffer(payload), "ada-token", "debug-skip-cross-learner",
+		bytes.NewBuffer(payload), testAdaToken, "debug-skip-cross-learner",
 	))
 	if crossLearner.Code != http.StatusForbidden {
 		t.Fatalf("cross-learner debug skip status = %d, want %d", crossLearner.Code, http.StatusForbidden)
 	}
 
+	if _, err := service.CreateLearnerInTenant("foreign", "school-two"); err != nil {
+		t.Fatal(err)
+	}
+	crossTenantAdmin := httptest.NewRecorder()
+	handler.ServeHTTP(crossTenantAdmin, authenticatedRequest(
+		http.MethodPost,
+		"/learners/foreign/courses/tmaw/debug-skip-problem",
+		bytes.NewBuffer(payload), testContentAdminToken, "debug-skip-cross-tenant-admin",
+	))
+	if crossTenantAdmin.Code != http.StatusForbidden {
+		t.Fatalf("cross-tenant content-admin debug skip = %d, want %d", crossTenantAdmin.Code, http.StatusForbidden)
+	}
+
 	rawNode := httptest.NewRecorder()
 	handler.ServeHTTP(rawNode, authenticatedRequest(
-		http.MethodGet, "/debug/node?course=tmaw&node=active-learning", nil, "ada-token", "",
+		http.MethodGet, "/debug/node?course=tmaw&node=active-learning", nil, testAdaToken, "",
 	))
 	if rawNode.Code != http.StatusOK || !bytes.Contains(rawNode.Body.Bytes(), []byte("correct_answer")) {
 		t.Fatalf("learner raw debug node = %d %q", rawNode.Code, rawNode.Body.String())
@@ -147,7 +241,7 @@ func TestDebugUIAllowsLearnerOwnedDebugRoutes(t *testing.T) {
 
 	educatorDebug := httptest.NewRecorder()
 	handler.ServeHTTP(educatorDebug, authenticatedRequest(
-		http.MethodGet, "/debug/node?course=tmaw&node=active-learning", nil, "educator-one-token", "",
+		http.MethodGet, "/debug/node?course=tmaw&node=active-learning", nil, testEducatorOneToken, "",
 	))
 	if educatorDebug.Code != http.StatusForbidden {
 		t.Fatalf("educator debug node status = %d, want %d", educatorDebug.Code, http.StatusForbidden)
@@ -161,18 +255,18 @@ func TestMutationsRequireAndReplayIdempotencyKeys(t *testing.T) {
 	handler := NewHTTPHandler(service)
 
 	missing := httptest.NewRecorder()
-	handler.ServeHTTP(missing, authenticatedRequest(http.MethodPost, "/learners/ada", nil, "ada-token", ""))
+	handler.ServeHTTP(missing, authenticatedRequest(http.MethodPost, "/learners/ada", nil, testSystemToken, ""))
 	if missing.Code != http.StatusPreconditionRequired {
 		t.Fatalf("missing key status = %d, want %d", missing.Code, http.StatusPreconditionRequired)
 	}
 
 	first := httptest.NewRecorder()
-	handler.ServeHTTP(first, authenticatedRequest(http.MethodPost, "/learners/ada", nil, "ada-token", "create-ada"))
+	handler.ServeHTTP(first, authenticatedRequest(http.MethodPost, "/learners/ada", nil, testSystemToken, "create-ada"))
 	if first.Code != http.StatusCreated {
 		t.Fatalf("first status = %d body=%s", first.Code, first.Body.String())
 	}
 	second := httptest.NewRecorder()
-	handler.ServeHTTP(second, authenticatedRequest(http.MethodPost, "/learners/ada", nil, "ada-token", "create-ada"))
+	handler.ServeHTTP(second, authenticatedRequest(http.MethodPost, "/learners/ada", nil, testSystemToken, "create-ada"))
 	if second.Code != http.StatusCreated || second.Header().Get("Idempotent-Replayed") != "true" {
 		t.Fatalf("replay status=%d replay=%q body=%s", second.Code, second.Header().Get("Idempotent-Replayed"), second.Body.String())
 	}
@@ -194,19 +288,88 @@ func TestMutationsRequireAndReplayIdempotencyKeys(t *testing.T) {
 	}
 
 	conflict := httptest.NewRecorder()
-	handler.ServeHTTP(conflict, authenticatedRequest(http.MethodPost, "/learners/ada", bytes.NewBufferString("{}"), "ada-token", "create-ada"))
+	handler.ServeHTTP(conflict, authenticatedRequest(http.MethodPost, "/learners/ada", bytes.NewBufferString("{}"), testSystemToken, "create-ada"))
 	if conflict.Code != http.StatusConflict {
 		t.Fatalf("changed request status = %d, want %d", conflict.Code, http.StatusConflict)
+	}
+}
+
+func TestNextWorkItemIsAnIdempotentMutation(t *testing.T) {
+	service := NewService(newTestStore(t), stubPlanner{})
+	if _, err := service.CreateLearnerInTenant("ada", "school-one"); err != nil {
+		t.Fatal(err)
+	}
+	service.Authenticator = testAuthenticator(t)
+	handler := NewHTTPHandler(service)
+
+	readAttempt := httptest.NewRecorder()
+	handler.ServeHTTP(readAttempt, authenticatedRequest(http.MethodGet, "/learners/ada/courses/tmaw/next", nil, testAdaToken, ""))
+	if readAttempt.Code != http.StatusMethodNotAllowed {
+		t.Fatalf("GET next = %d, want %d", readAttempt.Code, http.StatusMethodNotAllowed)
+	}
+
+	missingKey := httptest.NewRecorder()
+	handler.ServeHTTP(missingKey, authenticatedRequest(http.MethodPost, "/learners/ada/courses/tmaw/next", nil, testAdaToken, ""))
+	if missingKey.Code != http.StatusPreconditionRequired {
+		t.Fatalf("POST next without idempotency = %d, want %d", missingKey.Code, http.StatusPreconditionRequired)
+	}
+}
+
+func TestProtectedRequestsRejectCrossSiteFetchMetadata(t *testing.T) {
+	service := NewService(newTestStore(t), stubPlanner{})
+	if _, err := service.CreateLearnerInTenant("ada", "school-one"); err != nil {
+		t.Fatal(err)
+	}
+	service.Authenticator = testAuthenticator(t)
+	request := authenticatedRequest(http.MethodGet, "/learners/ada", nil, testAdaToken, "")
+	request.Header.Set("Sec-Fetch-Site", "same-site")
+	response := httptest.NewRecorder()
+	NewHTTPHandler(service).ServeHTTP(response, request)
+	if response.Code != http.StatusForbidden {
+		t.Fatalf("same-site protected request = %d, want %d", response.Code, http.StatusForbidden)
+	}
+
+	ambiguousRequest := authenticatedRequest(http.MethodGet, "/learners/ada", nil, testAdaToken, "")
+	ambiguousRequest.Header["Sec-Fetch-Site"] = []string{"same-origin", "cross-site"}
+	ambiguous := httptest.NewRecorder()
+	NewHTTPHandler(service).ServeHTTP(ambiguous, ambiguousRequest)
+	if ambiguous.Code != http.StatusForbidden {
+		t.Fatalf("ambiguous Fetch Metadata = %d, want %d", ambiguous.Code, http.StatusForbidden)
+	}
+}
+
+func TestMutationRequestLimitsRejectAmbiguityAndOversizeBodies(t *testing.T) {
+	service := NewService(newTestStore(t), stubPlanner{})
+	service.Authenticator = testAuthenticator(t)
+	handler := NewHTTPHandler(service)
+
+	duplicateKeyRequest := authenticatedRequest(http.MethodPost, "/learners/ada", nil, testSystemToken, "first")
+	duplicateKeyRequest.Header.Add("Idempotency-Key", "second")
+	duplicateKey := httptest.NewRecorder()
+	handler.ServeHTTP(duplicateKey, duplicateKeyRequest)
+	if duplicateKey.Code != http.StatusPreconditionRequired {
+		t.Fatalf("duplicate idempotency keys = %d, want %d", duplicateKey.Code, http.StatusPreconditionRequired)
+	}
+
+	oversizeRequest := httptest.NewRequest(
+		http.MethodPost, "/learners/ada", strings.NewReader(strings.Repeat("x", maximumIdempotentRequestBody+1)),
+	)
+	oversizeRequest.Header.Set("Authorization", "Bearer "+testSystemToken)
+	oversizeRequest.Header.Set("Idempotency-Key", "oversize")
+	oversize := httptest.NewRecorder()
+	handler.ServeHTTP(oversize, oversizeRequest)
+	if oversize.Code != http.StatusRequestEntityTooLarge {
+		t.Fatalf("oversize mutation = %d, want %d", oversize.Code, http.StatusRequestEntityTooLarge)
 	}
 }
 
 func testAuthenticator(t *testing.T) StaticTokenAuthenticator {
 	t.Helper()
 	authenticator, err := NewStaticTokenAuthenticator([]StaticTokenEntry{
-		{Token: "ada-token", Principal: Principal{ID: "ada-principal", Role: RoleLearner, TenantID: "school-one", LearnerID: "ada"}},
-		{Token: "educator-one-token", Principal: Principal{ID: "educator-one", Role: RoleEducator, TenantID: "school-one"}},
-		{Token: "content-admin-token", Principal: Principal{ID: "content-admin", Role: RoleContentAdmin, TenantID: "school-one"}},
-		{Token: "system-token", Principal: Principal{ID: "system", Role: RoleSystemAdmin, TenantID: "system"}},
+		{Token: testAdaToken, Principal: Principal{ID: "ada-principal", Role: RoleLearner, TenantID: "school-one", LearnerID: "ada"}},
+		{Token: testEducatorOneToken, Principal: Principal{ID: "educator-one", Role: RoleEducator, TenantID: "school-one"}},
+		{Token: testContentAdminToken, Principal: Principal{ID: "content-admin", Role: RoleContentAdmin, TenantID: "school-one"}},
+		{Token: testSystemToken, Principal: Principal{ID: "system", Role: RoleSystemAdmin, TenantID: "system"}},
 	})
 	if err != nil {
 		t.Fatal(err)

@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -27,6 +28,10 @@ func (api httpAPI) protect(next http.Handler) http.Handler {
 			return
 		}
 		writer.Header().Set("Cache-Control", "no-store")
+		if !requestFetchMetadataAllowed(request) {
+			writeAuthError(writer, http.StatusForbidden, errors.New("browser request site is not allowed"))
+			return
+		}
 		if isMutation(request.Method) && !requestOriginAllowed(request) {
 			writeAuthError(writer, http.StatusForbidden, errors.New("request origin is not allowed"))
 			return
@@ -96,24 +101,28 @@ func (api httpAPI) authorized(principal Principal, request *http.Request) bool {
 	if principal.Role == RoleSystemAdmin {
 		return true
 	}
-	if path == "/admin/learners" {
+	if path == "/events" || path == "/admin/learners" || strings.HasPrefix(path, "/admin/learners/") {
 		return false
 	}
 	if strings.HasPrefix(path, "/debug/") {
 		return principal.Role == RoleContentAdmin || (api.service.DebugUI && principal.Role == RoleLearner)
 	}
-	if strings.Contains(path, "/debug-") {
-		if principal.Role == RoleContentAdmin {
-			return true
+	if isLearnerDebugRoute(path) {
+		if !api.service.DebugUI {
+			return false
 		}
-		if !api.service.DebugUI || principal.Role != RoleLearner || !isLearnerDebugRoute(path) {
+		if principal.Role == RoleContentAdmin {
+			parts := splitPath(strings.TrimPrefix(path, "/learners/"))
+			return len(parts) > 0 && api.principalTenantOwnsLearner(principal, ID(parts[0]))
+		}
+		if principal.Role != RoleLearner {
 			return false
 		}
 		// Continue through the ordinary learner-route checks below. Debug mode
 		// enables the tool; it does not relax learner identity or tenant scope.
 	}
 	if strings.HasPrefix(path, "/admin/") || path == "/admin" ||
-		strings.HasPrefix(path, "/analytics/") || path == "/events" ||
+		strings.HasPrefix(path, "/analytics/") ||
 		strings.HasPrefix(path, "/content-reports/") || strings.HasPrefix(path, "/remediations/") {
 		return principal.Role == RoleContentAdmin
 	}
@@ -142,9 +151,6 @@ func (api httpAPI) authorized(principal Principal, request *http.Request) bool {
 		if principal.LearnerID != learnerID {
 			return false
 		}
-		if len(parts) == 1 && request.Method == http.MethodPost {
-			return true
-		}
 		return api.principalTenantOwnsLearner(principal, learnerID)
 	}
 	if principal.Role == RoleEducator {
@@ -153,19 +159,85 @@ func (api httpAPI) authorized(principal Principal, request *http.Request) bool {
 	return false
 }
 
-// Requests without Origin are non-browser clients. Browsers that do provide
-// Origin must match the request host, which complements SameSite cookies and
-// blocks same-site cross-origin mutation attempts from sibling hosts.
+// Browser mutations must prove a same-origin source. Bearer-token CLI clients
+// omit browser provenance headers and cookies, so they remain usable without
+// inventing an Origin header.
 func requestOriginAllowed(request *http.Request) bool {
-	origin := strings.TrimSpace(request.Header.Get("Origin"))
-	if origin == "" {
-		return true
-	}
-	parsed, err := url.Parse(origin)
-	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.User != nil {
+	if !requestFetchMetadataAllowed(request) {
 		return false
 	}
-	return strings.EqualFold(parsed.Host, request.Host)
+	requireHTTPS := request.TLS != nil || requestHasCookieNamed(request, SecureSessionCookieName)
+	origins := request.Header.Values("Origin")
+	if len(origins) > 0 {
+		return len(origins) == 1 && requestSourceHostAllowed(origins[0], request.Host, true, requireHTTPS)
+	}
+	referers := request.Header.Values("Referer")
+	if len(referers) > 0 {
+		return len(referers) == 1 && requestSourceHostAllowed(referers[0], request.Host, false, requireHTTPS)
+	}
+	return !requestHasSessionCookie(request)
+}
+
+// Login requires explicit browser provenance because accepting a headerless
+// browser POST would allow login CSRF. Unlike authenticated mutations, there
+// is no bearer-token CLI fallback on this public endpoint.
+func requestLoginOriginAllowed(request *http.Request, requireHTTPS bool) bool {
+	if !requestFetchMetadataAllowed(request) {
+		return false
+	}
+	origins := request.Header.Values("Origin")
+	if len(origins) > 0 {
+		return len(origins) == 1 && requestSourceHostAllowed(origins[0], request.Host, true, requireHTTPS)
+	}
+	referers := request.Header.Values("Referer")
+	if len(referers) > 0 {
+		return len(referers) == 1 && requestSourceHostAllowed(referers[0], request.Host, false, requireHTTPS)
+	}
+	return false
+}
+
+func requestFetchMetadataAllowed(request *http.Request) bool {
+	values := request.Header.Values("Sec-Fetch-Site")
+	if len(values) == 0 {
+		return true
+	}
+	if len(values) != 1 {
+		return false
+	}
+	switch strings.ToLower(strings.TrimSpace(values[0])) {
+	case "same-origin", "none":
+		return true
+	default:
+		return false
+	}
+}
+
+func requestSourceHostAllowed(raw, targetHost string, originOnly, requireHTTPS bool) bool {
+	parsed, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" ||
+		parsed.User != nil || parsed.Opaque != "" || parsed.Fragment != "" {
+		return false
+	}
+	if requireHTTPS && parsed.Scheme != "https" {
+		return false
+	}
+	if originOnly && (parsed.Path != "" || parsed.RawPath != "" || parsed.RawQuery != "" || parsed.ForceQuery) {
+		return false
+	}
+	return strings.EqualFold(parsed.Host, strings.TrimSpace(targetHost))
+}
+
+func requestHasSessionCookie(request *http.Request) bool {
+	return requestHasCookieNamed(request, SessionCookieName) || requestHasCookieNamed(request, SecureSessionCookieName)
+}
+
+func requestHasCookieNamed(request *http.Request, name string) bool {
+	for _, cookie := range request.Cookies() {
+		if cookie.Name == name {
+			return true
+		}
+	}
+	return false
 }
 
 func isLearnerDebugRoute(path string) bool {
@@ -196,21 +268,35 @@ func isMutation(method string) bool {
 	}
 }
 
+const maximumIdempotentRequestBody = 8 << 20
+
 func (api httpAPI) serveIdempotently(next http.Handler, writer http.ResponseWriter, request *http.Request, principal Principal) {
-	key := strings.TrimSpace(request.Header.Get("Idempotency-Key"))
-	if key == "" {
+	keys := request.Header.Values("Idempotency-Key")
+	if len(keys) != 1 || strings.TrimSpace(keys[0]) == "" {
 		writeAuthError(writer, http.StatusPreconditionRequired, errors.New("Idempotency-Key is required for mutations"))
 		return
 	}
-	body, err := io.ReadAll(io.LimitReader(request.Body, 8<<20))
+	key := strings.TrimSpace(keys[0])
+	if len(key) > 200 {
+		writeAuthError(writer, http.StatusBadRequest, errors.New("Idempotency-Key must be at most 200 characters"))
+		return
+	}
+	body, err := io.ReadAll(http.MaxBytesReader(writer, request.Body, maximumIdempotentRequestBody))
 	if err != nil {
+		var tooLarge *http.MaxBytesError
+		if errors.As(err, &tooLarge) {
+			writeAuthError(writer, http.StatusRequestEntityTooLarge, errors.New("request body exceeds 8388608 bytes"))
+			return
+		}
 		writeAuthError(writer, http.StatusBadRequest, fmt.Errorf("read idempotent request: %w", err))
 		return
 	}
 	request.Body = io.NopCloser(bytes.NewReader(body))
 	digest := sha256.Sum256(append([]byte(request.Method+"\n"+request.URL.RequestURI()+"\n"), body...))
 	requestHash := hex.EncodeToString(digest[:])
-	scope := string(principal.ID) + "|" + request.Method + "|" + request.URL.Path
+	identity, _ := json.Marshal(principal)
+	identityDigest := sha256.Sum256(identity)
+	scope := hex.EncodeToString(identityDigest[:]) + "|" + request.Method + "|" + request.URL.Path
 	stored, claimed, err := api.service.Store.ClaimIdempotency(scope, key, requestHash, api.service.now())
 	if err != nil {
 		status := http.StatusConflict
@@ -249,6 +335,22 @@ func (api httpAPI) serveIdempotently(next http.Handler, writer http.ResponseWrit
 	copyReplayHeaders(writer.Header(), capture.header)
 	writer.WriteHeader(capture.status)
 	_, _ = writer.Write(capture.body.Bytes())
+}
+
+func (api httpAPI) securityHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		writer.Header().Set("X-Content-Type-Options", "nosniff")
+		writer.Header().Set("X-Frame-Options", "SAMEORIGIN")
+		writer.Header().Set("Content-Security-Policy", "frame-ancestors 'self'; base-uri 'none'; object-src 'none'")
+		writer.Header().Set("Referrer-Policy", "same-origin")
+		writer.Header().Set("Permissions-Policy", "camera=(), geolocation=(), microphone=()")
+		writer.Header().Add("Vary", "Origin")
+		writer.Header().Add("Vary", "Sec-Fetch-Site")
+		if api.service.Sessions != nil && api.service.Sessions.secureCookies {
+			writer.Header().Set("Strict-Transport-Security", "max-age=31536000")
+		}
+		next.ServeHTTP(writer, request)
+	})
 }
 
 type idempotencyResponseWriter struct {
