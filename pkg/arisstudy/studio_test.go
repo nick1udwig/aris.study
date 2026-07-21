@@ -67,6 +67,13 @@ func TestStudioRunsBoundedCoachRevisionCriticBlindAssessmentAndDelayedTransfer(t
 	definition.CourseID = "tmaw"
 	definition.ReleaseID = "tmaw@test"
 	definition.NodeID = "active-learning"
+	for index, id := range []ID{"initial-attempt", "guided-coach", "authored-revision", "criterion-critic", "sealed-assessment", "delayed-transfer"} {
+		definition.Stages[index].ID = id
+	}
+	initialStageID := definition.Stages[0].ID
+	revisionStageID := definition.Stages[2].ID
+	assessmentStageID := definition.Stages[4].ID
+	transferStageID := definition.Stages[5].ID
 	definition, err := service.PublishActivityDefinition(definition)
 	if err != nil {
 		t.Fatalf("PublishActivityDefinition() error = %v", err)
@@ -76,14 +83,14 @@ func TestStudioRunsBoundedCoachRevisionCriticBlindAssessmentAndDelayedTransfer(t
 		t.Fatal(err)
 	}
 	artifact, err := service.CreateArtifact("learner", CreateArtifactRequest{
-		AttemptID: attempt.ID, Kind: "argument", Title: "Argument", StageID: "initial",
+		AttemptID: attempt.ID, Kind: "argument", Title: "Argument", StageID: initialStageID,
 		Body: "Close-book retrieval creates effort, and effort can strengthen memory.",
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	attempt, err = service.SubmitActivityStage("learner", attempt.ID, SubmitActivityStageRequest{
-		StageID: "initial", ArtifactRevisionID: artifact.Artifact.CurrentRevisionID,
+		StageID: initialStageID, ArtifactRevisionID: artifact.Artifact.CurrentRevisionID,
 	})
 	if err != nil || attempt.CurrentStageIndex != 1 {
 		t.Fatalf("initial stage = %+v, %v", attempt, err)
@@ -93,14 +100,14 @@ func TestStudioRunsBoundedCoachRevisionCriticBlindAssessmentAndDelayedTransfer(t
 		t.Fatalf("coach intervention = %+v, %v", coached, err)
 	}
 	artifact, err = service.ReviseArtifact("learner", artifact.Artifact.ID, ReviseArtifactRequest{
-		ParentRevisionID: artifact.Artifact.CurrentRevisionID, StageID: "revision",
+		ParentRevisionID: artifact.Artifact.CurrentRevisionID, StageID: revisionStageID,
 		Body: "Close-book retrieval strengthens memory when effortful recall successfully reconstructs the idea.",
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	attempt, err = service.SubmitActivityStage("learner", attempt.ID, SubmitActivityStageRequest{
-		StageID: "revision", ArtifactRevisionID: artifact.Artifact.CurrentRevisionID,
+		StageID: revisionStageID, ArtifactRevisionID: artifact.Artifact.CurrentRevisionID,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -109,11 +116,19 @@ func TestStudioRunsBoundedCoachRevisionCriticBlindAssessmentAndDelayedTransfer(t
 	if err != nil || critic.Attempt.CurrentStageIndex != 4 || len(guide.requests) != 2 || guide.requests[1].Mode != "critic" {
 		t.Fatalf("critic intervention = %+v, guide=%+v, error=%v", critic, guide.requests, err)
 	}
+	if _, err := service.QueueAssessment("learner", QueueAssessmentRequest{
+		AttemptID: attempt.ID, ArtifactRevisionID: artifact.Artifact.CurrentRevisionID, Kind: "formative",
+	}); err == nil || !strings.Contains(err.Error(), `requires assessment kind "blind"`) {
+		t.Fatalf("learner-selected formative assessment bypass error = %v", err)
+	}
 	blindJob, err := service.QueueAssessment("learner", QueueAssessmentRequest{
-		AttemptID: attempt.ID, ArtifactRevisionID: artifact.Artifact.CurrentRevisionID, Kind: "blind",
+		AttemptID: attempt.ID, ArtifactRevisionID: artifact.Artifact.CurrentRevisionID,
 	})
 	if err != nil {
 		t.Fatal(err)
+	}
+	if blindJob.Kind != assessmentKindStudioBlind || blindJob.StageID != assessmentStageID {
+		t.Fatalf("server-derived blind assessment target = %+v", blindJob)
 	}
 	blindJob, handled, err := service.RunNextAssessment(context.Background(), "worker")
 	if err != nil || !handled || blindJob.Status != AssessmentCompleted {
@@ -132,7 +147,7 @@ func TestStudioRunsBoundedCoachRevisionCriticBlindAssessmentAndDelayedTransfer(t
 		}
 	}
 	attempt, err = service.SubmitActivityStage("learner", attempt.ID, SubmitActivityStageRequest{
-		StageID: "blind", ArtifactRevisionID: artifact.Artifact.CurrentRevisionID,
+		StageID: assessmentStageID, ArtifactRevisionID: artifact.Artifact.CurrentRevisionID,
 	})
 	if err != nil || attempt.CurrentStageIndex != 5 {
 		t.Fatalf("blind stage = %+v, %v", attempt, err)
@@ -141,7 +156,7 @@ func TestStudioRunsBoundedCoachRevisionCriticBlindAssessmentAndDelayedTransfer(t
 		t.Fatalf("transfer available_at = %s, want %s", attempt.StageAvailableAt, now.Add(72*time.Hour))
 	}
 	_, err = service.ReviseArtifact("learner", artifact.Artifact.ID, ReviseArtifactRequest{
-		ParentRevisionID: artifact.Artifact.CurrentRevisionID, StageID: "transfer", Body: "An early transfer answer.",
+		ParentRevisionID: artifact.Artifact.CurrentRevisionID, StageID: transferStageID, Body: "An early transfer answer.",
 	})
 	if err == nil || !strings.Contains(err.Error(), "delayed interval") {
 		t.Fatalf("early transfer error = %v", err)
@@ -149,14 +164,14 @@ func TestStudioRunsBoundedCoachRevisionCriticBlindAssessmentAndDelayedTransfer(t
 
 	service.Clock = fixedTestClock{at: now.Add(73 * time.Hour)}
 	artifact, err = service.ReviseArtifact("learner", artifact.Artifact.ID, ReviseArtifactRequest{
-		ParentRevisionID: artifact.Artifact.CurrentRevisionID, StageID: "transfer",
+		ParentRevisionID: artifact.Artifact.CurrentRevisionID, StageID: transferStageID,
 		Body: "A novel case benefits when effortful reconstruction succeeds without reopening the source.",
 	})
 	if err != nil {
 		t.Fatalf("delayed transfer revision error = %v", err)
 	}
 	attempt, err = service.SubmitActivityStage("learner", attempt.ID, SubmitActivityStageRequest{
-		StageID: "transfer", ArtifactRevisionID: artifact.Artifact.CurrentRevisionID,
+		StageID: transferStageID, ArtifactRevisionID: artifact.Artifact.CurrentRevisionID,
 	})
 	if err != nil || attempt.CurrentStageIndex != len(definition.Stages) {
 		t.Fatalf("transfer stage = %+v, %v", attempt, err)
@@ -169,9 +184,9 @@ func TestStudioRunsBoundedCoachRevisionCriticBlindAssessmentAndDelayedTransfer(t
 		t.Fatalf("blind feedback did not release after transfer: %+v", learnerJob)
 	}
 	transferJob, err := service.QueueAssessment("learner", QueueAssessmentRequest{
-		AttemptID: attempt.ID, ArtifactRevisionID: artifact.Artifact.CurrentRevisionID, Kind: "transfer",
+		AttemptID: attempt.ID, ArtifactRevisionID: artifact.Artifact.CurrentRevisionID,
 	})
-	if err != nil || transferJob.Status != AssessmentQueued {
+	if err != nil || transferJob.Status != AssessmentQueued || transferJob.StageID != transferStageID || transferJob.Kind != assessmentKindStudioTransfer {
 		t.Fatalf("transfer assessment queue = %+v, %v", transferJob, err)
 	}
 	attempt, err = service.CompleteActivityAttempt("learner", attempt.ID)
@@ -221,5 +236,10 @@ func TestStudioRejectsUnboundedGuidanceAndMalformedStageSequence(t *testing.T) {
 	definition.Stages[1].RequiresDialogue = false
 	if err := definition.Validate(); err == nil || !strings.Contains(err.Error(), "coach and critic") {
 		t.Fatalf("malformed studio error = %v", err)
+	}
+	unsealed := NewStudioActivity("unsealed", "v1", "Unsealed", "", nil, "", rubric)
+	unsealed.Stages[4].WithholdFeedback = false
+	if err := unsealed.Validate(); err == nil || !strings.Contains(err.Error(), "remain sealed") {
+		t.Fatalf("unsealed studio error = %v", err)
 	}
 }

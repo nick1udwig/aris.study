@@ -424,41 +424,29 @@ func (api httpAPI) learnerFacingAssessment(job AssessmentJob) AssessmentJob {
 	job.WorkerID = ""
 	job.LeaseExpiresAt = time.Time{}
 	attempt, err := api.service.Store.ActivityAttempt(job.AttemptID)
-	if err == nil && attempt.Definition.Kind == ActivityStudio && job.Kind == "blind" {
+	if err == nil && job.Result != nil {
 		submissions, submissionErr := api.service.Store.StageSubmissions(attempt.ID)
-		transferSubmitted := false
-		if submissionErr == nil {
-			for _, submission := range submissions {
-				if submission.StageID == "transfer" {
-					transferSubmitted = true
-					break
-				}
-			}
-		}
-		if !transferSubmitted && job.Result != nil {
-			job.Result = nil
-			job.FeedbackWithheld = true
-		}
-	}
-	if err == nil && attempt.Definition.Kind == ActivityReading && job.Kind == "reading_after" {
-		guide, guideErr := api.service.Store.ReadingGuideByActivity(attempt.ActivityID, attempt.ActivityVersion)
-		delayedSubmitted := false
-		if guideErr == nil && len(guide.Steps) > 0 {
-			submissions, submissionErr := api.service.Store.StageSubmissions(attempt.ID)
-			if submissionErr == nil {
-				delayedID := guide.Steps[len(guide.Steps)-1].ID
-				for _, submission := range submissions {
-					if submission.StageID == delayedID {
-						delayedSubmitted = true
-						break
-					}
-				}
-			}
-		}
-		if !delayedSubmitted && job.Result != nil {
+		if submissionErr == nil && assessmentFeedbackWithheld(attempt.Definition, job.StageID, submissions) {
 			job.Result = nil
 			job.FeedbackWithheld = true
 		}
 	}
 	return job
+}
+
+func assessmentFeedbackWithheld(definition ActivityDefinition, assessmentStageID ID, submissions []StageSubmission) bool {
+	_, assessmentIndex, found := activityStageByID(definition, assessmentStageID)
+	if !found {
+		return false
+	}
+	submitted := make(map[ID]bool, len(submissions))
+	for _, submission := range submissions {
+		submitted[submission.StageID] = true
+	}
+	for _, stage := range definition.Stages[assessmentIndex:] {
+		if stage.WithholdFeedback && !submitted[stage.ID] {
+			return true
+		}
+	}
+	return false
 }

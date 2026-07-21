@@ -138,9 +138,9 @@ func projectWorkspaceEvent(tx *sql.Tx, event Event) error {
 		}
 		rubric, _ := json.Marshal(job.Rubric)
 		_, err := tx.Exec(`INSERT INTO assessment_jobs(id, learner_id, attempt_id,
-			artifact_revision_id, kind, rubric_json, status, created_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, job.ID, job.LearnerID, job.AttemptID,
-			job.ArtifactRevisionID, job.Kind, string(rubric), job.Status, formatSQLTime(job.CreatedAt))
+			artifact_revision_id, stage_id, kind, rubric_json, status, created_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, job.ID, job.LearnerID, job.AttemptID,
+			job.ArtifactRevisionID, job.StageID, job.Kind, string(rubric), job.Status, formatSQLTime(job.CreatedAt))
 		return err
 	case EventActivityAssessed:
 		var payload ActivityAssessedPayload
