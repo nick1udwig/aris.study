@@ -1,6 +1,7 @@
 package arisstudy
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -450,16 +451,27 @@ func (api httpAPI) courseMedia(w http.ResponseWriter, r *http.Request, courseID,
 		http.NotFound(w, r)
 		return
 	}
-	file, err := os.Open(resolved.Path)
-	if err != nil {
-		http.NotFound(w, r)
-		return
-	}
-	defer file.Close()
-	info, err := file.Stat()
-	if err != nil {
-		http.NotFound(w, r)
-		return
+	var content io.ReadSeeker
+	var modified time.Time
+	if resolved.SHA256 != "" {
+		content = bytes.NewReader(resolved.Data)
+		w.Header().Set("ETag", `"sha256-`+resolved.SHA256+`"`)
+		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+	} else {
+		file, openErr := os.Open(resolved.Path)
+		if openErr != nil {
+			http.NotFound(w, r)
+			return
+		}
+		defer file.Close()
+		info, statErr := file.Stat()
+		if statErr != nil {
+			http.NotFound(w, r)
+			return
+		}
+		content = file
+		modified = info.ModTime()
+		w.Header().Set("Cache-Control", "public, max-age=3600")
 	}
 	if resolved.Asset.MIMEType != "" {
 		if mediaType, _, err := mime.ParseMediaType(resolved.Asset.MIMEType); err == nil {
@@ -468,13 +480,12 @@ func (api httpAPI) courseMedia(w http.ResponseWriter, r *http.Request, courseID,
 	} else if mediaType := mime.TypeByExtension(filepath.Ext(resolved.Path)); mediaType != "" {
 		w.Header().Set("Content-Type", mediaType)
 	}
-	w.Header().Set("Cache-Control", "public, max-age=3600")
 	w.Header().Set("Content-Disposition", "inline")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	if resolved.Asset.Kind == MediaInteractive {
 		w.Header().Set("Content-Security-Policy", "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; connect-src 'none'; frame-ancestors 'self'; base-uri 'none'; object-src 'none'")
 	}
-	http.ServeContent(w, r, filepath.Base(resolved.Path), info.ModTime(), file)
+	http.ServeContent(w, r, filepath.Base(resolved.Path), modified, content)
 }
 
 func (api httpAPI) learners(w http.ResponseWriter, r *http.Request) {

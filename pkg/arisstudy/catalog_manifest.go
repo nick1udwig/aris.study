@@ -16,7 +16,7 @@ import (
 
 const (
 	CatalogManifestFilename = "catalog-manifest.json"
-	CatalogManifestVersion  = 3
+	CatalogManifestVersion  = 4
 	SourceMapSchemaVersion  = 2
 
 	CourseReleasePublished = "published"
@@ -43,14 +43,30 @@ type CourseCatalogManifest struct {
 
 // CourseRelease is an immutable publication unit.
 type CourseRelease struct {
-	CourseID          ID       `json:"course_id"`
-	ReleaseID         ID       `json:"release_id"`
-	GraphPath         string   `json:"graph_path"`
-	SourceMapPath     string   `json:"source_map_path"`
-	Status            string   `json:"status"`
-	GraphSHA256       string   `json:"graph_sha256"`
-	SourceMapSHA256   string   `json:"source_map_sha256"`
-	QualityExceptions []string `json:"quality_exceptions,omitempty"`
+	CourseID          ID                  `json:"course_id"`
+	ReleaseID         ID                  `json:"release_id"`
+	GraphPath         string              `json:"graph_path"`
+	SourceMapPath     string              `json:"source_map_path"`
+	Status            string              `json:"status"`
+	GraphSHA256       string              `json:"graph_sha256"`
+	SourceMapSHA256   string              `json:"source_map_sha256"`
+	Media             []CourseReleaseFile `json:"media,omitempty"`
+	QualityExceptions []string            `json:"quality_exceptions,omitempty"`
+}
+
+// CourseReleaseFile binds a graph-declared media path to the exact bytes in an
+// immutable course release.
+type CourseReleaseFile struct {
+	Path   string `json:"path"`
+	SHA256 string `json:"sha256"`
+}
+
+type catalogSnapshot struct {
+	manifestSHA256 string
+	courses        map[ID]Course
+	curriculum     *CurriculumGraph
+	releases       map[ID]CourseRelease
+	media          map[ID]map[ID]ResolvedMediaAsset
 }
 
 func CatalogManifestPath(courseRoot string) string {
@@ -65,6 +81,10 @@ func LoadCourseCatalogManifest(courseRoot string) (CourseCatalogManifest, error)
 	if err != nil {
 		return CourseCatalogManifest{}, err
 	}
+	return decodeCourseCatalogManifest(data)
+}
+
+func decodeCourseCatalogManifest(data []byte) (CourseCatalogManifest, error) {
 	var manifest CourseCatalogManifest
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
@@ -85,12 +105,53 @@ func LoadCourseCatalogManifest(courseRoot string) (CourseCatalogManifest, error)
 }
 
 func loadCoursesFromManifest(courseRoot string) (map[ID]Course, error) {
-	manifest, err := LoadCourseCatalogManifest(courseRoot)
+	data, err := os.ReadFile(CatalogManifestPath(courseRoot))
+	if err != nil {
+		return nil, err
+	}
+	snapshot, err := loadCatalogSnapshot(courseRoot, data)
+	if err != nil {
+		return nil, err
+	}
+	return copyCourseMap(snapshot.courses), nil
+}
+
+func (s Store) releaseManagedCatalog() (*catalogSnapshot, bool, error) {
+	data, err := os.ReadFile(CatalogManifestPath(s.CourseRoot))
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, false, nil
+	}
+	if err != nil {
+		return nil, false, fmt.Errorf("read catalog manifest: %w", err)
+	}
+	if s.catalog == nil {
+		return nil, true, errors.New("store must be created with NewStore or NewStoreWithCourseRoot")
+	}
+	digest := sha256.Sum256(data)
+	manifestSHA256 := hex.EncodeToString(digest[:])
+	s.catalog.mu.Lock()
+	defer s.catalog.mu.Unlock()
+	if s.catalog.snapshot != nil && s.catalog.snapshot.manifestSHA256 == manifestSHA256 {
+		return s.catalog.snapshot, true, nil
+	}
+	snapshot, err := loadCatalogSnapshot(s.CourseRoot, data)
+	if err != nil {
+		return nil, true, err
+	}
+	snapshot.manifestSHA256 = manifestSHA256
+	s.catalog.snapshot = snapshot
+	return snapshot, true, nil
+}
+
+func loadCatalogSnapshot(courseRoot string, manifestData []byte) (*catalogSnapshot, error) {
+	manifest, err := decodeCourseCatalogManifest(manifestData)
 	if err != nil {
 		return nil, err
 	}
 	courses := make(map[ID]Course, len(manifest.Releases))
 	releaseIDs := make(map[ID]struct{}, len(manifest.Releases))
+	releases := make(map[ID]CourseRelease, len(manifest.Releases))
+	media := make(map[ID]map[ID]ResolvedMediaAsset, len(manifest.Releases))
 	for index, release := range manifest.Releases {
 		if err := validateCourseRelease(release); err != nil {
 			return nil, fmt.Errorf("catalog release %d: %w", index, err)
@@ -109,13 +170,15 @@ func loadCoursesFromManifest(courseRoot string) (map[ID]Course, error) {
 		if err != nil {
 			return nil, fmt.Errorf("release %q source map path: %w", release.ReleaseID, err)
 		}
-		if err := verifyFileSHA256(graphPath, release.GraphSHA256); err != nil {
+		graphData, err := readVerifiedFile(graphPath, release.GraphSHA256)
+		if err != nil {
 			return nil, fmt.Errorf("release %q graph: %w", release.ReleaseID, err)
 		}
-		if err := verifyFileSHA256(sourceMapPath, release.SourceMapSHA256); err != nil {
+		sourceMapData, err := readVerifiedFile(sourceMapPath, release.SourceMapSHA256)
+		if err != nil {
 			return nil, fmt.Errorf("release %q source map: %w", release.ReleaseID, err)
 		}
-		course, err := LoadCourseFile(graphPath)
+		course, err := decodeCourseFile(graphData)
 		if err != nil {
 			return nil, fmt.Errorf("load release %q graph: %w", release.ReleaseID, err)
 		}
@@ -125,7 +188,7 @@ func loadCoursesFromManifest(courseRoot string) (map[ID]Course, error) {
 		if course.ReleaseID != release.ReleaseID {
 			return nil, fmt.Errorf("release %q graph contains release_id %q", release.ReleaseID, course.ReleaseID)
 		}
-		sourceHeader, err := loadSourceMapHeader(sourceMapPath)
+		sourceHeader, err := decodeSourceMapHeader(sourceMapData)
 		if err != nil {
 			return nil, fmt.Errorf("release %q source map: %w", release.ReleaseID, err)
 		}
@@ -135,13 +198,22 @@ func loadCoursesFromManifest(courseRoot string) (map[ID]Course, error) {
 		if sourceHeader.ReleaseID != release.ReleaseID {
 			return nil, fmt.Errorf("release %q source map names release %q", release.ReleaseID, sourceHeader.ReleaseID)
 		}
+		resolvedMedia, err := loadReleaseMedia(courseRoot, graphPath, course, release)
+		if err != nil {
+			return nil, fmt.Errorf("release %q media: %w", release.ReleaseID, err)
+		}
 		courses[course.ID] = course
+		releases[course.ID] = release
+		media[course.ID] = resolvedMedia
 		releaseIDs[release.ReleaseID] = struct{}{}
 	}
-	if _, err := NewCurriculumGraph(courses); err != nil {
+	curriculum, err := NewCurriculumGraph(courses)
+	if err != nil {
 		return nil, fmt.Errorf("validate curriculum catalog: %w", err)
 	}
-	return courses, nil
+	return &catalogSnapshot{
+		courses: courses, curriculum: curriculum, releases: releases, media: media,
+	}, nil
 }
 
 func validateManifestHeader(manifest CourseCatalogManifest) error {
@@ -233,17 +305,17 @@ func confinedManifestPath(root, relative string) (string, error) {
 	return realCandidate, nil
 }
 
-func verifyFileSHA256(path, want string) error {
+func readVerifiedFile(path, want string) ([]byte, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	sum := sha256.Sum256(data)
 	got := hex.EncodeToString(sum[:])
 	if got != want {
-		return fmt.Errorf("SHA-256 mismatch: got %s, want %s", got, want)
+		return nil, fmt.Errorf("SHA-256 mismatch: got %s, want %s", got, want)
 	}
-	return nil
+	return data, nil
 }
 
 type sourceMapHeader struct {
@@ -252,11 +324,7 @@ type sourceMapHeader struct {
 	ReleaseID     ID  `json:"release_id"`
 }
 
-func loadSourceMapHeader(path string) (sourceMapHeader, error) {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return sourceMapHeader{}, err
-	}
+func decodeSourceMapHeader(data []byte) (sourceMapHeader, error) {
 	var header sourceMapHeader
 	if err := json.Unmarshal(data, &header); err != nil {
 		return sourceMapHeader{}, err
@@ -271,6 +339,62 @@ func loadSourceMapHeader(path string) (sourceMapHeader, error) {
 		return sourceMapHeader{}, errors.New("release_id is required")
 	}
 	return header, nil
+}
+
+func loadReleaseMedia(courseRoot, graphPath string, course Course, release CourseRelease) (map[ID]ResolvedMediaAsset, error) {
+	type verifiedMedia struct {
+		path   string
+		data   []byte
+		digest string
+	}
+	declared := make(map[string]verifiedMedia, len(release.Media))
+	for index, file := range release.Media {
+		if strings.TrimSpace(file.Path) == "" || !validSHA256(file.SHA256) {
+			return nil, fmt.Errorf("manifest media %d requires path and lowercase SHA-256", index)
+		}
+		path, err := confinedManifestPath(courseRoot, file.Path)
+		if err != nil {
+			return nil, fmt.Errorf("manifest media %d path: %w", index, err)
+		}
+		if _, duplicate := declared[path]; duplicate {
+			return nil, fmt.Errorf("manifest media path %q is duplicated", file.Path)
+		}
+		data, err := readVerifiedFile(path, file.SHA256)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", file.Path, err)
+		}
+		declared[path] = verifiedMedia{path: path, data: data, digest: file.SHA256}
+	}
+
+	expected := make(map[string][]MediaAsset, len(course.MediaAssets))
+	for _, asset := range course.MediaAssets {
+		path, err := confinedCourseAssetPath(graphPath, asset.Src)
+		if err != nil {
+			return nil, fmt.Errorf("asset %q: %w", asset.ID, err)
+		}
+		expected[path] = append(expected[path], asset)
+	}
+	for path, assets := range expected {
+		if _, ok := declared[path]; !ok {
+			return nil, fmt.Errorf("graph media path %q is not hash-pinned in the manifest", assets[0].Src)
+		}
+	}
+	for path := range declared {
+		if _, ok := expected[path]; !ok {
+			return nil, fmt.Errorf("manifest media path %q is not declared by the graph", path)
+		}
+	}
+
+	resolved := make(map[ID]ResolvedMediaAsset, len(course.MediaAssets))
+	for path, assets := range expected {
+		file := declared[path]
+		for _, asset := range assets {
+			resolved[asset.ID] = ResolvedMediaAsset{
+				Asset: asset, Path: file.path, Data: file.data, SHA256: file.digest,
+			}
+		}
+	}
+	return resolved, nil
 }
 
 // CourseReleases returns a stable copy for diagnostics and tooling.
@@ -289,24 +413,7 @@ func (s Store) CourseReleaseID(courseID ID) (ID, error) {
 	if courseID == "" {
 		return "", errors.New("course id is required")
 	}
-	if _, err := os.Stat(CatalogManifestPath(s.CourseRoot)); err == nil {
-		manifest, err := LoadCourseCatalogManifest(s.CourseRoot)
-		if err != nil {
-			return "", err
-		}
-		for _, release := range manifest.Releases {
-			if release.CourseID == courseID {
-				if err := validateCourseRelease(release); err != nil {
-					return "", err
-				}
-				return release.ReleaseID, nil
-			}
-		}
-		return "", fmt.Errorf("course %q has no release in the catalog manifest", courseID)
-	} else if !errors.Is(err, os.ErrNotExist) {
-		return "", err
-	}
-	courses, err := loadCoursesFromRoot(s.CourseRoot)
+	courses, err := s.LoadCourses()
 	if err != nil {
 		return "", err
 	}

@@ -103,8 +103,9 @@ class ConvertCourseGraphsTest(unittest.TestCase):
             self.assertEqual(execute(plan_catalog(root), check=True), 0)
             manifest = json.loads((root / "catalog-manifest.json").read_text())
             release = manifest["releases"][0]
-            self.assertEqual(manifest["schema_version"], 3)
+            self.assertEqual(manifest["schema_version"], 4)
             self.assertEqual(release["status"], "alpha")
+            self.assertEqual(release["media"], [])
             self.assertEqual(
                 release["graph_sha256"], hashlib.sha256(graph_path.read_bytes()).hexdigest()
             )

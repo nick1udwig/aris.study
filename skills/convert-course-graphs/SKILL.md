@@ -24,7 +24,7 @@ python3 skills/convert-course-graphs/scripts/convert_course_graphs.py \
   --catalog course-graphs
 ```
 
-The command converts every release declared by `catalog-manifest.json`, preserves the v2 source-map contract, changes the manifest to schema v3, changes obsolete `grandfathered` quality status to `alpha`, and recomputes both SHA-256 fields.
+The command converts every release declared by `catalog-manifest.json`, preserves the v2 source-map contract, changes the manifest to schema v4, changes obsolete `grandfathered` quality status to `alpha`, and recomputes graph, source-map, and graph-declared media SHA-256 fields.
 
 Confirm idempotence immediately:
 
