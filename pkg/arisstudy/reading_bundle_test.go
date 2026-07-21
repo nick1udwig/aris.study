@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
-	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -12,15 +11,25 @@ import (
 
 var readingBundleTestClock = time.Date(2026, 7, 18, 12, 0, 0, 0, time.UTC)
 
-func TestExampleIliadBundleValidates(t *testing.T) {
-	bundle := ExampleIliadBundle()
+func checkedInIliadBundle(t *testing.T) ReadingBundle {
+	t.Helper()
+	path := filepath.Join("..", "..", "great-works", "homer-the-iliad", "homer-the-iliad.bundle.json")
+	bundle, err := LoadReadingBundleFile(path)
+	if err != nil {
+		t.Fatalf("LoadReadingBundleFile(%s) error = %v", path, err)
+	}
+	return bundle
+}
+
+func TestCheckedInIliadBundleValidates(t *testing.T) {
+	bundle := checkedInIliadBundle(t)
 	stats, err := bundle.Validate(readingBundleTestClock)
 	if err != nil {
 		t.Fatalf("Validate() error = %v", err)
 	}
 	want := ReadingBundleStats{
-		WorkID: ExampleIliadWorkID, EditionID: ExampleIliadEditionID,
-		Segments: 3, SourcePackets: 1, ReadingGuides: 1, EstimatedMinutes: 36,
+		WorkID: "homer-the-iliad", EditionID: "homer-the-iliad-bryant-standard-ebooks",
+		Segments: 5, SourcePackets: 1, ReadingGuides: 1, EstimatedMinutes: 52,
 	}
 	if stats != want {
 		t.Fatalf("Validate() stats = %+v, want %+v", stats, want)
@@ -85,21 +94,22 @@ func TestReadingBundleValidateRejectsBrokenContent(t *testing.T) {
 		{
 			name: "delayed retrieval sooner than a day",
 			mutate: func(bundle *ReadingBundle) {
-				bundle.ReadingGuides[0].Steps[5].DelayedHours = 4
+				steps := bundle.ReadingGuides[0].Steps
+				steps[len(steps)-1].DelayedHours = 4
 			},
 			wantErr: "delayed at least 24 hours",
 		},
 		{
 			name: "rubric weights broken",
 			mutate: func(bundle *ReadingBundle) {
-				bundle.ReadingGuides[0].Rubric.Criteria[0].Weight = 0.5
+				bundle.ReadingGuides[0].Rubric.Criteria[0].Weight = 0.25
 			},
 			wantErr: "sum to 1",
 		},
 	}
 	for _, testCase := range cases {
 		t.Run(testCase.name, func(t *testing.T) {
-			bundle := ExampleIliadBundle()
+			bundle := checkedInIliadBundle(t)
 			testCase.mutate(&bundle)
 			if _, err := bundle.Validate(readingBundleTestClock); err == nil || !strings.Contains(err.Error(), testCase.wantErr) {
 				t.Fatalf("Validate() error = %v, want substring %q", err, testCase.wantErr)
@@ -110,7 +120,7 @@ func TestReadingBundleValidateRejectsBrokenContent(t *testing.T) {
 
 func TestLoadReadingBundleFileIsStrict(t *testing.T) {
 	directory := t.TempDir()
-	valid, err := json.Marshal(ExampleIliadBundle())
+	valid, err := json.Marshal(checkedInIliadBundle(t))
 	if err != nil {
 		t.Fatalf("marshal example bundle: %v", err)
 	}
@@ -140,30 +150,5 @@ func TestLoadReadingBundleFileIsStrict(t *testing.T) {
 	}
 	if _, err := LoadReadingBundleFile(trailingPath); err == nil || !strings.Contains(err.Error(), "trailing") {
 		t.Fatalf("trailing error = %v", err)
-	}
-}
-
-// The checked-in worked example must stay identical to the compiled-in
-// library, so the authoring pipeline documents exactly what the server ships.
-func TestGreatWorksIliadBundleMatchesCompiledExample(t *testing.T) {
-	path := filepath.Join("..", "..", "great-works", "example-iliad", "example-iliad.bundle.json")
-	if os.Getenv("UPDATE_GREAT_WORKS_EXAMPLE") == "1" {
-		data, err := MarshalAuthoredReadingBundle(ExampleIliadBundle())
-		if err != nil {
-			t.Fatalf("MarshalAuthoredReadingBundle() error = %v", err)
-		}
-		if err := os.WriteFile(path, data, 0o644); err != nil {
-			t.Fatalf("write %s: %v", path, err)
-		}
-	}
-	loaded, err := LoadReadingBundleFile(path)
-	if err != nil {
-		t.Fatalf("LoadReadingBundleFile(%s) error = %v", path, err)
-	}
-	if !reflect.DeepEqual(loaded, ExampleIliadBundle()) {
-		t.Fatalf("great-works Iliad bundle has drifted from ExampleIliadBundle(); regenerate with UPDATE_GREAT_WORKS_EXAMPLE=1 go test ./pkg/arisstudy -run TestGreatWorksIliadBundleMatchesCompiledExample")
-	}
-	if _, err := loaded.Validate(readingBundleTestClock); err != nil {
-		t.Fatalf("checked-in bundle Validate() error = %v", err)
 	}
 }

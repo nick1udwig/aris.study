@@ -80,6 +80,5 @@ lints a bundle offline, including verbatim-fidelity checks against
 `serve` idempotently publishes every `*.bundle.json` beneath its
 `--great-works` directory at startup. `add-work` publishes a validated bundle
 to an already-running remote server through the admin routes in dependency
-order. The built-in Iliad example library and
-`great-works/example-iliad/` are held identical by a test, so the worked
-example always matches what the server ships.
+order. The server has no compiled-in Great Works seed; the configured bundle
+directory is the complete source of startup-published reading content.

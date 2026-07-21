@@ -124,5 +124,3 @@ Learner data lives in `.aris.study/aris.study.db`.
 SQLite stores the immutable event log, criterion observations, queues, notes, sessions, problem attempts, tutor chats, content reports, and a transactional learner projection whose knowledge and review clocks are keyed by release-qualified capability.
 
 Repeated localized failures create tracked remediation cases.
-
-

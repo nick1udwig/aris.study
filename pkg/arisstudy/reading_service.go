@@ -77,18 +77,21 @@ func (s Service) validateReadingGuidePlacement(guide ReadingGuide) error {
 		return errors.New("reading guide course, release, and node placement must be supplied together")
 	}
 
-	known, err := s.availableCapabilityRefs()
-	if err != nil {
-		return err
-	}
 	refs := append(append([]CapabilityRef(nil), guide.CapabilityTargets...), guide.PrerequisiteCapabilities...)
 	for _, criterion := range guide.Rubric.Criteria {
 		if criterion.Capability.CourseID != "" {
 			refs = append(refs, criterion.Capability)
 		}
 	}
-	if len(refs) > 0 && (guide.CourseID == "" || guide.NodeID == "") {
+	if len(refs) == 0 {
+		return nil
+	}
+	if guide.CourseID == "" || guide.NodeID == "" {
 		return errors.New("a reading guide with capability evidence requires course and node placement")
+	}
+	known, err := s.availableCapabilityRefs()
+	if err != nil {
+		return err
 	}
 	for _, reference := range refs {
 		if err := validateCapabilityRef(reference); err != nil {
