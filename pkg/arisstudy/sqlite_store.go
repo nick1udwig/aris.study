@@ -17,7 +17,7 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-const sqliteSchemaVersion = 21
+const sqliteSchemaVersion = 22
 const sqlTimeLayout = "2006-01-02T15:04:05.000000000Z07:00"
 
 type storeState struct {
@@ -398,6 +398,26 @@ var sqliteMigrations = map[int][]string{
 		`CREATE INDEX idempotency_updated_idx ON idempotency_records(updated_at)`,
 		`ALTER TABLE events ADD COLUMN operation_id TEXT NOT NULL DEFAULT ''`,
 		`CREATE INDEX events_operation_idx ON events(operation_id) WHERE operation_id <> ''`,
+	},
+	22: {
+		`ALTER TABLE learners ADD COLUMN aggregate_version INTEGER NOT NULL DEFAULT 0`,
+		`ALTER TABLE events ADD COLUMN learner_sequence INTEGER NOT NULL DEFAULT 0`,
+		`WITH sequenced AS (
+			SELECT rowid AS event_rowid,
+				ROW_NUMBER() OVER (PARTITION BY learner_id ORDER BY rowid) AS sequence
+			FROM events WHERE learner_id <> ''
+		)
+		UPDATE events
+		SET learner_sequence = (
+			SELECT sequence FROM sequenced WHERE event_rowid = events.rowid
+		)
+		WHERE learner_id <> ''`,
+		`UPDATE learners
+		SET aggregate_version = COALESCE((
+			SELECT MAX(learner_sequence) FROM events WHERE events.learner_id = learners.id
+		), 0)`,
+		`CREATE UNIQUE INDEX events_learner_sequence_idx
+		ON events(learner_id, learner_sequence) WHERE learner_id <> ''`,
 	},
 }
 
@@ -911,7 +931,7 @@ var sqliteSchemaV1 = []string{
 }
 
 func (s Store) AppendEvent(event Event) error {
-	_, err := s.appendEvent(event, nil, nil)
+	_, err := s.appendEvent(event, nil, nil, nil)
 	return err
 }
 
@@ -919,19 +939,27 @@ func (s Store) AppendEvent(event Event) error {
 // result when capability knowledge, review clocks, or the active queue changed
 // during generation.
 func (s Store) AppendEventIfPlanningVersion(event Event, expected int64) (bool, error) {
-	return s.appendEvent(event, &expected, nil)
+	return s.appendEvent(event, &expected, nil, nil)
+}
+
+func (s Store) AppendEventIfAggregateVersion(event Event, expected int64) (bool, error) {
+	return s.appendEvent(event, nil, &expected, nil)
 }
 
 func (s Store) AppendEventForIdempotency(event Event, operation IdempotencyOperation) error {
-	_, err := s.appendEvent(event, nil, &operation)
+	_, err := s.appendEvent(event, nil, nil, &operation)
 	return err
 }
 
 func (s Store) AppendEventIfPlanningVersionForIdempotency(event Event, expected int64, operation IdempotencyOperation) (bool, error) {
-	return s.appendEvent(event, &expected, &operation)
+	return s.appendEvent(event, &expected, nil, &operation)
 }
 
-func (s Store) appendEvent(event Event, expectedPlanningRevision *int64, operation *IdempotencyOperation) (bool, error) {
+func (s Store) AppendEventIfAggregateVersionForIdempotency(event Event, expected int64, operation IdempotencyOperation) (bool, error) {
+	return s.appendEvent(event, nil, &expected, &operation)
+}
+
+func (s Store) appendEvent(event Event, expectedPlanningRevision, expectedAggregateVersion *int64, operation *IdempotencyOperation) (bool, error) {
 	if event.ID == "" {
 		return false, errors.New("event id is required")
 	}
@@ -940,6 +968,9 @@ func (s Store) appendEvent(event Event, expectedPlanningRevision *int64, operati
 	}
 	if event.At.IsZero() {
 		event.At = time.Now().UTC()
+	}
+	if event.Sequence != 0 {
+		return false, errors.New("event sequence is assigned by the store")
 	}
 	if operation == nil && event.OperationID != "" {
 		return false, errors.New("event operation id requires an idempotency claim")
@@ -970,23 +1001,30 @@ func (s Store) appendEvent(event Event, expectedPlanningRevision *int64, operati
 		return false, err
 	}
 	defer tx.Rollback()
+	var aggregateVersion int64
 	if event.LearnerID != "" {
 		if err := ensureLearnerRow(tx, event.LearnerID, event.At); err != nil {
 			return false, err
 		}
-		if expectedPlanningRevision != nil {
-			var actual int64
-			if err := tx.QueryRow("SELECT planning_revision FROM learners WHERE id = ?", event.LearnerID).Scan(&actual); err != nil {
-				return false, err
-			}
-			if actual != *expectedPlanningRevision {
-				return false, nil
-			}
+		var planningRevision int64
+		if err := tx.QueryRow(
+			"SELECT planning_revision, aggregate_version FROM learners WHERE id = ?", event.LearnerID,
+		).Scan(&planningRevision, &aggregateVersion); err != nil {
+			return false, err
 		}
+		if expectedPlanningRevision != nil && planningRevision != *expectedPlanningRevision {
+			return false, nil
+		}
+		if expectedAggregateVersion != nil && aggregateVersion != *expectedAggregateVersion {
+			return false, nil
+		}
+		event.Sequence = aggregateVersion + 1
 	}
 	if _, err := tx.Exec(`
-		INSERT INTO events(id, event_type, occurred_at, learner_id, course_id, session_id, node_id, operation_id, payload_json)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		INSERT INTO events(
+			id, event_type, occurred_at, learner_id, course_id, session_id, node_id,
+			learner_sequence, operation_id, payload_json
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		event.ID,
 		event.Type,
 		formatSQLTime(event.At),
@@ -994,6 +1032,7 @@ func (s Store) appendEvent(event Event, expectedPlanningRevision *int64, operati
 		event.CourseID,
 		event.SessionID,
 		event.NodeID,
+		event.Sequence,
 		event.OperationID,
 		string(payload),
 	); err != nil {
@@ -1014,6 +1053,22 @@ func (s Store) appendEvent(event Event, expectedPlanningRevision *int64, operati
 			if _, err := tx.Exec("UPDATE learners SET planning_revision = planning_revision + 1 WHERE id = ?", event.LearnerID); err != nil {
 				return false, err
 			}
+		}
+		updated, err := tx.Exec(`
+			UPDATE learners SET aggregate_version = ?
+			WHERE id = ? AND aggregate_version = ?`, event.Sequence, event.LearnerID, aggregateVersion)
+		if err != nil {
+			return false, err
+		}
+		count, err := updated.RowsAffected()
+		if err != nil {
+			return false, err
+		}
+		if count != 1 {
+			if expectedPlanningRevision != nil || expectedAggregateVersion != nil {
+				return false, nil
+			}
+			return false, ErrAggregateVersionConflict
 		}
 	}
 	if err := projectQueryableEvent(tx, event); err != nil {
@@ -1259,35 +1314,48 @@ type sqlReader interface {
 }
 
 func (s Store) Learner(learnerID ID) (LearnerProfile, error) {
-	profile, _, err := s.LearnerWithPlanningVersion(learnerID)
+	profile, _, _, err := s.learnerWithVersions(learnerID)
 	return profile, err
 }
 
 func (s Store) LearnerWithPlanningVersion(learnerID ID) (LearnerProfile, int64, error) {
+	profile, planningRevision, _, err := s.learnerWithVersions(learnerID)
+	return profile, planningRevision, err
+}
+
+func (s Store) LearnerWithAggregateVersion(learnerID ID) (LearnerProfile, int64, error) {
+	profile, _, aggregateVersion, err := s.learnerWithVersions(learnerID)
+	return profile, aggregateVersion, err
+}
+
+func (s Store) learnerWithVersions(learnerID ID) (LearnerProfile, int64, int64, error) {
 	db, err := s.database()
 	if err != nil {
-		return LearnerProfile{}, 0, err
+		return LearnerProfile{}, 0, 0, err
 	}
 	tx, err := db.BeginTx(context.Background(), &sql.TxOptions{ReadOnly: true})
 	if err != nil {
-		return LearnerProfile{}, 0, err
+		return LearnerProfile{}, 0, 0, err
 	}
 	defer tx.Rollback()
 	profile, err := loadLearner(tx, learnerID)
 	if err != nil {
-		return LearnerProfile{}, 0, err
+		return LearnerProfile{}, 0, 0, err
 	}
-	var revision int64
-	err = tx.QueryRow("SELECT planning_revision FROM learners WHERE id = ?", learnerID).Scan(&revision)
+	var planningRevision, aggregateVersion int64
+	err = tx.QueryRow(
+		"SELECT planning_revision, aggregate_version FROM learners WHERE id = ?", learnerID,
+	).Scan(&planningRevision, &aggregateVersion)
 	if errors.Is(err, sql.ErrNoRows) {
-		revision = 0
+		planningRevision = 0
+		aggregateVersion = 0
 	} else if err != nil {
-		return LearnerProfile{}, 0, err
+		return LearnerProfile{}, 0, 0, err
 	}
 	if err := tx.Commit(); err != nil {
-		return LearnerProfile{}, 0, err
+		return LearnerProfile{}, 0, 0, err
 	}
-	return profile, revision, nil
+	return profile, planningRevision, aggregateVersion, nil
 }
 
 func loadLearner(reader sqlReader, learnerID ID) (LearnerProfile, error) {
@@ -1596,7 +1664,7 @@ func (s Store) LoadEvents() ([]Event, error) {
 	if err != nil {
 		return nil, err
 	}
-	return loadEvents(db, "", nil)
+	return loadEvents(db, "", nil, "occurred_at, id")
 }
 
 func (s Store) EventsForLearner(learnerID ID) ([]Event, error) {
@@ -1604,13 +1672,14 @@ func (s Store) EventsForLearner(learnerID ID) ([]Event, error) {
 	if err != nil {
 		return nil, err
 	}
-	return loadEvents(db, "WHERE learner_id = ?", []any{learnerID})
+	return loadEvents(db, "WHERE learner_id = ?", []any{learnerID}, "learner_sequence")
 }
 
-func loadEvents(reader sqlReader, where string, args []any) ([]Event, error) {
+func loadEvents(reader sqlReader, where string, args []any, orderBy string) ([]Event, error) {
 	rows, err := reader.Query(`
-		SELECT id, event_type, occurred_at, learner_id, course_id, session_id, node_id, operation_id, payload_json
-		FROM events `+where+` ORDER BY occurred_at, id`, args...)
+		SELECT id, event_type, occurred_at, learner_id, course_id, session_id, node_id,
+			learner_sequence, operation_id, payload_json
+		FROM events `+where+` ORDER BY `+orderBy, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -1621,7 +1690,7 @@ func loadEvents(reader sqlReader, where string, args []any) ([]Event, error) {
 		var occurredAt, payloadJSON string
 		if err := rows.Scan(
 			&event.ID, &event.Type, &occurredAt, &event.LearnerID, &event.CourseID,
-			&event.SessionID, &event.NodeID, &event.OperationID, &payloadJSON,
+			&event.SessionID, &event.NodeID, &event.Sequence, &event.OperationID, &payloadJSON,
 		); err != nil {
 			return nil, err
 		}
@@ -1842,6 +1911,7 @@ func (s Store) importLegacyEventLog(db *sql.DB) error {
 	defer tx.Rollback()
 	learnerIDs := map[ID]bool{}
 	planningRevisions := map[ID]int64{}
+	aggregateVersions := map[ID]int64{}
 	for _, event := range events {
 		if event.At.IsZero() {
 			event.At = time.Now().UTC()
@@ -1852,6 +1922,8 @@ func (s Store) importLegacyEventLog(db *sql.DB) error {
 		}
 		if event.LearnerID != "" {
 			learnerIDs[event.LearnerID] = true
+			aggregateVersions[event.LearnerID]++
+			event.Sequence = aggregateVersions[event.LearnerID]
 			if eventAffectsQueuePlanning(event.Type) {
 				planningRevisions[event.LearnerID]++
 			}
@@ -1860,10 +1932,12 @@ func (s Store) importLegacyEventLog(db *sql.DB) error {
 			}
 		}
 		if _, err := tx.Exec(`
-			INSERT INTO events(id, event_type, occurred_at, learner_id, course_id, session_id, node_id, operation_id, payload_json)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			INSERT INTO events(
+				id, event_type, occurred_at, learner_id, course_id, session_id, node_id,
+				learner_sequence, operation_id, payload_json
+			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			event.ID, event.Type, formatSQLTime(event.At), event.LearnerID, event.CourseID,
-			event.SessionID, event.NodeID, event.OperationID, string(payload),
+			event.SessionID, event.NodeID, event.Sequence, event.OperationID, string(payload),
 		); err != nil {
 			return fmt.Errorf("import legacy event %q: %w", event.ID, err)
 		}
@@ -1879,7 +1953,10 @@ func (s Store) importLegacyEventLog(db *sql.DB) error {
 		if err := saveLearner(tx, profile, events[0].At); err != nil {
 			return err
 		}
-		if _, err := tx.Exec("UPDATE learners SET planning_revision = ? WHERE id = ?", planningRevisions[learnerID], learnerID); err != nil {
+		if _, err := tx.Exec(`
+			UPDATE learners SET planning_revision = ?, aggregate_version = ? WHERE id = ?`,
+			planningRevisions[learnerID], aggregateVersions[learnerID], learnerID,
+		); err != nil {
 			return err
 		}
 	}

@@ -594,6 +594,7 @@ type Event struct {
 	CourseID    ID        `json:"course_id,omitempty"`
 	SessionID   ID        `json:"session_id,omitempty"`
 	NodeID      ID        `json:"node_id,omitempty"`
+	Sequence    int64     `json:"sequence,omitempty"`
 	OperationID ID        `json:"operation_id,omitempty"`
 	Payload     jsonMap   `json:"payload,omitempty"`
 }

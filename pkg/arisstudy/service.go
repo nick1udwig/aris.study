@@ -81,10 +81,13 @@ type ContentRepository interface {
 type LearnerRepository interface {
 	AppendEvent(event Event) error
 	AppendEventIfPlanningVersion(event Event, expected int64) (bool, error)
+	AppendEventIfAggregateVersion(event Event, expected int64) (bool, error)
 	AppendEventForIdempotency(event Event, operation IdempotencyOperation) error
 	AppendEventIfPlanningVersionForIdempotency(event Event, expected int64, operation IdempotencyOperation) (bool, error)
+	AppendEventIfAggregateVersionForIdempotency(event Event, expected int64, operation IdempotencyOperation) (bool, error)
 	Learner(learnerID ID) (LearnerProfile, error)
 	LearnerWithPlanningVersion(learnerID ID) (LearnerProfile, int64, error)
+	LearnerWithAggregateVersion(learnerID ID) (LearnerProfile, int64, error)
 	ProblemAttemptStats(learnerID, courseID, sessionID, queueID, nodeID ID) (ProblemAttemptStats, error)
 	ProblemAttemptStatsForMode(learnerID, courseID, sessionID, queueID, nodeID ID, practiceMode string) (ProblemAttemptStats, error)
 	ProblemAttemptStatsExcludingMode(learnerID, courseID, sessionID, queueID, nodeID ID, practiceMode string) (ProblemAttemptStats, error)
@@ -117,6 +120,8 @@ type LearnerRepository interface {
 	LoadEvents() ([]Event, error)
 	EventsForLearner(learnerID ID) ([]Event, error)
 }
+
+var ErrAggregateVersionConflict = errors.New("learner aggregate changed while the event was being committed")
 
 // Repository composes immutable content with learner state. RepositorySet lets
 // deployments keep release files while substituting a PostgreSQL-backed

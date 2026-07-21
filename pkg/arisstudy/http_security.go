@@ -367,6 +367,10 @@ func (repository idempotencyEventRepository) AppendEventIfPlanningVersion(event 
 	return repository.Repository.AppendEventIfPlanningVersionForIdempotency(event, expected, repository.operation)
 }
 
+func (repository idempotencyEventRepository) AppendEventIfAggregateVersion(event Event, expected int64) (bool, error) {
+	return repository.Repository.AppendEventIfAggregateVersionForIdempotency(event, expected, repository.operation)
+}
+
 func serviceWithoutIdempotencyOperation(service Service) Service {
 	if repository, ok := service.Store.(idempotencyEventRepository); ok {
 		service.Store = repository.Repository
