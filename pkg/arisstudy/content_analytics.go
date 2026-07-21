@@ -361,6 +361,10 @@ func contentAnalyticsConditions(filter ContentAnalyticsFilter) ([]string, []any)
 		conditions = append(conditions, column+" = ?")
 		args = append(args, value)
 	}
+	if filter.TenantID != "" {
+		conditions = append(conditions, "learner_id IN (SELECT id FROM learners WHERE tenant_id = ?)")
+		args = append(args, filter.TenantID)
+	}
 	if filter.CourseID != "" {
 		add("course_id", filter.CourseID)
 	}

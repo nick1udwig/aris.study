@@ -1278,7 +1278,17 @@ func (api httpAPI) contentAnalytics(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
+	principal, ok := PrincipalFromContext(r.Context())
+	if !ok {
+		writeAuthError(w, http.StatusUnauthorized, ErrUnauthenticated)
+		return
+	}
+	tenantID := principal.TenantID
+	if principal.Role == RoleSystemAdmin {
+		tenantID = ID(strings.TrimSpace(r.URL.Query().Get("tenant")))
+	}
 	metrics, err := api.service.ContentAnalytics(ContentAnalyticsFilter{
+		TenantID: tenantID,
 		CourseID: ID(r.URL.Query().Get("course")), NodeID: ID(r.URL.Query().Get("node")),
 		KnowledgePointID: ID(r.URL.Query().Get("knowledge_point")), ProblemID: ID(r.URL.Query().Get("problem")),
 		ContentVersion: r.URL.Query().Get("content_version"), MinExposures: minExposures, Limit: limit,
@@ -1300,8 +1310,18 @@ func (api httpAPI) contentSignals(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
+	principal, ok := PrincipalFromContext(r.Context())
+	if !ok {
+		writeAuthError(w, http.StatusUnauthorized, ErrUnauthenticated)
+		return
+	}
+	tenantID := principal.TenantID
+	if principal.Role == RoleSystemAdmin {
+		tenantID = ID(strings.TrimSpace(r.URL.Query().Get("tenant")))
+	}
 	signals, err := api.service.ContentSignals(ContentSignalFilter{
-		Kind: ContentSignalKind(r.URL.Query().Get("kind")), CourseID: ID(r.URL.Query().Get("course")),
+		TenantID: tenantID,
+		Kind:     ContentSignalKind(r.URL.Query().Get("kind")), CourseID: ID(r.URL.Query().Get("course")),
 		NodeID: ID(r.URL.Query().Get("node")), KnowledgePointID: ID(r.URL.Query().Get("knowledge_point")),
 		ProblemID: ID(r.URL.Query().Get("problem")), Status: r.URL.Query().Get("status"),
 		ContentVersion: r.URL.Query().Get("content_version"), Limit: limit,
@@ -1330,6 +1350,24 @@ func (api httpAPI) contentReport(w http.ResponseWriter, r *http.Request) {
 	if err := readJSON(r, &payload); err != nil {
 		writeError(w, err)
 		return
+	}
+	principal, ok := PrincipalFromContext(r.Context())
+	if !ok {
+		writeAuthError(w, http.StatusUnauthorized, ErrUnauthenticated)
+		return
+	}
+	if principal.Role != RoleSystemAdmin {
+		signals, err := api.service.ContentSignals(ContentSignalFilter{
+			ID: ID(parts[0]), TenantID: principal.TenantID, Kind: ContentSignalProblemError, Limit: 1,
+		})
+		if err != nil {
+			writeError(w, err)
+			return
+		}
+		if len(signals) != 1 {
+			writeAuthError(w, http.StatusForbidden, errors.New("principal cannot change another tenant's content report"))
+			return
+		}
 	}
 	if err := api.service.ChangeContentReportStatus(ID(parts[0]), payload.Status, payload.Resolution); err != nil {
 		writeError(w, err)

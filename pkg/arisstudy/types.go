@@ -1044,6 +1044,8 @@ type ContentSignal struct {
 }
 
 type ContentSignalFilter struct {
+	ID               ID
+	TenantID         ID
 	Kind             ContentSignalKind
 	CourseID         ID
 	NodeID           ID
@@ -1055,6 +1057,7 @@ type ContentSignalFilter struct {
 }
 
 type ContentAnalyticsFilter struct {
+	TenantID         ID
 	CourseID         ID
 	NodeID           ID
 	KnowledgePointID ID

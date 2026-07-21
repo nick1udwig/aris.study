@@ -124,8 +124,13 @@ func (api httpAPI) authorized(principal Principal, request *http.Request) bool {
 		// enables the tool; it does not relax learner identity or tenant scope.
 	}
 	if strings.HasPrefix(path, "/admin/") || path == "/admin" ||
-		strings.HasPrefix(path, "/analytics/") ||
 		strings.HasPrefix(path, "/content-reports/") || strings.HasPrefix(path, "/remediations/") {
+		return principal.Role == RoleContentAdmin
+	}
+	if path == "/analytics/signals" {
+		return false
+	}
+	if strings.HasPrefix(path, "/analytics/") {
 		return principal.Role == RoleContentAdmin
 	}
 	if request.Method == http.MethodGet && isRawEditionSegmentsRoute(path) {
