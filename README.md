@@ -8,6 +8,7 @@ Inspired by [Math Academy](https://www.mathacademy.com), [aris.study](https://ar
 - The simple frontend minimizes cognitive load and focuses learners on the material,
 - A set of skills enable LLMs to produce high-quality, grounded course content from open source materials (textbooks, etc).
 
+[aris.study](https://aris.study) was coded entirely by GPT-5.6-sol (mostly on max effort).
 
 ## Usage
 
