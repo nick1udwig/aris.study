@@ -143,6 +143,27 @@ func NewRepositorySet(content ContentRepository, learners LearnerRepository) Rep
 	return RepositorySet{ContentRepository: content, LearnerRepository: learners}
 }
 
+type curriculumRepository interface {
+	LoadCurriculum() (map[ID]Course, *CurriculumGraph, error)
+}
+
+// LoadCurriculum preserves an immutable content repository's cached graph when
+// content and learner persistence are composed behind RepositorySet.
+func (repositories RepositorySet) LoadCurriculum() (map[ID]Course, *CurriculumGraph, error) {
+	if loader, ok := repositories.ContentRepository.(curriculumRepository); ok {
+		return loader.LoadCurriculum()
+	}
+	courses, err := repositories.ContentRepository.LoadCourses()
+	if err != nil {
+		return nil, nil, err
+	}
+	curriculum, err := NewCurriculumGraph(courses)
+	if err != nil {
+		return nil, nil, err
+	}
+	return courses, curriculum, nil
+}
+
 type queueCoordinator struct {
 	mu      sync.Mutex
 	filling map[string]bool
@@ -204,6 +225,7 @@ func (s Service) CourseCatalog() ([]Course, error) {
 		return nil, err
 	}
 	for courseIndex := range courses {
+		courses[courseIndex].Nodes = append([]LessonNode(nil), courses[courseIndex].Nodes...)
 		courses[courseIndex].CapabilityEdges = nil
 		courses[courseIndex].MediaAssets = nil
 		courses[courseIndex].Activities = nil
@@ -242,6 +264,9 @@ func (s Service) Evidence(learnerID ID, filter EvidenceFilter) ([]EvidenceObserv
 }
 
 func (s Service) curriculum() (map[ID]Course, *CurriculumGraph, error) {
+	if loader, ok := s.Store.(curriculumRepository); ok {
+		return loader.LoadCurriculum()
+	}
 	courses, err := s.Store.LoadCourses()
 	if err != nil {
 		return nil, nil, err

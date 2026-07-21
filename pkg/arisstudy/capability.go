@@ -120,11 +120,7 @@ func (s Service) encompassingEvidence(
 	if len(source) == 0 {
 		return nil, nil
 	}
-	courses, err := s.Store.LoadCourses()
-	if err != nil {
-		return nil, err
-	}
-	curriculum, err := NewCurriculumGraph(courses)
+	_, curriculum, err := s.curriculum()
 	if err != nil {
 		return nil, err
 	}

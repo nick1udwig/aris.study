@@ -73,13 +73,16 @@ chapter outline would include.
 7. Declare graph schema v3, an immutable `release_id`, authored criteria and
    evidence policy for every assessable capability, and one explicit lesson
    activity per node.
-8. Load the course through aris.study and run tests.
+8. Refresh catalog-manifest schema v4 media hashes, then load the course
+   through aris.study and run tests.
 
 For course JSON:
 
 ```sh
 python3 skills/course-graph-builder/scripts/audit_course_graph.py course.json \
   --min-problems 6 --min-review-problems 2 --strict
+python3 scripts/update_catalog_media_hashes.py --courses course-graphs
+python3 scripts/verify_catalog.py --courses course-graphs
 go run ./cmd/aris.study validate-course --file course.json
 go run ./cmd/aris.study validate-catalog --courses course-graphs
 go test ./...
