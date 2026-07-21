@@ -183,15 +183,24 @@ func TestStudioRunsBoundedCoachRevisionCriticBlindAssessmentAndDelayedTransfer(t
 	if learnerJob := (httpAPI{service: service}).learnerFacingAssessment(storedBlind); learnerJob.Result == nil || learnerJob.FeedbackWithheld {
 		t.Fatalf("blind feedback did not release after transfer: %+v", learnerJob)
 	}
-	transferJob, err := service.QueueAssessment("learner", QueueAssessmentRequest{
-		AttemptID: attempt.ID, ArtifactRevisionID: artifact.Artifact.CurrentRevisionID,
-	})
-	if err != nil || transferJob.Status != AssessmentQueued || transferJob.StageID != transferStageID || transferJob.Kind != assessmentKindStudioTransfer {
-		t.Fatalf("transfer assessment queue = %+v, %v", transferJob, err)
-	}
 	attempt, err = service.CompleteActivityAttempt("learner", attempt.ID)
 	if err != nil || attempt.Status != AttemptCompleted {
 		t.Fatalf("complete studio = %+v, %v", attempt, err)
+	}
+	jobs, err := service.AssessmentJobs("learner")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var transferJob AssessmentJob
+	for _, job := range jobs {
+		if job.AttemptID == attempt.ID && job.StageID == transferStageID {
+			transferJob = job
+			break
+		}
+	}
+	if transferJob.Status != AssessmentQueued || transferJob.Kind != assessmentKindStudioTransfer ||
+		transferJob.ArtifactRevisionID != artifact.Artifact.CurrentRevisionID {
+		t.Fatalf("atomically queued transfer assessment = %+v", transferJob)
 	}
 	transferJob, handled, err = service.RunNextAssessment(context.Background(), "worker")
 	if err != nil || !handled || transferJob.Status != AssessmentCompleted {

@@ -683,7 +683,7 @@ function readingTutorAvailable() {
   if (state.view !== "activity" || state.activeAttempt?.definition?.kind !== "reading" || state.workspacePending) return false;
   const stageState = activityStageState(state.activeAttempt);
   const stage = stageState.stage;
-  return !stageState.complete && Boolean(stage) && !stage.independent && !stage.closed_book
+  return !stageState.terminal && Boolean(stage) && !stage.independent && !stage.closed_book
     && ["orient", "attempt"].includes(stage.kind)
     && !state.readingAnnotationComposer && !state.readingStageResponseOpen;
 }
@@ -2198,6 +2198,9 @@ async function handleClick(event) {
       break;
     case "open-attempt":
       await openActivityAttempt(actionElement.dataset.attemptId || "");
+      break;
+    case "finalize-activity":
+      await finalizeActivityAttempt();
       break;
     case "queue-assessment":
       await queueWorkspaceAssessment();
@@ -3747,26 +3750,19 @@ async function submitWorkspaceResponse(form) {
         artifact_revision_id: artifactRevisionID,
       });
     }
-    if (attempt.definition?.kind === "studio" && stage.kind === "transfer") {
-      state.activeAssessment = await api.queueAssessment(learnerID, {
-        attempt_id: attempt.id,
-        artifact_revision_id: artifactRevisionID,
-      });
-    }
     if (attempt.definition?.kind === "reading" && stage.kind === "reflect") {
       state.activeAssessment = await api.queueAssessment(learnerID, {
         attempt_id: attempt.id,
         artifact_revision_id: artifactRevisionID,
       });
     }
-    if (attempt.definition?.kind === "reading" && stage.kind === "transfer") {
-      state.activeAssessment = await api.queueAssessment(learnerID, {
-        attempt_id: attempt.id,
-        artifact_revision_id: artifactRevisionID,
-      });
-    }
-    if (activityStageState(state.activeAttempt).complete && state.activeAttempt.status !== "completed") {
+    if (activityStageState(state.activeAttempt).readyToFinalize) {
       state.activeAttempt = await api.completeActivityAttempt(learnerID, attempt.id);
+      const assessmentResponse = await api.assessments(learnerID);
+      state.activeAssessment = assessmentForActivityStage(
+        state.activeAttempt,
+        (assessmentResponse?.assessments || []).filter((item) => item.attempt_id === attempt.id),
+      );
     }
     state.activePacket = await loadActivityPacket(state.activeAttempt);
     state.activeArtifact = activityArtifactForStage(state.activeAttempt, state.activeArtifact ? [state.activeArtifact] : []);
@@ -3887,13 +3883,39 @@ function assessmentForActivityStage(attempt, assessments) {
   const jobs = assessments || [];
   if (attempt?.definition?.kind !== "reading") return jobs[0] || null;
   const stageState = activityStageState(attempt);
-  if (stageState.complete) {
+  if (stageState.terminal) {
     return jobs.find((job) => job.kind === "reading_delayed") || jobs.find((job) => job.kind === "reading_after") || null;
   }
   if (stageState.stage?.kind === "transfer") {
     return jobs.find((job) => job.kind === "reading_after") || null;
   }
   return null;
+}
+
+async function finalizeActivityAttempt() {
+  const attempt = state.activeAttempt;
+  if (!attempt || !activityStageState(attempt).readyToFinalize || state.workspacePending) return;
+  state.workspacePending = "finalize-activity";
+  state.workspaceError = "";
+  render();
+  try {
+    state.activeAttempt = await api.completeActivityAttempt(learnerID, attempt.id);
+    const assessmentResponse = await api.assessments(learnerID);
+    state.activeAssessment = assessmentForActivityStage(
+      state.activeAttempt,
+      (assessmentResponse?.assessments || []).filter((item) => item.attempt_id === attempt.id),
+    );
+    state.activePacket = await loadActivityPacket(state.activeAttempt);
+    state.activityAttempts = [
+      state.activeAttempt,
+      ...state.activityAttempts.filter((item) => item.id !== state.activeAttempt.id),
+    ];
+  } catch (error) {
+    state.workspaceError = errorMessage(error);
+  } finally {
+    state.workspacePending = "";
+    render();
+  }
 }
 
 async function queueWorkspaceAssessment() {

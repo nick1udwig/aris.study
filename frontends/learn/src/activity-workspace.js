@@ -144,7 +144,7 @@ export function renderActivityWorkspace({
         </aside>
         <section class="activity-stage-panel" aria-labelledby="activity-stage-title">
           ${error ? `<p class="report-error" role="alert">${escapeHTML(error)}</p>` : ""}
-          ${stageState.complete
+          ${stageState.terminal
             ? renderCompletedWorkspace(attempt, artifact, assessment, pending)
             : renderActiveStage({ attempt, definition, stage, revision, packet, sourceVisible, assessment, guidance, guideStep, annotations, pending })}
         </section>
@@ -191,7 +191,7 @@ function renderReadingWorkspace({
   const readingModalOpen = Boolean(readingAnnotationComposer || readingStageResponseOpen);
   let content;
 
-  if (stageState.complete) {
+  if (stageState.terminal) {
     content = `<section class="reading-state-page reading-complete-page">${renderCompletedWorkspace(attempt, artifact, assessment, pending)}</section>`;
   } else if (delayed) {
     content = `<section class="reading-state-page" aria-labelledby="activity-stage-title">
@@ -210,14 +210,14 @@ function renderReadingWorkspace({
     ${showAppNavigation ? `<button class="reading-back-button" data-action="activities" type="button" aria-label="Back to Workspaces" ${readingModalOpen ? "inert" : ""}>${backArrowIcon()}</button>` : ""}
     <div class="reading-progress-shell">
       <div class="reading-progress-track" role="progressbar" aria-label="Reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${stageState.percent}"><span style="--reading-progress: ${stageState.percent}%"></span></div>
-      <span>${stageState.complete ? "Complete" : `Step ${stageState.index + 1} of ${stageState.stages.length}`}</span>
+      <span>${stageState.complete ? "Complete" : stageState.readyToFinalize ? "Ready to finish" : `Step ${stageState.index + 1} of ${stageState.stages.length}`}</span>
     </div>
     <main class="reading-room-main" id="main-content" ${readingModalOpen ? "inert" : ""}>
       ${error ? `<p class="reading-room-error report-error" role="alert">${escapeHTML(error)}</p>` : ""}
       ${content}
     </main>
-    ${!stageState.complete && !delayed && hasTextPage && !readingModalOpen ? renderFloatingReadingPrompt({ stage, guideStep, annotationCount, requiredAnnotations, position: readingPromptPosition, collapsed: readingPromptCollapsed }) : ""}
-    ${!stageState.complete && !delayed && stage?.requires_artifact && !readingModalOpen ? renderReadingResponseControls({ attempt, stage, revision, assessment, packet, guideStep, annotations, sourceVisible, pending, open: readingResponseOpen, draft: readingStageResponseDraft, feedback: readingStageFeedback }) : ""}
+    ${!stageState.terminal && !delayed && hasTextPage && !readingModalOpen ? renderFloatingReadingPrompt({ stage, guideStep, annotationCount, requiredAnnotations, position: readingPromptPosition, collapsed: readingPromptCollapsed }) : ""}
+    ${!stageState.terminal && !delayed && stage?.requires_artifact && !readingModalOpen ? renderReadingResponseControls({ attempt, stage, revision, assessment, packet, guideStep, annotations, sourceVisible, pending, open: readingResponseOpen, draft: readingStageResponseDraft, feedback: readingStageFeedback }) : ""}
     ${readingAnnotationComposer ? renderReadingAnnotationComposer(readingAnnotationComposer, pending) : ""}
     ${readingStageResponseOpen ? renderReadingStageResponse({ stage, guideStep, packet, annotations, draft: readingStageResponseDraft, feedback: readingStageFeedback, pending, error, animate: readingStageResponseAnimate }) : ""}
   </div>`;
@@ -561,11 +561,13 @@ export function readingSelectionOffsets(container, selection = globalThis.getSel
 
 function renderCompletedWorkspace(attempt, artifact, assessment, pending) {
   const revision = currentArtifactRevision(artifact);
+  const finalized = attempt?.status === "completed";
+  const managedAssessment = ["studio", "reading"].includes(attempt?.definition?.kind);
   return `<div class="workspace-complete">
-    <p class="kicker">Stages complete</p><h1 id="activity-stage-title">Your work is preserved</h1>
-    <p>The artifact and its revision history remain separate from coaching and assessment.</p>
+    <p class="kicker">Stages complete</p><h1 id="activity-stage-title">${finalized ? "Your work is preserved" : "Ready to finish"}</h1>
+    <p>${finalized ? "The artifact and its revision history remain separate from coaching and assessment." : "Your final response is saved. Finish the activity to preserve completion and queue its required assessment together."}</p>
     ${revision ? `<article class="artifact-preview"><p class="kicker">Current revision · ${escapeHTML(revision.content_hash?.slice(0, 10) || "saved")}</p><p>${escapeHTML(revision.body)}</p></article>` : ""}
-    ${assessment ? `<div class="assessment-status" role="status"><strong>${escapeHTML(String(assessment.status || "queued").replaceAll("_", " "))}</strong><span>${escapeHTML(assessment.feedback_withheld ? "Feedback is sealed until delayed transfer." : assessment.result?.summary || assessment.error || "Assessment is waiting in the durable queue.")}</span></div>` : revision ? `<button class="button primary-button" data-action="queue-assessment" type="button" ${pending ? "disabled" : ""}>${pending === "queue-assessment" ? "Submitting…" : "Submit for assessment"}</button>` : ""}
+    ${!finalized ? `<button class="button primary-button" data-action="finalize-activity" type="button" ${pending ? "disabled" : ""}>${pending === "finalize-activity" ? "Finishing…" : "Finish activity"}</button>` : assessment ? `<div class="assessment-status" role="status"><strong>${escapeHTML(String(assessment.status || "queued").replaceAll("_", " "))}</strong><span>${escapeHTML(assessment.feedback_withheld ? "Feedback is sealed until delayed transfer." : assessment.result?.summary || assessment.error || "Assessment is waiting in the durable queue.")}</span></div>` : managedAssessment ? `<button class="button" data-action="refresh-assessment" type="button" ${pending ? "disabled" : ""}>${pending === "refresh-assessment" ? "Checking…" : "Check assessment queue"}</button>` : revision ? `<button class="button primary-button" data-action="queue-assessment" type="button" ${pending ? "disabled" : ""}>${pending === "queue-assessment" ? "Submitting…" : "Submit for assessment"}</button>` : ""}
   </div>`;
 }
 

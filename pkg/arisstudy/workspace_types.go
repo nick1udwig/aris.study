@@ -209,7 +209,8 @@ type ActivityStageSubmittedPayload struct {
 }
 
 type ActivityAttemptCompletedPayload struct {
-	AttemptID ID `json:"attempt_id"`
+	AttemptID      ID              `json:"attempt_id"`
+	AssessmentJobs []AssessmentJob `json:"assessment_jobs,omitempty"`
 }
 
 type ArtifactRevisionCreatedPayload struct {

@@ -428,7 +428,7 @@ func (s Service) ReadingAnnotations(learnerID, attemptID ID) ([]ReadingAnnotatio
 	return s.Store.ReadingAnnotations(learnerID, attemptID)
 }
 
-func (s Service) validateReadingAssessmentRequest(attempt ActivityAttempt, revisionID ID) (string, error) {
+func (s Service) validateReadingAssessmentRequest(attempt ActivityAttempt, revisionID ID, allowExisting bool) (string, error) {
 	guide, err := s.Store.ReadingGuideByActivity(attempt.ActivityID, attempt.ActivityVersion)
 	if err != nil {
 		return "", err
@@ -479,54 +479,18 @@ func (s Service) validateReadingAssessmentRequest(attempt ActivityAttempt, revis
 			return "", errors.New("delayed reading retrieval requires a new independent artifact, not a revision of the after-reading response")
 		}
 	}
-	jobs, err := s.Store.AssessmentJobs(attempt.LearnerID)
-	if err != nil {
-		return "", err
-	}
-	for _, job := range jobs {
-		if job.AttemptID == attempt.ID && job.ArtifactRevisionID == revisionID && job.StageID == step.ID && job.Status != AssessmentFailed {
-			return "", errors.New("this reading artifact already has an assessment job")
+	if !allowExisting {
+		jobs, err := s.Store.AssessmentJobs(attempt.LearnerID)
+		if err != nil {
+			return "", err
+		}
+		for _, job := range jobs {
+			if job.AttemptID == attempt.ID && job.ArtifactRevisionID == revisionID && job.StageID == step.ID && job.Status != AssessmentFailed {
+				return "", errors.New("this reading artifact already has an assessment job")
+			}
 		}
 	}
 	return expectedKind, nil
-}
-
-func (s Service) validateReadingAssessmentsQueued(attempt ActivityAttempt, submissions []StageSubmission) error {
-	guide, err := s.Store.ReadingGuideByActivity(attempt.ActivityID, attempt.ActivityVersion)
-	if err != nil {
-		return err
-	}
-	jobs, err := s.Store.AssessmentJobs(attempt.LearnerID)
-	if err != nil {
-		return err
-	}
-	for _, step := range guide.Steps {
-		if !step.Assess {
-			continue
-		}
-		var revisionID ID
-		for _, submission := range submissions {
-			if submission.StageID == step.ID {
-				revisionID = submission.ArtifactRevisionID
-			}
-		}
-		expectedKind := assessmentKindReadingAfter
-		if step.Phase == ReadingDelayed {
-			expectedKind = assessmentKindReadingDelayed
-		}
-		queued := false
-		for _, job := range jobs {
-			if job.AttemptID == attempt.ID && job.ArtifactRevisionID == revisionID &&
-				job.StageID == step.ID && job.Kind == expectedKind && job.Status != AssessmentFailed {
-				queued = true
-				break
-			}
-		}
-		if revisionID == "" || !queued {
-			return fmt.Errorf("reading step %q must be queued for source-aware assessment before completion", step.ID)
-		}
-	}
-	return nil
 }
 
 func (s Service) ReadingRecommendations(learnerID ID) (ReadingRecommendationSet, error) {

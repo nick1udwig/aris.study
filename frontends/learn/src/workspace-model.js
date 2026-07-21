@@ -3,12 +3,17 @@ export function activityStageState(attempt) {
   const stages = Array.isArray(attempt?.definition?.stages) ? attempt.definition.stages : [];
   const rawIndex = Number(attempt?.current_stage_index || 0);
   const index = Math.max(0, Math.min(rawIndex, stages.length));
+  const complete = attempt?.status === "completed";
+  const stagesComplete = index >= stages.length;
   return {
     stages,
     index,
     stage: index < stages.length ? stages[index] : null,
-    complete: attempt?.status === "completed" || index >= stages.length,
-    percent: stages.length ? Math.round((index / stages.length) * 100) : 0,
+    complete,
+    stagesComplete,
+    terminal: complete || stagesComplete,
+    readyToFinalize: !complete && attempt?.status === "active" && stagesComplete,
+    percent: complete ? 100 : stages.length ? Math.round((index / stages.length) * 100) : 0,
   };
 }
 
