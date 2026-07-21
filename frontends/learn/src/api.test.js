@@ -20,3 +20,47 @@ test("next work item is requested as an idempotent mutation", async () => {
   assert.ok(captured.options.headers.get("Idempotency-Key"));
   assert.equal(captured.options.credentials, "same-origin");
 });
+
+test("an ambiguous mutation retry reuses its idempotency key", async () => {
+  const originalFetch = globalThis.fetch;
+  const keys = [];
+  let attempt = 0;
+  globalThis.fetch = async (_path, options) => {
+    keys.push(options.headers.get("Idempotency-Key"));
+    attempt += 1;
+    if (attempt === 1) {
+      throw new TypeError("connection closed before a response arrived");
+    }
+    return new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  try {
+    await assert.rejects(api.next("retry-learner", "retry-course"), /connection closed/);
+    await api.next("retry-learner", "retry-course");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+  assert.equal(keys.length, 2);
+  assert.ok(keys[0]);
+  assert.equal(keys[1], keys[0]);
+});
+
+test("a mutation retry after a server failure reuses its idempotency key", async () => {
+  const originalFetch = globalThis.fetch;
+  const keys = [];
+  globalThis.fetch = async (_path, options) => {
+    keys.push(options.headers.get("Idempotency-Key"));
+    const status = keys.length === 1 ? 500 : 200;
+    return new Response(status === 500 ? '{"error":"response persistence failed"}' : "{}", {
+      status,
+      headers: { "Content-Type": "application/json" },
+    });
+  };
+  try {
+    await assert.rejects(api.next("server-retry-learner", "server-retry-course"), /response persistence failed/);
+    await api.next("server-retry-learner", "server-retry-course");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+  assert.equal(keys.length, 2);
+  assert.equal(keys[1], keys[0]);
+});

@@ -3,7 +3,9 @@ package arisstudy
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -58,7 +60,7 @@ func (api httpAPI) protect(next http.Handler) http.Handler {
 			next.ServeHTTP(writer, request)
 			return
 		}
-		api.serveIdempotently(next, writer, request, principal)
+		api.serveIdempotently(writer, request, principal)
 	})
 }
 
@@ -270,7 +272,7 @@ func isMutation(method string) bool {
 
 const maximumIdempotentRequestBody = 8 << 20
 
-func (api httpAPI) serveIdempotently(next http.Handler, writer http.ResponseWriter, request *http.Request, principal Principal) {
+func (api httpAPI) serveIdempotently(writer http.ResponseWriter, request *http.Request, principal Principal) {
 	keys := request.Header.Values("Idempotency-Key")
 	if len(keys) != 1 || strings.TrimSpace(keys[0]) == "" {
 		writeAuthError(writer, http.StatusPreconditionRequired, errors.New("Idempotency-Key is required for mutations"))
@@ -297,7 +299,12 @@ func (api httpAPI) serveIdempotently(next http.Handler, writer http.ResponseWrit
 	identity, _ := json.Marshal(principal)
 	identityDigest := sha256.Sum256(identity)
 	scope := hex.EncodeToString(identityDigest[:]) + "|" + request.Method + "|" + request.URL.Path
-	stored, claimed, err := api.service.Store.ClaimIdempotency(scope, key, requestHash, api.service.now())
+	claimToken, err := newIdempotencyClaimToken()
+	if err != nil {
+		writeAuthError(writer, http.StatusInternalServerError, err)
+		return
+	}
+	stored, claimed, err := api.service.Store.ClaimIdempotency(scope, key, requestHash, claimToken, api.service.now())
 	if err != nil {
 		status := http.StatusConflict
 		if !errors.Is(err, ErrIdempotencyConflict) && !errors.Is(err, ErrIdempotencyPending) {
@@ -315,9 +322,19 @@ func (api httpAPI) serveIdempotently(next http.Handler, writer http.ResponseWrit
 	}
 
 	capture := &idempotencyResponseWriter{header: make(http.Header), status: http.StatusOK}
-	next.ServeHTTP(capture, request)
+	if api.routeFactory == nil {
+		writeAuthError(writer, http.StatusInternalServerError, errors.New("idempotent route factory is unavailable"))
+		return
+	}
+	operation := IdempotencyOperation{
+		ID: idempotencyOperationID(scope, key), Scope: scope, Key: key,
+		RequestHash: requestHash, ClaimToken: claimToken,
+	}
+	operationService := api.service
+	operationService.Store = idempotencyEventRepository{Repository: api.service.Store, operation: operation}
+	api.routeFactory(operationService).ServeHTTP(capture, request)
 	if capture.status >= http.StatusInternalServerError {
-		_ = api.service.Store.ReleaseIdempotency(scope, key, requestHash)
+		_ = api.service.Store.SealIdempotency(scope, key, requestHash, claimToken, api.service.now())
 	} else {
 		result := IdempotencyResult{
 			StatusCode: capture.status,
@@ -325,8 +342,8 @@ func (api httpAPI) serveIdempotently(next http.Handler, writer http.ResponseWrit
 			Body:       append([]byte(nil), capture.body.Bytes()...),
 			Completed:  true,
 		}
-		if err := api.service.Store.CompleteIdempotency(scope, key, requestHash, result, api.service.now()); err != nil {
-			_ = api.service.Store.ReleaseIdempotency(scope, key, requestHash)
+		if err := api.service.Store.CompleteIdempotency(scope, key, requestHash, claimToken, result, api.service.now()); err != nil {
+			_ = api.service.Store.SealIdempotency(scope, key, requestHash, claimToken, api.service.now())
 			api.service.Logger.Errorf("persist idempotent response scope=%s key=%s error=%v", scope, key, err)
 			writeAuthError(writer, http.StatusInternalServerError, errors.New("could not persist idempotent response"))
 			return
@@ -335,6 +352,34 @@ func (api httpAPI) serveIdempotently(next http.Handler, writer http.ResponseWrit
 	copyReplayHeaders(writer.Header(), capture.header)
 	writer.WriteHeader(capture.status)
 	_, _ = writer.Write(capture.body.Bytes())
+}
+
+type idempotencyEventRepository struct {
+	Repository
+	operation IdempotencyOperation
+}
+
+func (repository idempotencyEventRepository) AppendEvent(event Event) error {
+	return repository.Repository.AppendEventForIdempotency(event, repository.operation)
+}
+
+func (repository idempotencyEventRepository) AppendEventIfPlanningVersion(event Event, expected int64) (bool, error) {
+	return repository.Repository.AppendEventIfPlanningVersionForIdempotency(event, expected, repository.operation)
+}
+
+func serviceWithoutIdempotencyOperation(service Service) Service {
+	if repository, ok := service.Store.(idempotencyEventRepository); ok {
+		service.Store = repository.Repository
+	}
+	return service
+}
+
+func newIdempotencyClaimToken() (string, error) {
+	data := make([]byte, 32)
+	if _, err := rand.Read(data); err != nil {
+		return "", fmt.Errorf("generate idempotency claim token: %w", err)
+	}
+	return base64.RawURLEncoding.EncodeToString(data), nil
 }
 
 func (api httpAPI) securityHeaders(next http.Handler) http.Handler {
