@@ -5,6 +5,7 @@ const backend = process.env.ARISTUTOR_API || "http://127.0.0.1:8080";
 export default defineConfig({
   server: {
     proxy: {
+      "/auth": backend,
       "/catalog": backend,
       "/courses": backend,
       "/learners": backend,
@@ -21,6 +22,7 @@ export default defineConfig({
   },
   preview: {
     proxy: {
+      "/auth": backend,
       "/catalog": backend,
       "/courses": backend,
       "/learners": backend,

@@ -1,0 +1,54 @@
+import { expect, test } from "@playwright/test";
+
+test("the front page signs in with a browser-hashed password", async ({ page }) => {
+  let loggedIn = false;
+  let loginBody = null;
+  const authenticatedResponses = new Map([
+    ["/catalog", []],
+    ["/runtime-config", {}],
+    ["/learners/learner", { learner_id: "learner", capability_state: {}, queues: {}, rewards: {}, metadata: {} }],
+    ["/learners/learner/today", { items: [], alternatives: [], explanation: "Choose a course to continue." }],
+    ["/learners/learner/weekly-outlook", { remaining_minutes: 0 }],
+    ["/learners/learner/learning-contract", {}],
+    ["/activities", { activities: [] }],
+    ["/learners/learner/activity-attempts", { attempts: [] }],
+    ["/works", { works: [] }],
+    ["/reading-guides", { reading_guides: [] }],
+    ["/learners/learner/reading-recommendations", {}],
+  ]);
+
+  await page.route("**/*", async (route) => {
+    const request = route.request();
+    const pathname = new URL(request.url()).pathname;
+    if (pathname === "/auth/session") {
+      await route.fulfill(loggedIn
+        ? { json: { username: "learner", learner_id: "learner" } }
+        : { status: 401, json: { error: "authentication required" } });
+      return;
+    }
+    if (pathname === "/auth/login") {
+      loginBody = request.postDataJSON();
+      loggedIn = true;
+      await route.fulfill({ json: { username: "learner", learner_id: "learner" } });
+      return;
+    }
+    const response = authenticatedResponses.get(pathname);
+    if (response !== undefined) {
+      await route.fulfill({ json: response });
+      return;
+    }
+    await route.continue();
+  });
+
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Open your learning desk." })).toBeVisible();
+  await page.getByLabel("Username").fill("learner");
+  await page.getByLabel("Password").fill("secret");
+  await page.getByRole("button", { name: "Sign in" }).click();
+
+  await expect(page.getByRole("heading", { name: /minutes, chosen across your learning/i })).toBeVisible();
+  expect(loginBody).toEqual({
+    username: "learner",
+    password_hash: "2bb80d537b1da3e38bd30361aa855686bde0eacd7162fef6a25fe97bf527a25b",
+  });
+});

@@ -26,6 +26,7 @@ type Service struct {
 	ActivityAssessor ActivityAssessor
 	FreshItems       *FreshItemRuntime
 	Authenticator    Authenticator
+	Sessions         *SessionAuthenticator
 	Clock            timeProvider
 	Logger           Logger
 	DebugUI          bool

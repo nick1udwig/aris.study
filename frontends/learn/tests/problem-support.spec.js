@@ -40,6 +40,7 @@ test("a stuck learner can scaffold, review the idea, and switch to an equivalent
   const assistanceRequests = [];
   let deferredRequest = null;
   const responses = new Map([
+	["/auth/session", { username: "learner", learner_id: "learner" }],
     ["/catalog", [course]],
     ["/runtime-config", {}],
     ["/learners/learner", {

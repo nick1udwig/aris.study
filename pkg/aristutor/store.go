@@ -43,10 +43,14 @@ func NewStoreWithCourseRoot(root, courseRoot string) Store {
 }
 
 func (s Store) Ensure() error {
-	for _, dir := range []string{s.Root, s.CourseRoot} {
-		if err := os.MkdirAll(dir, 0o755); err != nil {
-			return err
-		}
+	if err := os.MkdirAll(s.Root, 0o700); err != nil {
+		return err
+	}
+	if err := os.Chmod(s.Root, 0o700); err != nil {
+		return err
+	}
+	if err := os.MkdirAll(s.CourseRoot, 0o755); err != nil {
+		return err
 	}
 	return s.ensureDatabase()
 }

@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 )
 
@@ -23,6 +24,11 @@ func (api httpAPI) protect(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		if isPublicRequest(request) {
 			next.ServeHTTP(writer, request)
+			return
+		}
+		writer.Header().Set("Cache-Control", "no-store")
+		if isMutation(request.Method) && !requestOriginAllowed(request) {
+			writeAuthError(writer, http.StatusForbidden, errors.New("request origin is not allowed"))
 			return
 		}
 		if api.service.Authenticator == nil {
@@ -52,6 +58,10 @@ func (api httpAPI) protect(next http.Handler) http.Handler {
 }
 
 func isPublicRequest(request *http.Request) bool {
+	switch request.URL.Path {
+	case "/auth/login", "/auth/logout", "/auth/session":
+		return true
+	}
 	if request.Method == http.MethodGet || request.Method == http.MethodHead {
 		switch {
 		case request.URL.Path == "/healthz", request.URL.Path == "/runtime-config", request.URL.Path == "/catalog":
@@ -69,7 +79,7 @@ func isPublicRequest(request *http.Request) bool {
 
 func isAPIRoute(path string) bool {
 	for _, prefix := range []string{
-		"/healthz", "/runtime-config", "/catalog", "/courses", "/learners/",
+		"/healthz", "/runtime-config", "/auth/", "/catalog", "/courses", "/learners/",
 		"/events", "/analytics/", "/content-reports/", "/debug/", "/admin/",
 		"/remediations/",
 		"/activity-attempts", "/works", "/source-packets", "/activities", "/reading-guides", "/artifacts", "/dialogues", "/assessments",
@@ -85,6 +95,9 @@ func (api httpAPI) authorized(principal Principal, request *http.Request) bool {
 	path := request.URL.Path
 	if principal.Role == RoleSystemAdmin {
 		return true
+	}
+	if path == "/admin/learners" {
+		return false
 	}
 	if strings.HasPrefix(path, "/debug/") {
 		return principal.Role == RoleContentAdmin || (api.service.DebugUI && principal.Role == RoleLearner)
@@ -138,6 +151,21 @@ func (api httpAPI) authorized(principal Principal, request *http.Request) bool {
 		return request.Method == http.MethodGet && api.principalTenantOwnsLearner(principal, learnerID)
 	}
 	return false
+}
+
+// Requests without Origin are non-browser clients. Browsers that do provide
+// Origin must match the request host, which complements SameSite cookies and
+// blocks same-site cross-origin mutation attempts from sibling hosts.
+func requestOriginAllowed(request *http.Request) bool {
+	origin := strings.TrimSpace(request.Header.Get("Origin"))
+	if origin == "" {
+		return true
+	}
+	parsed, err := url.Parse(origin)
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.User != nil {
+		return false
+	}
+	return strings.EqualFold(parsed.Host, request.Host)
 }
 
 func isLearnerDebugRoute(path string) bool {

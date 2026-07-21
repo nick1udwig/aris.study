@@ -79,10 +79,7 @@ func run(args []string) error {
 	case "learner-trajectory", "trajectory":
 		return learnerTrajectoryCommand(args[1:])
 	case "create-learner":
-		if len(args) < 2 {
-			return fmt.Errorf("usage: aristutor create-learner <learner-id>")
-		}
-		return postJSON(args[2:], "/learners/"+args[1], nil)
+		return createLearner(args[1:])
 	case "profile", "status":
 		if len(args) < 2 {
 			return fmt.Errorf("usage: aristutor status <learner-id>")
@@ -253,6 +250,7 @@ func serve(args []string) error {
 	graphViewer := fs.Bool("graph-viewer", false, "run the development course graph viewer")
 	webDir := fs.String("web-dir", "frontends/learn", "learner frontend directory; empty disables web serving")
 	authConfig := fs.String("auth-config", "", "static bearer-token configuration file (required)")
+	secureCookies := fs.Bool("secure-cookies", false, "mark login cookies Secure; required when serving through HTTPS")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -269,9 +267,11 @@ func serve(args []string) error {
 		return fmt.Errorf("load auth config: %w", err)
 	}
 	store := aristutor.NewStoreWithCourseRoot(*data, *coursesDir)
+	sessions := aristutor.NewSessionAuthenticator(store, *secureCookies)
 	planner := aristutor.CodexAppServerPlanner{Bin: *codexBin, Model: *model, Effort: *effort, Logger: logger}
 	service := aristutor.NewService(store, planner)
-	service.Authenticator = authenticator
+	service.Sessions = sessions
+	service.Authenticator = aristutor.CompositeAuthenticator{sessions, authenticator}
 	service.Evaluator = aristutor.CodexAppServerEvaluator{Bin: *codexBin, Model: *tutorModel, Effort: *tutorEffort, Logger: logger}
 	service.Tutor = aristutor.CodexAppServerTutor{Bin: *codexBin, Model: *tutorModel, Effort: *tutorEffort, Logger: logger}
 	service.StudioGuide = aristutor.CodexStudioGuide{Bin: *codexBin, Model: *tutorModel, Effort: *tutorEffort, Logger: logger}
@@ -332,7 +332,10 @@ func serve(args []string) error {
 	logger.Infof("aristutor backend listening addr=http://%s data=%s courses=%s log_level=%s", *addr, *data, *coursesDir, *logLevel)
 	logger.Infof("codex app-server bin=%s planner_model=%s planner_effort=%s tutor_evaluator_model=%s tutor_evaluator_effort=%s", *codexBin, *model, *effort, *tutorModel, *tutorEffort)
 	logger.Infof("debug UI enabled=%t", *debugUI)
-	logger.Infof("authentication enabled config=%s", *authConfig)
+	logger.Infof("authentication enabled cookie_secure=%t operational_config=%s", *secureCookies, *authConfig)
+	if !*secureCookies {
+		logger.Warnf("session cookies are not Secure; use this setting only for loopback HTTP development")
+	}
 	if *webDir != "" {
 		logger.Infof("frontend: http://%s directory=%s", *addr, *webDir)
 	}
@@ -1092,6 +1095,19 @@ func postJSON(args []string, path string, body []byte) error {
 		return err
 	}
 	return requestJSON(http.MethodPost, *api, path, body)
+}
+
+func createLearner(args []string) error {
+	if len(args) < 2 {
+		return errors.New("usage: aristutor create-learner <username> <password-sha256> [--api URL]")
+	}
+	payload, err := json.Marshal(map[string]string{
+		"username": args[0], "password_hash": args[1],
+	})
+	if err != nil {
+		return err
+	}
+	return postJSON(args[2:], "/admin/learners", payload)
 }
 
 func requestJSON(method, api, path string, body []byte) error {
@@ -1948,7 +1964,7 @@ course:
   learner-trajectory --file f [--api URL] [--json-out report.json]
 
 learner:
-  create-learner <id>   create/log a learner
+  create-learner <username> <password-sha256>   create a learner login (system admin)
   status <id>           show learner profile
   recent <id> <course>  show most recent queue
   work <id> <course>    progress through the next queue item interactively
