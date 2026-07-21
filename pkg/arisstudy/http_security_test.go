@@ -73,6 +73,102 @@ func TestRawEventStreamRequiresSystemAdmin(t *testing.T) {
 	}
 }
 
+func TestContentAnalyticsAreTenantScopedAndRawSignalsRequireSystemAdmin(t *testing.T) {
+	service := NewService(newTestStore(t), stubPlanner{})
+	for _, learner := range []struct {
+		id, tenant, message string
+	}{
+		{id: "ada", tenant: "school-one", message: "school-one-private-report"},
+		{id: "grace", tenant: "school-two", message: "school-two-private-report"},
+	} {
+		if _, err := service.CreateLearnerInTenant(ID(learner.id), ID(learner.tenant)); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := service.ReportPageWithID(PageReport{
+			LearnerID: ID(learner.id), CourseID: "tmaw", NodeID: "active-learning",
+			KnowledgePointID: "active-learning-core", ProblemID: "active-learning-core-mc1",
+			PageKind: "problem", Message: learner.message,
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	service.Authenticator = testAuthenticator(t)
+	handler := NewHTTPHandler(service)
+
+	aggregate := httptest.NewRecorder()
+	handler.ServeHTTP(aggregate, authenticatedRequest(
+		http.MethodGet, "/analytics/content?course=tmaw", nil, testContentAdminToken, "",
+	))
+	if aggregate.Code != http.StatusOK {
+		t.Fatalf("content-admin aggregate = %d %s", aggregate.Code, aggregate.Body.String())
+	}
+	var aggregatePayload struct {
+		Metrics []ContentMetric `json:"metrics"`
+	}
+	if err := json.Unmarshal(aggregate.Body.Bytes(), &aggregatePayload); err != nil {
+		t.Fatal(err)
+	}
+	if len(aggregatePayload.Metrics) != 1 || aggregatePayload.Metrics[0].Learners != 1 || aggregatePayload.Metrics[0].Reports != 1 {
+		t.Fatalf("tenant-scoped aggregate = %+v", aggregatePayload.Metrics)
+	}
+
+	rawDenied := httptest.NewRecorder()
+	handler.ServeHTTP(rawDenied, authenticatedRequest(
+		http.MethodGet, "/analytics/signals", nil, testContentAdminToken, "",
+	))
+	if rawDenied.Code != http.StatusForbidden || strings.Contains(rawDenied.Body.String(), "private-report") {
+		t.Fatalf("content-admin raw signals = %d %s", rawDenied.Code, rawDenied.Body.String())
+	}
+
+	rawGlobal := httptest.NewRecorder()
+	handler.ServeHTTP(rawGlobal, authenticatedRequest(
+		http.MethodGet, "/analytics/signals", nil, testSystemToken, "",
+	))
+	if rawGlobal.Code != http.StatusOK || !strings.Contains(rawGlobal.Body.String(), "school-one-private-report") ||
+		!strings.Contains(rawGlobal.Body.String(), "school-two-private-report") {
+		t.Fatalf("system-admin global signals = %d %s", rawGlobal.Code, rawGlobal.Body.String())
+	}
+
+	rawTenant := httptest.NewRecorder()
+	handler.ServeHTTP(rawTenant, authenticatedRequest(
+		http.MethodGet, "/analytics/signals?tenant=school-one", nil, testSystemToken, "",
+	))
+	if rawTenant.Code != http.StatusOK || !strings.Contains(rawTenant.Body.String(), "school-one-private-report") ||
+		strings.Contains(rawTenant.Body.String(), "school-two-private-report") {
+		t.Fatalf("system-admin tenant signals = %d %s", rawTenant.Code, rawTenant.Body.String())
+	}
+
+	signals, err := service.ContentSignals(ContentSignalFilter{Kind: ContentSignalProblemError})
+	if err != nil || len(signals) != 2 {
+		t.Fatalf("report fixtures = %+v, %v", signals, err)
+	}
+	var ownReport, foreignReport ID
+	for _, signal := range signals {
+		switch signal.LearnerID {
+		case "ada":
+			ownReport = signal.ID
+		case "grace":
+			foreignReport = signal.ID
+		}
+	}
+	foreignUpdate := httptest.NewRecorder()
+	handler.ServeHTTP(foreignUpdate, authenticatedRequest(
+		http.MethodPatch, "/content-reports/"+string(foreignReport),
+		bytes.NewBufferString(`{"status":"investigating"}`), testContentAdminToken, "foreign-report-update",
+	))
+	if foreignUpdate.Code != http.StatusForbidden {
+		t.Fatalf("cross-tenant report update = %d %s", foreignUpdate.Code, foreignUpdate.Body.String())
+	}
+	ownUpdate := httptest.NewRecorder()
+	handler.ServeHTTP(ownUpdate, authenticatedRequest(
+		http.MethodPatch, "/content-reports/"+string(ownReport),
+		bytes.NewBufferString(`{"status":"investigating"}`), testContentAdminToken, "own-report-update",
+	))
+	if ownUpdate.Code != http.StatusOK {
+		t.Fatalf("same-tenant report update = %d %s", ownUpdate.Code, ownUpdate.Body.String())
+	}
+}
+
 func TestLearnerCannotFetchRawEditionSegments(t *testing.T) {
 	service := NewService(newTestStore(t), stubPlanner{})
 	if _, err := service.CreateLearnerInTenant("ada", "school-one"); err != nil {

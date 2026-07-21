@@ -123,6 +123,11 @@ Roles are:
 - `system_admin`: full operational access, including learner account creation
   and the global raw event stream.
 
+Aggregate content analytics are tenant-scoped for content administrators.
+`/analytics/signals` contains learner identifiers and raw learner/tutor text,
+so HTTP access to that surface is restricted to system administrators; system
+administrators may optionally select one tenant with the `tenant` query.
+
 `--debug-ui` exposes answer keys and forced learner mutations, so `serve`
 accepts it only on a loopback listen address. It must never be enabled on a
 shared or public deployment.

@@ -1863,6 +1863,13 @@ func (s Store) ContentSignals(filter ContentSignalFilter) ([]ContentSignal, erro
 		conditions = append(conditions, column+" = ?")
 		args = append(args, value)
 	}
+	if filter.TenantID != "" {
+		conditions = append(conditions, "learner_id IN (SELECT id FROM learners WHERE tenant_id = ?)")
+		args = append(args, filter.TenantID)
+	}
+	if filter.ID != "" {
+		add("id", filter.ID)
+	}
 	if filter.Kind != "" {
 		add("kind", filter.Kind)
 	}

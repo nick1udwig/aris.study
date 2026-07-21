@@ -12,7 +12,8 @@ layer.
 | Knowledge map, placement report, debrief, weekly outlook | read | tenant-scoped read | no | read |
 | Raw course graphs and answer keys | no | no | read | read |
 | Course mutation and release administration | no | no | write | write |
-| Raw learner events and content analytics | no | tenant-scoped learner events | aggregate analytics, no raw global stream | read |
+| Aggregate content analytics | no | no | tenant-scoped read | global or tenant-scoped read |
+| Raw learner events and quality signals | no | no | no | read |
 | Content report resolution | no | no | write | write |
 | Remediation resolution/adjudication | no | no | write | write |
 | Own study consent, assignment treatment, withdrawal | read/write | tenant-scoped read | no | read/write |
