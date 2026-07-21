@@ -29,9 +29,24 @@ func projectWorkspaceEvent(tx *sql.Tx, event Event) error {
 			return err
 		}
 		submission := payload.Submission
+		expectedStageIndex := payload.NextStageIndex - 1
+		if expectedStageIndex < 0 {
+			return errors.New("activity stage transition requires the next stage index")
+		}
 		citations, err := json.Marshal(submission.Citations)
 		if err != nil {
 			return fmt.Errorf("encode stage submission citations: %w", err)
+		}
+		result, err := tx.Exec(`UPDATE activity_attempts SET current_stage_index = current_stage_index + 1,
+			assistance_cost = assistance_cost + ? WHERE id = ? AND status = 'active'
+			AND current_stage_index = ? AND json_extract(definition_json, ?) = ?`,
+			submission.AssistanceCost, submission.AttemptID, expectedStageIndex,
+			fmt.Sprintf("$.stages[%d].id", expectedStageIndex), submission.StageID)
+		if err != nil {
+			return err
+		}
+		if err := requireWorkspaceCAS(result, "activity stage", submission.StageID); err != nil {
+			return err
 		}
 		if _, err := tx.Exec(`INSERT INTO activity_stage_submissions(id, event_id, attempt_id,
 			stage_id, response, artifact_revision_id, dialogue_id, citations_json, assistance_cost, duration_ms, submitted_at)
@@ -41,13 +56,7 @@ func projectWorkspaceEvent(tx *sql.Tx, event Event) error {
 			formatSQLTime(submission.SubmittedAt)); err != nil {
 			return err
 		}
-		result, err := tx.Exec(`UPDATE activity_attempts SET current_stage_index = ?,
-			assistance_cost = assistance_cost + ? WHERE id = ? AND status = 'active'`,
-			payload.NextStageIndex, submission.AssistanceCost, submission.AttemptID)
-		if err != nil {
-			return err
-		}
-		return requireOneRow(result, "active activity attempt", submission.AttemptID)
+		return nil
 	case EventActivityAttemptCompleted:
 		var payload ActivityAttemptCompletedPayload
 		if err := decodePayload(event.Payload, &payload); err != nil {
@@ -66,6 +75,9 @@ func projectWorkspaceEvent(tx *sql.Tx, event Event) error {
 		}
 		artifact := payload.Artifact
 		revision := payload.Revision
+		if artifact.ID == "" || artifact.ID != revision.ArtifactID {
+			return errors.New("artifact revision event has inconsistent artifact identity")
+		}
 		if artifact.CreatedAt.IsZero() {
 			var owner ID
 			if err := tx.QueryRow(`SELECT learner_id FROM artifacts WHERE id = ?`, artifact.ID).Scan(&owner); err != nil {
@@ -73,6 +85,17 @@ func projectWorkspaceEvent(tx *sql.Tx, event Event) error {
 			}
 			if owner != event.LearnerID {
 				return errors.New("artifact owner does not match revision event")
+			}
+			if revision.ParentRevisionID == "" || artifact.CurrentRevisionID != revision.ParentRevisionID {
+				return errors.New("artifact revision event requires its expected parent")
+			}
+			result, err := tx.Exec(`UPDATE artifacts SET current_revision_id = ?
+				WHERE id = ? AND current_revision_id = ?`, revision.ID, artifact.ID, revision.ParentRevisionID)
+			if err != nil {
+				return err
+			}
+			if err := requireWorkspaceCAS(result, "artifact revision", revision.ParentRevisionID); err != nil {
+				return err
 			}
 		} else {
 			if _, err := tx.Exec(`INSERT INTO artifacts(id, learner_id, attempt_id, kind, title,
@@ -90,11 +113,7 @@ func projectWorkspaceEvent(tx *sql.Tx, event Event) error {
 			revision.ContentHash, formatSQLTime(revision.CreatedAt)); err != nil {
 			return err
 		}
-		result, err := tx.Exec(`UPDATE artifacts SET current_revision_id = ? WHERE id = ?`, revision.ID, artifact.ID)
-		if err != nil {
-			return err
-		}
-		return requireOneRow(result, "artifact", artifact.ID)
+		return nil
 	case EventDialogueStarted:
 		var dialogue DialogueSession
 		if err := decodePayload(event.Payload, &dialogue); err != nil {
@@ -217,6 +236,17 @@ func projectWorkspaceEvent(tx *sql.Tx, event Event) error {
 	default:
 		return nil
 	}
+}
+
+func requireWorkspaceCAS(result sql.Result, kind string, id ID) error {
+	rows, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if rows != 1 {
+		return fmt.Errorf("%w: stale %s %q", ErrWorkspaceConflict, kind, id)
+	}
+	return nil
 }
 
 func requireOneRow(result sql.Result, kind string, id ID) error {
