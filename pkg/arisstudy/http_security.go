@@ -128,6 +128,9 @@ func (api httpAPI) authorized(principal Principal, request *http.Request) bool {
 		strings.HasPrefix(path, "/content-reports/") || strings.HasPrefix(path, "/remediations/") {
 		return principal.Role == RoleContentAdmin
 	}
+	if request.Method == http.MethodGet && isRawEditionSegmentsRoute(path) {
+		return principal.Role == RoleEducator || principal.Role == RoleContentAdmin
+	}
 	if request.Method == http.MethodGet && (path == "/works" || strings.HasPrefix(path, "/works/") ||
 		path == "/activities" || path == "/reading-guides") {
 		return principal.Role == RoleLearner || principal.Role == RoleEducator || principal.Role == RoleContentAdmin
@@ -159,6 +162,14 @@ func (api httpAPI) authorized(principal Principal, request *http.Request) bool {
 		return request.Method == http.MethodGet && api.principalTenantOwnsLearner(principal, learnerID)
 	}
 	return false
+}
+
+func isRawEditionSegmentsRoute(path string) bool {
+	if !strings.HasPrefix(path, "/works/") {
+		return false
+	}
+	parts := splitPath(strings.TrimPrefix(path, "/works/"))
+	return len(parts) == 4 && parts[1] == "editions" && parts[3] == "segments"
 }
 
 // Browser mutations must prove a same-origin source. Bearer-token CLI clients
