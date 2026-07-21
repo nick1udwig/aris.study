@@ -20,7 +20,7 @@ test("builds a graph-viewer deep link with an explicit return course", () => {
 
   const returnURL = new URL(url.searchParams.get("return"));
   assert.equal(returnURL.origin, "http://127.0.0.1:5173");
-  assert.equal(returnURL.searchParams.get("learner"), "ada");
+	assert.equal(returnURL.searchParams.get("learner"), null);
   assert.equal(returnURL.searchParams.get("course"), "linear-algebra");
 });
 
@@ -28,7 +28,7 @@ test("course URLs preserve unrelated query state and clear stale fragments", () 
   const href = learnerCourseURL("http://localhost:8080/?theme=dark#page", "reader", "calculus");
   const url = new URL(href);
   assert.equal(url.searchParams.get("theme"), "dark");
-  assert.equal(url.searchParams.get("learner"), "reader");
+	assert.equal(url.searchParams.get("learner"), null);
   assert.equal(url.searchParams.get("course"), "calculus");
   assert.equal(url.hash, "");
 

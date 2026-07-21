@@ -88,13 +88,15 @@ go run ./cmd/aristutor serve \
 By default `serve` also serves the learner frontend source from
 `frontends/learn`. Pass `--web-dir ''` to run an API-only backend, or
 `--web-dir frontends/learn/dist` after `npm run build:learn` to serve the
-optimized build.
+optimized build. Add `--secure-cookies` whenever the public application is
+served over HTTPS; omit it only for loopback HTTP development.
 
 Authentication is mandatory for learner data and mutations. Copy
 `auth.example.json`, replace its sample secrets, and see
-[`docs/authentication.md`](docs/authentication.md). The learner UI accepts an
-`access_token` once in the URL and keeps it only for the browser session.
-CLI requests read `ARISTUTOR_TOKEN`. Every mutation is durably idempotent.
+[`docs/authentication.md`](docs/authentication.md). Learners sign in with a
+backend-created username and password; the browser keeps an opaque session in
+an HttpOnly cookie. Operational CLI requests read `ARISTUTOR_TOKEN`. Every
+mutation is durably idempotent.
 The learner-facing planning policy and endpoints are documented in
 [`docs/learning-product.md`](docs/learning-product.md).
 Studio and Great Works are documented in [`docs/studio.md`](docs/studio.md) and
@@ -151,7 +153,7 @@ go run ./cmd/aristutor generate-items \
   --skill course-graph-builder \
   --count 2 --partition review \
   --json-out /tmp/generated-items.json
-go run ./cmd/aristutor create-learner ada
+go run ./cmd/aristutor create-learner ada "$PASSWORD_SHA256"
 go run ./cmd/aristutor frontier ada the-math-academy-way
 go run ./cmd/aristutor generate-queue ada the-math-academy-way --seed 42 --max 3
 go run ./cmd/aristutor status ada

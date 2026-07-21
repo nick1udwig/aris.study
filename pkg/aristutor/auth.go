@@ -54,6 +54,24 @@ type Authenticator interface {
 	Authenticate(*http.Request) (Principal, error)
 }
 
+// CompositeAuthenticator lets browser sessions and operational bearer tokens
+// share the existing authorization boundary without treating either as a
+// fallback identity.
+type CompositeAuthenticator []Authenticator
+
+func (authenticators CompositeAuthenticator) Authenticate(request *http.Request) (Principal, error) {
+	for _, authenticator := range authenticators {
+		if authenticator == nil {
+			continue
+		}
+		principal, err := authenticator.Authenticate(request)
+		if err == nil {
+			return principal, nil
+		}
+	}
+	return Principal{}, ErrUnauthenticated
+}
+
 var ErrUnauthenticated = errors.New("authentication required")
 
 type StaticTokenEntry struct {
