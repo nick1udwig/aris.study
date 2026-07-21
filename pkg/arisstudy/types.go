@@ -377,8 +377,15 @@ type LearnerProfile struct {
 	Remediations        map[ID]RemediationCase         `json:"remediations,omitempty"`
 	LessonBets          map[ID]LessonBet               `json:"lesson_bets,omitempty"`
 	ProblemCompletions  []ProblemCompletion            `json:"problem_completions,omitempty"`
+	ProblemExposure     map[string]ProblemExposure     `json:"-"`
 	Rewards             RewardState                    `json:"rewards"`
 	Metadata            map[string]any                 `json:"metadata,omitempty"`
+}
+
+// ProblemExposure is a bounded projection keyed by immutable problem identity.
+// It replaces the per-attempt keys that previously accumulated in Metadata.
+type ProblemExposure struct {
+	FirstAttemptAt time.Time
 }
 
 type Session struct {
@@ -1116,6 +1123,7 @@ func NewLearnerProfile(id ID) LearnerProfile {
 		Diagnostics:         map[ID]DiagnosticRecord{},
 		Remediations:        map[ID]RemediationCase{},
 		LessonBets:          map[ID]LessonBet{},
+		ProblemExposure:     map[string]ProblemExposure{},
 		Metadata:            map[string]any{},
 	}
 }

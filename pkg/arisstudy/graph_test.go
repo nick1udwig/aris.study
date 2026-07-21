@@ -250,11 +250,11 @@ func TestSubmitAnswerLogsProblemAttempt(t *testing.T) {
 		t.Fatalf("Learner() error = %v", err)
 	}
 	prefix := "problem:tmaw:tmaw@test:active-learning:active-learning-core:active-learning-core-mc1"
-	if got := intFromAny(profile.Metadata[prefix+":attempts"]); got != 1 {
-		t.Fatalf("attempts metadata = %d, want 1", got)
+	if exposure := profile.ProblemExposure[prefix]; exposure.FirstAttemptAt.IsZero() {
+		t.Fatalf("problem exposure = %+v, want a first-attempt timestamp", exposure)
 	}
-	if got := profile.Metadata[prefix+":last_satisfactory"]; got != true {
-		t.Fatalf("last_satisfactory metadata = %#v, want true", got)
+	if _, legacy := profile.Metadata[prefix+":attempts"]; legacy {
+		t.Fatal("problem attempt was copied into unbounded learner metadata")
 	}
 	events, err := store.EventsForLearner("learner")
 	if err != nil {
@@ -315,8 +315,11 @@ func TestDeferredAnswerRecordsNotYetWithoutCallingWrittenEvaluator(t *testing.T)
 		t.Fatalf("Learner() error = %v", err)
 	}
 	prefix := "problem:tmaw:tmaw@test:active-learning:active-learning-core:" + string(problemID)
-	if got := intFromAny(profile.Metadata[prefix+":attempts"]); got != 1 {
-		t.Fatalf("deferred attempts metadata = %d, want 1", got)
+	if exposure := profile.ProblemExposure[prefix]; exposure.FirstAttemptAt.IsZero() {
+		t.Fatalf("deferred problem exposure = %+v, want a first-attempt timestamp", exposure)
+	}
+	if _, legacy := profile.Metadata[prefix+":attempts"]; legacy {
+		t.Fatal("deferred attempt was copied into unbounded learner metadata")
 	}
 	stats, err := store.ProblemAttemptStats("learner", "tmaw", queue.SessionID, queue.ID, "active-learning")
 	if err != nil {

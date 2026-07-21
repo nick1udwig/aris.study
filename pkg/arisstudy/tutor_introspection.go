@@ -222,6 +222,17 @@ func (reader serviceTutorContextReader) ReadTutorContext(ctx context.Context, qu
 	if query.View == TutorContextPlanning {
 		return reader.readPlanning(query)
 	}
+	if query.View == TutorContextRecentEvents {
+		if projected, ok := learnerProjectionFor(reader.service.Store); ok {
+			page, pageErr := projected.LearnerEventsPage(reader.learnerID, learnerEventQuery{
+				CourseID: query.CourseID, EventTypes: query.EventTypes, Offset: query.Offset, Limit: query.Limit,
+			})
+			if pageErr != nil {
+				return TutorContextResult{}, pageErr
+			}
+			return tutorRecentEventsResult(reader.service.now(), query, page), nil
+		}
+	}
 	snapshot := tutorContextSnapshot{now: reader.service.now()}
 	switch query.View {
 	case TutorContextProfile:
@@ -232,7 +243,12 @@ func (reader serviceTutorContextReader) ReadTutorContext(ctx context.Context, qu
 			snapshot.courses, snapshot.curriculum, err = reader.service.curriculum()
 		}
 		if err == nil {
-			snapshot.events, err = reader.service.Store.EventsForLearner(reader.learnerID)
+			if projected, ok := learnerProjectionFor(reader.service.Store); ok {
+				snapshot.courseActivity, err = projected.LearnerCourseActivities(reader.learnerID)
+			} else {
+				snapshot.events, err = reader.service.Store.EventsForLearner(reader.learnerID)
+				snapshot.courseActivity = summarizeLearnerCourseActivity(snapshot.events)
+			}
 		}
 	case TutorContextFrontier, TutorContextCourseProgress:
 		snapshot.learner, err = reader.service.Learner(reader.learnerID)
@@ -297,8 +313,11 @@ func newSnapshotTutorContextReader(learner LearnerProfile, courses []Course, eve
 	}
 	curriculum, err := NewCurriculumGraph(courseMap)
 	return snapshotTutorContextReader{
-		snapshot: tutorContextSnapshot{learner: learner, courses: courseMap, curriculum: curriculum, events: filteredEvents, now: now.UTC()},
-		err:      err,
+		snapshot: tutorContextSnapshot{
+			learner: learner, courses: courseMap, curriculum: curriculum, events: filteredEvents,
+			courseActivity: summarizeLearnerCourseActivity(filteredEvents), now: now.UTC(),
+		},
+		err: err,
 	}
 }
 
@@ -327,11 +346,12 @@ func (reader snapshotTutorContextReader) ReadTutorContext(ctx context.Context, q
 }
 
 type tutorContextSnapshot struct {
-	learner    LearnerProfile
-	courses    map[ID]Course
-	curriculum *CurriculumGraph
-	events     []Event
-	now        time.Time
+	learner        LearnerProfile
+	courses        map[ID]Course
+	curriculum     *CurriculumGraph
+	events         []Event
+	courseActivity map[ID]learnerCourseActivity
+	now            time.Time
 }
 
 func (snapshot tutorContextSnapshot) readNormalized(query TutorContextQuery) (TutorContextResult, error) {
@@ -608,43 +628,20 @@ func (snapshot tutorContextSnapshot) courseHistoryEntry(course Course) tutorCour
 			entry.Studied = true
 		}
 	}
-	for _, event := range snapshot.events {
-		if event.CourseID != course.ID {
-			continue
-		}
-		entry.EventCount++
-		entry.LastActionAt = laterTime(entry.LastActionAt, event.At)
-		if tutorLearningActivityEvent(event.Type) {
-			if entry.FirstStudiedAt.IsZero() || event.At.Before(entry.FirstStudiedAt) {
-				entry.FirstStudiedAt = event.At
-			}
-			entry.LastStudiedAt = laterTime(entry.LastStudiedAt, event.At)
-			entry.Studied = true
-		}
-		switch event.Type {
-		case EventSessionStarted:
-			entry.Sessions++
-		case EventProblemAnswered:
-			var payload ProblemAnsweredPayload
-			if decodePayload(event.Payload, &payload) == nil {
-				entry.ProblemAttempts++
-				if payload.Satisfactory {
-					entry.SatisfactoryProblems++
-				}
-			}
-		case EventLessonCompleted:
-			entry.LessonCompletions++
-		case EventLessonFailed:
-			entry.LessonFailures++
-		case EventReviewCompleted:
-			entry.ReviewCompletions++
-			var payload ReviewCompletedPayload
-			if decodePayload(event.Payload, &payload) == nil {
-				entry.ReviewCorrect += payload.Correct
-				entry.ReviewTotal += payload.Total
-			}
-		}
-	}
+	activity := snapshot.courseActivity[course.ID]
+	entry.FirstStudiedAt = activity.FirstStudiedAt
+	entry.LastStudiedAt = laterTime(entry.LastStudiedAt, activity.LastStudiedAt)
+	entry.LastActionAt = activity.LastActionAt
+	entry.EventCount = activity.EventCount
+	entry.Sessions = activity.Sessions
+	entry.ProblemAttempts = activity.ProblemAttempts
+	entry.SatisfactoryProblems = activity.SatisfactoryProblems
+	entry.LessonCompletions = activity.LessonCompletions
+	entry.LessonFailures = activity.LessonFailures
+	entry.ReviewCompletions = activity.ReviewCompletions
+	entry.ReviewCorrect = activity.ReviewCorrect
+	entry.ReviewTotal = activity.ReviewTotal
+	entry.Studied = entry.Studied || !activity.FirstStudiedAt.IsZero()
 	if entry.ProblemAttempts > 0 {
 		entry.SatisfactoryRate = float64(entry.SatisfactoryProblems) / float64(entry.ProblemAttempts)
 	}
@@ -662,6 +659,50 @@ func tutorLearningActivityEvent(eventType EventType) bool {
 	default:
 		return false
 	}
+}
+
+func summarizeLearnerCourseActivity(events []Event) map[ID]learnerCourseActivity {
+	summaries := map[ID]learnerCourseActivity{}
+	for _, event := range events {
+		if event.LearnerID == "" || event.CourseID == "" {
+			continue
+		}
+		summary := summaries[event.CourseID]
+		summary.CourseID = event.CourseID
+		summary.EventCount++
+		summary.LastActionAt = laterTime(summary.LastActionAt, event.At)
+		if tutorLearningActivityEvent(event.Type) {
+			if summary.FirstStudiedAt.IsZero() || event.At.Before(summary.FirstStudiedAt) {
+				summary.FirstStudiedAt = event.At
+			}
+			summary.LastStudiedAt = laterTime(summary.LastStudiedAt, event.At)
+		}
+		switch event.Type {
+		case EventSessionStarted:
+			summary.Sessions++
+		case EventProblemAnswered:
+			var payload ProblemAnsweredPayload
+			if decodePayload(event.Payload, &payload) == nil {
+				summary.ProblemAttempts++
+				if payload.Satisfactory {
+					summary.SatisfactoryProblems++
+				}
+			}
+		case EventLessonCompleted:
+			summary.LessonCompletions++
+		case EventLessonFailed:
+			summary.LessonFailures++
+		case EventReviewCompleted:
+			var payload ReviewCompletedPayload
+			if decodePayload(event.Payload, &payload) == nil {
+				summary.ReviewCompletions++
+				summary.ReviewCorrect += payload.Correct
+				summary.ReviewTotal += payload.Total
+			}
+		}
+		summaries[event.CourseID] = summary
+	}
+	return summaries
 }
 
 func (snapshot tutorContextSnapshot) frontier(courseID ID) (tutorFrontierData, error) {
@@ -768,13 +809,30 @@ func (snapshot tutorContextSnapshot) recentEvents(query TutorContextQuery) (tuto
 		filtered = append(filtered, event)
 	}
 	pageEvents, page := paginateTutorValues(filtered, query.Offset, query.Limit)
-	records := make([]tutorEventRecord, 0, len(pageEvents))
-	for _, event := range pageEvents {
+	return tutorRecentEventsData{Events: tutorEventRecords(pageEvents, query.IncludePayload)}, page
+}
+
+func tutorRecentEventsResult(now time.Time, query TutorContextQuery, projected learnerEventPage) TutorContextResult {
+	page := &TutorContextPage{
+		Offset: query.Offset, Limit: query.Limit, Returned: len(projected.Events), Total: projected.Total,
+	}
+	if next := query.Offset + len(projected.Events); next < projected.Total {
+		page.NextOffset = &next
+	}
+	return TutorContextResult{
+		View: TutorContextRecentEvents, GeneratedAt: now,
+		Data: tutorRecentEventsData{Events: tutorEventRecords(projected.Events, query.IncludePayload)}, Page: page,
+	}
+}
+
+func tutorEventRecords(events []Event, includePayload bool) []tutorEventRecord {
+	records := make([]tutorEventRecord, 0, len(events))
+	for _, event := range events {
 		record := tutorEventRecord{
 			ID: event.ID, Type: event.Type, At: event.At, CourseID: event.CourseID,
 			SessionID: event.SessionID, NodeID: event.NodeID, Details: tutorEventDetails(event.Payload),
 		}
-		if query.IncludePayload {
+		if includePayload {
 			encoded, _ := json.Marshal(event.Payload)
 			record.PayloadBytes = len(encoded)
 			if len(encoded) <= 32*1024 {
@@ -785,7 +843,7 @@ func (snapshot tutorContextSnapshot) recentEvents(query TutorContextQuery) (tuto
 		}
 		records = append(records, record)
 	}
-	return tutorRecentEventsData{Events: records}, page
+	return records
 }
 
 func tutorEventDetails(payload jsonMap) jsonMap {

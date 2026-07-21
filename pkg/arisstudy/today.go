@@ -480,6 +480,16 @@ func (s Service) recordTodayOverride(learnerID, recommendedID, selectedID ID, re
 }
 
 func (s Service) studyMinutesSince(learnerID ID, since time.Time) (int, error) {
+	if projected, ok := learnerProjectionFor(s.Store); ok {
+		milliseconds, err := projected.StudyMillisecondsSince(learnerID, since)
+		if err != nil {
+			return 0, err
+		}
+		if milliseconds <= 0 {
+			return 0, nil
+		}
+		return int(math.Ceil(float64(milliseconds) / float64(time.Minute/time.Millisecond))), nil
+	}
 	events, err := s.Store.EventsForLearner(learnerID)
 	if err != nil {
 		return 0, err

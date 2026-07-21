@@ -32,7 +32,13 @@ func problemHistoryPrefix(courseID, releaseID, nodeID, knowledgePointID, problem
 }
 
 func problemAttemptedBefore(learner LearnerProfile, courseID, releaseID, nodeID, knowledgePointID, problemID ID, before time.Time) bool {
-	first := strings.TrimSpace(stringFromAny(learner.Metadata[problemHistoryPrefix(courseID, releaseID, nodeID, knowledgePointID, problemID)+":first_attempt_at"]))
+	historyKey := problemHistoryPrefix(courseID, releaseID, nodeID, knowledgePointID, problemID)
+	if exposure, ok := learner.ProblemExposure[historyKey]; ok && !exposure.FirstAttemptAt.IsZero() {
+		return before.IsZero() || !exposure.FirstAttemptAt.After(before)
+	}
+	// Read the legacy metadata key during the schema transition. New writes use
+	// the bounded problem-history projection and never recreate this key.
+	first := strings.TrimSpace(stringFromAny(learner.Metadata[historyKey+":first_attempt_at"]))
 	if first != "" {
 		if at, err := time.Parse(time.RFC3339Nano, first); err == nil {
 			return before.IsZero() || !at.After(before)

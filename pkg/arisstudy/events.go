@@ -85,6 +85,9 @@ func ApplyEvent(profile *LearnerProfile, courses map[ID]Course, event Event) err
 	if profile.Metadata == nil {
 		profile.Metadata = map[string]any{}
 	}
+	if profile.ProblemExposure == nil {
+		profile.ProblemExposure = map[string]ProblemExposure{}
+	}
 	switch event.Type {
 	case EventLearnerCreated:
 		if event.LearnerID != "" {
@@ -206,15 +209,12 @@ func ApplyEvent(profile *LearnerProfile, courses map[ID]Course, event Event) err
 		if err := validateEvidenceObservations(payload.Evidence); err != nil {
 			return fmt.Errorf("validate problem evidence: %w", err)
 		}
-		keyPrefix := problemHistoryPrefix(event.CourseID, payload.ReleaseID, event.NodeID, payload.KnowledgePointID, payload.ProblemID)
-		attemptsKey := keyPrefix + ":attempts"
-		profile.Metadata[attemptsKey] = intFromAny(profile.Metadata[attemptsKey]) + 1
-		if stringFromAny(profile.Metadata[keyPrefix+":first_attempt_at"]) == "" {
-			profile.Metadata[keyPrefix+":first_attempt_at"] = event.At.Format(time.RFC3339Nano)
+		historyKey := problemHistoryPrefix(event.CourseID, payload.ReleaseID, event.NodeID, payload.KnowledgePointID, payload.ProblemID)
+		exposure := profile.ProblemExposure[historyKey]
+		if exposure.FirstAttemptAt.IsZero() || event.At.Before(exposure.FirstAttemptAt) {
+			exposure.FirstAttemptAt = event.At
 		}
-		profile.Metadata[keyPrefix+":last_attempt_at"] = event.At.Format(time.RFC3339Nano)
-		profile.Metadata[keyPrefix+":last_satisfactory"] = payload.Satisfactory
-		profile.Metadata[keyPrefix+":last_feedback"] = payload.Feedback
+		profile.ProblemExposure[historyKey] = exposure
 		if payload.Satisfactory {
 			queueID := payload.QueueID
 			if queueID == "" {
