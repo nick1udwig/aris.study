@@ -2070,6 +2070,7 @@ func (s Service) AskTutor(ctx context.Context, question TutorQuestion) (TutorAns
 	if question.NodeID == "" {
 		return TutorAnswer{}, errors.New("node_id is required; ask is only available on lesson screens")
 	}
+	question.Conversation = normalizedTutorConversation(question.Conversation)
 	course, err := s.Course(question.CourseID)
 	if err != nil {
 		return TutorAnswer{}, err
@@ -2131,11 +2132,16 @@ func (s Service) AskTutor(ctx context.Context, question TutorQuestion) (TutorAns
 	if isProblem {
 		return TutorAnswer{}, errors.New("ask is only available on lesson screens")
 	}
+	page, err := tutorLessonPage(node, question.ScreenIndex)
+	if err != nil {
+		return TutorAnswer{}, err
+	}
 	node = lessonOnlyNode(node)
 	s.Logger.Debugf("tutor question start learner=%s course=%s node=%s screen=%d", question.LearnerID, question.CourseID, question.NodeID, question.ScreenIndex)
 	answer, err := s.Tutor.AskTutor(ctx, TutorRequest{
 		Course:        course,
 		Node:          node,
+		LessonPage:    page,
 		Learner:       learner,
 		Question:      question,
 		Introspection: newServiceTutorContextReader(s, question.LearnerID),
@@ -2891,6 +2897,40 @@ func lessonOnlyNode(node LessonNode) LessonNode {
 		node.KnowledgePoints[i].Problems = nil
 	}
 	return node
+}
+
+func tutorLessonPage(node LessonNode, screenIndex int) (TutorLessonPage, error) {
+	if screenIndex < 0 {
+		return TutorLessonPage{}, errors.New("screen index cannot be negative")
+	}
+	current := 0
+	for _, knowledgePoint := range node.KnowledgePoints {
+		base := TutorLessonPage{
+			ScreenIndex:         screenIndex,
+			NodeID:              node.ID,
+			NodeTitle:           node.Title,
+			NodeSummary:         node.Summary,
+			KnowledgePointID:    knowledgePoint.ID,
+			KnowledgePointTitle: knowledgePoint.Title,
+		}
+		if current == screenIndex {
+			base.Kind = "lesson"
+			base.Content = knowledgePoint.Exposition
+			return base, nil
+		}
+		current++
+		for exampleIndex, example := range normalizeExamples(knowledgePoint) {
+			if current == screenIndex {
+				base.Kind = "example"
+				base.ExampleIndex = exampleIndex
+				base.Content = example
+				return base, nil
+			}
+			current++
+		}
+		current += len(knowledgePoint.Problems)
+	}
+	return TutorLessonPage{}, fmt.Errorf("screen index %d out of range for node %q", screenIndex, node.ID)
 }
 
 func isProblemScreen(node LessonNode, screenIndex int) (bool, error) {

@@ -219,6 +219,21 @@ func (api httpAPI) activityAttempt(w http.ResponseWriter, r *http.Request, learn
 		api.readingAnnotations(w, r, learnerID, attemptID)
 		return
 	}
+	if len(rest) == 1 && rest[0] == "ask" && r.Method == http.MethodPost {
+		var question TutorQuestion
+		if err := readJSON(r, &question); err != nil {
+			writeError(w, err)
+			return
+		}
+		answer, err := api.service.AskReadingTutor(r.Context(), learnerID, attemptID, question)
+		if err != nil {
+			writeError(w, err)
+			return
+		}
+		answer.AgentTrace = AgentTrace{}
+		writeJSON(w, http.StatusOK, answer)
+		return
+	}
 	if len(rest) == 1 && rest[0] == "stages" && r.Method == http.MethodPost {
 		var request SubmitActivityStageRequest
 		if err := readJSON(r, &request); err != nil {

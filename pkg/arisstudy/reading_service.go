@@ -1,6 +1,7 @@
 package arisstudy
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"sort"
@@ -120,6 +121,150 @@ func (s Service) availableCapabilityRefs() (map[string]bool, error) {
 
 func (s Service) ReadingGuides() ([]ReadingGuide, error) {
 	return s.Store.ReadingGuides()
+}
+
+func (s Service) AskReadingTutor(ctx context.Context, learnerID, attemptID ID, question TutorQuestion) (TutorAnswer, error) {
+	if s.Tutor == nil {
+		return TutorAnswer{}, errors.New("tutor is not configured")
+	}
+	if learnerID == "" || attemptID == "" {
+		return TutorAnswer{}, errors.New("learner_id and attempt_id are required")
+	}
+	if strings.TrimSpace(question.Question) == "" {
+		return TutorAnswer{}, errors.New("question is required")
+	}
+	requestKind := strings.ToLower(strings.TrimSpace(question.RequestKind))
+	if requestKind == "" {
+		requestKind = "question"
+	}
+	if requestKind != "question" && requestKind != "feedback" {
+		return TutorAnswer{}, errors.New("reading tutor request_kind must be question or feedback")
+	}
+	question.Response = strings.TrimSpace(question.Response)
+	if requestKind == "feedback" && question.Response == "" {
+		return TutorAnswer{}, errors.New("a checkpoint response is required for reading feedback")
+	}
+	if len([]rune(question.Response)) > 20_000 {
+		return TutorAnswer{}, errors.New("reading feedback response exceeds 20000 characters")
+	}
+
+	attempt, _, err := s.ActivityAttempt(learnerID, attemptID)
+	if err != nil {
+		return TutorAnswer{}, err
+	}
+	if attempt.Definition.Kind != ActivityReading || attempt.Status != AttemptActive ||
+		attempt.CurrentStageIndex < 0 || attempt.CurrentStageIndex >= len(attempt.Definition.Stages) {
+		return TutorAnswer{}, errors.New("reading tutor requires an active guided-reading stage")
+	}
+	stage := attempt.Definition.Stages[attempt.CurrentStageIndex]
+	if stage.Independent || stage.ClosedBook || (stage.Kind != StageOrient && stage.Kind != StageAttempt) {
+		return TutorAnswer{}, errors.New("reading tutor pauses during independent responses")
+	}
+	if question.StageID != "" && question.StageID != stage.ID {
+		return TutorAnswer{}, fmt.Errorf("reading tutor expected stage %q, got %q", stage.ID, question.StageID)
+	}
+	guide, err := s.Store.ReadingGuideByActivity(attempt.ActivityID, attempt.ActivityVersion)
+	if err != nil {
+		return TutorAnswer{}, err
+	}
+	if attempt.CurrentStageIndex >= len(guide.Steps) {
+		return TutorAnswer{}, errors.New("reading guide has no current step")
+	}
+	step := guide.Steps[attempt.CurrentStageIndex]
+	access, err := s.ActivitySourcePacket(learnerID, attempt.ID)
+	if err != nil {
+		return TutorAnswer{}, err
+	}
+	if !access.Available || access.Packet == nil {
+		return TutorAnswer{}, errors.New("reading tutor cannot access text during this stage")
+	}
+
+	pageIndex := question.PageIndex
+	var page *TutorReadingPage
+	if question.SegmentID != "" {
+		found := false
+		for index, segment := range access.Packet.Segments {
+			if segment.ID != question.SegmentID {
+				continue
+			}
+			found = true
+			pageIndex = index
+			page = &TutorReadingPage{SegmentID: segment.ID, Locator: segment.StableLocator, Title: segment.Title, Body: segment.Body}
+			break
+		}
+		if !found {
+			return TutorAnswer{}, fmt.Errorf("reading page %q is not visible in the current stage", question.SegmentID)
+		}
+	} else if len(access.Packet.Segments) > 0 {
+		if pageIndex < 0 || pageIndex >= len(access.Packet.Segments) {
+			pageIndex = len(access.Packet.Segments) - 1
+		}
+		segment := access.Packet.Segments[pageIndex]
+		page = &TutorReadingPage{SegmentID: segment.ID, Locator: segment.StableLocator, Title: segment.Title, Body: segment.Body}
+	}
+
+	var readingAnnotations []TutorReadingAnnotation
+	if page != nil {
+		annotations, annotationErr := s.Store.ReadingAnnotations(learnerID, attempt.ID)
+		if annotationErr != nil {
+			return TutorAnswer{}, annotationErr
+		}
+		pageRunes := []rune(page.Body)
+		for _, annotation := range annotations {
+			if annotation.StepID != step.ID || annotation.SegmentID != page.SegmentID ||
+				annotation.StartOffset < 0 || annotation.EndOffset > len(pageRunes) || annotation.EndOffset <= annotation.StartOffset {
+				continue
+			}
+			readingAnnotations = append(readingAnnotations, TutorReadingAnnotation{
+				Kind: annotation.Kind, Quote: string(pageRunes[annotation.StartOffset:annotation.EndOffset]), Body: annotation.Body,
+			})
+		}
+	}
+
+	learner, err := s.Learner(learnerID)
+	if err != nil {
+		return TutorAnswer{}, err
+	}
+	var course Course
+	if attempt.CourseID != "" {
+		course, err = s.Course(attempt.CourseID)
+		if err != nil {
+			return TutorAnswer{}, err
+		}
+	}
+	question.LearnerID = learnerID
+	question.CourseID = attempt.CourseID
+	question.AttemptID = attempt.ID
+	question.SessionID = attempt.SessionID
+	question.StageID = stage.ID
+	question.PageIndex = pageIndex
+	question.RequestKind = requestKind
+	question.Conversation = normalizedTutorConversation(question.Conversation)
+	reading := &TutorReadingContext{
+		AttemptID: attempt.ID, ActivityID: attempt.ActivityID, ActivityVersion: attempt.ActivityVersion,
+		ActivityTitle: attempt.Definition.Title, GuideID: guide.ID, GuideVersion: guide.Version,
+		Step: step, PageIndex: pageIndex, VisiblePages: len(access.Packet.Segments),
+		WithheldPages: access.Packet.WithheldCount, Page: page, Annotations: readingAnnotations,
+	}
+	s.Logger.Debugf("reading tutor question start learner=%s attempt=%s stage=%s page=%d kind=%s", learnerID, attempt.ID, stage.ID, pageIndex, requestKind)
+	answer, err := s.Tutor.AskTutor(ctx, TutorRequest{
+		Course: course, Reading: reading, Learner: learner, Question: question,
+		Introspection: newServiceTutorContextReader(s, learnerID),
+	})
+	if err != nil {
+		return TutorAnswer{}, err
+	}
+	event, err := NewEvent(EventTutorAsked, learnerID, attempt.CourseID, attempt.SessionID, attempt.Definition.NodeID, TutorAskedPayload{
+		Question: question.Question, Answer: answer.Answer, ScreenIndex: pageIndex, Tutor: answer.Tutor,
+	})
+	if err != nil {
+		return TutorAnswer{}, err
+	}
+	if err := s.Store.AppendEvent(event); err != nil {
+		return TutorAnswer{}, err
+	}
+	s.Logger.Debugf("event appended type=%s learner=%s attempt=%s stage=%s tutor=%s", event.Type, learnerID, attempt.ID, stage.ID, answer.Tutor)
+	return answer, nil
 }
 
 func (s Service) readingSourcePacket(attempt ActivityAttempt, view SourcePacketView) (SourcePacketView, error) {

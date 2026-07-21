@@ -108,6 +108,11 @@ export const api = {
       method: "POST",
       body: JSON.stringify(annotation),
     }),
+  askReadingTutor: (learnerID, attemptID, question) =>
+    request(`/learners/${segment(learnerID)}/activity-attempts/${segment(attemptID)}/ask`, {
+      method: "POST",
+      body: JSON.stringify(question),
+    }),
   startActivityAttempt: (learnerID, activity) =>
     request(`/learners/${segment(learnerID)}/activity-attempts`, {
       method: "POST",

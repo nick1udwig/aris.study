@@ -223,6 +223,45 @@ test("Reading Room visibly seals immediate feedback during delayed retrieval", a
   await expect(page.getByLabel("Retrieval response")).toBeEditable();
 });
 
+test("Reading notes reveal their anchored highlighted text when tapped", async ({ page }) => {
+  await page.setContent(renderActivityWorkspace({
+    attempt: {
+      id: "reading-notes", status: "active", current_stage_index: 0,
+      definition: { kind: "reading", title: "A short work", stages: [{ id: "during", kind: "attempt", title: "Read", requires_annotations: 1 }] },
+    },
+    packet: { id: "packet", segments: [{ id: "s1", stable_locator: "§1", title: "Opening", body: "alpha beta gamma" }] },
+    guide: { steps: [{ id: "during", segment_ids: ["s1"], annotation_prompts: ["What matters?"] }] },
+    annotations: [{ step_id: "during", segment_id: "s1", start_offset: 6, end_offset: 10, body: "The middle term changes the claim." }],
+  }));
+
+  const note = page.locator(".reading-annotation-detail");
+  await expect(note).not.toHaveAttribute("open", "");
+  await expect(note.getByText("beta", { exact: true })).toBeHidden();
+  await note.getByText("The middle term changes the claim.").click();
+  await expect(note).toHaveAttribute("open", "");
+  await expect(note.getByText("beta", { exact: true })).toBeVisible();
+});
+
+test("Reading checkpoints show formative feedback before continuing", async ({ page }) => {
+  await page.setContent(renderActivityWorkspace({
+    attempt: {
+      id: "reading-feedback", status: "active", current_stage_index: 0,
+      definition: { kind: "reading", title: "A short work", stages: [{ id: "during", kind: "attempt", title: "Read" }] },
+    },
+    packet: { id: "packet", segments: [{ id: "s1", stable_locator: "§1", title: "Opening", body: "A promise becomes public." }] },
+    guide: { steps: [{ id: "during", segment_ids: ["s1"], annotation_prompts: ["What changes?"] }] },
+    readingStageResponseOpen: true,
+    readingStageResponseDraft: { stageID: "during", response: "The promise changes from private to public.", citationIDs: ["s1"] },
+    readingStageFeedback: { stageID: "during", feedback: "You identify the central shift. Which exact phrase marks the change?" },
+  }));
+
+  await expect(page.getByText("Reading tutor feedback")).toBeVisible();
+  await expect(page.getByText("You identify the central shift. Which exact phrase marks the change?")).toBeVisible();
+  await expect(page.getByLabel("Your explanation")).toHaveAttribute("readonly", "");
+  await expect(page.getByRole("button", { name: "Revise answer" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save and continue" })).toBeVisible();
+});
+
 test("Reading final response keeps the prompt first and restores citation choices", async ({ page }) => {
   const workspace = {
     attempt: {

@@ -90,6 +90,7 @@ export function renderActivityWorkspace({
   readingResponseOpen = false,
   readingStageResponseOpen = false,
   readingStageResponseDraft = null,
+  readingStageFeedback = null,
   showAppNavigation = true,
 } = {}) {
   if (!attempt) {
@@ -113,6 +114,7 @@ export function renderActivityWorkspace({
       readingResponseOpen,
       readingStageResponseOpen,
       readingStageResponseDraft,
+      readingStageFeedback,
       showAppNavigation,
     });
   }
@@ -162,6 +164,7 @@ function renderReadingWorkspace({
   readingResponseOpen,
   readingStageResponseOpen,
   readingStageResponseDraft,
+  readingStageFeedback,
   showAppNavigation,
 }) {
   const stageState = activityStageState(attempt);
@@ -207,7 +210,7 @@ function renderReadingWorkspace({
     ${!stageState.complete && !delayed && hasTextPage && !readingModalOpen ? renderFloatingReadingPrompt({ stage, guideStep, annotationCount, requiredAnnotations, position: readingPromptPosition, collapsed: readingPromptCollapsed }) : ""}
     ${!stageState.complete && !delayed && stage?.requires_artifact && !readingModalOpen ? renderReadingResponseControls({ attempt, stage, revision, assessment, packet, guideStep, sourceVisible, pending, open: readingResponseOpen }) : ""}
     ${readingAnnotationComposer ? renderReadingAnnotationComposer(readingAnnotationComposer, pending) : ""}
-    ${readingStageResponseOpen ? renderReadingStageResponse({ stage, guideStep, packet, draft: readingStageResponseDraft, pending, error }) : ""}
+    ${readingStageResponseOpen ? renderReadingStageResponse({ stage, guideStep, packet, draft: readingStageResponseDraft, feedback: readingStageFeedback, pending, error }) : ""}
   </div>`;
 }
 
@@ -302,9 +305,10 @@ function renderReadingAnnotationComposer(composer, pending) {
   </div>`;
 }
 
-function renderReadingStageResponse({ stage, guideStep, packet, draft, pending, error }) {
+function renderReadingStageResponse({ stage, guideStep, packet, draft, feedback, pending, error }) {
   const prompt = readingPrimaryPrompt(stage, guideStep);
   const selected = draft?.stageID === stage?.id ? draft.citationIDs : [];
+  const reviewed = feedback?.stageID === stage?.id;
   return `<div class="reading-stage-response-layer" data-action="cancel-reading-stage-response" role="presentation">
     <form class="reading-stage-response-modal" data-workspace-response-form data-reading-stage-response-form data-reading-stage-response-dialog role="dialog" aria-modal="true" aria-labelledby="reading-stage-response-title">
       <div class="reading-stage-response-heading">
@@ -313,13 +317,19 @@ function renderReadingStageResponse({ stage, guideStep, packet, draft, pending, 
       </div>
       <h2 id="reading-stage-response-title">${escapeHTML(prompt)}</h2>
       <label for="reading-stage-explanation">Your explanation</label>
-      <textarea id="reading-stage-explanation" name="response" rows="6" maxlength="200000" placeholder="What in the text supports your answer?" required>${escapeHTML(draft?.response || "")}</textarea>
+      <textarea id="reading-stage-explanation" name="response" rows="6" maxlength="200000" placeholder="What in the text supports your answer?" ${reviewed ? "readonly" : ""} required>${escapeHTML(draft?.response || "")}</textarea>
       ${renderReadingCitationChoices(packet, selected, "Citations from the reading")}
       <input type="hidden" name="assistance_cost" value="0">
       ${error ? `<p class="report-error" role="alert">${escapeHTML(error)}</p>` : ""}
+      ${reviewed ? `<aside class="reading-checkpoint-feedback ${feedback.error ? "has-error" : ""}" ${feedback.error ? 'role="alert"' : 'role="status"'} aria-live="polite">
+        <strong>${feedback.error ? "Feedback is unavailable right now" : "Reading tutor feedback"}</strong>
+        <p>${escapeHTML(feedback.error || feedback.feedback || "Your explanation is saved and ready to continue.")}</p>
+      </aside>` : ""}
       <div class="reading-stage-response-actions">
-        <button class="button" data-action="cancel-reading-stage-response" type="button" ${pending ? "disabled" : ""}>Keep reading</button>
-        <button class="button primary-button" type="submit" ${pending ? "disabled" : ""}>${pending === "submit-stage" ? "Saving…" : "Save and continue"}</button>
+        ${reviewed
+          ? `<button class="button" data-action="revise-reading-stage-response" type="button" ${pending ? "disabled" : ""}>Revise answer</button>`
+          : `<button class="button" data-action="cancel-reading-stage-response" type="button" ${pending ? "disabled" : ""}>Keep reading</button>`}
+        <button class="button primary-button" type="submit" ${pending ? "disabled" : ""}>${pending === "reading-feedback" ? "Reading…" : pending === "submit-stage" ? "Saving…" : reviewed ? (feedback.error ? "Continue without feedback" : "Save and continue") : "Get feedback"}</button>
       </div>
     </form>
   </div>`;
@@ -438,9 +448,18 @@ function renderSourcePacket(packet) {
 function renderSegmentAnnotations(segment, annotations, { simple = false } = {}) {
   const items = (annotations || []).filter((annotation) => annotation.segment_id === segment.id);
   if (!items.length) return "";
-  return `<div class="reading-annotations" aria-label="Annotations for ${escapeAttribute(segment.stable_locator)}"><p class="kicker">Your notes</p><ul>${items.map((annotation) => simple
-    ? `<li><span>${escapeHTML(annotation.body)}</span></li>`
-    : `<li><strong>${escapeHTML(String(annotation.kind || "note").replaceAll("_", " "))}</strong><span>${escapeHTML(annotation.body)}</span><small>Characters ${Number(annotation.start_offset)}–${Number(annotation.end_offset)} · immutable anchor</small></li>`).join("")}</ul></div>`;
+  return `<div class="reading-annotations" aria-label="Annotations for ${escapeAttribute(segment.stable_locator)}"><p class="kicker">Your notes</p><ul>${items.map((annotation) => {
+    const quote = annotationQuote(segment, annotation);
+    return `<li><details class="reading-annotation-detail"><summary><span>${escapeHTML(annotation.body)}</span><small>Show highlighted text</small></summary><blockquote><mark>${escapeHTML(quote || "Highlighted text unavailable")}</mark></blockquote>${simple ? "" : `<span class="reading-annotation-kind">${escapeHTML(String(annotation.kind || "note").replaceAll("_", " "))}</span><small>Characters ${Number(annotation.start_offset)}–${Number(annotation.end_offset)} · immutable anchor</small>`}</details></li>`;
+  }).join("")}</ul></div>`;
+}
+
+function annotationQuote(segment, annotation) {
+  const runes = Array.from(String(segment?.body || ""));
+  const start = Number(annotation?.start_offset);
+  const end = Number(annotation?.end_offset);
+  if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end <= start || end > runes.length) return "";
+  return runes.slice(start, end).join("");
 }
 
 export function readingSelectionOffsets(container, selection = globalThis.getSelection?.()) {

@@ -618,12 +618,23 @@ func TestAskTutorAllowsExampleScreen(t *testing.T) {
 		NodeID:      "active-learning",
 		ScreenIndex: 1,
 		Question:    "How does this example use retrieval?",
+		Conversation: []TutorConversationTurn{
+			{Role: "learner", Content: "I understand the definition."},
+		},
 	})
 	if err != nil {
 		t.Fatalf("AskTutor() error = %v", err)
 	}
 	if answer.Answer != tutor.answer || tutor.calls != 1 {
 		t.Fatalf("AskTutor() = %+v calls=%d, want example answer and one call", answer, tutor.calls)
+	}
+	if tutor.last.LessonPage.Kind != "example" || tutor.last.LessonPage.ScreenIndex != 1 ||
+		tutor.last.LessonPage.KnowledgePointID != "active-learning-core" ||
+		tutor.last.LessonPage.Content != "After reading a short explanation of retrieval practice, a learner closes the reference and explains the idea in their own words." {
+		t.Fatalf("lesson page = %+v, want the exact active-learning example screen", tutor.last.LessonPage)
+	}
+	if len(tutor.last.Question.Conversation) != 1 {
+		t.Fatalf("conversation = %+v, want the current tutor thread", tutor.last.Question.Conversation)
 	}
 }
 
