@@ -191,6 +191,69 @@ func TestReadingGuideEnforcesSpoilersAnnotationsDelayedRetrievalAndFeedbackSeal(
 	_ = packet
 }
 
+func TestReadingTutorUsesOnlyTheCurrentVisiblePageAndSupportsCheckpointFeedback(t *testing.T) {
+	store := newTestStore(t)
+	service := NewService(store, stubPlanner{})
+	service.Clock = fixedTestClock{at: time.Date(2026, 7, 17, 12, 0, 0, 0, time.UTC)}
+	tutor := &stubTutor{answer: "Your explanation names the shift from private memory to duty. What phrase makes that shift public?"}
+	service.Tutor = tutor
+	if _, err := service.CreateLearner("reader"); err != nil {
+		t.Fatal(err)
+	}
+	reference := CapabilityRef{CourseID: "tmaw", ReleaseID: "tmaw@test", CapabilityID: "active-learning-core"}
+	_, _, guide := publishReadingTestFixture(t, service, "tutored", reference, "memory", 2, nil)
+	attempt, err := service.StartActivityAttempt("reader", StartActivityAttemptRequest{ActivityID: guide.ActivityID, ActivityVersion: guide.ActivityVersion})
+	if err != nil {
+		t.Fatal(err)
+	}
+	attempt, err = service.SubmitActivityStage("reader", attempt.ID, SubmitActivityStageRequest{StageID: "before"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.AddReadingAnnotation("reader", attempt.ID, AddReadingAnnotationRequest{
+		SegmentID: "tutored-s1", StartOffset: 0, EndOffset: 5, Kind: AnnotationVocabulary, Body: "This term anchors the promise.",
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	answer, err := service.AskReadingTutor(context.Background(), "reader", attempt.ID, TutorQuestion{
+		StageID: "during-1", SegmentID: "tutored-s1", RequestKind: "feedback",
+		Question: "Give me feedback on this checkpoint.", Response: "The opening makes memory a duty.",
+		Conversation: []TutorConversationTurn{{Role: "learner", Content: "What does the Greek term suggest here?"}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if answer.Answer != tutor.answer || tutor.calls != 1 || tutor.last.Reading == nil {
+		t.Fatalf("reading tutor answer = %+v request=%+v calls=%d", answer, tutor.last, tutor.calls)
+	}
+	reading := tutor.last.Reading
+	if reading.Step.ID != "during-1" || reading.Page == nil || reading.Page.SegmentID != "tutored-s1" ||
+		strings.Contains(reading.Page.Body, "public obligation") || reading.WithheldPages < 2 {
+		t.Fatalf("bounded reading context = %+v", reading)
+	}
+	if len(reading.Annotations) != 1 || reading.Annotations[0].Quote != "μνήμη" ||
+		tutor.last.Question.RequestKind != "feedback" || tutor.last.Question.Response == "" || len(tutor.last.Question.Conversation) != 1 {
+		t.Fatalf("reading feedback context = %+v question=%+v", reading.Annotations, tutor.last.Question)
+	}
+	prompt, err := BuildTutorPrompt(tutor.last)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(prompt, "current guided-reading page") || strings.Contains(prompt, "The promise becomes a public obligation") {
+		t.Fatalf("reading tutor prompt leaked or omitted page scope: %s", prompt)
+	}
+
+	if _, err := service.AskReadingTutor(context.Background(), "reader", attempt.ID, TutorQuestion{
+		SegmentID: "tutored-s2", Question: "What happens next?",
+	}); err == nil || !strings.Contains(err.Error(), "not visible") {
+		t.Fatalf("future-page tutor error = %v", err)
+	}
+	if tutor.calls != 1 {
+		t.Fatalf("future-page request reached tutor; calls=%d", tutor.calls)
+	}
+}
+
 func TestReadingGuideValidationAndRecommendationsAreInspectable(t *testing.T) {
 	store := newTestStore(t)
 	service := NewService(store, stubPlanner{})

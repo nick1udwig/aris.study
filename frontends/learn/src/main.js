@@ -162,6 +162,7 @@ const state = {
   readingResponseOpen: false,
   readingStageResponseOpen: false,
   readingStageResponseDraft: null,
+  readingStageFeedback: null,
 };
 
 root.addEventListener("click", handleClick);
@@ -352,6 +353,7 @@ function render() {
         readingResponseOpen: state.readingResponseOpen,
         readingStageResponseOpen: state.readingStageResponseOpen,
         readingStageResponseDraft: state.readingStageResponseDraft,
+        readingStageFeedback: state.readingStageFeedback,
         showAppNavigation: false,
       });
       break;
@@ -365,7 +367,7 @@ function render() {
       pageHTML = renderDashboard();
   }
 
-  root.innerHTML = `${renderAppChrome()}<div class="app-content" ${state.mobileNavOpen || onboardingOpen ? "inert" : ""}>${pageHTML}</div>${onboardingOpen ? renderOnboarding({
+  root.innerHTML = `${renderAppChrome()}<div class="app-content" ${state.mobileNavOpen || state.tutorOpen || onboardingOpen ? "inert" : ""}>${pageHTML}</div>${state.tutorOpen ? renderTutorOverlay() : ""}${onboardingOpen ? renderOnboarding({
     step: state.onboardingStep,
     courses: state.courses,
     draft: state.onboardingDraft,
@@ -456,6 +458,9 @@ function synchronizeVisualViewport() {
   document.documentElement.style.setProperty("--app-visual-height", `${height}px`);
   document.documentElement.style.setProperty("--app-visual-offset-top", `${offsetTop}px`);
   if (onboardingIsOpen()) requestAnimationFrame(positionOnboardingSpotlight);
+  if (state.view === "activity" && state.activeAttempt?.definition?.kind === "reading") {
+    requestAnimationFrame(clampReadingPromptToViewport);
+  }
 }
 
 function handleMobileTutorFocus(event) {
@@ -616,7 +621,7 @@ function renderAppChrome() {
       xp,
       xpAction: state.view === "course" && state.activeCourse ? "course-progress" : "profile",
       tutorAction: headerTutorAction(),
-      tutorLabel: headerTutorDisabled() ? "Tutor pauses during questions" : courseTutorAvailable() || state.view === "enroll" ? "Chat with Tutor about this page" : "Chat with Tutor",
+      tutorLabel: headerTutorLabel(),
       tutorDisabled: headerTutorDisabled(),
       courseActions: state.view === "course" ? renderCourseHeaderActions() : "",
     })}</div>
@@ -647,14 +652,37 @@ function courseTutorAvailable() {
   return state.view === "course" && Boolean(screen) && screen.kind !== "problem" && !state.pendingAction;
 }
 
+function readingTutorAvailable() {
+  if (state.view !== "activity" || state.activeAttempt?.definition?.kind !== "reading" || state.workspacePending) return false;
+  const stageState = activityStageState(state.activeAttempt);
+  const stage = stageState.stage;
+  return !stageState.complete && Boolean(stage) && !stage.independent && !stage.closed_book
+    && ["orient", "attempt"].includes(stage.kind)
+    && !state.readingAnnotationComposer && !state.readingStageResponseOpen;
+}
+
+function contextualTutorAvailable() {
+  return courseTutorAvailable() || readingTutorAvailable();
+}
+
 function headerTutorAction() {
-  if (courseTutorAvailable()) return "open-tutor";
+  if (contextualTutorAvailable()) return "open-tutor";
   if (state.view === "enroll" || state.view === "tutor") return "focus-page-tutor";
   return "open-general-tutor";
 }
 
 function headerTutorDisabled() {
-  return state.view === "course" && currentScreen()?.kind === "problem";
+  return (state.view === "course" && currentScreen()?.kind === "problem")
+    || (state.view === "activity" && state.activeAttempt?.definition?.kind === "reading" && !readingTutorAvailable());
+}
+
+function headerTutorLabel() {
+  if (state.view === "course" && currentScreen()?.kind === "problem") return "Tutor pauses during questions";
+  if (state.view === "activity" && state.activeAttempt?.definition?.kind === "reading" && !readingTutorAvailable()) {
+    return "Tutor pauses during independent reading responses";
+  }
+  if (contextualTutorAvailable() || state.view === "enroll") return "Chat with Tutor about this page";
+  return "Chat with Tutor";
 }
 
 function renderCourseHeaderActions() {
@@ -1285,14 +1313,12 @@ function renderCoursePage() {
   }
 
   const screen = currentScreen();
-  const onProblem = screen?.kind === "problem";
 
   return `
     <div class="course-workspace ${state.tutorOpen ? "tutor-is-open" : ""} ${state.reportOpen ? "report-is-open" : ""} ${state.debugOpen ? "debug-is-open" : ""} ${state.imageViewer ? "image-is-open" : ""}">
       <main class="course-stage" ${state.imageViewer ? "inert" : ""}>
         ${renderCourseStage(course, screen)}
       </main>
-      ${state.tutorOpen && screen && !onProblem ? renderTutorOverlay() : ""}
       ${state.reportOpen && screen ? renderReportOverlay(screen) : ""}
       ${state.debugOpen && screen ? renderDebugOverlay() : ""}
       ${state.imageViewer ? renderImageViewer() : ""}
@@ -1483,7 +1509,7 @@ function renderProblemScreen(work, screen) {
       ${renderDebugProblemSkip(completed)}
       ${renderEvaluation(evaluation, completed)}
       ${renderProblemSupport(work, screen, evaluation, completed)}
-      ${(reviewPractice || supportOpen) && canReviewIdea ? renderReferencePanel(knowledgePoint, { showTrigger: !supportOpen }) : ""}
+      ${!completed && (reviewPractice || supportOpen) && canReviewIdea ? renderReferencePanel(knowledgePoint, { showTrigger: !supportOpen }) : ""}
     </section>
   `;
 }
@@ -1811,16 +1837,27 @@ function renderLessonBetControl(screen) {
 }
 
 function renderTutorOverlay() {
-  const context = courseTutorContext();
+  const reading = readingTutorLocation();
+  const isReading = Boolean(reading);
+  const screen = currentScreen();
+  const context = isReading ? readingTutorContext(reading) : courseTutorContext();
+  if (!isReading && (!state.activeCourse || !state.work || !screen || screen.kind === "problem")) return "";
+  const backLabel = isReading ? "Back to reading" : "Back to course";
+  const contextLabel = isReading
+    ? [reading.page?.stable_locator, reading.page?.title || reading.step?.title].filter(Boolean).join(" · ")
+    : `${state.activeCourse.title} · ${screen.knowledgePoint?.title || state.work.node?.title || "Current page"}`;
   return `
     <div class="tutor-backdrop" data-action="close-tutor" role="presentation">
       <aside class="tutor-overlay" role="dialog" aria-modal="true" aria-labelledby="lesson-tutor-title" data-tutor-dialog>
         <div class="tutor-overlay-heading">
+          <button class="contextual-tutor-back" data-action="close-tutor" type="button" aria-label="${escapeAttribute(backLabel)}">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5"></path></svg><span>${escapeHTML(backLabel)}</span>
+          </button>
           <div>
-            <p class="kicker">In the margin</p>
-            <h2 id="lesson-tutor-title">Ask the tutor</h2>
+            <p class="kicker">${isReading ? "Reading margin" : "Lesson margin"}</p>
+            <h2 id="lesson-tutor-title">${isReading ? "Ask about this reading page" : "Ask about this course page"}</h2>
+            <p class="tutor-context-line">${escapeHTML(contextLabel)}</p>
           </div>
-          <button class="close-button" data-action="close-tutor" type="button" aria-label="Close tutor">×</button>
         </div>
         ${renderTutorChat(context, "overlay")}
       </aside>
@@ -1902,6 +1939,7 @@ function renderTutorChat(context, variant) {
   const pending = state.tutorPending.has(context);
   const isGeneral = isGeneralTutorContext(context);
   const isEnrollment = context.startsWith("enroll:");
+  const isReading = context.startsWith("reading:");
   return `
     <div class="tutor-chat tutor-chat-${variant}">
       <div class="tutor-messages" aria-live="polite" aria-relevant="additions">
@@ -1920,18 +1958,18 @@ function renderTutorChat(context, variant) {
         ` : ""}
       </div>
       <form class="tutor-compose" data-tutor-form data-context="${escapeAttribute(context)}">
-        <label class="sr-only" for="tutor-input-${escapeAttribute(safeID(context))}">${isGeneral ? "Ask a general question" : "Ask about this lesson"}</label>
+        <label class="sr-only" for="tutor-input-${escapeAttribute(safeID(context))}">${isGeneral ? "Ask a general question" : isReading ? "Ask about this reading page" : "Ask about this lesson"}</label>
         <textarea
           id="tutor-input-${escapeAttribute(safeID(context))}"
           name="question"
           rows="2"
-          placeholder="${isEnrollment ? "How does this course fit your goals?" : isGeneral ? "Ask about your plan or courses…" : "Ask about this page…"}"
+          placeholder="${isEnrollment ? "How does this course fit your goals?" : isGeneral ? "Ask about your plan or courses…" : isReading ? "Ask about a word or passage…" : "Ask about this page…"}"
           ${pending ? "disabled" : ""}
           required
         ></textarea>
         <button type="submit" ${pending ? "disabled" : ""} aria-label="Send question"><span aria-hidden="true">↑</span></button>
       </form>
-      <p class="tutor-fine-print">${isGeneral ? "The tutor can set or revise a goal when you ask it to." : "For concepts and examples. Tutor help pauses during problems."}</p>
+      <p class="tutor-fine-print">${isGeneral ? "The tutor can set or revise a goal when you ask it to." : isReading ? "Uses this page and its reading prompt. Later pages stay sealed." : "For concepts and examples. Tutor help pauses during problems."}</p>
     </div>
   `;
 }
@@ -1994,7 +2032,7 @@ async function handleClick(event) {
   }
   const action = actionElement.dataset.action;
 
-  if (action === "close-tutor" && target.closest("[data-tutor-dialog]") && !target.closest(".close-button")) {
+  if (action === "close-tutor" && target.closest("[data-tutor-dialog]") && !target.closest("button[data-action='close-tutor']")) {
     return;
   }
   if (action === "close-report" && actionElement.classList.contains("report-backdrop") && target.closest("[data-report-dialog]")) {
@@ -2139,6 +2177,11 @@ async function handleClick(event) {
     case "cancel-reading-stage-response":
       closeReadingStageResponse();
       break;
+    case "revise-reading-stage-response":
+      state.readingStageFeedback = null;
+      render();
+      requestAnimationFrame(() => root.querySelector("#reading-stage-explanation")?.focus());
+      break;
     case "toggle-reading-response":
       state.readingResponseOpen = !state.readingResponseOpen;
       render();
@@ -2233,6 +2276,7 @@ async function handleClick(event) {
       dismissLessonBetTip();
       break;
     case "open-tutor":
+      if (!contextualTutorAvailable()) break;
       state.tutorOpen = true;
       state.reportOpen = false;
       state.debugOpen = false;
@@ -2242,6 +2286,7 @@ async function handleClick(event) {
     case "close-tutor":
       state.tutorOpen = false;
       render();
+      requestAnimationFrame(() => root.querySelector(".app-tutor-control")?.focus());
       break;
     case "open-report":
       state.tutorOpen = false;
@@ -2733,7 +2778,8 @@ function handleReadingPointerMove(event) {
     const margin = 8;
     const viewport = visualViewportBounds();
     const x = clamp(event.clientX - drag.offsetX, viewport.left + margin, Math.max(viewport.left + margin, viewport.right - drag.bubble.offsetWidth - margin));
-    const y = clamp(event.clientY - drag.offsetY, viewport.top + margin, Math.max(viewport.top + margin, viewport.bottom - drag.bubble.offsetHeight - margin));
+    const minimumTop = readingPromptMinimumTop(viewport, margin);
+    const y = clamp(event.clientY - drag.offsetY, minimumTop, Math.max(minimumTop, viewport.bottom - drag.bubble.offsetHeight - margin));
     drag.bubble.style.left = `${Math.round(x)}px`;
     drag.bubble.style.top = `${Math.round(y)}px`;
     drag.bubble.style.right = "auto";
@@ -2809,11 +2855,18 @@ function clampReadingPromptToViewport() {
   const bounds = bubble.getBoundingClientRect();
   const margin = 8;
   const x = clamp(bounds.left, viewport.left + margin, Math.max(viewport.left + margin, viewport.right - bounds.width - margin));
-  const y = clamp(bounds.top, viewport.top + margin, Math.max(viewport.top + margin, viewport.bottom - bounds.height - margin));
+  const minimumTop = readingPromptMinimumTop(viewport, margin);
+  const y = clamp(bounds.top, minimumTop, Math.max(minimumTop, viewport.bottom - bounds.height - margin));
   bubble.style.left = `${Math.round(x)}px`;
   bubble.style.top = `${Math.round(y)}px`;
   bubble.style.right = "auto";
   state.readingPromptPosition = { x, y };
+}
+
+function readingPromptMinimumTop(viewport, margin = 8) {
+  const header = root.querySelector(".app-header");
+  const headerBottom = header instanceof HTMLElement ? header.getBoundingClientRect().bottom : viewport.top;
+  return Math.max(viewport.top + margin, headerBottom + 12);
 }
 
 function visualViewportBounds() {
@@ -2903,6 +2956,7 @@ function openReadingStageResponse() {
   if (!stage) return;
   if (state.readingStageResponseDraft?.stageID !== stage.id) {
     state.readingStageResponseDraft = { stageID: stage.id, response: "", citationIDs: [] };
+    state.readingStageFeedback = null;
   }
   state.readingStageResponseOpen = true;
   state.readingResponseOpen = false;
@@ -2958,6 +3012,8 @@ function synchronizeReadingUIStage() {
   state.readingResponseOpen = false;
   state.readingStageResponseOpen = false;
   state.readingStageResponseDraft = null;
+  state.readingStageFeedback = null;
+  state.tutorOpen = false;
 }
 
 async function openDebug() {
@@ -3233,6 +3289,19 @@ async function handleSubmit(event) {
     let result;
     if (isGeneralTutorContext(context)) {
       result = await api.askGeneralTutor(learnerID, generalTutorQuestion(context, question, messages));
+    } else if (context.startsWith("reading:")) {
+      const location = readingTutorLocation();
+      if (!state.activeAttempt || !location || !readingTutorAvailable()) {
+        throw new Error("The reading page is no longer open for tutoring.");
+      }
+      result = await api.askReadingTutor(learnerID, state.activeAttempt.id, {
+        stage_id: location.stage.id,
+        segment_id: location.page?.id || "",
+        page_index: location.pageIndex,
+        request_kind: "question",
+        question,
+        conversation: tutorConversation(messages),
+      });
     } else {
       const work = state.work;
       if (!work) {
@@ -3247,6 +3316,7 @@ async function handleSubmit(event) {
         problem_id: screen?.kind === "problem" ? (screen.problem?.id || "") : "",
         screen_index: state.screenIndex,
         question,
+        conversation: tutorConversation(messages),
       });
       state.attemptSupported = true;
     }
@@ -3406,6 +3476,8 @@ async function openActivityAttempt(attemptID) {
   state.activeAssessment = null;
   state.studioGuidance = null;
   state.activeAnnotations = [];
+  state.tutorOpen = false;
+  state.readingStageFeedback = null;
   state.workspacePending = "load-workspace";
   state.workspaceError = "";
   renderAndTop();
@@ -3450,6 +3522,10 @@ async function submitWorkspaceResponse(form) {
   const readingStageCheckpoint = form.matches("[data-reading-stage-response-form]");
   if (readingStageCheckpoint) {
     state.readingStageResponseDraft = { stageID: stage.id, response, citationIDs: selectedSegments };
+    if (state.readingStageFeedback?.stageID !== stage.id) {
+      await requestReadingCheckpointFeedback(attempt, stage, response);
+      return;
+    }
   }
   const durationMS = Math.max(0, Math.min(14_400_000, Date.now() - state.workspaceStageStartedAt));
   state.workspacePending = "submit-stage";
@@ -3571,6 +3647,38 @@ async function submitWorkspaceResponse(form) {
       const selector = state.readingStageResponseOpen ? "#reading-stage-explanation" : "#workspace-response";
       root.querySelector(selector)?.focus();
     });
+  }
+}
+
+async function requestReadingCheckpointFeedback(attempt, stage, response) {
+  const location = readingTutorLocation();
+  if (!location) {
+    state.readingStageFeedback = { stageID: stage.id, error: "The reading page context is no longer available." };
+    render();
+    return;
+  }
+  state.workspacePending = "reading-feedback";
+  state.workspaceError = "";
+  render();
+  try {
+    const result = await api.askReadingTutor(learnerID, attempt.id, {
+      stage_id: stage.id,
+      segment_id: location.page?.id || "",
+      page_index: location.pageIndex,
+      request_kind: "feedback",
+      response,
+      question: "Give me concise formative feedback on this checkpoint explanation before I continue.",
+    });
+    state.readingStageFeedback = {
+      stageID: stage.id,
+      feedback: result?.answer || "Your explanation was saved, but no written feedback was returned.",
+    };
+  } catch (error) {
+    state.readingStageFeedback = { stageID: stage.id, error: errorMessage(error) };
+  } finally {
+    state.workspacePending = "";
+    render();
+    requestAnimationFrame(() => root.querySelector(".reading-stage-response-actions .primary-button")?.focus());
   }
 }
 
@@ -4465,6 +4573,8 @@ function tutorMessages(context) {
   if (!state.tutorMessages.has(context)) {
     const text = context.startsWith("enroll:")
       ? "Tell me what you hope this course will help you do. When you’re ready, ask me to set that as your learning goal."
+      : context.startsWith("reading:")
+        ? "What would you like to explore on this reading page? I can define a word, unpack a passage, or help you test an interpretation without previewing later pages."
       : isGeneralTutorContext(context)
         ? "Ask me to set or revise a course goal, or talk through what you want your learning to serve."
       : "What would you like clarified on this lesson page? I can explain the idea or give another small example.";
@@ -4481,16 +4591,35 @@ function generalTutorQuestion(context, question, messages = []) {
   const courseID = context.startsWith("enroll:") ? context.slice("enroll:".length) : "";
   return {
     question,
-    conversation: messages
-      .slice(0, -1)
-      .filter((message) => !message.error && ["learner", "tutor"].includes(message.role))
-      .map((message) => ({ role: message.role, content: message.text })),
+    conversation: tutorConversation(messages),
     ...(courseID ? { goal_course_id: courseID } : {}),
   };
 }
 
 function courseTutorContext() {
-  return state.work ? `course:${state.activeCourse?.id}:${state.work.item?.node_id}` : "course";
+  return state.work ? `course:${state.activeCourse?.id}:${state.work.item?.node_id}:${state.screenIndex}` : "course";
+}
+
+function readingTutorLocation() {
+  if (state.view !== "activity" || state.activeAttempt?.definition?.kind !== "reading") return null;
+  const stage = activityStageState(state.activeAttempt).stage;
+  if (!stage) return null;
+  const guide = state.readingGuides.find((candidate) => candidate.activity_id === state.activeAttempt.activity_id && candidate.activity_version === state.activeAttempt.activity_version);
+  const step = (guide?.steps || []).find((candidate) => candidate.id === stage.id) || null;
+  const pages = readingPageState(state.activePacket, step, state.readingPageIndex);
+  return { stage, step, page: pages.page, pageIndex: pages.index };
+}
+
+function readingTutorContext(location = readingTutorLocation()) {
+  if (!location || !state.activeAttempt) return "reading";
+  return `reading:${state.activeAttempt.id}:${location.stage.id}:${location.page?.id || "prompt"}:${location.pageIndex}`;
+}
+
+function tutorConversation(messages = []) {
+  return messages
+    .slice(0, -1)
+    .filter((message) => !message.error && ["learner", "tutor"].includes(message.role))
+    .map((message) => ({ role: message.role, content: message.text }));
 }
 
 function currentScreen() {

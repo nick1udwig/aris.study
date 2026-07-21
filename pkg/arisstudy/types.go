@@ -933,12 +933,18 @@ type AnswerEvaluation struct {
 type TutorQuestion struct {
 	LearnerID        ID                      `json:"learner_id,omitempty"`
 	CourseID         ID                      `json:"course_id,omitempty"`
+	AttemptID        ID                      `json:"attempt_id,omitempty"`
 	SessionID        ID                      `json:"session_id,omitempty"`
 	QueueID          ID                      `json:"queue_id,omitempty"`
 	NodeID           ID                      `json:"node_id,omitempty"`
 	KnowledgePointID ID                      `json:"knowledge_point_id,omitempty"`
 	ProblemID        ID                      `json:"problem_id,omitempty"`
+	StageID          ID                      `json:"stage_id,omitempty"`
+	SegmentID        ID                      `json:"segment_id,omitempty"`
 	ScreenIndex      int                     `json:"screen_index,omitempty"`
+	PageIndex        int                     `json:"page_index,omitempty"`
+	RequestKind      string                  `json:"request_kind,omitempty"`
+	Response         string                  `json:"response,omitempty"`
 	Question         string                  `json:"question"`
 	Conversation     []TutorConversationTurn `json:"conversation,omitempty"`
 	GoalCourseID     ID                      `json:"goal_course_id,omitempty"`

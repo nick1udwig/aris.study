@@ -136,3 +136,108 @@ test("a stuck learner can scaffold, review the idea, and switch to an equivalent
     deferred: true,
   });
 });
+
+test("course tutor follows the current page and accepted answers hide the open reference", async ({ page }) => {
+  const queueItem = { type: "lesson", node_id: "context-lesson" };
+  const course = {
+    id: "context-course",
+    title: "Context course",
+    nodes: [{ id: "context-lesson", title: "Reasoning in context" }],
+    capabilities: [],
+  };
+  const work = {
+    queue: { id: "queue-context", course_id: course.id, session_id: "session-context", items: [queueItem] },
+    item: queueItem,
+    node: {
+      id: "context-lesson",
+      title: "Reasoning in context",
+      knowledge_points: [{
+        id: "context-kp",
+        title: "Distinguish evidence",
+        exposition: "Lesson-page context explains that relevant evidence bears directly on the claim.",
+        example: "Example-page context compares rainfall from the same place and period.",
+        problems: [{
+          id: "context-problem",
+          type: "multiple_choice",
+          prompt: "Which observation is relevant?",
+          choices: [{ id: "A", text: "Observation A" }, { id: "B", text: "Observation B" }],
+        }],
+      }],
+    },
+    position: { queue_id: "queue-context", node_id: "context-lesson", screen_index: 0, completed_problems: [] },
+  };
+  const tutorRequests = [];
+  const responses = new Map([
+    ["/auth/session", { username: "learner", learner_id: "learner", onboarding_required: false }],
+    ["/catalog", [course]],
+    ["/runtime-config", {}],
+    ["/learners/learner", {
+      learner_id: "learner", capability_state: {}, placement_hypotheses: {}, activity_progress: {}, queues: { [course.id]: work.queue }, remediations: {}, rewards: {}, metadata: {},
+      onboarding: { completed: true, completed_at: "2026-07-20T12:00:00Z" },
+    }],
+    ["/learners/learner/today", { items: [], alternatives: [] }],
+    ["/learners/learner/weekly-outlook", {}],
+    ["/learners/learner/learning-contract", {}],
+    ["/activities", { activities: [] }],
+    ["/learners/learner/activity-attempts", { attempts: [] }],
+    ["/works", { works: [] }],
+    ["/reading-guides", { reading_guides: [] }],
+    ["/learners/learner/reading-recommendations", {}],
+    ["/learners/learner/courses/context-course/next", work],
+  ]);
+  await page.route("**/*", async (route) => {
+    const request = route.request();
+    const pathname = new URL(request.url()).pathname;
+    if (pathname === "/learners/learner/courses/context-course/ask") {
+      tutorRequests.push(request.postDataJSON());
+      await route.fulfill({ json: { answer: "I am using the current page context.", tutor: "test-tutor" } });
+      return;
+    }
+    if (pathname === "/learners/learner/courses/context-course/progress") {
+      await route.fulfill({ json: {} });
+      return;
+    }
+    if (pathname === "/learners/learner/courses/context-course/assistance") {
+      await route.fulfill({ status: 201, json: { id: "assistance" } });
+      return;
+    }
+    if (pathname === "/learners/learner/courses/context-course/answer") {
+      await route.fulfill({ json: { satisfactory: true, feedback: "That evidence is relevant.", evaluator: "test" } });
+      return;
+    }
+    const response = responses.get(pathname);
+    if (response === undefined) {
+      await route.continue();
+      return;
+    }
+    await route.fulfill({ json: response });
+  });
+
+  await page.goto("/?course=context-course");
+  await page.getByRole("button", { name: "Chat with Tutor about this page" }).click();
+  let tutor = page.getByRole("dialog", { name: "Ask about this course page" });
+  await expect(tutor.getByRole("button", { name: "Back to course" })).toBeVisible();
+  await tutor.getByLabel("Ask about this lesson").fill("Clarify this lesson page.");
+  await tutor.getByRole("button", { name: "Send question" }).click();
+  await tutor.getByRole("button", { name: "Back to course" }).click();
+  expect(tutorRequests[0]).toMatchObject({ screen_index: 0, knowledge_point_id: "context-kp", question: "Clarify this lesson page." });
+
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByText(/Example-page context compares rainfall/)).toBeVisible();
+  await page.getByRole("button", { name: "Chat with Tutor about this page" }).click();
+  tutor = page.getByRole("dialog", { name: "Ask about this course page" });
+  await tutor.getByLabel("Ask about this lesson").fill("Clarify this example.");
+  await tutor.getByRole("button", { name: "Send question" }).click();
+  await tutor.getByRole("button", { name: "Back to course" }).click();
+  expect(tutorRequests[1]).toMatchObject({ screen_index: 1, knowledge_point_id: "context-kp", question: "Clarify this example." });
+
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "I’m stuck" }).click();
+  await page.getByRole("button", { name: "Review the lesson idea" }).click();
+  await expect(page.locator(".reference-panel")).toBeVisible();
+  await page.locator(".choice", { hasText: "Observation A" }).click();
+  await page.getByRole("button", { name: /Next/ }).click();
+  await expect(page.getByText("Satisfactory")).toBeVisible();
+  await expect(page.locator(".reference-panel")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Use reference/ })).toHaveCount(0);
+});
