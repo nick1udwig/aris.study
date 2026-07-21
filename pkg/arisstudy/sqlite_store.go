@@ -17,7 +17,7 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-const sqliteSchemaVersion = 27
+const sqliteSchemaVersion = 28
 const sqlTimeLayout = "2006-01-02T15:04:05.000000000Z07:00"
 
 type storeState struct {
@@ -559,6 +559,15 @@ var sqliteMigrations = map[int][]string{
 			SUM(CASE WHEN satisfactory = 1 THEN 1 ELSE 0 END)
 		FROM problem_attempts
 		GROUP BY learner_id, course_id, release_id, node_id, knowledge_point_id, problem_id`,
+	},
+	28: {
+		`ALTER TABLE fresh_item_jobs ADD COLUMN skill_name TEXT NOT NULL DEFAULT ''`,
+		`ALTER TABLE fresh_item_jobs ADD COLUMN skill_path TEXT NOT NULL DEFAULT ''`,
+		`ALTER TABLE fresh_item_jobs ADD COLUMN skill_sha256 TEXT NOT NULL DEFAULT ''`,
+		`UPDATE fresh_item_jobs SET
+			skill_name = CASE WHEN json_valid(skill_json) THEN COALESCE(json_extract(skill_json, '$.name'), '') ELSE '' END,
+			skill_path = CASE WHEN json_valid(skill_json) THEN COALESCE(json_extract(skill_json, '$.path'), '') ELSE '' END,
+			skill_sha256 = CASE WHEN json_valid(skill_json) THEN COALESCE(json_extract(skill_json, '$.sha256'), '') ELSE '' END`,
 	},
 }
 
