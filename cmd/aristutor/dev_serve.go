@@ -32,6 +32,7 @@ func devServe(serveArgs []string) error {
 	}
 	backendURL := "http://" + serveAddress(serveArgs)
 	courseRoot := serveCourseRoot(serveArgs)
+	greatWorksRoot := serveGreatWorksRoot(serveArgs)
 	frontend := exec.Command("npm", "run", "dev:learn")
 	frontend.Stdout = os.Stdout
 	frontend.Stderr = os.Stderr
@@ -46,7 +47,7 @@ func devServe(serveArgs []string) error {
 	frontendDone := make(chan error, 1)
 	go func() { frontendDone <- frontend.Wait() }()
 
-	stamp, err := developmentSourceStamp(".", courseRoot)
+	stamp, err := developmentSourceStamp(".", courseRoot, greatWorksRoot)
 	if err != nil {
 		return err
 	}
@@ -85,7 +86,7 @@ func devServe(serveArgs []string) error {
 				fmt.Fprintln(os.Stderr, "backend stopped; waiting for a backend source or course graph change")
 			}
 		case <-ticker.C:
-			nextStamp, stampErr := developmentSourceStamp(".", courseRoot)
+			nextStamp, stampErr := developmentSourceStamp(".", courseRoot, greatWorksRoot)
 			if stampErr != nil {
 				fmt.Fprintf(os.Stderr, "watch backend sources and course graphs: %v\n", stampErr)
 				continue
@@ -200,7 +201,19 @@ func serveCourseRoot(args []string) string {
 	return "course-graphs"
 }
 
-func developmentSourceStamp(root, courseRoot string) (string, error) {
+func serveGreatWorksRoot(args []string) string {
+	for index, arg := range args {
+		if strings.HasPrefix(arg, "--great-works=") {
+			return strings.TrimPrefix(arg, "--great-works=")
+		}
+		if arg == "--great-works" && index+1 < len(args) {
+			return args[index+1]
+		}
+	}
+	return "great-works"
+}
+
+func developmentSourceStamp(root, courseRoot string, additionalContentRoots ...string) (string, error) {
 	var entries []string
 	for _, relativeRoot := range []string{"cmd", "pkg"} {
 		directory := filepath.Join(root, relativeRoot)
@@ -230,32 +243,38 @@ func developmentSourceStamp(root, courseRoot string) (string, error) {
 		}
 		entries = append(entries, fmt.Sprintf("%s:%d:%d", path, info.Size(), info.ModTime().UnixNano()))
 	}
-	if !filepath.IsAbs(courseRoot) {
-		courseRoot = filepath.Join(root, courseRoot)
-	}
-	err := filepath.WalkDir(courseRoot, func(path string, entry fs.DirEntry, walkErr error) error {
-		if walkErr != nil {
-			return walkErr
+	contentRoots := append([]string{courseRoot}, additionalContentRoots...)
+	for _, contentRoot := range contentRoots {
+		if strings.TrimSpace(contentRoot) == "" {
+			continue
 		}
-		if entry.IsDir() {
-			if path != courseRoot && strings.HasPrefix(entry.Name(), ".") {
-				return filepath.SkipDir
+		if !filepath.IsAbs(contentRoot) {
+			contentRoot = filepath.Join(root, contentRoot)
+		}
+		err := filepath.WalkDir(contentRoot, func(path string, entry fs.DirEntry, walkErr error) error {
+			if walkErr != nil {
+				return walkErr
 			}
+			if entry.IsDir() {
+				if path != contentRoot && strings.HasPrefix(entry.Name(), ".") {
+					return filepath.SkipDir
+				}
+				return nil
+			}
+			name := strings.ToLower(entry.Name())
+			if filepath.Ext(name) != ".json" || strings.HasSuffix(name, ".source-map.json") || name == "builtin-baseline.json" {
+				return nil
+			}
+			info, err := entry.Info()
+			if err != nil {
+				return err
+			}
+			entries = append(entries, fmt.Sprintf("%s:%d:%d", path, info.Size(), info.ModTime().UnixNano()))
 			return nil
+		})
+		if err != nil && !errors.Is(err, os.ErrNotExist) {
+			return "", err
 		}
-		name := strings.ToLower(entry.Name())
-		if filepath.Ext(name) != ".json" || strings.HasSuffix(name, ".source-map.json") || name == "builtin-baseline.json" {
-			return nil
-		}
-		info, err := entry.Info()
-		if err != nil {
-			return err
-		}
-		entries = append(entries, fmt.Sprintf("%s:%d:%d", path, info.Size(), info.ModTime().UnixNano()))
-		return nil
-	})
-	if err != nil && !errors.Is(err, os.ErrNotExist) {
-		return "", err
 	}
 	sort.Strings(entries)
 	return strings.Join(entries, "\n"), nil

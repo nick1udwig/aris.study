@@ -1,9 +1,6 @@
 package aristutor
 
-import (
-	"fmt"
-	"strings"
-)
+import "fmt"
 
 const (
 	ExampleIliadWorkID    ID = "example-iliad"
@@ -18,50 +15,21 @@ const (
 // requiring an administrator to publish content before opening the web app.
 // The immutable IDs make this safe to call on every server start.
 func (s Service) EnsureExampleLibrary() error {
-	publication := exampleIliadPublication()
-	works, err := s.Store.Works()
-	if err != nil {
-		return err
-	}
-	foundWork := false
-	for _, work := range works {
-		if work.ID == publication.Work.ID {
-			foundWork = true
-			break
-		}
-	}
-	if !foundWork {
-		if _, err := s.PublishWork(publication); err != nil {
-			return fmt.Errorf("publish Iliad example: %w", err)
-		}
-	} else if _, err := s.Store.Edition(publication.Edition.ID); err != nil {
-		return fmt.Errorf("Iliad example work exists without its immutable edition: %w", err)
-	}
-
-	packet := exampleIliadSourcePacket()
-	if _, err := s.Store.SourcePacket(packet.ID); err != nil {
-		if !strings.Contains(strings.ToLower(err.Error()), "not found") {
-			return err
-		}
-		if _, err := s.PublishSourcePacket(packet); err != nil {
-			return fmt.Errorf("publish Iliad example source packet: %w", err)
-		}
-	}
-
-	guides, err := s.Store.ReadingGuides()
-	if err != nil {
-		return err
-	}
-	guide := exampleIliadReadingGuide()
-	for _, existing := range guides {
-		if existing.ID == guide.ID && existing.Version == guide.Version {
-			return nil
-		}
-	}
-	if _, err := s.PublishReadingGuide(guide); err != nil {
-		return fmt.Errorf("publish Iliad example reading guide: %w", err)
+	if err := s.EnsureReadingBundle(ExampleIliadBundle()); err != nil {
+		return fmt.Errorf("install Iliad example: %w", err)
 	}
 	return nil
+}
+
+// ExampleIliadBundle exposes the built-in Iliad content in the same
+// ReadingBundle shape used by great-works/ files, so the on-disk worked
+// example and the compiled-in library are held to one source of truth.
+func ExampleIliadBundle() ReadingBundle {
+	return ReadingBundle{
+		WorkPublication: exampleIliadPublication(),
+		SourcePackets:   []SourcePacket{exampleIliadSourcePacket()},
+		ReadingGuides:   []ReadingGuide{exampleIliadReadingGuide()},
+	}
 }
 
 func exampleIliadPublication() WorkPublication {
@@ -163,7 +131,7 @@ func exampleIliadReadingGuide() ReadingGuide {
 			{ID: "iliad-appeal", Phase: ReadingDuring, Title: "Hear the appeal", Prompt: "Read Chryses’ arrival and request. Revise your prediction about the conflict.", SegmentIDs: []ID{"example-iliad-book-1-p2-3"}, SpoilerCeiling: 1, AnnotationPrompts: []string{"What gives Chryses moral, religious, or political standing?"}, RequiredAnnotations: 1, EstimatedMinutes: 5},
 			{ID: "iliad-refusal", Phase: ReadingDuring, Title: "Test authority", Prompt: "Read Agamemnon’s response. Identify the choice that turns authority into a larger danger.", SegmentIDs: []ID{"example-iliad-book-1-p4-5"}, SpoilerCeiling: 2, AnnotationPrompts: []string{"Where does Agamemnon’s language cross from command into abuse of power?"}, RequiredAnnotations: 1, EstimatedMinutes: 5},
 			{ID: "iliad-after", Phase: ReadingAfter, Title: "Build an interpretation", Prompt: "Using your annotations and at least two paragraph locators, explain how the opening connects wrath, authority, and consequences.", EstimatedMinutes: 10, Assess: true},
-			{ID: "iliad-delayed", Phase: ReadingDelayed, Title: "Reconstruct the opening", Prompt: "Without reopening the text or your notes, reconstruct the conflict and apply its pattern to a different leadership decision.", EstimatedMinutes: 10, DelayedHours: 48, Assess: true},
+			{ID: "iliad-delayed", Phase: ReadingDelayed, Title: "Reconstruct the opening", Prompt: "Without reopening the text or your notes, reconstruct the conflict and apply its pattern to a different leadership decision.", EstimatedMinutes: 10, DelayedHours: 72, Assess: true},
 		},
 		Rubric: StructuredRubric{
 			ID: "example-iliad-interpretation-rubric", Version: "v1", Title: "Opening interpretation",
