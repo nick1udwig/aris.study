@@ -68,6 +68,10 @@ func run(args []string) error {
 		return exportCourse(args[1:])
 	case "validate-course":
 		return validateCourse(args[1:])
+	case "validate-work":
+		return validateWork(args[1:])
+	case "add-work":
+		return addWork(args[1:])
 	case "validate-catalog":
 		return validateCatalog(args[1:])
 	case "generate-items":
@@ -226,6 +230,7 @@ func serve(args []string) error {
 	addr := fs.String("addr", "127.0.0.1:8080", "HTTP listen address")
 	data := fs.String("data", ".aristutor", "data directory")
 	coursesDir := fs.String("courses", "course-graphs", "course graph directory")
+	greatWorksDir := fs.String("great-works", "great-works", "Great Works reading bundle directory; empty disables authored bundle discovery")
 	codexBin := fs.String("codex-bin", "codex", "codex executable")
 	model := fs.String("model", aristutor.DefaultQueuePlannerModel, "Codex model for queue population")
 	effort := fs.String("effort", aristutor.DefaultQueuePlannerEffort, "Codex reasoning effort for queue population")
@@ -319,6 +324,11 @@ func serve(args []string) error {
 	if err := service.EnsureExampleLibrary(); err != nil {
 		return fmt.Errorf("install built-in example library: %w", err)
 	}
+	readingBundles, err := installReadingBundles(service, *greatWorksDir)
+	if err != nil {
+		return err
+	}
+	logger.Infof("Great Works library available root=%s authored_bundles=%d", *greatWorksDir, len(readingBundles))
 	if *debugUI || *graphViewer {
 		backendURL := "http://" + *addr
 		viewer, viewerDone, err := startDevelopmentGraphViewer(backendURL)
@@ -1958,6 +1968,8 @@ course:
   export-course <id> --out f
   validate-course --file f
   validate-catalog --courses dir
+  validate-work --file f    validate a Great Works reading bundle offline
+  add-work --file f         publish a validated reading bundle (work, packets, guides)
   generate-items --course ID --release ID --capability ID --model MODEL --skill SKILL
   compare-courses baseline.json candidate.json
   tutor-harness --trajectory f --models model-a,model-b --out report.html

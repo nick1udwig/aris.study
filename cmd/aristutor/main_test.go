@@ -26,6 +26,7 @@ func TestGenerateItemsAcceptsExplicitModelAndSkillFlags(t *testing.T) {
 
 func TestServeAcceptsRuntimeFreshItemModelAndSkillFlags(t *testing.T) {
 	err := serve([]string{
+		"--great-works", "great-works/test",
 		"--fresh-item-runtime",
 		"--fresh-item-model", "author-model",
 		"--fresh-item-review-model", "review-model",

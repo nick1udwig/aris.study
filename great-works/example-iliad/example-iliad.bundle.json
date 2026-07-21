@@ -1,0 +1,185 @@
+{
+  "reading_guides": [
+    {
+      "description": "Read the opening of Book I closely, build an interpretation of authority and refusal, then reconstruct it later from memory.",
+      "difficulty": 1,
+      "edition_id": "example-iliad-bryant-standard-ebooks",
+      "id": "example-iliad-book-1-opening-guide",
+      "rubric": {
+        "criteria": [
+          {
+            "description": "Makes a specific claim about wrath and authority, grounds it in the opening, and explains why the evidence matters.",
+            "id": "interpretation",
+            "levels": [
+              {
+                "description": "Retells events without a supported interpretive claim.",
+                "label": "Summary",
+                "score": 0
+              },
+              {
+                "description": "Makes a relevant claim with partial or weakly explained support.",
+                "label": "Emerging",
+                "score": 0.5
+              },
+              {
+                "description": "Makes a specific claim and explains how precise evidence supports it.",
+                "label": "Warranted",
+                "score": 1
+              }
+            ],
+            "title": "Warranted interpretation",
+            "weight": 1
+          }
+        ],
+        "id": "example-iliad-interpretation-rubric",
+        "title": "Opening interpretation",
+        "version": "v1"
+      },
+      "source_packet_id": "example-iliad-book-1-opening-packet",
+      "steps": [
+        {
+          "estimated_minutes": 2,
+          "id": "iliad-before",
+          "phase": "before",
+          "prompt": "From the title and what you already know, predict what kind of conflict the poem will put at its center.",
+          "title": "Before reading"
+        },
+        {
+          "annotation_prompts": [
+            "Which phrase frames the cause or cost of the story?"
+          ],
+          "estimated_minutes": 4,
+          "id": "iliad-invocation",
+          "phase": "during",
+          "prompt": "Read only the invocation. Mark the phrase that most clearly tells you what the poem thinks matters.",
+          "required_annotations": 1,
+          "segment_ids": [
+            "example-iliad-book-1-p1"
+          ],
+          "title": "Name the poem’s problem"
+        },
+        {
+          "annotation_prompts": [
+            "What gives Chryses moral, religious, or political standing?"
+          ],
+          "estimated_minutes": 5,
+          "id": "iliad-appeal",
+          "phase": "during",
+          "prompt": "Read Chryses’ arrival and request. Revise your prediction about the conflict.",
+          "required_annotations": 1,
+          "segment_ids": [
+            "example-iliad-book-1-p2-3"
+          ],
+          "spoiler_ceiling": 1,
+          "title": "Hear the appeal"
+        },
+        {
+          "annotation_prompts": [
+            "Where does Agamemnon’s language cross from command into abuse of power?"
+          ],
+          "estimated_minutes": 5,
+          "id": "iliad-refusal",
+          "phase": "during",
+          "prompt": "Read Agamemnon’s response. Identify the choice that turns authority into a larger danger.",
+          "required_annotations": 1,
+          "segment_ids": [
+            "example-iliad-book-1-p4-5"
+          ],
+          "spoiler_ceiling": 2,
+          "title": "Test authority"
+        },
+        {
+          "assess": true,
+          "estimated_minutes": 10,
+          "id": "iliad-after",
+          "phase": "after",
+          "prompt": "Using your annotations and at least two paragraph locators, explain how the opening connects wrath, authority, and consequences.",
+          "title": "Build an interpretation"
+        },
+        {
+          "assess": true,
+          "delayed_hours": 72,
+          "estimated_minutes": 10,
+          "id": "iliad-delayed",
+          "phase": "delayed",
+          "prompt": "Without reopening the text or your notes, reconstruct the conflict and apply its pattern to a different leadership decision.",
+          "title": "Reconstruct the opening"
+        }
+      ],
+      "themes": [
+        "wrath",
+        "honor",
+        "leadership",
+        "epic poetry"
+      ],
+      "title": "The Iliad: Wrath at the beginning",
+      "version": "standard-ebooks-3d6eb94-book-1-opening-v1",
+      "work_id": "example-iliad"
+    }
+  ],
+  "source_packets": [
+    {
+      "allowed_segment_ids": [
+        "example-iliad-book-1-p1",
+        "example-iliad-book-1-p2-3",
+        "example-iliad-book-1-p4-5"
+      ],
+      "citation_style": "Standard Ebooks Book I paragraph locator",
+      "closed_book": true,
+      "edition_id": "example-iliad-bryant-standard-ebooks",
+      "id": "example-iliad-book-1-opening-packet",
+      "instructions": "Read the opening in three bounded passes. Anchor notes to exact phrases and cite the stable paragraph locator in your interpretation.",
+      "title": "The Iliad, Book I: the conflict begins",
+      "version": "standard-ebooks-3d6eb94-book-1-opening-v1"
+    }
+  ],
+  "work_publication": {
+    "edition": {
+      "id": "example-iliad-bryant-standard-ebooks",
+      "language": "en-US",
+      "publication_label": "Standard Ebooks",
+      "rights": "public_domain",
+      "rights_note": "The upstream source text is believed to be in the United States public domain; Standard Ebooks contributors dedicate their contributions under CC0 1.0. This built-in edition is a guided excerpt from the opening of Book I.",
+      "source_url": "https://github.com/standardebooks/homer_the-iliad_william-cullen-bryant",
+      "title": "The Iliad — William Cullen Bryant translation (Book I guided excerpt)",
+      "version": "standard-ebooks-3d6eb94-book-1-opening-v1",
+      "work_id": "example-iliad"
+    },
+    "segments": [
+      {
+        "body": "O Goddess! Sing the wrath of Peleus’ son,\nAchilles; sing the deadly wrath that brought\nWoes numberless upon the Greeks, and swept\nTo Hades many a valiant soul, and gave\nTheir limbs a prey to dogs and birds of air⁠—\nFor so had Jove appointed⁠—from the time\nWhen the two chiefs, Atrides, king of men,\nAnd great Achilles, parted first as foes.",
+        "id": "example-iliad-book-1-p1",
+        "stable_locator": "book-1.p-1",
+        "title": "The invocation"
+      },
+      {
+        "body": "Which of the gods put strife between the chiefs,\nThat they should thus contend? Latona’s son\nAnd Jove’s. Incensed against the king, he bade\nA deadly pestilence appear among\nThe army, and the men were perishing.\nFor Atreus’ son with insult had received\nChryses the priest, who to the Grecian fleet\nCame to redeem his daughter, offering\nUncounted ransom. In his hand he bore\nThe fillets of Apollo, archer-god,\nUpon the golden sceptre, and he sued\nTo all the Greeks, but chiefly to the sons\nOf Atreus, the two leaders of the host:⁠—\n\n“Ye sons of Atreus, and ye other chiefs,\nWell-greaved Achaians, may the gods who dwell\nUpon Olympus give you to o’erthrow\nThe city of Priam, and in safety reach\nYour homes; but give me my beloved child,\nAnd take her ransom, honoring him who sends\nHis arrows far, Apollo, son of Jove.”",
+        "id": "example-iliad-book-1-p2-3",
+        "spoiler_level": 1,
+        "stable_locator": "book-1.p-2-3",
+        "title": "The priest’s appeal"
+      },
+      {
+        "body": "Then all the other Greeks, applauding, bade\nRevere the priest and take the liberal gifts\nHe offered, but the counsel did not please\nAtrides Agamemnon; he dismissed\nThe priest with scorn, and added threatening words:⁠—\n\n“Old man, let me not find thee loitering here,\nBeside the roomy ships, or coming back\nHereafter, lest the fillet thou dost bear\nAnd sceptre of thy god protect thee not.\nThis maiden I release not till old age\nShall overtake her in my Argive home,\nFar from her native country, where her hand\nShall throw the shuttle and shall dress my couch.\nGo, chafe me not, if thou wouldst safely go.”",
+        "id": "example-iliad-book-1-p4-5",
+        "spoiler_level": 2,
+        "stable_locator": "book-1.p-4-5",
+        "title": "Agamemnon refuses"
+      }
+    ],
+    "work": {
+      "creator": "Homer · translated by William Cullen Bryant",
+      "description": "An epic poem about wrath, honor, leadership, loss, and the costs of war.",
+      "id": "example-iliad",
+      "kind": "great_work",
+      "subjects": [
+        "epic poetry",
+        "wrath",
+        "honor",
+        "leadership",
+        "war"
+      ],
+      "title": "The Iliad"
+    }
+  }
+}

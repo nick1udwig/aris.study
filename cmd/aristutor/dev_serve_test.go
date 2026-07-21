@@ -52,6 +52,25 @@ func TestServeCourseRoot(t *testing.T) {
 	}
 }
 
+func TestServeGreatWorksRoot(t *testing.T) {
+	for _, test := range []struct {
+		name string
+		args []string
+		want string
+	}{
+		{name: "default", want: "great-works"},
+		{name: "empty disables discovery", args: []string{"--great-works="}, want: ""},
+		{name: "separate value", args: []string{"--debug-ui", "--great-works", "works/dev"}, want: "works/dev"},
+		{name: "equals value", args: []string{"--great-works=/tmp/works"}, want: "/tmp/works"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			if got := serveGreatWorksRoot(test.args); got != test.want {
+				t.Fatalf("serveGreatWorksRoot(%v) = %q, want %q", test.args, got, test.want)
+			}
+		})
+	}
+}
+
 func TestDevelopmentSourceStampChangesForGoSource(t *testing.T) {
 	root := newDevelopmentSourceTree(t)
 	path := filepath.Join(root, "pkg", "example.go")
@@ -120,6 +139,32 @@ func TestDevelopmentSourceStampUsesConfiguredCourseRoot(t *testing.T) {
 	}
 	if before == after {
 		t.Fatal("source stamp did not change")
+	}
+}
+
+func TestDevelopmentSourceStampChangesForGreatWorksBundle(t *testing.T) {
+	root := newDevelopmentSourceTree(t)
+	greatWorksRoot := filepath.Join(root, "great-works")
+	path := filepath.Join(greatWorksRoot, "iliad", "iliad.bundle.json")
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(`{"work_publication":{}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	before, err := developmentSourceStamp(root, "course-graphs", greatWorksRoot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(`{"work_publication":{"changed":true}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	after, err := developmentSourceStamp(root, "course-graphs", greatWorksRoot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if before == after {
+		t.Fatal("source stamp did not change for a Great Works bundle")
 	}
 }
 
