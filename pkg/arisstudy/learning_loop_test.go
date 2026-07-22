@@ -556,6 +556,9 @@ func TestFailedLessonRetryUsesFreshQueueAttemptScope(t *testing.T) {
 	if retry.Queue.ID == queue.ID {
 		t.Fatalf("retry reused failed queue %q", queue.ID)
 	}
+	if retry.Item.Type != QueueLesson || retry.Item.NodeID != queue.Items[0].NodeID {
+		t.Fatalf("retry item = %+v, want the first failed lesson before unrelated frontier work", retry.Item)
+	}
 	if len(retry.Position.CompletedProblems) != 0 {
 		t.Fatalf("fresh retry inherited completed problems: %+v", retry.Position.CompletedProblems)
 	}

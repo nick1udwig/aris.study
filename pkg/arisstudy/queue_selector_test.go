@@ -363,6 +363,49 @@ func TestRecoveryRequiredCapabilityWaitsForFreshReviewInsteadOfReplayingLesson(t
 	}
 }
 
+func TestFirstLessonFailureGetsOneFreshQueueRetryBeforeRemediation(t *testing.T) {
+	now := time.Date(2026, 7, 21, 12, 0, 0, 0, time.UTC)
+	course := curriculumTestCourse("failure-retry", "target", "other")
+	graph, err := NewGraph(course)
+	if err != nil {
+		t.Fatal(err)
+	}
+	curriculum, err := NewCurriculumGraph(map[ID]Course{course.ID: course})
+	if err != nil {
+		t.Fatal(err)
+	}
+	profile := NewLearnerProfile("learner")
+	reference := curriculumCapabilityRef(course, "target")
+	state := newCapabilityStateFromDefinition(graph.Capabilities[reference])
+	state.NeedsCleanConfirmation = true
+	state.NextReviewAt = now.Add(24 * time.Hour)
+	profile.CapabilityState[reference.QualifiedID()] = state
+	profile.Metadata["failure_count:"+reference.QualifiedID()] = 1
+
+	items, err := selectLocalQueueItems(course, graph, curriculum, profile, now, 7, 5)
+	if err != nil {
+		t.Fatalf("selectLocalQueueItems() error = %v", err)
+	}
+	if len(items) != 1 || items[0].Type != QueueLesson || items[0].NodeID != "target" {
+		t.Fatalf("first-failure retry = %+v, want target lesson", items)
+	}
+	queue := LessonQueue{
+		ID: "retry", CourseID: course.ID, ReleaseID: course.ReleaseID, SessionID: "session",
+		CreatedAt: now, Items: items,
+	}
+	if err := curriculum.ValidateQueue(queue, profile, fixedTestClock{at: now}); err != nil {
+		t.Fatalf("ValidateQueue(first-failure retry) error = %v", err)
+	}
+	if actionable := actionableQueueItems(queue, profile, graph, now, false); len(actionable) != 1 {
+		t.Fatalf("actionable first-failure retry = %+v", actionable)
+	}
+
+	profile.Metadata["failure_count:"+reference.QualifiedID()] = 2
+	if items, err = selectLocalQueueItems(course, graph, curriculum, profile, now, 7, 5); err != nil || len(items) != 1 || items[0].NodeID != "other" {
+		t.Fatalf("selection after retry allowance is exhausted = %+v, error %v; want unrelated work", items, err)
+	}
+}
+
 func TestFailedReviewServesOtherWorkThenBecomesAttemptableNextDay(t *testing.T) {
 	now := time.Date(2026, 7, 19, 12, 0, 0, 0, time.UTC)
 	course := curriculumTestCourse("next-day-recovery", "target", "dependent", "other")
