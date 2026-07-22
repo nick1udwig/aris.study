@@ -1067,6 +1067,17 @@ func requestJSON(method, api, path string, body []byte) error {
 	return printJSON(data)
 }
 
+type httpResponseError struct {
+	Status     string
+	StatusCode int
+	Code       string
+	Message    string
+}
+
+func (e *httpResponseError) Error() string {
+	return fmt.Sprintf("%s: %s", e.Status, e.Message)
+}
+
 func requestBytes(method, api, path string, body []byte) ([]byte, error) {
 	var reader io.Reader
 	if body != nil {
@@ -1099,7 +1110,18 @@ func requestBytes(method, api, path string, body []byte) ([]byte, error) {
 		return nil, err
 	}
 	if resp.StatusCode >= 400 {
-		return nil, fmt.Errorf("%s: %s", resp.Status, bytes.TrimSpace(data))
+		payload := struct {
+			Code  string `json:"code"`
+			Error string `json:"error"`
+		}{}
+		message := string(bytes.TrimSpace(data))
+		if json.Unmarshal(data, &payload) == nil && strings.TrimSpace(payload.Error) != "" {
+			message = payload.Error
+		}
+		return nil, &httpResponseError{
+			Status: resp.Status, StatusCode: resp.StatusCode,
+			Code: strings.TrimSpace(payload.Code), Message: message,
+		}
 	}
 	return data, nil
 }
@@ -1830,8 +1852,9 @@ func printEvaluation(evaluation arisstudy.AnswerEvaluation) {
 }
 
 func canAutoQueue(err error) bool {
-	message := err.Error()
-	return strings.Contains(message, "no queue") || strings.Contains(message, "no actionable")
+	var responseError *httpResponseError
+	return errors.As(err, &responseError) &&
+		(responseError.Code == "queue_unavailable" || responseError.Code == "course_release_changed")
 }
 
 func readyCapabilityIDs(profile arisstudy.LearnerProfile) []arisstudy.ID {
