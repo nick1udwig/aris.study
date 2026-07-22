@@ -55,13 +55,17 @@ func selectLocalQueueItems(course Course, graph *Graph, curriculum *CurriculumGr
 	if seed == 0 {
 		seed = now.UnixNano()
 	}
-	frontier := actionableLearningFrontier(course, curriculum.KnowledgeFrontier(profile, course.ID), profile)
+	rawFrontier := curriculum.KnowledgeFrontier(profile, course.ID)
+	frontier := actionableLearningFrontier(course, rawFrontier, profile)
 	if nodeID, ok := newCourseOrientationOnFrontier(course, profile, frontier); ok {
 		return []QueueItem{courseOrientationQueueItem(nodeID)}, nil
 	}
 	remediation := appendRemediationItems(course, curriculum, profile, nil, maxItems)
 	if len(remediation) > 0 {
 		return remediation, nil
+	}
+	if retries := firstFailureRetryItems(course, profile, rawFrontier, maxItems); len(retries) > 0 {
+		return retries, nil
 	}
 	due := curriculum.DueCapabilityRefs(profile, course.ID, now)
 	if len(due) > 0 {
@@ -74,6 +78,26 @@ func selectLocalQueueItems(course Course, graph *Graph, curriculum *CurriculumGr
 		return nil, errorsNoAvailableWork(course.ID)
 	}
 	return []QueueItem{selectFrontierLesson(course, graph, curriculum, profile, frontier, now, seed)}, nil
+}
+
+func firstFailureRetryItems(course Course, profile LearnerProfile, frontier []ID, maximum int) []QueueItem {
+	if maximum <= 0 {
+		return nil
+	}
+	retries := make([]QueueItem, 0, minInt(maximum, len(frontier)))
+	for _, nodeID := range frontier {
+		if !lessonRetryAfterFirstFailure(profile, course, nodeID) {
+			continue
+		}
+		retries = append(retries, QueueItem{
+			Type: QueueLesson, NodeID: nodeID, AgentRank: len(retries) + 1,
+			Reason: "Retry this activity in a fresh attempt after the first failed completion.",
+		})
+		if len(retries) >= maximum {
+			break
+		}
+	}
+	return retries
 }
 
 // actionableLearningFrontier keeps ordinary acquisition work separate from

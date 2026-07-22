@@ -506,7 +506,8 @@ func (g *CurriculumGraph) ValidateQueue(queue LessonQueue, profile LearnerProfil
 		switch item.Type {
 		case QueueLesson:
 			state := nodeLearningState(g.Courses[queue.CourseID], item.NodeID, profile)
-			if item.RemediationID == "" && (state.RecoveryRequired || state.NeedsCleanConfirmation) {
+			failureRetry := item.RemediationID == "" && lessonRetryAfterFirstFailure(profile, course, item.NodeID)
+			if item.RemediationID == "" && (state.RecoveryRequired || state.NeedsCleanConfirmation) && !failureRetry {
 				return fmt.Errorf("lesson %q is awaiting its scheduled fresh confirmation review", item.NodeID)
 			}
 			if isUnresolvedRemediationTarget(profile, queue.CourseID, item.NodeID) {

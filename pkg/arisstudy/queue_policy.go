@@ -35,7 +35,9 @@ func queueItemActionable(queue LessonQueue, item QueueItem, learner LearnerProfi
 		progress := learner.ActivityProgress[ActivityRef{ID: definition.ID, Version: definition.Version}.QualifiedID()]
 		started := queueItemStarted(learner, queue.CourseID, queue.ID, item.NodeID)
 		state := nodeLearningState(graph.Course, item.NodeID, learner)
-		confirmationBlocked := item.RemediationID == "" && !started && (state.RecoveryRequired || state.NeedsCleanConfirmation)
+		failureRetry := item.RemediationID == "" && lessonRetryAfterFirstFailure(learner, graph.Course, item.NodeID)
+		confirmationBlocked := item.RemediationID == "" && !started &&
+			(state.RecoveryRequired || state.NeedsCleanConfirmation) && !failureRetry
 		return (started || !nodeProgressionSatisfied(state)) && !confirmationBlocked &&
 			!isUnresolvedRemediationTarget(learner, queue.CourseID, item.NodeID) &&
 			lessonAttemptFresh(progress, queue.CreatedAt) &&
@@ -52,6 +54,28 @@ func queueItemActionable(queue LessonQueue, item QueueItem, learner LearnerProfi
 	default:
 		return false
 	}
+}
+
+// A localized remediation case opens after two failed lesson completions. The
+// first failure may also set a clean-confirmation clock, so it needs one
+// explicit acquisition retry in a new queue scope or the second observation
+// can never occur. This exception does not apply to failed reviews, assisted
+// work, or an already-open remediation case, and repeated problems remain
+// ineligible as fresh capability evidence.
+func lessonRetryAfterFirstFailure(learner LearnerProfile, course Course, nodeID ID) bool {
+	if isUnresolvedRemediationTarget(learner, course.ID, nodeID) {
+		return false
+	}
+	definition, err := lessonActivityForNode(course, nodeID)
+	if err != nil {
+		return false
+	}
+	for _, reference := range definition.CapabilityTargets {
+		if intFromAny(learner.Metadata["failure_count:"+reference.QualifiedID()]) == 1 {
+			return true
+		}
+	}
+	return false
 }
 
 func remediationQueueItemActionable(learner LearnerProfile, courseID ID, item QueueItem) bool {

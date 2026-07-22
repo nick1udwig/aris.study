@@ -2410,7 +2410,8 @@ func (s Service) FinishQueueItemWithEvidence(learnerID, courseID, sessionID ID, 
 			started := queueItemStarted(learner, courseID, queue.ID, activeItem.NodeID)
 			switch activeItem.Type {
 			case QueueLesson:
-				if activeItem.RemediationID == "" && nodeLearningState(course, activeItem.NodeID, learner).RecoveryRequired {
+				failureRetry := activeItem.RemediationID == "" && lessonRetryAfterFirstFailure(learner, course, activeItem.NodeID)
+				if activeItem.RemediationID == "" && nodeLearningState(course, activeItem.NodeID, learner).RecoveryRequired && !failureRetry {
 					return LearnerProfile{}, errors.New("lesson is awaiting its scheduled fresh recovery review")
 				}
 				if isUnresolvedRemediationTarget(learner, courseID, activeItem.NodeID) {
