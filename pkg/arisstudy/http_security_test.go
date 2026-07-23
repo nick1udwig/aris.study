@@ -174,12 +174,15 @@ func TestLearnerCannotFetchRawEditionSegments(t *testing.T) {
 	if _, err := service.CreateLearnerInTenant("ada", "school-one"); err != nil {
 		t.Fatal(err)
 	}
-	if err := service.EnsureExampleLibrary(); err != nil {
+	bundle := checkedInIliadBundle(t)
+	if err := service.EnsureReadingBundle(bundle); err != nil {
 		t.Fatal(err)
 	}
 	service.Authenticator = testAuthenticator(t)
 	handler := NewHTTPHandler(service)
-	path := "/works/" + string(ExampleIliadWorkID) + "/editions/" + string(ExampleIliadEditionID) + "/segments"
+	workID := bundle.WorkPublication.Work.ID
+	editionID := bundle.WorkPublication.Edition.ID
+	path := "/works/" + string(workID) + "/editions/" + string(editionID) + "/segments"
 
 	learner := httptest.NewRecorder()
 	handler.ServeHTTP(learner, authenticatedRequest(http.MethodGet, path, nil, testAdaToken, ""))
@@ -188,7 +191,7 @@ func TestLearnerCannotFetchRawEditionSegments(t *testing.T) {
 	}
 
 	catalog := httptest.NewRecorder()
-	handler.ServeHTTP(catalog, authenticatedRequest(http.MethodGet, "/works/"+string(ExampleIliadWorkID), nil, testAdaToken, ""))
+	handler.ServeHTTP(catalog, authenticatedRequest(http.MethodGet, "/works/"+string(workID), nil, testAdaToken, ""))
 	if catalog.Code != http.StatusOK || strings.Contains(catalog.Body.String(), "Sing the wrath") {
 		t.Fatalf("learner work catalog response = %d %q", catalog.Code, catalog.Body.String())
 	}

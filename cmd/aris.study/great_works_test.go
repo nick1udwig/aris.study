@@ -3,6 +3,7 @@ package main
 import (
 	"io"
 	"net/http"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -11,7 +12,7 @@ import (
 )
 
 func iliadBundlePath() string {
-	return filepath.Join("..", "..", "great-works", "example-iliad", "example-iliad.bundle.json")
+	return filepath.Join("..", "..", "great-works", "homer-the-iliad", "homer-the-iliad.bundle.json")
 }
 
 func TestValidateWorkAcceptsCheckedInIliadBundle(t *testing.T) {
@@ -20,25 +21,26 @@ func TestValidateWorkAcceptsCheckedInIliadBundle(t *testing.T) {
 	}
 }
 
-func TestInstallReadingBundlesServesNewIliadAlongsideBuiltInExample(t *testing.T) {
+func TestInstallReadingBundlesPublishesStandaloneGuideWithoutLoadingLegacyCatalog(t *testing.T) {
+	courseRoot := t.TempDir()
+	if err := os.WriteFile(
+		arisstudy.CatalogManifestPath(courseRoot),
+		[]byte(`{"schema_version":2}`),
+		0o644,
+	); err != nil {
+		t.Fatal(err)
+	}
 	service := arisstudy.NewService(
-		arisstudy.NewStoreWithCourseRoot(t.TempDir(), t.TempDir()),
+		arisstudy.NewStoreWithCourseRoot(t.TempDir(), courseRoot),
 		nil,
 	)
-	if err := service.EnsureExampleLibrary(); err != nil {
-		t.Fatalf("EnsureExampleLibrary() error = %v", err)
-	}
-	root := filepath.Join("..", "..", "great-works")
+	root := filepath.Dir(iliadBundlePath())
 	stats, err := installReadingBundles(service, root)
 	if err != nil {
 		t.Fatalf("installReadingBundles() error = %v", err)
 	}
-	installedWorks := map[arisstudy.ID]bool{}
-	for _, entry := range stats {
-		installedWorks[entry.WorkID] = true
-	}
-	if !installedWorks[arisstudy.ExampleIliadWorkID] || !installedWorks["homer-the-iliad"] {
-		t.Fatalf("installed bundle stats = %+v, want old and new Iliad bundles", stats)
+	if len(stats) != 1 {
+		t.Fatalf("installed bundle stats = %+v, want one Iliad bundle", stats)
 	}
 	if _, err := installReadingBundles(service, root); err != nil {
 		t.Fatalf("second installReadingBundles() error = %v", err)
@@ -48,35 +50,22 @@ func TestInstallReadingBundlesServesNewIliadAlongsideBuiltInExample(t *testing.T
 	if err != nil {
 		t.Fatal(err)
 	}
-	workTitles := map[string]bool{}
-	for _, entry := range works {
-		workTitles[entry.Work.Title] = true
-	}
-	if !workTitles["The Iliad"] || !workTitles["Claude Iliad"] {
-		t.Fatalf("works = %+v, want built-in Iliad and Claude Iliad", works)
+	if len(works) != 1 || works[0].Work.ID != "homer-the-iliad" {
+		t.Fatalf("works = %+v, want authored Iliad only", works)
 	}
 	guides, err := service.ReadingGuides()
 	if err != nil {
 		t.Fatal(err)
 	}
-	guideWorks := map[arisstudy.ID]bool{}
-	for _, guide := range guides {
-		guideWorks[guide.WorkID] = true
-	}
-	if !guideWorks[arisstudy.ExampleIliadWorkID] || !guideWorks["homer-the-iliad"] {
-		t.Fatalf("guides = %+v, want one old and one new Iliad guide", guides)
+	if len(guides) != 1 || guides[0].WorkID != "homer-the-iliad" {
+		t.Fatalf("guides = %+v, want one authored Iliad guide", guides)
 	}
 	activities, err := service.ActivityDefinitions()
 	if err != nil {
 		t.Fatal(err)
 	}
-	activityTitles := map[string]bool{}
-	for _, activity := range activities {
-		activityTitles[activity.Title] = true
-	}
-	if !activityTitles["The Iliad: Wrath at the beginning"] ||
-		!activityTitles["Claude Iliad: The wrath and its price"] {
-		t.Fatalf("activities = %+v, want both learner-visible Iliad readings", activities)
+	if len(activities) != 1 || activities[0].Kind != arisstudy.ActivityReading {
+		t.Fatalf("activities = %+v, want one learner-visible Iliad reading", activities)
 	}
 }
 
