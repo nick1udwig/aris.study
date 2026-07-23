@@ -1,0 +1,4 @@
+interface:
+  display_name: "Agent-First Course Graph Builder (Claude 2)"
+  short_description: "Design interactive-first, source-grounded courses"
+  default_prompt: "Use $agent-first-course-graph-builder-claude-2 to design an interactive-first, source-grounded aris.study course and validate it on desktop and mobile."

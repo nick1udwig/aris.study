@@ -1,0 +1,49 @@
+{
+  "schema_version": 4,
+  "canonical_builder": "skills/course-graph-builder",
+  "quality_policy": {
+    "minimum_problems_per_capability": 6,
+    "minimum_review_problems": 2,
+    "strict": true
+  },
+  "releases": [
+    {
+      "course_id": "function-explorer-experiment",
+      "release_id": "function-explorer-experiment@0",
+      "graph_path": "function-explorer-experiment-sol-u-v0.json",
+      "source_map_path": "function-explorer-experiment-sol-u-v0.source-map.json",
+      "status": "alpha",
+      "graph_sha256": "bb920c824bfa5ecbd316608c241086a26b8e7c54a92394f4e60b13934a7fec55",
+      "source_map_sha256": "4a59ce32e8f0087b9ebedc44ec473c32eaea5b9a319f8bbe8c92db307ce7dc5f",
+      "media": [
+        {
+          "path": "assets/function-explorer-double.html",
+          "sha256": "069e231aad8e5edf9ee7b8121986959872d3e4df8c713e505ada509073537868"
+        },
+        {
+          "path": "assets/function-explorer-double.svg",
+          "sha256": "28f38fe7ec23e0b3f8614dd226bc04cee2e301dde6afe8d7b1cae8e154f3d2eb"
+        },
+        {
+          "path": "assets/function-explorer-identity.html",
+          "sha256": "8ddd3dd425bf8fcad011577da77dc6775f40f45edacead130a102fc5816ca2b1"
+        },
+        {
+          "path": "assets/function-explorer-identity.svg",
+          "sha256": "f2eb9e7ccabc4110527825b639c241654084f099cb140d332112e4a3582e0508"
+        },
+        {
+          "path": "assets/function-explorer-square.html",
+          "sha256": "12308709a19ca52b40080dc33ddd08cf7008cf11b3145ac191557251f2c59d30"
+        },
+        {
+          "path": "assets/function-explorer-square.svg",
+          "sha256": "2e83e01bdd1cdf3814ca733a05fb48cdae73550b9a91a39a9fde8ac30d473329"
+        }
+      ],
+      "quality_exceptions": [
+        "content-debt:function-explorer-experiment:synthetic-course-has-no-instructional-evidence-corpus"
+      ]
+    }
+  ]
+}

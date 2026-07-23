@@ -1796,8 +1796,7 @@ code {
 }
 
 .media-figure > .media-image-trigger,
-.media-figure > video,
-.media-figure > iframe {
+.media-figure > video {
   display: block;
   width: 100%;
   max-height: min(58dvh, 620px);
@@ -1849,9 +1848,86 @@ code {
   transition: opacity 120ms ease, transform 120ms ease;
 }
 
-.media-figure > iframe {
-  min-height: 360px;
+.media-interactive-shell {
+  position: relative;
+  overflow: hidden;
   border: 1px solid var(--line-soft);
+  background: var(--paper-soft);
+}
+
+.media-interactive-toolbar {
+  display: flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0.25rem 0.35rem;
+  border-bottom: 1px solid var(--line-soft);
+  background: color-mix(in srgb, var(--paper-raised) 94%, transparent);
+}
+
+.media-interactive-expand {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink-soft);
+  font-family: var(--sans);
+  font-size: 0.68rem;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+}
+
+.media-interactive-expand:hover,
+.media-interactive-expand:focus-visible {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.media-interactive-frame {
+  display: block;
+  width: 100%;
+  min-height: 360px;
+  max-height: none;
+  border: 0;
+  background: var(--paper-soft);
+}
+
+body.interactive-media-open {
+  overflow: hidden;
+}
+
+.media-interactive-shell.is-expanded {
+  position: fixed;
+  z-index: 1200;
+  inset: 0;
+  display: grid;
+  width: 100vw;
+  width: 100dvw;
+  height: 100vh;
+  height: 100dvh;
+  grid-template-rows: auto minmax(0, 1fr);
+  padding:
+    env(safe-area-inset-top)
+    env(safe-area-inset-right)
+    env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+  border: 0;
+  background: var(--paper);
+}
+
+.media-interactive-shell.is-expanded .media-interactive-toolbar {
+  min-height: 52px;
+  padding: 0.45rem max(0.7rem, env(safe-area-inset-right));
+}
+
+.media-interactive-shell.is-expanded .media-interactive-frame {
+  height: 100% !important;
+  min-height: 0;
+  max-height: none;
 }
 
 .media-role {
@@ -3329,8 +3405,13 @@ body:has(.image-viewer) {
     padding: 0.35rem;
   }
 
-  .media-figure > iframe {
+  .media-interactive-frame {
     min-height: 280px;
+  }
+
+  .media-interactive-expand {
+    min-height: 44px;
+    padding: 0.4rem 0.7rem;
   }
 
   .problem-heading {
