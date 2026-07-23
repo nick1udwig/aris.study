@@ -129,9 +129,6 @@ func serve(args []string) error {
 	}
 	service.Logger = logger
 	service.DebugUI = *debugUI
-	if err := service.EnsureExampleLibrary(); err != nil {
-		return fmt.Errorf("install built-in example library: %w", err)
-	}
 	readingBundles, err := installReadingBundles(service, *greatWorksDir)
 	if err != nil {
 		return err
