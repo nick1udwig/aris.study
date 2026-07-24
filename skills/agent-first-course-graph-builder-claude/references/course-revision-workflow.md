@@ -162,7 +162,7 @@ Never encode the correct response visibly in assessment media unless recognizing
 Run the graph linter and application loader on the candidate, then compare it with the baseline:
 
 ```sh
-python3 skills/agent-first-course-graph-builder-claude/scripts/audit_course_graph.py candidate.json \
+python3 skills/course-graph-builder/scripts/audit_course_graph.py candidate.json \
   --min-problems 6 \
   --min-review-problems 2 \
   --source-map candidate.source-map.json

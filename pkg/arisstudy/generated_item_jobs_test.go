@@ -56,7 +56,7 @@ func TestRuntimeSupplyDetectionQueuesOneLearnerIndependentJob(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(string(encoded), job.Skill.Instructions) {
+	if strings.Contains(string(encoded), service.FreshItems.Skill.Instructions) {
 		t.Fatal("fresh-item job API JSON exposed persisted skill instructions")
 	}
 }
@@ -95,8 +95,12 @@ func TestFreshItemWorkerApprovesAndPublishesRuntimeContent(t *testing.T) {
 	}
 	reopened := NewStoreWithCourseRoot(store.Root, store.CourseRoot)
 	reopenedJob, err := reopened.FreshItemJob(job.ID)
-	if err != nil || reopenedJob.Skill.Instructions != job.Skill.Instructions || len(reopenedJob.Skill.Files) != len(job.Skill.Files) || reopenedJob.Status != FreshItemJobCompleted {
+	if err != nil || reopenedJob.SkillName != service.FreshItems.Skill.Name || len(reopenedJob.Skill.Files) != 0 || reopenedJob.Status != FreshItemJobCompleted {
 		t.Fatalf("reopened runtime job = %+v, %v", reopenedJob, err)
+	}
+	executionJob, err := reopened.freshItemJobForExecution(job.ID)
+	if err != nil || executionJob.Skill.Instructions != service.FreshItems.Skill.Instructions || len(executionJob.Skill.Files) != len(service.FreshItems.Skill.Files) {
+		t.Fatalf("reopened execution snapshot = %+v, %v", executionJob.Skill, err)
 	}
 }
 
@@ -244,6 +248,60 @@ func TestFreshItemJobLeaseRejectsStaleWorkerAndDeduplicatesConcurrentRequests(t 
 	}
 }
 
+func TestFreshItemClaimQuarantinesCorruptSnapshotAndContinues(t *testing.T) {
+	store := newTestStore(t)
+	agent := &stubFreshItemAgent{}
+	service := NewService(store, stubPlanner{})
+	service.FreshItems = freshItemRuntimeFixture(agent, agent, generatedItemTestEvaluator{})
+	base := time.Date(2026, 7, 19, 17, 30, 0, 0, time.UTC)
+	service.Clock = fixedTestClock{at: base}
+	target := generatedItemRequestFixture().Target
+	corrupt, _, err := service.RequestFreshItems(RequestFreshItemJob{
+		Target: target, Partition: GeneratedPartitionReview, Count: 1,
+		Trigger: FreshItemTriggerAdmin, RequestedBy: "test",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	service.Clock = fixedTestClock{at: base.Add(time.Minute)}
+	healthy, _, err := service.RequestFreshItems(RequestFreshItemJob{
+		Target: target, Partition: GeneratedPartitionAcquisition, Count: 1,
+		Trigger: FreshItemTriggerAdmin, RequestedBy: "test",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	db, err := store.database()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`UPDATE fresh_item_jobs SET skill_json = '{broken' WHERE id = ?`, corrupt.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	jobs, err := store.FreshItemJobs(FreshItemJobFilter{})
+	if err != nil || len(jobs) != 2 {
+		t.Fatalf("FreshItemJobs() = %+v, %v; corrupt private snapshot poisoned listing", jobs, err)
+	}
+	for _, job := range jobs {
+		if job.SkillName == "" || len(job.Skill.Files) != 0 {
+			t.Fatalf("summary job hydrated private skill data: %+v", job)
+		}
+	}
+	claimed, ok, err := store.ClaimNextFreshItemJob("worker", base.Add(2*time.Minute), time.Minute)
+	if err != nil || !ok || claimed.ID != healthy.ID || len(claimed.Skill.Files) == 0 {
+		t.Fatalf("ClaimNextFreshItemJob() = %+v, %t, %v; want healthy hydrated job", claimed, ok, err)
+	}
+	quarantined, err := store.FreshItemJob(corrupt.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if quarantined.Status != FreshItemJobFailed || quarantined.AttemptCount != quarantined.MaxAttempts ||
+		!strings.Contains(quarantined.Error, "invalid persisted fresh-item job") || !quarantined.LeaseExpiresAt.IsZero() {
+		t.Fatalf("quarantined job = %+v", quarantined)
+	}
+}
+
 func TestTutorSchedulesSupplyWithoutRunningGenerationInline(t *testing.T) {
 	store := newTestStore(t)
 	agent := &stubFreshItemAgent{drafts: []GeneratedItemDraft{generatedItemDraftFixture()}, review: generatedItemReviewFixture()}
@@ -307,12 +365,12 @@ func TestProblemSelectionPrefersNeverAttemptedAndFreezesWithinQueue(t *testing.T
 	}}}}
 	queueAt := time.Date(2026, 7, 19, 12, 0, 0, 0, time.UTC)
 	learner := NewLearnerProfile("learner")
-	learner.Metadata[problemHistoryPrefix("course", "node", "kp", "exposed")+":first_attempt_at"] = queueAt.Add(-time.Hour).Format(time.RFC3339Nano)
+	learner.Metadata[problemHistoryPrefix("course", "", "node", "kp", "exposed")+":first_attempt_at"] = queueAt.Add(-time.Hour).Format(time.RFC3339Nano)
 	selected := problemsForQueueItemForLearner(node, QueueItem{Type: QueueReview}, learner, "course", queueAt)
 	if selected.KnowledgePoints[0].Problems[0].ID != "fresh" {
 		t.Fatalf("selection did not prioritize never-attempted problem: %+v", selected.KnowledgePoints[0].Problems)
 	}
-	learner.Metadata[problemHistoryPrefix("course", "node", "kp", "exposed")+":first_attempt_at"] = queueAt.Add(time.Minute).Format(time.RFC3339Nano)
+	learner.Metadata[problemHistoryPrefix("course", "", "node", "kp", "exposed")+":first_attempt_at"] = queueAt.Add(time.Minute).Format(time.RFC3339Nano)
 	selected = problemsForQueueItemForLearner(node, QueueItem{Type: QueueReview}, learner, "course", queueAt)
 	if selected.KnowledgePoints[0].Problems[0].ID != "exposed" {
 		t.Fatalf("within-queue selection was reordered after serving: %+v", selected.KnowledgePoints[0].Problems)

@@ -107,7 +107,7 @@ Course JSON stays protocol-pure — no citation fields. Record grounding in the 
 Emit valid aris.study JSON with stable lowercase-hyphen IDs under `course-graphs/`, unique across the loaded catalog. Then run:
 
 ```sh
-python3 skills/agent-first-course-graph-builder-claude/scripts/audit_course_graph.py path/to/course.json \
+python3 skills/course-graph-builder/scripts/audit_course_graph.py path/to/course.json \
   --min-problems 6 \
   --min-review-problems 2 \
   --source-map path/to/course.source-map.json \

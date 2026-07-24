@@ -120,6 +120,43 @@ func validateLLMRequest(request LLMRequest) error {
 			return fmt.Errorf("LLM tool %q handler is required", tool.Name)
 		}
 	}
+	if len(request.SafetyIdentifier) > 64 {
+		return errors.New("LLM safety identifier exceeds 64 characters")
+	}
+	if _, err := validatedLLMMetadata(request.Metadata); err != nil {
+		return err
+	}
+	return nil
+}
+
+func validatedLLMMetadata(metadata map[string]string) (map[string]string, error) {
+	if len(metadata) == 0 {
+		return nil, nil
+	}
+	if len(metadata) > 16 {
+		return nil, errors.New("LLM metadata exceeds 16 entries")
+	}
+	result := make(map[string]string, len(metadata))
+	for key, value := range metadata {
+		if len(key) > 64 {
+			return nil, fmt.Errorf("LLM metadata key %q exceeds 64 characters", key)
+		}
+		if len(value) > 512 {
+			return nil, fmt.Errorf("LLM metadata value for %q exceeds 512 characters", key)
+		}
+		result[key] = value
+	}
+	return result, nil
+}
+
+func parseStructuredJSON(raw string, target any) error {
+	candidate := strings.TrimSpace(raw)
+	if candidate == "" {
+		return errors.New("structured agent response is empty")
+	}
+	if err := json.Unmarshal([]byte(candidate), target); err != nil {
+		return fmt.Errorf("decode structured agent response: %w", err)
+	}
 	return nil
 }
 

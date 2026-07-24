@@ -20,6 +20,7 @@ func (s Service) Capabilities(courseID ID) ([]Capability, error) {
 
 func (s Service) answerEvidence(
 	learner LearnerProfile,
+	course Course,
 	submission AnswerSubmission,
 	items []QueueItem,
 	result AnswerEvaluation,
@@ -36,18 +37,11 @@ func (s Service) answerEvidence(
 			return nil, nil
 		}
 	}
-	releaseID, err := s.Store.CourseReleaseID(submission.CourseID)
-	if err != nil {
-		return nil, err
-	}
+	releaseID := course.ReleaseID
 	reference := CapabilityRef{
 		CourseID: submission.CourseID, ReleaseID: releaseID, CapabilityID: submission.KnowledgePointID,
 	}
 	if err := validateCapabilityRef(reference); err != nil {
-		return nil, err
-	}
-	course, err := s.Course(submission.CourseID)
-	if err != nil {
 		return nil, err
 	}
 	capability, ok := courseCapability(course, reference)
@@ -63,13 +57,6 @@ func (s Service) answerEvidence(
 			return nil, err
 		}
 		_, assistanceCost = assistanceSummary(assistance)
-	}
-	attemptCount, err := s.Store.ProblemAttemptCount(
-		submission.LearnerID, submission.CourseID, "", submission.NodeID,
-		submission.KnowledgePointID, submission.ProblemID,
-	)
-	if err != nil {
-		return nil, err
 	}
 	novelty := evidenceNovelty(items, learner, submission)
 	context := evidenceContext(items, learner, submission)
@@ -104,7 +91,10 @@ func (s Service) answerEvidence(
 			CriterionFeedback: criterion.Feedback, ActivityID: submission.ProblemID,
 			ActivityVersion: contentVersion, ContentVersion: contentVersion,
 			Independent: assistanceCost == 0, AssistanceCost: assistanceCost,
-			RetrievalDelayHours: delay, Novelty: novelty, Context: context, Fresh: attemptCount == 0,
+			// AppendEvent assigns the authoritative freshness while holding the
+			// learner write transaction. This optimistic value is never persisted
+			// without that transactional reclassification.
+			RetrievalDelayHours: delay, Novelty: novelty, Context: context, Fresh: true,
 			LatencyMS: submission.DurationMS, Assessor: result.Evaluator,
 			AssessorConfidence: criterion.Confidence, CoverageWeight: 1, Ambiguous: criterion.Ambiguous || result.Ambiguous,
 			Abstained:        result.Abstained || criterion.Outcome == EvidenceAbstained,
@@ -130,11 +120,7 @@ func (s Service) encompassingEvidence(
 	if len(source) == 0 {
 		return nil, nil
 	}
-	courses, err := s.Store.LoadCourses()
-	if err != nil {
-		return nil, err
-	}
-	curriculum, err := NewCurriculumGraph(courses)
+	_, curriculum, err := s.curriculum()
 	if err != nil {
 		return nil, err
 	}

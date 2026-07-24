@@ -105,6 +105,14 @@ const (
 	AssessmentReview    AssessmentJobStatus = "needs_review"
 )
 
+const (
+	assessmentKindFormative      = "formative"
+	assessmentKindStudioBlind    = "blind"
+	assessmentKindStudioTransfer = "transfer"
+	assessmentKindReadingAfter   = "reading_after"
+	assessmentKindReadingDelayed = "reading_delayed"
+)
+
 type CriterionAssessment struct {
 	CriterionID ID              `json:"criterion_id"`
 	Outcome     EvidenceOutcome `json:"outcome"`
@@ -130,6 +138,7 @@ type AssessmentJob struct {
 	LearnerID          ID                  `json:"learner_id"`
 	AttemptID          ID                  `json:"attempt_id"`
 	ArtifactRevisionID ID                  `json:"artifact_revision_id"`
+	StageID            ID                  `json:"stage_id"`
 	Kind               string              `json:"kind"`
 	Rubric             StructuredRubric    `json:"rubric"`
 	Status             AssessmentJobStatus `json:"status"`
@@ -200,7 +209,8 @@ type ActivityStageSubmittedPayload struct {
 }
 
 type ActivityAttemptCompletedPayload struct {
-	AttemptID ID `json:"attempt_id"`
+	AttemptID      ID              `json:"attempt_id"`
+	AssessmentJobs []AssessmentJob `json:"assessment_jobs,omitempty"`
 }
 
 type ArtifactRevisionCreatedPayload struct {

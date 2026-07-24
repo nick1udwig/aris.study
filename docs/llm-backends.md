@@ -42,6 +42,14 @@ For a deployed server, the direct `openai` backend avoids the per-request local
 Codex process startup. Both current transports return a completed response;
 token streaming is not yet exposed by the HTTP API or learner UI.
 
+Codex dynamic tool execution is application-bounded as well as provider-bounded.
+`--codex-max-tool-calls` defaults to 8 calls in one model turn; exceeding the
+limit aborts the ephemeral app-server process. Application metadata is sent in
+the app-server's Responses API client-metadata field. Because app-server does
+not expose a top-level `safety_identifier` parameter, the same stable hashed
+identifier is carried there as `aris_study_safety_identifier` instead of being
+silently discarded.
+
 ## OpenAI configuration
 
 Set the API key in the server environment, then select the backend:

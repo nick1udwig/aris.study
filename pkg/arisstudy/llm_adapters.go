@@ -57,6 +57,7 @@ func (planner LLMPlanner) PlanQueue(ctx context.Context, request PlanRequest) (L
 	return LessonQueue{
 		ID:         ID(fmt.Sprintf("queue_%d", now.UnixNano())),
 		CourseID:   request.Course.ID,
+		ReleaseID:  request.Course.ReleaseID,
 		SessionID:  request.SessionID,
 		Seed:       request.Seed,
 		CreatedAt:  now,
@@ -67,11 +68,14 @@ func (planner LLMPlanner) PlanQueue(ctx context.Context, request PlanRequest) (L
 
 // LLMAnswerEvaluator adapts an LLMBackend to criterion-structured grading.
 type LLMAnswerEvaluator struct {
-	Backend LLMBackend
-	Model   string
-	Effort  string
-	CWD     string
-	Logger  Logger
+	Backend         LLMBackend
+	VerifierBackend LLMBackend
+	Model           string
+	VerifierModel   string
+	Effort          string
+	VerifierEffort  string
+	CWD             string
+	Logger          Logger
 }
 
 func (evaluator LLMAnswerEvaluator) EvaluateAnswer(ctx context.Context, request AnswerEvaluationRequest) (AnswerEvaluation, error) {
@@ -110,10 +114,112 @@ func (evaluator LLMAnswerEvaluator) EvaluateAnswer(ctx context.Context, request 
 	result = finalizeAnswerEvaluation(result, request.Problem, request.Capability)
 	result.Evaluator = response.Provider
 	result.AgentTrace = llmAgentTrace(response, prompt)
+	if result.Satisfactory {
+		result, err = evaluator.verifySatisfactoryAnswer(ctx, request, result, response, prompt, model, effort)
+		if err != nil {
+			return AnswerEvaluation{}, err
+		}
+	}
 	evaluator.Logger.Debugf("answer evaluator: completed provider=%s model=%s response=%s request=%s satisfactory=%t input_tokens=%d output_tokens=%d",
 		response.Provider, response.Model, response.ID, response.RequestID, result.Satisfactory,
 		response.Usage.InputTokens, response.Usage.OutputTokens)
 	return result, nil
+}
+
+func (evaluator LLMAnswerEvaluator) verifySatisfactoryAnswer(
+	ctx context.Context,
+	request AnswerEvaluationRequest,
+	primary AnswerEvaluation,
+	primaryResponse LLMResponse,
+	primaryPrompt, primaryModel, primaryEffort string,
+) (AnswerEvaluation, error) {
+	prompt, err := BuildAnswerVerificationPrompt(request)
+	if err != nil {
+		return AnswerEvaluation{}, err
+	}
+	backend := evaluator.VerifierBackend
+	if backend == nil {
+		backend = evaluator.Backend
+	}
+	model := strings.TrimSpace(evaluator.VerifierModel)
+	if model == "" {
+		model = primaryModel
+	}
+	effort := normalizedLLMEffort(evaluator.VerifierEffort)
+	if effort == "" {
+		effort = primaryEffort
+	}
+	evaluator.Logger.Debugf("answer verifier: starting provider=%s model=%s effort=%s prompt_bytes=%d",
+		backend.Provider(), model, effort, len(prompt))
+	response, err := backend.Generate(ctx, LLMRequest{
+		Model: model, Effort: effort, Prompt: prompt,
+		OutputSchemaName: "answer_evaluation_verification", OutputSchema: answerEvaluationOutputSchema(request.Capability.Criteria),
+		Workspace:        optionalLLMDirectory(evaluator.CWD),
+		SafetyIdentifier: llmSafetyIdentifier(request.Learner.LearnerID),
+		Metadata:         map[string]string{"component": "answer_evaluator_verifier"},
+	})
+	if err != nil {
+		return AnswerEvaluation{}, fmt.Errorf("verify answer with %s: %w", backend.Provider(), err)
+	}
+	verification, err := parseAnswerEvaluation(response.Text)
+	if err != nil {
+		return AnswerEvaluation{}, fmt.Errorf("parse answer verification: %w", err)
+	}
+	response = completeLLMResponse(backend, response)
+	verification = finalizeAnswerEvaluation(verification, request.Problem, request.Capability)
+	result := combineVerifiedAnswerEvaluation(primary, verification)
+	result.Evaluator = primaryResponse.Provider + "+" + response.Provider
+	result.AgentTrace = combinedAnswerEvaluationTrace(primaryResponse, primaryPrompt, response, prompt)
+	evaluator.Logger.Debugf("answer verifier: completed provider=%s model=%s response=%s request=%s satisfactory=%t input_tokens=%d output_tokens=%d",
+		response.Provider, response.Model, response.ID, response.RequestID, result.Satisfactory,
+		response.Usage.InputTokens, response.Usage.OutputTokens)
+	return result, nil
+}
+
+func combineVerifiedAnswerEvaluation(primary, verification AnswerEvaluation) AnswerEvaluation {
+	if !verification.Satisfactory {
+		return verification
+	}
+	verifiedCriteria := make(map[string]CriterionJudgment, len(verification.Criteria))
+	for _, criterion := range verification.Criteria {
+		verifiedCriteria[criterion.Criterion] = criterion
+	}
+	for index := range primary.Criteria {
+		verified, ok := verifiedCriteria[primary.Criteria[index].Criterion]
+		if !ok {
+			primary.Satisfactory = false
+			primary.Abstained = true
+			continue
+		}
+		if verified.Score < primary.Criteria[index].Score {
+			primary.Criteria[index].Score = verified.Score
+		}
+		if verified.Confidence < primary.Criteria[index].Confidence {
+			primary.Criteria[index].Confidence = verified.Confidence
+		}
+		primary.Criteria[index].Ambiguous = primary.Criteria[index].Ambiguous || verified.Ambiguous
+	}
+	if verification.Confidence < primary.Confidence {
+		primary.Confidence = verification.Confidence
+	}
+	primary.Ambiguous = primary.Ambiguous || verification.Ambiguous
+	primary.Abstained = primary.Abstained || verification.Abstained
+	primary.Satisfactory = primary.Satisfactory && verification.Satisfactory && !primary.Ambiguous && !primary.Abstained
+	return primary
+}
+
+func combinedAnswerEvaluationTrace(primary LLMResponse, primaryPrompt string, verification LLMResponse, verificationPrompt string) AgentTrace {
+	trace := llmAgentTrace(primary, primaryPrompt)
+	trace.Provider = primary.Provider + "+" + verification.Provider
+	trace.Prompt = "PRIMARY JUDGMENT\n" + primaryPrompt + "\n\nVERIFICATION JUDGMENT\n" + verificationPrompt
+	trace.Raw = "PRIMARY JUDGMENT\n" + primary.Text + "\n\nVERIFICATION JUDGMENT\n" + verification.Text
+	if verification.ID != "" {
+		trace.ThreadID += "," + verification.ID
+	}
+	if verification.RequestID != "" {
+		trace.TurnID += "," + verification.RequestID
+	}
+	return trace
 }
 
 // LLMTutor adapts an LLMBackend to both contextual and general tutor turns,

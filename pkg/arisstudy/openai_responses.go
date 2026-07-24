@@ -127,12 +127,9 @@ func (backend *OpenAIResponsesBackend) Generate(ctx context.Context, request LLM
 	if err != nil {
 		return LLMResponse{}, err
 	}
-	metadata, err := validOpenAIMetadata(request.Metadata)
+	metadata, err := validatedLLMMetadata(request.Metadata)
 	if err != nil {
 		return LLMResponse{}, err
-	}
-	if len(request.SafetyIdentifier) > 64 {
-		return LLMResponse{}, errors.New("OpenAI safety identifier exceeds 64 characters")
 	}
 	input := []any{map[string]any{
 		"role":    "user",
@@ -339,26 +336,6 @@ func openAITools(tools []LLMTool) ([]map[string]any, map[string]func(context.Con
 		handlers[name] = tool.Handler
 	}
 	return specs, handlers, nil
-}
-
-func validOpenAIMetadata(metadata map[string]string) (map[string]string, error) {
-	if len(metadata) == 0 {
-		return nil, nil
-	}
-	if len(metadata) > 16 {
-		return nil, errors.New("OpenAI metadata exceeds 16 entries")
-	}
-	result := make(map[string]string, len(metadata))
-	for key, value := range metadata {
-		if len(key) > 64 {
-			return nil, fmt.Errorf("OpenAI metadata key %q exceeds 64 characters", key)
-		}
-		if len(value) > 512 {
-			return nil, fmt.Errorf("OpenAI metadata value for %q exceeds 512 characters", key)
-		}
-		result[key] = value
-	}
-	return result, nil
 }
 
 func openAISchemaName(value string) string {

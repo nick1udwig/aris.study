@@ -249,12 +249,12 @@ func TestSubmitAnswerLogsProblemAttempt(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Learner() error = %v", err)
 	}
-	prefix := "problem:tmaw:active-learning:active-learning-core:active-learning-core-mc1"
-	if got := intFromAny(profile.Metadata[prefix+":attempts"]); got != 1 {
-		t.Fatalf("attempts metadata = %d, want 1", got)
+	prefix := "problem:tmaw:tmaw@test:active-learning:active-learning-core:active-learning-core-mc1"
+	if exposure := profile.ProblemExposure[prefix]; exposure.FirstAttemptAt.IsZero() {
+		t.Fatalf("problem exposure = %+v, want a first-attempt timestamp", exposure)
 	}
-	if got := profile.Metadata[prefix+":last_satisfactory"]; got != true {
-		t.Fatalf("last_satisfactory metadata = %#v, want true", got)
+	if _, legacy := profile.Metadata[prefix+":attempts"]; legacy {
+		t.Fatal("problem attempt was copied into unbounded learner metadata")
 	}
 	events, err := store.EventsForLearner("learner")
 	if err != nil {
@@ -314,9 +314,12 @@ func TestDeferredAnswerRecordsNotYetWithoutCallingWrittenEvaluator(t *testing.T)
 	if err != nil {
 		t.Fatalf("Learner() error = %v", err)
 	}
-	prefix := "problem:tmaw:active-learning:active-learning-core:" + string(problemID)
-	if got := intFromAny(profile.Metadata[prefix+":attempts"]); got != 1 {
-		t.Fatalf("deferred attempts metadata = %d, want 1", got)
+	prefix := "problem:tmaw:tmaw@test:active-learning:active-learning-core:" + string(problemID)
+	if exposure := profile.ProblemExposure[prefix]; exposure.FirstAttemptAt.IsZero() {
+		t.Fatalf("deferred problem exposure = %+v, want a first-attempt timestamp", exposure)
+	}
+	if _, legacy := profile.Metadata[prefix+":attempts"]; legacy {
+		t.Fatal("deferred attempt was copied into unbounded learner metadata")
 	}
 	stats, err := store.ProblemAttemptStats("learner", "tmaw", queue.SessionID, queue.ID, "active-learning")
 	if err != nil {
@@ -569,26 +572,32 @@ func TestAskTutorRequiresNode(t *testing.T) {
 func TestAskTutorUsesStoredProblemScreen(t *testing.T) {
 	store := newTestStore(t)
 	tutor := &stubTutor{answer: "should not be called"}
-	service := NewService(store, stubPlanner{})
+	service := NewService(store, stubPlanner{items: []QueueItem{{Type: QueueLesson, NodeID: "active-learning"}}})
 	service.Tutor = tutor
 	if _, err := service.CreateLearner("learner"); err != nil {
 		t.Fatalf("CreateLearner() error = %v", err)
 	}
+	queue, err := service.PlanQueue(context.Background(), PlanQueueOptions{
+		LearnerID: "learner", CourseID: "tmaw", Seed: 31, MaxItems: 1,
+	})
+	if err != nil {
+		t.Fatalf("PlanQueue() error = %v", err)
+	}
 	if err := service.RecordWorkProgress(WorkProgressUpdate{
 		LearnerID:   "learner",
 		CourseID:    "tmaw",
-		SessionID:   "session",
-		QueueID:     "queue",
+		SessionID:   queue.SessionID,
+		QueueID:     queue.ID,
 		NodeID:      "active-learning",
 		ScreenIndex: 2,
 	}); err != nil {
 		t.Fatalf("RecordWorkProgress() error = %v", err)
 	}
-	_, err := service.AskTutor(context.Background(), TutorQuestion{
+	_, err = service.AskTutor(context.Background(), TutorQuestion{
 		LearnerID:   "learner",
 		CourseID:    "tmaw",
-		SessionID:   "session",
-		QueueID:     "queue",
+		SessionID:   queue.SessionID,
+		QueueID:     queue.ID,
 		NodeID:      "active-learning",
 		ScreenIndex: 0,
 		Question:    "Please answer the problem.",

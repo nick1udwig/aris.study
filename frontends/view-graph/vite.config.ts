@@ -5,6 +5,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Connect, type Plugin } from "vite";
 
+import { allowedGraphFileRoot, allowedGraphFileRoots } from "./src/serverFiles.ts";
+
 interface FileEntry {
   path: string;
   name: string;
@@ -13,17 +15,23 @@ interface FileEntry {
 }
 
 const repositoryRoot = fileURLToPath(new URL("../..", import.meta.url));
-const ignoredDirs = new Set([".git", ".aris.study", "dist", "node_modules"]);
+const viewerRoot = fileURLToPath(new URL(".", import.meta.url));
 const backend = process.env.ARIS_STUDY_API || "http://127.0.0.1:8080";
 
 export default defineConfig({
   plugins: [repoFileServer(repositoryRoot)],
   server: {
+    host: "127.0.0.1",
+    fs: {
+      strict: true,
+      allow: [viewerRoot, path.join(repositoryRoot, "course-graphs")],
+    },
     proxy: {
       "/courses": backend,
     },
   },
   preview: {
+    host: "127.0.0.1",
     proxy: {
       "/courses": backend,
     },
@@ -66,11 +74,11 @@ function fileMiddleware(root: string): Connect.NextHandleFunction {
 }
 
 class FileServerError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
+  readonly status: number;
+
+  constructor(status: number, message: string) {
     super(message);
+    this.status = status;
   }
 }
 
@@ -83,7 +91,7 @@ async function handleFileRequest(root: string, url: URL, res: http.ServerRespons
   }
 
   const relativePath = decodeURIComponent(url.pathname.slice("/files/".length));
-  const absolutePath = await safeResolve(root, rootReal, relativePath);
+  const absolutePath = await resolveGraphFile(root, rootReal, relativePath);
   const stat = await fs.stat(absolutePath);
   if (!stat.isFile()) {
     writeJSON(res, 404, { error: "not a file" });
@@ -115,7 +123,7 @@ async function listFiles(root: string, rootReal: string): Promise<FileEntry[]> {
       const relativePath = relativeDir ? `${relativeDir}/${entry.name}` : entry.name;
       const absolutePath = path.join(root, relativePath);
       if (entry.isDirectory()) {
-        if (!ignoredDirs.has(entry.name)) {
+        if (!entry.name.startsWith(".")) {
           await walk(absolutePath, relativePath);
         }
         continue;
@@ -123,7 +131,10 @@ async function listFiles(root: string, rootReal: string): Promise<FileEntry[]> {
       if (!entry.isFile()) {
         continue;
       }
-      const safePath = await safeResolve(root, rootReal, relativePath);
+      if (!allowedGraphFileRoot(relativePath)) {
+        continue;
+      }
+      const safePath = await resolveGraphFile(root, rootReal, relativePath);
       const stat = await fs.stat(safePath);
       files.push({
         path: relativePath,
@@ -134,8 +145,23 @@ async function listFiles(root: string, rootReal: string): Promise<FileEntry[]> {
     }
   }
 
-  await walk(root, "");
+  for (const graphRoot of allowedGraphFileRoots()) {
+    await walk(path.join(root, graphRoot), graphRoot);
+  }
   return files;
+}
+
+export async function resolveGraphFile(root: string, rootReal: string, relativePath: string): Promise<string> {
+  const graphRoot = allowedGraphFileRoot(relativePath);
+  if (!graphRoot) {
+    throw new FileServerError(403, "file is not an allowed graph asset");
+  }
+  const realPath = await safeResolve(root, rootReal, relativePath);
+  const allowedRootReal = await fs.realpath(path.join(root, graphRoot));
+  if (realPath !== allowedRootReal && !realPath.startsWith(`${allowedRootReal}${path.sep}`)) {
+    throw new FileServerError(403, "path escapes graph asset root");
+  }
+  return realPath;
 }
 
 async function safeResolve(root: string, rootReal: string, relativePath: string): Promise<string> {

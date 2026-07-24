@@ -132,7 +132,10 @@ test("the post-lesson debrief opens its recommended next step", async ({ page })
       if (completedNextCalls === 1) {
         await route.fulfill({ json: completedWork });
       } else {
-        await route.fulfill({ status: 409, json: { error: "no actionable remaining items" } });
+        await route.fulfill({
+          status: 409,
+          json: { code: "queue_unavailable", error: "no actionable remaining items" },
+        });
       }
       return;
     }

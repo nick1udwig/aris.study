@@ -20,7 +20,12 @@ func (s Service) SessionDebrief(learnerID, sessionID ID) (SessionDebrief, error)
 	if sessionID == "" {
 		return SessionDebrief{}, fmt.Errorf("session id is required and no recent session exists")
 	}
-	events, err := s.Store.EventsForLearner(learnerID)
+	var events []Event
+	if projected, ok := learnerProjectionFor(s.Store); ok {
+		events, err = projected.EventsForLearnerSession(learnerID, sessionID)
+	} else {
+		events, err = s.Store.EventsForLearner(learnerID)
+	}
 	if err != nil {
 		return SessionDebrief{}, err
 	}

@@ -213,7 +213,7 @@ func TestRemediationRetrievalDoesNotRequireOrdinaryReviewDue(t *testing.T) {
 	if len(items) != 1 || items[0].Type != QueueRemedy || len(items[0].ReviewOf) != 1 {
 		t.Fatalf("remediation items = %+v, want one explicit retrieval", items)
 	}
-	queue := LessonQueue{CourseID: course.ID, CreatedAt: time.Now(), Items: items}
+	queue := LessonQueue{CourseID: course.ID, ReleaseID: course.ReleaseID, CreatedAt: time.Now(), Items: items}
 	if err := curriculum.ValidateQueue(queue, profile, fixedTestClock{at: time.Now()}); err != nil {
 		t.Fatalf("ValidateQueue(remediation retrieval) error = %v", err)
 	}
@@ -231,7 +231,7 @@ func TestQueueRejectsRemedyWithoutDurableCase(t *testing.T) {
 	}
 	profile := NewLearnerProfile("learner")
 	queue := LessonQueue{
-		CourseID: course.ID, CreatedAt: time.Now(),
+		CourseID: course.ID, ReleaseID: course.ReleaseID, CreatedAt: time.Now(),
 		Items: []QueueItem{{Type: QueueRemedy, NodeID: "active-learning"}},
 	}
 	if err := curriculum.ValidateQueue(queue, profile, fixedTestClock{at: time.Now()}); err == nil {
@@ -247,7 +247,7 @@ func TestQueueRejectsReviewWithoutExactCapabilityIdentity(t *testing.T) {
 	}
 	profile := NewLearnerProfile("learner")
 	queue := LessonQueue{
-		CourseID: course.ID, CreatedAt: time.Now(),
+		CourseID: course.ID, ReleaseID: course.ReleaseID, CreatedAt: time.Now(),
 		Items: []QueueItem{{Type: QueueReview, NodeID: "active-learning"}},
 	}
 	err = curriculum.ValidateQueue(queue, profile, fixedTestClock{at: time.Now()})
@@ -264,7 +264,7 @@ func TestQueueRejectsDiagnosticOutsidePlacementStateMachine(t *testing.T) {
 	}
 	profile := NewLearnerProfile("learner")
 	queue := LessonQueue{
-		CourseID: course.ID, CreatedAt: time.Now(),
+		CourseID: course.ID, ReleaseID: course.ReleaseID, CreatedAt: time.Now(),
 		Items: []QueueItem{{Type: QueueDiagnostic, NodeID: "active-learning"}},
 	}
 	if err := curriculum.ValidateQueue(queue, profile, fixedTestClock{at: time.Now()}); err == nil || !strings.Contains(err.Error(), "no active diagnostic") {
@@ -287,7 +287,7 @@ func TestOpenRemediationBlocksStaleOrdinaryTargetLesson(t *testing.T) {
 		ID: "case", Target: NodeRef{CourseID: course.ID, NodeID: "active-learning"}, Status: RemediationOpen,
 		CompletedPrerequisites: map[string]bool{},
 	}
-	queue := LessonQueue{CourseID: course.ID, CreatedAt: time.Now(), Items: []QueueItem{{Type: QueueLesson, NodeID: "active-learning"}}}
+	queue := LessonQueue{CourseID: course.ID, ReleaseID: course.ReleaseID, CreatedAt: time.Now(), Items: []QueueItem{{Type: QueueLesson, NodeID: "active-learning"}}}
 	if items := actionableQueueItems(queue, profile, graph, time.Now(), false); len(items) != 0 {
 		t.Fatalf("actionable stale target lesson = %+v", items)
 	}

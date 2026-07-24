@@ -1,6 +1,7 @@
 package arisstudy
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -33,6 +34,15 @@ func NewHTTPHandlerWithFrontend(service Service, frontendDir string) http.Handle
 }
 
 func newHTTPHandler(service Service, frontendDir string) http.Handler {
+	routeFactory := func(routeService Service) http.Handler {
+		return newHTTPRoutes(routeService, frontendDir)
+	}
+	mux := routeFactory(service)
+	api := httpAPI{service: service, routeFactory: routeFactory}
+	return api.logRequests(api.securityHeaders(api.protect(mux)))
+}
+
+func newHTTPRoutes(service Service, frontendDir string) http.Handler {
 	mux := http.NewServeMux()
 	api := httpAPI{service: service}
 	mux.HandleFunc("/healthz", api.health)
@@ -76,7 +86,7 @@ func newHTTPHandler(service Service, frontendDir string) http.Handler {
 		registerFrontendVendor(mux, frontendDir)
 		mux.Handle("/", revalidatingFrontend(http.FileServer(http.Dir(frontendDir))))
 	}
-	return api.logRequests(api.securityHeaders(api.protect(mux)))
+	return mux
 }
 
 // revalidatingFrontend prevents a development browser from combining source
@@ -104,7 +114,8 @@ func registerFrontendVendor(mux *http.ServeMux, frontendDir string) {
 }
 
 type httpAPI struct {
-	service Service
+	service      Service
+	routeFactory func(Service) http.Handler
 }
 
 func (api httpAPI) health(w http.ResponseWriter, r *http.Request) {
@@ -440,16 +451,27 @@ func (api httpAPI) courseMedia(w http.ResponseWriter, r *http.Request, courseID,
 		http.NotFound(w, r)
 		return
 	}
-	file, err := os.Open(resolved.Path)
-	if err != nil {
-		http.NotFound(w, r)
-		return
-	}
-	defer file.Close()
-	info, err := file.Stat()
-	if err != nil {
-		http.NotFound(w, r)
-		return
+	var content io.ReadSeeker
+	var modified time.Time
+	if resolved.SHA256 != "" {
+		content = bytes.NewReader(resolved.Data)
+		w.Header().Set("ETag", `"sha256-`+resolved.SHA256+`"`)
+		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+	} else {
+		file, openErr := os.Open(resolved.Path)
+		if openErr != nil {
+			http.NotFound(w, r)
+			return
+		}
+		defer file.Close()
+		info, statErr := file.Stat()
+		if statErr != nil {
+			http.NotFound(w, r)
+			return
+		}
+		content = file
+		modified = info.ModTime()
+		w.Header().Set("Cache-Control", "public, max-age=3600")
 	}
 	if resolved.Asset.MIMEType != "" {
 		if mediaType, _, err := mime.ParseMediaType(resolved.Asset.MIMEType); err == nil {
@@ -458,13 +480,12 @@ func (api httpAPI) courseMedia(w http.ResponseWriter, r *http.Request, courseID,
 	} else if mediaType := mime.TypeByExtension(filepath.Ext(resolved.Path)); mediaType != "" {
 		w.Header().Set("Content-Type", mediaType)
 	}
-	w.Header().Set("Cache-Control", "public, max-age=3600")
 	w.Header().Set("Content-Disposition", "inline")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	if resolved.Asset.Kind == MediaInteractive {
 		w.Header().Set("Content-Security-Policy", "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; connect-src 'none'; frame-ancestors 'self'; base-uri 'none'; object-src 'none'")
 	}
-	http.ServeContent(w, r, filepath.Base(resolved.Path), info.ModTime(), file)
+	http.ServeContent(w, r, filepath.Base(resolved.Path), modified, content)
 }
 
 func (api httpAPI) learners(w http.ResponseWriter, r *http.Request) {
@@ -1207,35 +1228,36 @@ func (api httpAPI) diagnostic(w http.ResponseWriter, r *http.Request, learnerID,
 }
 
 func (api httpAPI) replenishQueueIfLowAsync(learnerID, courseID ID) {
-	needed, err := api.service.QueueNeedsReplenishment(learnerID, courseID)
+	service := serviceWithoutIdempotencyOperation(api.service)
+	needed, err := service.QueueNeedsReplenishment(learnerID, courseID)
 	if err != nil {
-		api.service.Logger.Warnf("background queue check failed learner=%s course=%s error=%v", learnerID, courseID, err)
+		service.Logger.Warnf("background queue check failed learner=%s course=%s error=%v", learnerID, courseID, err)
 		return
 	}
-	if !needed || !api.service.BeginQueueReplenishment(learnerID, courseID) {
+	if !needed || !service.BeginQueueReplenishment(learnerID, courseID) {
 		return
 	}
-	api.service.Logger.Debugf("background queue replenishment scheduled learner=%s course=%s", learnerID, courseID)
+	service.Logger.Debugf("background queue replenishment scheduled learner=%s course=%s", learnerID, courseID)
 	go func() {
-		defer api.service.EndQueueReplenishment(learnerID, courseID)
+		defer service.EndQueueReplenishment(learnerID, courseID)
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 		defer cancel()
-		_, err := api.service.ReplenishQueue(ctx, PlanQueueOptions{LearnerID: learnerID, CourseID: courseID, MaxItems: 5})
+		_, err := service.ReplenishQueue(ctx, PlanQueueOptions{LearnerID: learnerID, CourseID: courseID, MaxItems: 5})
 		if isPlannerQueueValidationError(err) {
-			api.service.Logger.Warnf("background planner returned an invalid queue; retrying learner=%s course=%s error=%v", learnerID, courseID, err)
-			_, err = api.service.ReplenishQueue(ctx, PlanQueueOptions{LearnerID: learnerID, CourseID: courseID, MaxItems: 5})
+			service.Logger.Warnf("background planner returned an invalid queue; retrying learner=%s course=%s error=%v", learnerID, courseID, err)
+			_, err = service.ReplenishQueue(ctx, PlanQueueOptions{LearnerID: learnerID, CourseID: courseID, MaxItems: 5})
 		}
 		if err != nil {
 			if isPlannerQueueValidationError(err) {
-				if _, floorErr := api.service.EnsureQueueFloor(learnerID, courseID); floorErr == nil {
-					api.service.Logger.Warnf("background planner returned invalid queues twice; retaining local queue learner=%s course=%s error=%v", learnerID, courseID, err)
+				if _, floorErr := service.EnsureQueueFloor(learnerID, courseID); floorErr == nil {
+					service.Logger.Warnf("background planner returned invalid queues twice; retaining local queue learner=%s course=%s error=%v", learnerID, courseID, err)
 					return
 				}
 			}
-			api.service.Logger.Warnf("background queue replenishment failed learner=%s course=%s error=%v", learnerID, courseID, err)
+			service.Logger.Warnf("background queue replenishment failed learner=%s course=%s error=%v", learnerID, courseID, err)
 			return
 		}
-		api.service.Logger.Debugf("background queue replenishment completed learner=%s course=%s", learnerID, courseID)
+		service.Logger.Debugf("background queue replenishment completed learner=%s course=%s", learnerID, courseID)
 	}()
 }
 
@@ -1267,7 +1289,17 @@ func (api httpAPI) contentAnalytics(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
+	principal, ok := PrincipalFromContext(r.Context())
+	if !ok {
+		writeAuthError(w, http.StatusUnauthorized, ErrUnauthenticated)
+		return
+	}
+	tenantID := principal.TenantID
+	if principal.Role == RoleSystemAdmin {
+		tenantID = ID(strings.TrimSpace(r.URL.Query().Get("tenant")))
+	}
 	metrics, err := api.service.ContentAnalytics(ContentAnalyticsFilter{
+		TenantID: tenantID,
 		CourseID: ID(r.URL.Query().Get("course")), NodeID: ID(r.URL.Query().Get("node")),
 		KnowledgePointID: ID(r.URL.Query().Get("knowledge_point")), ProblemID: ID(r.URL.Query().Get("problem")),
 		ContentVersion: r.URL.Query().Get("content_version"), MinExposures: minExposures, Limit: limit,
@@ -1289,8 +1321,18 @@ func (api httpAPI) contentSignals(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
+	principal, ok := PrincipalFromContext(r.Context())
+	if !ok {
+		writeAuthError(w, http.StatusUnauthorized, ErrUnauthenticated)
+		return
+	}
+	tenantID := principal.TenantID
+	if principal.Role == RoleSystemAdmin {
+		tenantID = ID(strings.TrimSpace(r.URL.Query().Get("tenant")))
+	}
 	signals, err := api.service.ContentSignals(ContentSignalFilter{
-		Kind: ContentSignalKind(r.URL.Query().Get("kind")), CourseID: ID(r.URL.Query().Get("course")),
+		TenantID: tenantID,
+		Kind:     ContentSignalKind(r.URL.Query().Get("kind")), CourseID: ID(r.URL.Query().Get("course")),
 		NodeID: ID(r.URL.Query().Get("node")), KnowledgePointID: ID(r.URL.Query().Get("knowledge_point")),
 		ProblemID: ID(r.URL.Query().Get("problem")), Status: r.URL.Query().Get("status"),
 		ContentVersion: r.URL.Query().Get("content_version"), Limit: limit,
@@ -1319,6 +1361,24 @@ func (api httpAPI) contentReport(w http.ResponseWriter, r *http.Request) {
 	if err := readJSON(r, &payload); err != nil {
 		writeError(w, err)
 		return
+	}
+	principal, ok := PrincipalFromContext(r.Context())
+	if !ok {
+		writeAuthError(w, http.StatusUnauthorized, ErrUnauthenticated)
+		return
+	}
+	if principal.Role != RoleSystemAdmin {
+		signals, err := api.service.ContentSignals(ContentSignalFilter{
+			ID: ID(parts[0]), TenantID: principal.TenantID, Kind: ContentSignalProblemError, Limit: 1,
+		})
+		if err != nil {
+			writeError(w, err)
+			return
+		}
+		if len(signals) != 1 {
+			writeAuthError(w, http.StatusForbidden, errors.New("principal cannot change another tenant's content report"))
+			return
+		}
 	}
 	if err := api.service.ChangeContentReportStatus(ID(parts[0]), payload.Status, payload.Resolution); err != nil {
 		writeError(w, err)
@@ -1480,7 +1540,7 @@ func writeJSON(w http.ResponseWriter, status int, value any) {
 }
 
 func writeError(w http.ResponseWriter, err error) {
-	writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+	writeJSONError(w, serviceErrorStatus(err), err)
 }
 
 func splitPath(path string) []string {

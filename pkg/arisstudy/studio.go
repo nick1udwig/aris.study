@@ -2,7 +2,6 @@ package arisstudy
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -529,27 +528,6 @@ func (guide CodexStudioGuide) Guide(ctx context.Context, request StudioGuideRequ
 		Backend: CodexAppServerBackend{Bin: guide.Bin, CWD: guide.CWD, Logger: guide.Logger},
 		Model:   guide.Model, Effort: guide.Effort, CWD: guide.CWD, Logger: guide.Logger,
 	}).Guide(ctx, request)
-}
-
-type CodexActivityAssessor struct {
-	Bin, Model, Effort, CWD string
-	Logger                  Logger
-}
-
-func (assessor CodexActivityAssessor) Assess(ctx context.Context, request BlindAssessmentRequest) (AssessmentResult, error) {
-	return (LLMActivityAssessor{
-		Backend: CodexAppServerBackend{Bin: assessor.Bin, CWD: assessor.CWD, Logger: assessor.Logger},
-		Model:   assessor.Model, Effort: assessor.Effort, CWD: assessor.CWD, Logger: assessor.Logger,
-	}).Assess(ctx, request)
-}
-
-func parseStructuredJSON(raw string, target any) error {
-	candidate := strings.TrimSpace(raw)
-	start, end := strings.Index(candidate, "{"), strings.LastIndex(candidate, "}")
-	if start < 0 || end < start {
-		return errors.New("structured agent response did not contain JSON")
-	}
-	return json.Unmarshal([]byte(candidate[start:end+1]), target)
 }
 
 func studioGuideOutputSchema() map[string]any {

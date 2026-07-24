@@ -46,6 +46,18 @@ func ReplayLearner(learnerID ID, courses map[ID]Course, events []Event) (Learner
 }
 
 func ApplyEvent(profile *LearnerProfile, courses map[ID]Course, event Event) error {
+	if eventUsesCourseGraph(event.Type) {
+		if releaseID := eventCourseReleaseID(event); releaseID != "" {
+			course, ok := courses[event.CourseID]
+			if !ok {
+				return fmt.Errorf("course %q not found while replaying %s", event.CourseID, event.Type)
+			}
+			if course.ReleaseID != releaseID {
+				return fmt.Errorf("%w: event %s is pinned to %q, replay catalog has %q",
+					ErrCourseReleaseChanged, event.Type, releaseID, course.ReleaseID)
+			}
+		}
+	}
 	if profile.CapabilityState == nil {
 		profile.CapabilityState = map[string]CapabilityState{}
 	}
@@ -72,6 +84,9 @@ func ApplyEvent(profile *LearnerProfile, courses map[ID]Course, event Event) err
 	}
 	if profile.Metadata == nil {
 		profile.Metadata = map[string]any{}
+	}
+	if profile.ProblemExposure == nil {
+		profile.ProblemExposure = map[string]ProblemExposure{}
 	}
 	switch event.Type {
 	case EventLearnerCreated:
@@ -194,15 +209,12 @@ func ApplyEvent(profile *LearnerProfile, courses map[ID]Course, event Event) err
 		if err := validateEvidenceObservations(payload.Evidence); err != nil {
 			return fmt.Errorf("validate problem evidence: %w", err)
 		}
-		keyPrefix := problemHistoryPrefix(event.CourseID, event.NodeID, payload.KnowledgePointID, payload.ProblemID)
-		attemptsKey := keyPrefix + ":attempts"
-		profile.Metadata[attemptsKey] = intFromAny(profile.Metadata[attemptsKey]) + 1
-		if stringFromAny(profile.Metadata[keyPrefix+":first_attempt_at"]) == "" {
-			profile.Metadata[keyPrefix+":first_attempt_at"] = event.At.Format(time.RFC3339Nano)
+		historyKey := problemHistoryPrefix(event.CourseID, payload.ReleaseID, event.NodeID, payload.KnowledgePointID, payload.ProblemID)
+		exposure := profile.ProblemExposure[historyKey]
+		if exposure.FirstAttemptAt.IsZero() || event.At.Before(exposure.FirstAttemptAt) {
+			exposure.FirstAttemptAt = event.At
 		}
-		profile.Metadata[keyPrefix+":last_attempt_at"] = event.At.Format(time.RFC3339Nano)
-		profile.Metadata[keyPrefix+":last_satisfactory"] = payload.Satisfactory
-		profile.Metadata[keyPrefix+":last_feedback"] = payload.Feedback
+		profile.ProblemExposure[historyKey] = exposure
 		if payload.Satisfactory {
 			queueID := payload.QueueID
 			if queueID == "" {
@@ -469,7 +481,7 @@ func recordProblemCompletion(profile *LearnerProfile, event Event, payload Probl
 	}
 	for index := range profile.ProblemCompletions {
 		record := &profile.ProblemCompletions[index]
-		if record.CourseID != event.CourseID || record.NodeID != event.NodeID ||
+		if record.CourseID != event.CourseID || record.ReleaseID != payload.ReleaseID || record.NodeID != event.NodeID ||
 			record.KnowledgePointID != payload.KnowledgePointID || record.ProblemID != payload.ProblemID {
 			continue
 		}
@@ -484,6 +496,7 @@ func recordProblemCompletion(profile *LearnerProfile, event Event, payload Probl
 	}
 	profile.ProblemCompletions = append(profile.ProblemCompletions, ProblemCompletion{
 		CourseID:         event.CourseID,
+		ReleaseID:        payload.ReleaseID,
 		NodeID:           event.NodeID,
 		KnowledgePointID: payload.KnowledgePointID,
 		ProblemID:        payload.ProblemID,
@@ -540,7 +553,11 @@ func applyFailure(profile *LearnerProfile, courses map[ID]Course, courseID, node
 		return err
 	}
 	recordActivityAttempt(profile, definition, at, false, 0)
-	reference := CapabilityRef{CourseID: courseID, ReleaseID: course.ReleaseID, CapabilityID: payload.KnowledgePointID}
+	releaseID := payload.ReleaseID
+	if releaseID == "" {
+		releaseID = course.ReleaseID
+	}
+	reference := CapabilityRef{CourseID: courseID, ReleaseID: releaseID, CapabilityID: payload.KnowledgePointID}
 	key := "failure_count:" + reference.QualifiedID()
 	count := intFromAny(profile.Metadata[key]) + 1
 	profile.Metadata[key] = count

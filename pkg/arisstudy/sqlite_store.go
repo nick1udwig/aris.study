@@ -17,7 +17,7 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-const sqliteSchemaVersion = 20
+const sqliteSchemaVersion = 28
 const sqlTimeLayout = "2006-01-02T15:04:05.000000000Z07:00"
 
 type storeState struct {
@@ -371,6 +371,203 @@ var sqliteMigrations = map[int][]string{
 	},
 	20: {
 		`ALTER TABLE user_accounts ADD COLUMN onboarding_required INTEGER NOT NULL DEFAULT 0`,
+	},
+	21: {
+		`ALTER TABLE idempotency_records RENAME TO idempotency_records_v20`,
+		`CREATE TABLE idempotency_records (
+			scope TEXT NOT NULL,
+			idempotency_key TEXT NOT NULL,
+			request_hash TEXT NOT NULL,
+			claim_token TEXT NOT NULL DEFAULT '',
+			state TEXT NOT NULL,
+			status_code INTEGER NOT NULL DEFAULT 0,
+			response_headers_json TEXT NOT NULL DEFAULT '{}',
+			response_body BLOB NOT NULL DEFAULT X'',
+			created_at TEXT NOT NULL,
+			updated_at TEXT NOT NULL,
+			PRIMARY KEY (scope, idempotency_key),
+			CHECK (state IN ('pending', 'committed', 'completed'))
+		)`,
+		`INSERT INTO idempotency_records(
+			scope, idempotency_key, request_hash, state, status_code,
+			response_headers_json, response_body, created_at, updated_at
+		) SELECT scope, idempotency_key, request_hash, state, status_code,
+			response_headers_json, response_body, created_at, updated_at
+		FROM idempotency_records_v20`,
+		`DROP TABLE idempotency_records_v20`,
+		`CREATE INDEX idempotency_updated_idx ON idempotency_records(updated_at)`,
+		`ALTER TABLE events ADD COLUMN operation_id TEXT NOT NULL DEFAULT ''`,
+		`CREATE INDEX events_operation_idx ON events(operation_id) WHERE operation_id <> ''`,
+	},
+	22: {
+		`ALTER TABLE learners ADD COLUMN aggregate_version INTEGER NOT NULL DEFAULT 0`,
+		`ALTER TABLE events ADD COLUMN learner_sequence INTEGER NOT NULL DEFAULT 0`,
+		`WITH sequenced AS (
+			SELECT rowid AS event_rowid,
+				ROW_NUMBER() OVER (PARTITION BY learner_id ORDER BY rowid) AS sequence
+			FROM events WHERE learner_id <> ''
+		)
+		UPDATE events
+		SET learner_sequence = (
+			SELECT sequence FROM sequenced WHERE event_rowid = events.rowid
+		)
+		WHERE learner_id <> ''`,
+		`UPDATE learners
+		SET aggregate_version = COALESCE((
+			SELECT MAX(learner_sequence) FROM events WHERE events.learner_id = learners.id
+		), 0)`,
+		`CREATE UNIQUE INDEX events_learner_sequence_idx
+		ON events(learner_id, learner_sequence) WHERE learner_id <> ''`,
+	},
+	23: {
+		`ALTER TABLE problem_attempts ADD COLUMN operation_id TEXT NOT NULL DEFAULT ''`,
+		`UPDATE problem_attempts
+		SET operation_id = COALESCE((
+			SELECT operation_id FROM events WHERE events.id = problem_attempts.event_id
+		), '')`,
+		`CREATE UNIQUE INDEX problem_attempts_operation_idx
+		ON problem_attempts(operation_id) WHERE operation_id <> ''`,
+	},
+	24: {
+		`ALTER TABLE assessment_jobs ADD COLUMN stage_id TEXT NOT NULL DEFAULT ''`,
+		`UPDATE assessment_jobs
+		SET stage_id = CASE
+			WHEN kind = 'blind' THEN COALESCE((
+				SELECT json_extract(stage.value, '$.id')
+				FROM activity_attempts AS attempt,
+					json_each(attempt.definition_json, '$.stages') AS stage
+				WHERE attempt.id = assessment_jobs.attempt_id
+					AND json_extract(attempt.definition_json, '$.kind') = 'studio'
+					AND json_extract(stage.value, '$.kind') = 'assess'
+				LIMIT 1
+			), (SELECT stage_id FROM artifact_revisions
+				WHERE id = assessment_jobs.artifact_revision_id), '')
+			ELSE COALESCE((SELECT stage_id FROM artifact_revisions
+				WHERE id = assessment_jobs.artifact_revision_id), '')
+		END`,
+		`CREATE INDEX assessment_jobs_stage_idx ON assessment_jobs(attempt_id, stage_id, created_at)`,
+	},
+	25: {
+		`CREATE UNIQUE INDEX activity_stage_submissions_stage_idx
+		ON activity_stage_submissions(attempt_id, stage_id)`,
+		`CREATE UNIQUE INDEX artifact_revisions_parent_idx
+		ON artifact_revisions(artifact_id, parent_revision_id) WHERE parent_revision_id <> ''`,
+	},
+	26: {
+		`ALTER TABLE sessions ADD COLUMN release_id TEXT NOT NULL DEFAULT ''`,
+		`ALTER TABLE lesson_queues ADD COLUMN release_id TEXT NOT NULL DEFAULT ''`,
+		`ALTER TABLE problem_attempts ADD COLUMN release_id TEXT NOT NULL DEFAULT ''`,
+		`UPDATE sessions SET release_id = COALESCE((
+			SELECT json_extract(events.payload_json, '$.release_id')
+			FROM events WHERE events.event_type = 'session_started'
+				AND events.session_id = sessions.id LIMIT 1
+		), '')`,
+		`UPDATE lesson_queues SET release_id = COALESCE((
+			SELECT json_extract(events.payload_json, '$.release_id')
+			FROM events WHERE events.event_type = 'queue_planned'
+				AND json_extract(events.payload_json, '$.id') = lesson_queues.queue_id
+			ORDER BY events.learner_sequence DESC LIMIT 1
+		), '')`,
+		`UPDATE problem_attempts SET release_id = COALESCE((
+			SELECT json_extract(events.payload_json, '$.release_id')
+			FROM events WHERE events.id = problem_attempts.event_id
+		), '')`,
+		`CREATE INDEX problem_attempts_release_idx ON problem_attempts(
+			learner_id, course_id, release_id, node_id, knowledge_point_id, problem_id, created_at
+		)`,
+	},
+	27: {
+		`CREATE INDEX events_learner_session_sequence_idx
+		ON events(learner_id, session_id, learner_sequence)`,
+		`CREATE INDEX problem_attempts_learner_created_idx
+		ON problem_attempts(learner_id, created_at)`,
+		`CREATE TABLE learner_course_activity (
+			learner_id TEXT NOT NULL,
+			course_id TEXT NOT NULL,
+			first_studied_at TEXT NOT NULL DEFAULT '',
+			last_studied_at TEXT NOT NULL DEFAULT '',
+			last_action_at TEXT NOT NULL DEFAULT '',
+			event_count INTEGER NOT NULL DEFAULT 0,
+			sessions INTEGER NOT NULL DEFAULT 0,
+			problem_attempts INTEGER NOT NULL DEFAULT 0,
+			satisfactory_problems INTEGER NOT NULL DEFAULT 0,
+			lesson_completions INTEGER NOT NULL DEFAULT 0,
+			lesson_failures INTEGER NOT NULL DEFAULT 0,
+			review_completions INTEGER NOT NULL DEFAULT 0,
+			review_correct INTEGER NOT NULL DEFAULT 0,
+			review_total INTEGER NOT NULL DEFAULT 0,
+			PRIMARY KEY (learner_id, course_id),
+			FOREIGN KEY (learner_id) REFERENCES learners(id) ON DELETE CASCADE
+		)`,
+		`INSERT INTO learner_course_activity(
+			learner_id, course_id, first_studied_at, last_studied_at, last_action_at,
+			event_count, sessions, problem_attempts, satisfactory_problems,
+			lesson_completions, lesson_failures, review_completions, review_correct, review_total
+		)
+		SELECT learner_id, course_id,
+			COALESCE(MIN(CASE WHEN event_type IN (
+				'session_started', 'content_served', 'work_progressed', 'lesson_bet_started',
+				'problem_answered', 'lesson_completed', 'lesson_failed', 'review_completed',
+				'diagnostic_started', 'diagnostic_answered', 'diagnostic_cancelled',
+				'remediation_started', 'remediation_resolved', 'activity_attempt_started',
+				'activity_stage_submitted', 'activity_attempt_completed', 'activity_assessed'
+			) THEN occurred_at END), ''),
+			COALESCE(MAX(CASE WHEN event_type IN (
+				'session_started', 'content_served', 'work_progressed', 'lesson_bet_started',
+				'problem_answered', 'lesson_completed', 'lesson_failed', 'review_completed',
+				'diagnostic_started', 'diagnostic_answered', 'diagnostic_cancelled',
+				'remediation_started', 'remediation_resolved', 'activity_attempt_started',
+				'activity_stage_submitted', 'activity_attempt_completed', 'activity_assessed'
+			) THEN occurred_at END), ''),
+			MAX(occurred_at), COUNT(*),
+			SUM(CASE WHEN event_type = 'session_started' THEN 1 ELSE 0 END),
+			SUM(CASE WHEN event_type = 'problem_answered' THEN 1 ELSE 0 END),
+			SUM(CASE WHEN event_type = 'problem_answered'
+				AND json_extract(payload_json, '$.satisfactory') = 1 THEN 1 ELSE 0 END),
+			SUM(CASE WHEN event_type = 'lesson_completed' THEN 1 ELSE 0 END),
+			SUM(CASE WHEN event_type = 'lesson_failed' THEN 1 ELSE 0 END),
+			SUM(CASE WHEN event_type = 'review_completed' THEN 1 ELSE 0 END),
+			SUM(CASE WHEN event_type = 'review_completed'
+				THEN COALESCE(json_extract(payload_json, '$.correct'), 0) ELSE 0 END),
+			SUM(CASE WHEN event_type = 'review_completed'
+				THEN COALESCE(json_extract(payload_json, '$.total'), 0) ELSE 0 END)
+		FROM events
+		WHERE learner_id <> '' AND course_id <> ''
+		GROUP BY learner_id, course_id`,
+		`CREATE TABLE learner_problem_history (
+			learner_id TEXT NOT NULL,
+			course_id TEXT NOT NULL,
+			release_id TEXT NOT NULL,
+			node_id TEXT NOT NULL,
+			knowledge_point_id TEXT NOT NULL,
+			problem_id TEXT NOT NULL,
+			first_attempt_at TEXT NOT NULL,
+			first_completed_at TEXT NOT NULL DEFAULT '',
+			last_completed_at TEXT NOT NULL DEFAULT '',
+			completion_count INTEGER NOT NULL DEFAULT 0,
+			PRIMARY KEY (learner_id, course_id, release_id, node_id, knowledge_point_id, problem_id),
+			FOREIGN KEY (learner_id) REFERENCES learners(id) ON DELETE CASCADE
+		)`,
+		`INSERT INTO learner_problem_history(
+			learner_id, course_id, release_id, node_id, knowledge_point_id, problem_id,
+			first_attempt_at, first_completed_at, last_completed_at, completion_count
+		)
+		SELECT learner_id, course_id, release_id, node_id, knowledge_point_id, problem_id,
+			MIN(created_at),
+			COALESCE(MIN(CASE WHEN satisfactory = 1 THEN created_at END), ''),
+			COALESCE(MAX(CASE WHEN satisfactory = 1 THEN created_at END), ''),
+			SUM(CASE WHEN satisfactory = 1 THEN 1 ELSE 0 END)
+		FROM problem_attempts
+		GROUP BY learner_id, course_id, release_id, node_id, knowledge_point_id, problem_id`,
+	},
+	28: {
+		`ALTER TABLE fresh_item_jobs ADD COLUMN skill_name TEXT NOT NULL DEFAULT ''`,
+		`ALTER TABLE fresh_item_jobs ADD COLUMN skill_path TEXT NOT NULL DEFAULT ''`,
+		`ALTER TABLE fresh_item_jobs ADD COLUMN skill_sha256 TEXT NOT NULL DEFAULT ''`,
+		`UPDATE fresh_item_jobs SET
+			skill_name = CASE WHEN json_valid(skill_json) THEN COALESCE(json_extract(skill_json, '$.name'), '') ELSE '' END,
+			skill_path = CASE WHEN json_valid(skill_json) THEN COALESCE(json_extract(skill_json, '$.path'), '') ELSE '' END,
+			skill_sha256 = CASE WHEN json_valid(skill_json) THEN COALESCE(json_extract(skill_json, '$.sha256'), '') ELSE '' END`,
 	},
 }
 
@@ -884,7 +1081,7 @@ var sqliteSchemaV1 = []string{
 }
 
 func (s Store) AppendEvent(event Event) error {
-	_, err := s.appendEvent(event, nil)
+	_, err := s.appendEvent(event, nil, nil, nil)
 	return err
 }
 
@@ -892,10 +1089,27 @@ func (s Store) AppendEvent(event Event) error {
 // result when capability knowledge, review clocks, or the active queue changed
 // during generation.
 func (s Store) AppendEventIfPlanningVersion(event Event, expected int64) (bool, error) {
-	return s.appendEvent(event, &expected)
+	return s.appendEvent(event, &expected, nil, nil)
 }
 
-func (s Store) appendEvent(event Event, expectedPlanningRevision *int64) (bool, error) {
+func (s Store) AppendEventIfAggregateVersion(event Event, expected int64) (bool, error) {
+	return s.appendEvent(event, nil, &expected, nil)
+}
+
+func (s Store) AppendEventForIdempotency(event Event, operation IdempotencyOperation) error {
+	_, err := s.appendEvent(event, nil, nil, &operation)
+	return err
+}
+
+func (s Store) AppendEventIfPlanningVersionForIdempotency(event Event, expected int64, operation IdempotencyOperation) (bool, error) {
+	return s.appendEvent(event, &expected, nil, &operation)
+}
+
+func (s Store) AppendEventIfAggregateVersionForIdempotency(event Event, expected int64, operation IdempotencyOperation) (bool, error) {
+	return s.appendEvent(event, nil, &expected, &operation)
+}
+
+func (s Store) appendEvent(event Event, expectedPlanningRevision, expectedAggregateVersion *int64, operation *IdempotencyOperation) (bool, error) {
 	if event.ID == "" {
 		return false, errors.New("event id is required")
 	}
@@ -905,15 +1119,34 @@ func (s Store) appendEvent(event Event, expectedPlanningRevision *int64) (bool, 
 	if event.At.IsZero() {
 		event.At = time.Now().UTC()
 	}
-	payload, err := json.Marshal(event.Payload)
-	if err != nil {
-		return false, err
+	if event.Sequence != 0 {
+		return false, errors.New("event sequence is assigned by the store")
+	}
+	if operation == nil && event.OperationID != "" {
+		return false, errors.New("event operation id requires an idempotency claim")
+	}
+	if operation != nil {
+		if err := operation.Validate(); err != nil {
+			return false, err
+		}
+		event.OperationID = operation.ID
 	}
 	courses := map[ID]Course{}
+	var err error
 	if eventUsesCourseGraph(event.Type) {
 		courses, err = loadCoursesFromRoot(s.CourseRoot)
 		if err != nil {
 			return false, err
+		}
+		if releaseID := eventCourseReleaseID(event); releaseID != "" {
+			course, ok := courses[event.CourseID]
+			if !ok {
+				return false, fmt.Errorf("course %q not found while appending %s", event.CourseID, event.Type)
+			}
+			if course.ReleaseID != releaseID {
+				return false, fmt.Errorf("%w: event %s is pinned to %q, current release is %q",
+					ErrCourseReleaseChanged, event.Type, releaseID, course.ReleaseID)
+			}
 		}
 	}
 	db, err := s.database()
@@ -925,23 +1158,37 @@ func (s Store) appendEvent(event Event, expectedPlanningRevision *int64) (bool, 
 		return false, err
 	}
 	defer tx.Rollback()
+	var aggregateVersion int64
 	if event.LearnerID != "" {
 		if err := ensureLearnerRow(tx, event.LearnerID, event.At); err != nil {
 			return false, err
 		}
-		if expectedPlanningRevision != nil {
-			var actual int64
-			if err := tx.QueryRow("SELECT planning_revision FROM learners WHERE id = ?", event.LearnerID).Scan(&actual); err != nil {
-				return false, err
-			}
-			if actual != *expectedPlanningRevision {
-				return false, nil
-			}
+		var planningRevision int64
+		if err := tx.QueryRow(
+			"SELECT planning_revision, aggregate_version FROM learners WHERE id = ?", event.LearnerID,
+		).Scan(&planningRevision, &aggregateVersion); err != nil {
+			return false, err
 		}
+		if expectedPlanningRevision != nil && planningRevision != *expectedPlanningRevision {
+			return false, nil
+		}
+		if expectedAggregateVersion != nil && aggregateVersion != *expectedAggregateVersion {
+			return false, nil
+		}
+		event.Sequence = aggregateVersion + 1
+	}
+	if err := classifyProblemAnswerEvidence(tx, &event); err != nil {
+		return false, err
+	}
+	payload, err := json.Marshal(event.Payload)
+	if err != nil {
+		return false, err
 	}
 	if _, err := tx.Exec(`
-		INSERT INTO events(id, event_type, occurred_at, learner_id, course_id, session_id, node_id, payload_json)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+		INSERT INTO events(
+			id, event_type, occurred_at, learner_id, course_id, session_id, node_id,
+			learner_sequence, operation_id, payload_json
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		event.ID,
 		event.Type,
 		formatSQLTime(event.At),
@@ -949,19 +1196,24 @@ func (s Store) appendEvent(event Event, expectedPlanningRevision *int64) (bool, 
 		event.CourseID,
 		event.SessionID,
 		event.NodeID,
+		event.Sequence,
+		event.OperationID,
 		string(payload),
 	); err != nil {
 		return false, fmt.Errorf("append event %q: %w", event.ID, err)
 	}
 	if event.LearnerID != "" {
-		profile, err := loadLearner(tx, event.LearnerID)
+		profile, err := loadLearnerForMutation(tx, event.LearnerID)
 		if err != nil {
 			return false, err
 		}
 		if err := ApplyEvent(&profile, courses, event); err != nil {
 			return false, err
 		}
-		if err := saveLearner(tx, profile, event.At); err != nil {
+		if err := saveLearnerState(tx, profile, event.At); err != nil {
+			return false, err
+		}
+		if err := projectLearnerCollections(tx, profile, event); err != nil {
 			return false, err
 		}
 		if eventAffectsQueuePlanning(event.Type) {
@@ -969,9 +1221,30 @@ func (s Store) appendEvent(event Event, expectedPlanningRevision *int64) (bool, 
 				return false, err
 			}
 		}
+		updated, err := tx.Exec(`
+			UPDATE learners SET aggregate_version = ?
+			WHERE id = ? AND aggregate_version = ?`, event.Sequence, event.LearnerID, aggregateVersion)
+		if err != nil {
+			return false, err
+		}
+		count, err := updated.RowsAffected()
+		if err != nil {
+			return false, err
+		}
+		if count != 1 {
+			if expectedPlanningRevision != nil || expectedAggregateVersion != nil {
+				return false, nil
+			}
+			return false, ErrAggregateVersionConflict
+		}
 	}
 	if err := projectQueryableEvent(tx, event); err != nil {
 		return false, err
+	}
+	if operation != nil {
+		if err := commitIdempotencyMutation(tx, *operation, time.Now().UTC()); err != nil {
+			return false, err
+		}
 	}
 	if err := tx.Commit(); err != nil {
 		return false, err
@@ -997,6 +1270,19 @@ func eventUsesCourseGraph(eventType EventType) bool {
 	}
 }
 
+func eventCourseReleaseID(event Event) ID {
+	if releaseID := ID(stringFromAny(event.Payload["release_id"])); releaseID != "" {
+		return releaseID
+	}
+	if event.Type == EventRemediationStarted {
+		var payload RemediationStartedPayload
+		if decodePayload(event.Payload, &payload) == nil {
+			return payload.TargetCapability.ReleaseID
+		}
+	}
+	return ""
+}
+
 func ensureLearnerRow(tx *sql.Tx, learnerID ID, createdAt time.Time) error {
 	_, err := tx.Exec(`
 		INSERT INTO learners(id, created_at, interests_json, constraints_json, metadata_json)
@@ -1005,7 +1291,48 @@ func ensureLearnerRow(tx *sql.Tx, learnerID ID, createdAt time.Time) error {
 	return err
 }
 
+// classifyProblemAnswerEvidence makes freshness a property of serialized
+// aggregate order, rather than of a racy read performed before AppendEvent.
+// Mutating the event before it is stored also keeps replay and the live
+// projection on the same evidence classification.
+func classifyProblemAnswerEvidence(tx *sql.Tx, event *Event) error {
+	if event.Type != EventProblemAnswered {
+		return nil
+	}
+	var payload ProblemAnsweredPayload
+	if err := decodePayload(event.Payload, &payload); err != nil {
+		return err
+	}
+	var priorAttempts int
+	if err := tx.QueryRow(`
+		SELECT COUNT(*) FROM problem_attempts
+		WHERE learner_id = ? AND course_id = ? AND release_id = ? AND node_id = ?
+			AND knowledge_point_id = ? AND problem_id = ?`,
+		event.LearnerID, event.CourseID, payload.ReleaseID, event.NodeID,
+		payload.KnowledgePointID, payload.ProblemID,
+	).Scan(&priorAttempts); err != nil {
+		return fmt.Errorf("classify problem answer evidence: %w", err)
+	}
+	fresh := priorAttempts == 0
+	for index := range payload.Evidence {
+		payload.Evidence[index].Fresh = fresh
+	}
+	encoded, err := json.Marshal(payload)
+	if err != nil {
+		return err
+	}
+	var normalized jsonMap
+	if err := json.Unmarshal(encoded, &normalized); err != nil {
+		return err
+	}
+	event.Payload = normalized
+	return nil
+}
+
 func projectQueryableEvent(tx *sql.Tx, event Event) error {
+	if err := projectLearnerCourseActivity(tx, event); err != nil {
+		return err
+	}
 	switch event.Type {
 	case EventOnboardingCompleted:
 		_, err := tx.Exec(`UPDATE user_accounts SET onboarding_required = 0 WHERE learner_id = ?`, event.LearnerID)
@@ -1018,13 +1345,15 @@ func projectQueryableEvent(tx *sql.Tx, event Event) error {
 			}
 		}
 		_, err := tx.Exec(`
-			INSERT INTO sessions(id, learner_id, course_id, seed, started_at)
-			VALUES (?, ?, ?, ?, ?)
+			INSERT INTO sessions(id, learner_id, course_id, release_id, seed, started_at)
+			VALUES (?, ?, ?, ?, ?, ?)
 			ON CONFLICT(id) DO UPDATE SET learner_id=excluded.learner_id,
-				course_id=excluded.course_id, seed=excluded.seed, started_at=excluded.started_at`,
+				course_id=excluded.course_id, release_id=excluded.release_id,
+				seed=excluded.seed, started_at=excluded.started_at`,
 			event.SessionID,
 			event.LearnerID,
 			event.CourseID,
+			ID(stringFromAny(event.Payload["release_id"])),
 			int64FromAny(event.Payload["seed"]),
 			formatSQLTime(startedAt),
 		)
@@ -1036,16 +1365,19 @@ func projectQueryableEvent(tx *sql.Tx, event Event) error {
 		}
 		_, err := tx.Exec(`
 			INSERT INTO problem_attempts(
-				id, event_id, learner_id, course_id, session_id, queue_id, node_id,
+				id, event_id, operation_id, learner_id, course_id, release_id, session_id, queue_id, node_id,
 				knowledge_point_id, problem_id, answer, satisfactory, feedback, hint,
 				evaluator, duration_ms, content_version, practice_mode, created_at
-			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			ID("attempt_"+string(event.ID)), event.ID, event.LearnerID, event.CourseID,
-			event.SessionID, payload.QueueID, event.NodeID, payload.KnowledgePointID,
+			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			ID("attempt_"+string(event.ID)), event.ID, event.OperationID, event.LearnerID, event.CourseID,
+			payload.ReleaseID, event.SessionID, payload.QueueID, event.NodeID, payload.KnowledgePointID,
 			payload.ProblemID, payload.Answer, boolInt(payload.Satisfactory), payload.Feedback,
 			payload.Hint, payload.Evaluator, payload.DurationMS, payload.ContentVersion, payload.PracticeMode, formatSQLTime(event.At),
 		)
 		if err != nil {
+			return err
+		}
+		if err := projectLearnerProblemHistory(tx, event, payload); err != nil {
 			return err
 		}
 		return insertCapabilityObservations(tx, event, payload.Evidence)
@@ -1164,6 +1496,101 @@ func projectQueryableEvent(tx *sql.Tx, event Event) error {
 	}
 }
 
+func projectLearnerProblemHistory(tx *sql.Tx, event Event, payload ProblemAnsweredPayload) error {
+	completedAt := ""
+	completionCount := 0
+	if payload.Satisfactory {
+		completedAt = formatSQLTime(event.At)
+		completionCount = 1
+	}
+	_, err := tx.Exec(`
+		INSERT INTO learner_problem_history(
+			learner_id, course_id, release_id, node_id, knowledge_point_id, problem_id,
+			first_attempt_at, first_completed_at, last_completed_at, completion_count
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT(learner_id, course_id, release_id, node_id, knowledge_point_id, problem_id)
+		DO UPDATE SET
+			first_attempt_at = MIN(learner_problem_history.first_attempt_at, excluded.first_attempt_at),
+			first_completed_at = CASE
+				WHEN excluded.first_completed_at = '' THEN learner_problem_history.first_completed_at
+				WHEN learner_problem_history.first_completed_at = '' THEN excluded.first_completed_at
+				ELSE MIN(learner_problem_history.first_completed_at, excluded.first_completed_at)
+			END,
+			last_completed_at = MAX(learner_problem_history.last_completed_at, excluded.last_completed_at),
+			completion_count = learner_problem_history.completion_count + excluded.completion_count`,
+		event.LearnerID, event.CourseID, payload.ReleaseID, event.NodeID,
+		payload.KnowledgePointID, payload.ProblemID, formatSQLTime(event.At),
+		completedAt, completedAt, completionCount,
+	)
+	return err
+}
+
+func projectLearnerCourseActivity(tx *sql.Tx, event Event) error {
+	if event.LearnerID == "" || event.CourseID == "" {
+		return nil
+	}
+	at := formatSQLTime(event.At)
+	firstStudiedAt, lastStudiedAt := "", ""
+	if tutorLearningActivityEvent(event.Type) {
+		firstStudiedAt, lastStudiedAt = at, at
+	}
+	sessions, problemAttempts, satisfactoryProblems := 0, 0, 0
+	lessonCompletions, lessonFailures := 0, 0
+	reviewCompletions, reviewCorrect, reviewTotal := 0, 0, 0
+	switch event.Type {
+	case EventSessionStarted:
+		sessions = 1
+	case EventProblemAnswered:
+		problemAttempts = 1
+		var payload ProblemAnsweredPayload
+		if err := decodePayload(event.Payload, &payload); err != nil {
+			return err
+		}
+		if payload.Satisfactory {
+			satisfactoryProblems = 1
+		}
+	case EventLessonCompleted:
+		lessonCompletions = 1
+	case EventLessonFailed:
+		lessonFailures = 1
+	case EventReviewCompleted:
+		reviewCompletions = 1
+		var payload ReviewCompletedPayload
+		if err := decodePayload(event.Payload, &payload); err != nil {
+			return err
+		}
+		reviewCorrect, reviewTotal = payload.Correct, payload.Total
+	}
+	_, err := tx.Exec(`
+		INSERT INTO learner_course_activity(
+			learner_id, course_id, first_studied_at, last_studied_at, last_action_at,
+			event_count, sessions, problem_attempts, satisfactory_problems,
+			lesson_completions, lesson_failures, review_completions, review_correct, review_total
+		) VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT(learner_id, course_id) DO UPDATE SET
+			first_studied_at = CASE
+				WHEN excluded.first_studied_at = '' THEN learner_course_activity.first_studied_at
+				WHEN learner_course_activity.first_studied_at = '' THEN excluded.first_studied_at
+				ELSE MIN(learner_course_activity.first_studied_at, excluded.first_studied_at)
+			END,
+			last_studied_at = MAX(learner_course_activity.last_studied_at, excluded.last_studied_at),
+			last_action_at = MAX(learner_course_activity.last_action_at, excluded.last_action_at),
+			event_count = learner_course_activity.event_count + excluded.event_count,
+			sessions = learner_course_activity.sessions + excluded.sessions,
+			problem_attempts = learner_course_activity.problem_attempts + excluded.problem_attempts,
+			satisfactory_problems = learner_course_activity.satisfactory_problems + excluded.satisfactory_problems,
+			lesson_completions = learner_course_activity.lesson_completions + excluded.lesson_completions,
+			lesson_failures = learner_course_activity.lesson_failures + excluded.lesson_failures,
+			review_completions = learner_course_activity.review_completions + excluded.review_completions,
+			review_correct = learner_course_activity.review_correct + excluded.review_correct,
+			review_total = learner_course_activity.review_total + excluded.review_total`,
+		event.LearnerID, event.CourseID, firstStudiedAt, lastStudiedAt, at,
+		sessions, problemAttempts, satisfactoryProblems, lessonCompletions, lessonFailures,
+		reviewCompletions, reviewCorrect, reviewTotal,
+	)
+	return err
+}
+
 func insertCapabilityObservations(tx *sql.Tx, event Event, observations []EvidenceObservationPayload) error {
 	for index, observation := range observations {
 		criteriaJSON, err := json.Marshal(observation.RequiredCriteria)
@@ -1208,38 +1635,59 @@ type sqlReader interface {
 }
 
 func (s Store) Learner(learnerID ID) (LearnerProfile, error) {
-	profile, _, err := s.LearnerWithPlanningVersion(learnerID)
+	profile, _, _, err := s.learnerWithVersions(learnerID)
 	return profile, err
 }
 
 func (s Store) LearnerWithPlanningVersion(learnerID ID) (LearnerProfile, int64, error) {
+	profile, planningRevision, _, err := s.learnerWithVersions(learnerID)
+	return profile, planningRevision, err
+}
+
+func (s Store) LearnerWithAggregateVersion(learnerID ID) (LearnerProfile, int64, error) {
+	profile, _, aggregateVersion, err := s.learnerWithVersions(learnerID)
+	return profile, aggregateVersion, err
+}
+
+func (s Store) learnerWithVersions(learnerID ID) (LearnerProfile, int64, int64, error) {
 	db, err := s.database()
 	if err != nil {
-		return LearnerProfile{}, 0, err
+		return LearnerProfile{}, 0, 0, err
 	}
 	tx, err := db.BeginTx(context.Background(), &sql.TxOptions{ReadOnly: true})
 	if err != nil {
-		return LearnerProfile{}, 0, err
+		return LearnerProfile{}, 0, 0, err
 	}
 	defer tx.Rollback()
 	profile, err := loadLearner(tx, learnerID)
 	if err != nil {
-		return LearnerProfile{}, 0, err
+		return LearnerProfile{}, 0, 0, err
 	}
-	var revision int64
-	err = tx.QueryRow("SELECT planning_revision FROM learners WHERE id = ?", learnerID).Scan(&revision)
+	var planningRevision, aggregateVersion int64
+	err = tx.QueryRow(
+		"SELECT planning_revision, aggregate_version FROM learners WHERE id = ?", learnerID,
+	).Scan(&planningRevision, &aggregateVersion)
 	if errors.Is(err, sql.ErrNoRows) {
-		revision = 0
+		planningRevision = 0
+		aggregateVersion = 0
 	} else if err != nil {
-		return LearnerProfile{}, 0, err
+		return LearnerProfile{}, 0, 0, err
 	}
 	if err := tx.Commit(); err != nil {
-		return LearnerProfile{}, 0, err
+		return LearnerProfile{}, 0, 0, err
 	}
-	return profile, revision, nil
+	return profile, planningRevision, aggregateVersion, nil
 }
 
 func loadLearner(reader sqlReader, learnerID ID) (LearnerProfile, error) {
+	return loadLearnerProjection(reader, learnerID, true)
+}
+
+func loadLearnerForMutation(reader sqlReader, learnerID ID) (LearnerProfile, error) {
+	return loadLearnerProjection(reader, learnerID, false)
+}
+
+func loadLearnerProjection(reader sqlReader, learnerID ID, includeHistory bool) (LearnerProfile, error) {
 	profile := NewLearnerProfile(learnerID)
 	var interestsJSON, constraintsJSON, metadataJSON, learningStateJSON string
 	err := reader.QueryRow(`
@@ -1260,6 +1708,7 @@ func loadLearner(reader sqlReader, learnerID ID) (LearnerProfile, error) {
 	if err := unmarshalJSONColumn(metadataJSON, &profile.Metadata); err != nil {
 		return LearnerProfile{}, fmt.Errorf("decode learner metadata: %w", err)
 	}
+	removeLegacyProblemMetadata(profile.Metadata)
 	var learningState struct {
 		Diagnostics         map[ID]DiagnosticRecord        `json:"diagnostics"`
 		Remediations        map[ID]RemediationCase         `json:"remediations"`
@@ -1310,7 +1759,7 @@ func loadLearner(reader sqlReader, learnerID ID) (LearnerProfile, error) {
 	profile.Rewards = learningState.Rewards
 
 	rows, err := reader.Query(`
-		SELECT course_id, queue_id, session_id, seed, created_at, trace_provider,
+		SELECT course_id, release_id, queue_id, session_id, seed, created_at, trace_provider,
 			trace_thread_id, trace_turn_id, trace_prompt, trace_raw, trace_at
 		FROM lesson_queues WHERE learner_id = ?`, learnerID)
 	if err != nil {
@@ -1321,7 +1770,7 @@ func loadLearner(reader sqlReader, learnerID ID) (LearnerProfile, error) {
 		var createdAt, traceAt string
 		var queue LessonQueue
 		if err := rows.Scan(
-			&queue.CourseID, &queue.ID, &queue.SessionID, &queue.Seed, &createdAt,
+			&queue.CourseID, &queue.ReleaseID, &queue.ID, &queue.SessionID, &queue.Seed, &createdAt,
 			&queue.AgentTrace.Provider, &queue.AgentTrace.ThreadID, &queue.AgentTrace.TurnID,
 			&queue.AgentTrace.Prompt, &queue.AgentTrace.Raw, &traceAt,
 		); err != nil {
@@ -1370,6 +1819,9 @@ func loadLearner(reader sqlReader, learnerID ID) (LearnerProfile, error) {
 		}
 		profile.Queues[queue.CourseID] = queue
 	}
+	if !includeHistory {
+		return profile, nil
+	}
 
 	rows, err = reader.Query(`
 		SELECT node_id, created_at, source, content
@@ -1397,29 +1849,42 @@ func loadLearner(reader sqlReader, learnerID ID) (LearnerProfile, error) {
 	}
 
 	rows, err = reader.Query(`
-		SELECT course_id, node_id, knowledge_point_id, problem_id,
-			MIN(created_at), MAX(created_at), COUNT(*)
-		FROM problem_attempts
-		WHERE learner_id = ? AND satisfactory = 1
-		GROUP BY course_id, node_id, knowledge_point_id, problem_id
-		ORDER BY course_id, node_id, knowledge_point_id, problem_id`, learnerID)
+		SELECT course_id, release_id, node_id, knowledge_point_id, problem_id,
+			first_attempt_at, first_completed_at, last_completed_at, completion_count
+		FROM learner_problem_history
+		WHERE learner_id = ?
+		ORDER BY course_id, release_id, node_id, knowledge_point_id, problem_id`, learnerID)
 	if err != nil {
 		return LearnerProfile{}, err
 	}
 	for rows.Next() {
-		var firstCompletedAt, lastCompletedAt string
+		var firstAttemptAt, firstCompletedAt, lastCompletedAt string
 		var completion ProblemCompletion
 		if err := rows.Scan(
 			&completion.CourseID,
+			&completion.ReleaseID,
 			&completion.NodeID,
 			&completion.KnowledgePointID,
 			&completion.ProblemID,
+			&firstAttemptAt,
 			&firstCompletedAt,
 			&lastCompletedAt,
 			&completion.CompletionCount,
 		); err != nil {
 			rows.Close()
 			return LearnerProfile{}, err
+		}
+		firstAttempt, err := parseSQLTime(firstAttemptAt)
+		if err != nil {
+			rows.Close()
+			return LearnerProfile{}, err
+		}
+		profile.ProblemExposure[problemHistoryPrefix(
+			completion.CourseID, completion.ReleaseID, completion.NodeID,
+			completion.KnowledgePointID, completion.ProblemID,
+		)] = ProblemExposure{FirstAttemptAt: firstAttempt}
+		if completion.CompletionCount == 0 {
+			continue
 		}
 		if completion.FirstCompletedAt, err = parseSQLTime(firstCompletedAt); err != nil {
 			rows.Close()
@@ -1437,7 +1902,15 @@ func loadLearner(reader sqlReader, learnerID ID) (LearnerProfile, error) {
 	return profile, nil
 }
 
-func saveLearner(tx *sql.Tx, profile LearnerProfile, fallbackCreatedAt time.Time) error {
+func removeLegacyProblemMetadata(metadata map[string]any) {
+	for key := range metadata {
+		if strings.HasPrefix(key, "problem:") {
+			delete(metadata, key)
+		}
+	}
+}
+
+func saveLearnerState(tx *sql.Tx, profile LearnerProfile, fallbackCreatedAt time.Time) error {
 	interests, err := json.Marshal(nonNilStrings(profile.Interests))
 	if err != nil {
 		return err
@@ -1489,6 +1962,13 @@ func saveLearner(tx *sql.Tx, profile LearnerProfile, fallbackCreatedAt time.Time
 	); err != nil {
 		return err
 	}
+	return nil
+}
+
+func saveLearner(tx *sql.Tx, profile LearnerProfile, fallbackCreatedAt time.Time) error {
+	if err := saveLearnerState(tx, profile, fallbackCreatedAt); err != nil {
+		return err
+	}
 	for _, table := range []string{"queue_items", "lesson_queues", "learner_notes"} {
 		if _, err := tx.Exec("DELETE FROM "+table+" WHERE learner_id = ?", profile.LearnerID); err != nil {
 			return err
@@ -1498,10 +1978,10 @@ func saveLearner(tx *sql.Tx, profile LearnerProfile, fallbackCreatedAt time.Time
 		queue := profile.Queues[courseID]
 		if _, err := tx.Exec(`
 			INSERT INTO lesson_queues(
-				learner_id, course_id, queue_id, session_id, seed, created_at,
+				learner_id, course_id, release_id, queue_id, session_id, seed, created_at,
 				trace_provider, trace_thread_id, trace_turn_id, trace_prompt, trace_raw, trace_at
-			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			profile.LearnerID, courseID, queue.ID, queue.SessionID, queue.Seed,
+			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			profile.LearnerID, courseID, queue.ReleaseID, queue.ID, queue.SessionID, queue.Seed,
 			formatSQLTime(queue.CreatedAt), queue.AgentTrace.Provider, queue.AgentTrace.ThreadID,
 			queue.AgentTrace.TurnID, queue.AgentTrace.Prompt, queue.AgentTrace.Raw,
 			formatSQLTime(queue.AgentTrace.At),
@@ -1540,12 +2020,100 @@ func saveLearner(tx *sql.Tx, profile LearnerProfile, fallbackCreatedAt time.Time
 	return nil
 }
 
+func projectLearnerCollections(tx *sql.Tx, profile LearnerProfile, event Event) error {
+	switch event.Type {
+	case EventQueuePlanned:
+		queue, ok := profile.Queues[event.CourseID]
+		if !ok {
+			return fmt.Errorf("planned queue for course %q is missing from the learner projection", event.CourseID)
+		}
+		if _, err := tx.Exec(`DELETE FROM lesson_queues WHERE learner_id = ? AND course_id = ?`,
+			event.LearnerID, event.CourseID); err != nil {
+			return err
+		}
+		return insertLearnerQueue(tx, event.LearnerID, event.CourseID, queue)
+	case EventDiagnosticCancelled:
+		_, err := tx.Exec(`DELETE FROM lesson_queues WHERE learner_id = ? AND course_id = ?`,
+			event.LearnerID, event.CourseID)
+		return err
+	case EventNoteAdded:
+		var payload NoteAddedPayload
+		if err := decodePayload(event.Payload, &payload); err != nil {
+			return err
+		}
+		_, err := tx.Exec(`
+			INSERT INTO learner_notes(learner_id, node_id, note_order, created_at, source, content)
+			SELECT ?, ?, COALESCE(MAX(note_order), -1) + 1, ?, ?, ?
+			FROM learner_notes WHERE learner_id = ? AND node_id = ?`,
+			event.LearnerID, event.NodeID, formatSQLTime(event.At), payload.Source, payload.Content,
+			event.LearnerID, event.NodeID,
+		)
+		return err
+	default:
+		return nil
+	}
+}
+
+func insertLearnerQueue(tx *sql.Tx, learnerID, courseID ID, queue LessonQueue) error {
+	if _, err := tx.Exec(`
+		INSERT INTO lesson_queues(
+			learner_id, course_id, release_id, queue_id, session_id, seed, created_at,
+			trace_provider, trace_thread_id, trace_turn_id, trace_prompt, trace_raw, trace_at
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		learnerID, courseID, queue.ReleaseID, queue.ID, queue.SessionID, queue.Seed,
+		formatSQLTime(queue.CreatedAt), queue.AgentTrace.Provider, queue.AgentTrace.ThreadID,
+		queue.AgentTrace.TurnID, queue.AgentTrace.Prompt, queue.AgentTrace.Raw,
+		formatSQLTime(queue.AgentTrace.At),
+	); err != nil {
+		return err
+	}
+	for position, item := range queue.Items {
+		reviewOf, err := json.Marshal(nonNilCapabilityRefs(item.ReviewOf))
+		if err != nil {
+			return err
+		}
+		if _, err := tx.Exec(`
+			INSERT INTO queue_items(
+				learner_id, course_id, position, item_type, node_id, reason,
+				review_of_json, remediation_id, agent_rank, debug_force
+			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			learnerID, courseID, position, item.Type, item.NodeID, item.Reason,
+			string(reviewOf), item.RemediationID, item.AgentRank, boolInt(item.DebugForce),
+		); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s Store) Session(id ID) (Session, error) {
+	db, err := s.database()
+	if err != nil {
+		return Session{}, err
+	}
+	var session Session
+	var startedAt string
+	err = db.QueryRow(`SELECT id, learner_id, course_id, release_id, seed, started_at
+		FROM sessions WHERE id = ?`, id).Scan(
+		&session.ID, &session.LearnerID, &session.CourseID, &session.ReleaseID,
+		&session.Seed, &startedAt,
+	)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Session{}, fmt.Errorf("session %q not found", id)
+	}
+	if err != nil {
+		return Session{}, err
+	}
+	session.StartedAt, err = parseSQLTime(startedAt)
+	return session, err
+}
+
 func (s Store) LoadEvents() ([]Event, error) {
 	db, err := s.database()
 	if err != nil {
 		return nil, err
 	}
-	return loadEvents(db, "", nil)
+	return loadEvents(db, "", nil, "occurred_at, id")
 }
 
 func (s Store) EventsForLearner(learnerID ID) ([]Event, error) {
@@ -1553,13 +2121,130 @@ func (s Store) EventsForLearner(learnerID ID) ([]Event, error) {
 	if err != nil {
 		return nil, err
 	}
-	return loadEvents(db, "WHERE learner_id = ?", []any{learnerID})
+	return loadEvents(db, "WHERE learner_id = ?", []any{learnerID}, "learner_sequence")
 }
 
-func loadEvents(reader sqlReader, where string, args []any) ([]Event, error) {
-	rows, err := reader.Query(`
-		SELECT id, event_type, occurred_at, learner_id, course_id, session_id, node_id, payload_json
-		FROM events `+where+` ORDER BY occurred_at, id`, args...)
+func (s Store) EventsForLearnerSession(learnerID, sessionID ID) ([]Event, error) {
+	db, err := s.database()
+	if err != nil {
+		return nil, err
+	}
+	return loadEvents(db, "WHERE learner_id = ? AND session_id = ?", []any{learnerID, sessionID}, "learner_sequence")
+}
+
+func (s Store) StudyMillisecondsSince(learnerID ID, since time.Time) (int64, error) {
+	db, err := s.database()
+	if err != nil {
+		return 0, err
+	}
+	var milliseconds int64
+	err = db.QueryRow(`
+		SELECT
+			COALESCE((SELECT SUM(duration_ms) FROM problem_attempts
+				WHERE learner_id = ? AND created_at >= ?), 0) +
+			COALESCE((SELECT SUM(submission.duration_ms)
+				FROM activity_stage_submissions AS submission
+				JOIN events AS event ON event.id = submission.event_id
+				WHERE event.learner_id = ? AND event.occurred_at >= ?), 0)`,
+		learnerID, formatSQLTime(since), learnerID, formatSQLTime(since),
+	).Scan(&milliseconds)
+	return milliseconds, err
+}
+
+func (s Store) LearnerCourseActivities(learnerID ID) (map[ID]learnerCourseActivity, error) {
+	db, err := s.database()
+	if err != nil {
+		return nil, err
+	}
+	rows, err := db.Query(`
+		SELECT course_id, first_studied_at, last_studied_at, last_action_at,
+			event_count, sessions, problem_attempts, satisfactory_problems,
+			lesson_completions, lesson_failures, review_completions, review_correct, review_total
+		FROM learner_course_activity WHERE learner_id = ?`, learnerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	activities := map[ID]learnerCourseActivity{}
+	for rows.Next() {
+		var activity learnerCourseActivity
+		var firstStudiedAt, lastStudiedAt, lastActionAt string
+		if err := rows.Scan(
+			&activity.CourseID, &firstStudiedAt, &lastStudiedAt, &lastActionAt,
+			&activity.EventCount, &activity.Sessions, &activity.ProblemAttempts,
+			&activity.SatisfactoryProblems, &activity.LessonCompletions,
+			&activity.LessonFailures, &activity.ReviewCompletions,
+			&activity.ReviewCorrect, &activity.ReviewTotal,
+		); err != nil {
+			return nil, err
+		}
+		if activity.FirstStudiedAt, err = parseSQLTime(firstStudiedAt); err != nil {
+			return nil, err
+		}
+		if activity.LastStudiedAt, err = parseSQLTime(lastStudiedAt); err != nil {
+			return nil, err
+		}
+		if activity.LastActionAt, err = parseSQLTime(lastActionAt); err != nil {
+			return nil, err
+		}
+		activities[activity.CourseID] = activity
+	}
+	return activities, rows.Err()
+}
+
+func (s Store) LearnerEventsPage(learnerID ID, query learnerEventQuery) (learnerEventPage, error) {
+	db, err := s.database()
+	if err != nil {
+		return learnerEventPage{}, err
+	}
+	if query.Offset < 0 {
+		query.Offset = 0
+	}
+	if query.Limit <= 0 {
+		query.Limit = 20
+	}
+	if query.Limit > 50 {
+		query.Limit = 50
+	}
+	conditions := []string{"learner_id = ?"}
+	args := []any{learnerID}
+	if query.CourseID != "" {
+		conditions = append(conditions, "course_id = ?")
+		args = append(args, query.CourseID)
+	}
+	if len(query.EventTypes) > 0 {
+		placeholders := make([]string, 0, len(query.EventTypes))
+		for _, eventType := range query.EventTypes {
+			placeholders = append(placeholders, "?")
+			args = append(args, eventType)
+		}
+		conditions = append(conditions, "event_type IN ("+strings.Join(placeholders, ",")+")")
+	}
+	where := " WHERE " + strings.Join(conditions, " AND ")
+	var total int
+	if err := db.QueryRow("SELECT COUNT(*) FROM events"+where, args...).Scan(&total); err != nil {
+		return learnerEventPage{}, err
+	}
+	pageArgs := append(append([]any(nil), args...), query.Limit, query.Offset)
+	events, err := queryEvents(db, `
+		SELECT id, event_type, occurred_at, learner_id, course_id, session_id, node_id,
+			learner_sequence, operation_id, payload_json
+		FROM events`+where+` ORDER BY occurred_at DESC, id DESC LIMIT ? OFFSET ?`, pageArgs...)
+	if err != nil {
+		return learnerEventPage{}, err
+	}
+	return learnerEventPage{Events: events, Total: total}, nil
+}
+
+func loadEvents(reader sqlReader, where string, args []any, orderBy string) ([]Event, error) {
+	return queryEvents(reader, `
+		SELECT id, event_type, occurred_at, learner_id, course_id, session_id, node_id,
+			learner_sequence, operation_id, payload_json
+		FROM events `+where+` ORDER BY `+orderBy, args...)
+}
+
+func queryEvents(reader sqlReader, query string, args ...any) ([]Event, error) {
+	rows, err := reader.Query(query, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -1570,7 +2255,7 @@ func loadEvents(reader sqlReader, where string, args []any) ([]Event, error) {
 		var occurredAt, payloadJSON string
 		if err := rows.Scan(
 			&event.ID, &event.Type, &occurredAt, &event.LearnerID, &event.CourseID,
-			&event.SessionID, &event.NodeID, &payloadJSON,
+			&event.SessionID, &event.NodeID, &event.Sequence, &event.OperationID, &payloadJSON,
 		); err != nil {
 			return nil, err
 		}
@@ -1666,6 +2351,13 @@ func (s Store) ContentSignals(filter ContentSignalFilter) ([]ContentSignal, erro
 	add := func(column string, value any) {
 		conditions = append(conditions, column+" = ?")
 		args = append(args, value)
+	}
+	if filter.TenantID != "" {
+		conditions = append(conditions, "learner_id IN (SELECT id FROM learners WHERE tenant_id = ?)")
+		args = append(args, filter.TenantID)
+	}
+	if filter.ID != "" {
+		add("id", filter.ID)
 	}
 	if filter.Kind != "" {
 		add("kind", filter.Kind)
@@ -1791,6 +2483,7 @@ func (s Store) importLegacyEventLog(db *sql.DB) error {
 	defer tx.Rollback()
 	learnerIDs := map[ID]bool{}
 	planningRevisions := map[ID]int64{}
+	aggregateVersions := map[ID]int64{}
 	for _, event := range events {
 		if event.At.IsZero() {
 			event.At = time.Now().UTC()
@@ -1801,6 +2494,8 @@ func (s Store) importLegacyEventLog(db *sql.DB) error {
 		}
 		if event.LearnerID != "" {
 			learnerIDs[event.LearnerID] = true
+			aggregateVersions[event.LearnerID]++
+			event.Sequence = aggregateVersions[event.LearnerID]
 			if eventAffectsQueuePlanning(event.Type) {
 				planningRevisions[event.LearnerID]++
 			}
@@ -1809,10 +2504,12 @@ func (s Store) importLegacyEventLog(db *sql.DB) error {
 			}
 		}
 		if _, err := tx.Exec(`
-			INSERT INTO events(id, event_type, occurred_at, learner_id, course_id, session_id, node_id, payload_json)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+			INSERT INTO events(
+				id, event_type, occurred_at, learner_id, course_id, session_id, node_id,
+				learner_sequence, operation_id, payload_json
+			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			event.ID, event.Type, formatSQLTime(event.At), event.LearnerID, event.CourseID,
-			event.SessionID, event.NodeID, string(payload),
+			event.SessionID, event.NodeID, event.Sequence, event.OperationID, string(payload),
 		); err != nil {
 			return fmt.Errorf("import legacy event %q: %w", event.ID, err)
 		}
@@ -1828,7 +2525,10 @@ func (s Store) importLegacyEventLog(db *sql.DB) error {
 		if err := saveLearner(tx, profile, events[0].At); err != nil {
 			return err
 		}
-		if _, err := tx.Exec("UPDATE learners SET planning_revision = ? WHERE id = ?", planningRevisions[learnerID], learnerID); err != nil {
+		if _, err := tx.Exec(`
+			UPDATE learners SET planning_revision = ?, aggregate_version = ? WHERE id = ?`,
+			planningRevisions[learnerID], aggregateVersions[learnerID], learnerID,
+		); err != nil {
 			return err
 		}
 	}

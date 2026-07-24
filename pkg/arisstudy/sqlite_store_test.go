@@ -6,7 +6,10 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
+	"sync"
 	"testing"
+	"time"
 )
 
 func TestSQLiteSchemaMigratesIncrementally(t *testing.T) {
@@ -25,6 +28,25 @@ func TestSQLiteSchemaMigratesIncrementally(t *testing.T) {
 	}
 	if _, err := db.Exec(`INSERT INTO schema_migrations(version, applied_at) VALUES (1, 'fixture')`); err != nil {
 		t.Fatalf("record v1 fixture: %v", err)
+	}
+	if _, err := db.Exec(`INSERT INTO learners(id, created_at) VALUES ('ordered-learner', 'fixture')`); err != nil {
+		t.Fatalf("insert migration learner fixture: %v", err)
+	}
+	for _, fixture := range []struct {
+		id string
+		at string
+	}{{"inserted-first", "2026-07-21T13:00:00Z"}, {"inserted-second", "2026-07-21T12:00:00Z"}} {
+		if _, err := db.Exec(`
+			INSERT INTO events(id, event_type, occurred_at, learner_id, payload_json)
+			VALUES (?, 'note_added', ?, 'ordered-learner', '{}')`, fixture.id, fixture.at); err != nil {
+			t.Fatalf("insert migration event fixture: %v", err)
+		}
+	}
+	if _, err := db.Exec(`
+		INSERT INTO events(id, event_type, occurred_at, learner_id, course_id, session_id, node_id, payload_json)
+		VALUES ('course-answer', 'problem_answered', '2026-07-21T14:00:00Z',
+			'ordered-learner', 'course', 'session', 'node', '{"satisfactory":true}')`); err != nil {
+		t.Fatalf("insert course activity migration fixture: %v", err)
 	}
 	if err := db.Close(); err != nil {
 		t.Fatalf("Close() error = %v", err)
@@ -46,6 +68,48 @@ func TestSQLiteSchemaMigratesIncrementally(t *testing.T) {
 	}
 	if _, err := migrated.Exec(`INSERT INTO learners(id, created_at, planning_revision) VALUES ('migration-check', '', 3)`); err != nil {
 		t.Fatalf("planning_revision column was not added: %v", err)
+	}
+	rows, err := migrated.Query(`
+		SELECT id, learner_sequence FROM events
+		WHERE learner_id = 'ordered-learner' ORDER BY learner_sequence`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	var ordered []string
+	for rows.Next() {
+		var id string
+		var sequence int64
+		if err := rows.Scan(&id, &sequence); err != nil {
+			t.Fatal(err)
+		}
+		ordered = append(ordered, id)
+		if sequence != int64(len(ordered)) {
+			t.Fatalf("backfilled sequence = %d, want %d", sequence, len(ordered))
+		}
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(ordered, []string{"inserted-first", "inserted-second", "course-answer"}) {
+		t.Fatalf("backfilled event order = %v", ordered)
+	}
+	var aggregateVersion int64
+	if err := migrated.QueryRow(`SELECT aggregate_version FROM learners WHERE id = 'ordered-learner'`).Scan(&aggregateVersion); err != nil {
+		t.Fatal(err)
+	}
+	if aggregateVersion != 3 {
+		t.Fatalf("backfilled aggregate version = %d, want 3", aggregateVersion)
+	}
+	var eventCount, problemAttempts, satisfactoryProblems int
+	if err := migrated.QueryRow(`
+		SELECT event_count, problem_attempts, satisfactory_problems
+		FROM learner_course_activity WHERE learner_id = 'ordered-learner' AND course_id = 'course'`,
+	).Scan(&eventCount, &problemAttempts, &satisfactoryProblems); err != nil {
+		t.Fatalf("read backfilled course activity: %v", err)
+	}
+	if eventCount != 1 || problemAttempts != 1 || satisfactoryProblems != 1 {
+		t.Fatalf("backfilled course activity = events %d attempts %d satisfactory %d", eventCount, problemAttempts, satisfactoryProblems)
 	}
 	var generatedItemsTable string
 	if err := migrated.QueryRow(`SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'generated_items'`).Scan(&generatedItemsTable); err != nil {
@@ -93,6 +157,52 @@ func TestSQLiteStorePersistsLearnerProjectionAcrossStoreInstances(t *testing.T) 
 	}
 	if _, err := os.Stat(filepath.Join(dataRoot, "events.jsonl")); !os.IsNotExist(err) {
 		t.Fatalf("new writes should not create legacy events.jsonl; stat error = %v", err)
+	}
+}
+
+func TestLearnerReplayUsesDatabaseCommitSequenceInsteadOfEventTimestamp(t *testing.T) {
+	store := newTestStore(t)
+	service := NewService(store, stubPlanner{})
+	if _, err := service.CreateLearner("learner"); err != nil {
+		t.Fatal(err)
+	}
+	base := time.Date(2026, 7, 21, 12, 0, 0, 0, time.UTC)
+	contracts := []LearningContract{
+		{Version: 2, PolicyVersion: LearningContractPolicyVersion, WeeklyMinutes: 120, DefaultSessionMinutes: 20, Constraints: []string{"first"}},
+		{Version: 3, PolicyVersion: LearningContractPolicyVersion, WeeklyMinutes: 180, DefaultSessionMinutes: 30, Constraints: []string{"second"}},
+	}
+	for index, contract := range contracts {
+		event, err := NewEvent(EventLearningContractUpdated, "learner", "", "", "", LearningContractUpdatedPayload{Contract: contract})
+		if err != nil {
+			t.Fatal(err)
+		}
+		event.At = base.Add(time.Duration(1-index) * time.Hour)
+		if err := store.AppendEvent(event); err != nil {
+			t.Fatal(err)
+		}
+	}
+	events, err := store.EventsForLearner("learner")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for index, event := range events {
+		if event.Sequence != int64(index+1) {
+			t.Fatalf("event %d sequence = %d, want %d", index, event.Sequence, index+1)
+		}
+	}
+	if events[len(events)-2].At.Before(events[len(events)-1].At) {
+		t.Fatalf("fixture timestamps are not reversed: %+v", events)
+	}
+	live, err := store.Learner("learner")
+	if err != nil {
+		t.Fatal(err)
+	}
+	replayed, err := ReplayLearner("learner", nil, events)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(replayed.LearningContract, live.LearningContract) || live.LearningContract.Version != 3 {
+		t.Fatalf("live contract = %+v, replayed = %+v", live.LearningContract, replayed.LearningContract)
 	}
 }
 
@@ -152,16 +262,22 @@ func TestSQLiteStoreImportsLegacyJSONLEvents(t *testing.T) {
 func TestContentSignalsAreQueryableByProblem(t *testing.T) {
 	store := newTestStore(t)
 	tutor := &stubTutor{answer: "Compare the definition with the worked example."}
-	service := NewService(store, stubPlanner{})
+	service := NewService(store, stubPlanner{items: []QueueItem{{Type: QueueLesson, NodeID: "active-learning"}}})
 	service.Tutor = tutor
 	if _, err := service.CreateLearner("learner"); err != nil {
 		t.Fatalf("CreateLearner() error = %v", err)
 	}
-	_, err := service.AskTutor(context.Background(), TutorQuestion{
+	queue, err := service.PlanQueue(context.Background(), PlanQueueOptions{
+		LearnerID: "learner", CourseID: "tmaw", Seed: 37, MaxItems: 1,
+	})
+	if err != nil {
+		t.Fatalf("PlanQueue() error = %v", err)
+	}
+	_, err = service.AskTutor(context.Background(), TutorQuestion{
 		LearnerID:        "learner",
 		CourseID:         "tmaw",
-		SessionID:        "session",
-		QueueID:          "queue",
+		SessionID:        queue.SessionID,
+		QueueID:          queue.ID,
 		NodeID:           "active-learning",
 		KnowledgePointID: "active-learning-core",
 		ProblemID:        "active-learning-core-mc1",
@@ -174,8 +290,8 @@ func TestContentSignalsAreQueryableByProblem(t *testing.T) {
 	if err := service.ReportPage(PageReport{
 		LearnerID:        "learner",
 		CourseID:         "tmaw",
-		SessionID:        "session",
-		QueueID:          "queue",
+		SessionID:        queue.SessionID,
+		QueueID:          queue.ID,
 		NodeID:           "active-learning",
 		KnowledgePointID: "active-learning-core",
 		ProblemID:        "active-learning-core-mc1",
@@ -234,6 +350,102 @@ func TestProblemAttemptsHaveIndexedRelationalProjection(t *testing.T) {
 	}
 	if attempts != 1 {
 		t.Fatalf("problem attempts = %d, want 1", attempts)
+	}
+}
+
+func TestConcurrentProblemAnswersCannotBothBecomeFreshEvidence(t *testing.T) {
+	store := newTestStore(t)
+	service := NewService(store, stubPlanner{})
+	if _, err := service.CreateLearner("learner"); err != nil {
+		t.Fatal(err)
+	}
+	concurrentStore := NewStoreWithCourseRoot(store.Root, store.CourseRoot)
+	if err := concurrentStore.Ensure(); err != nil {
+		t.Fatal(err)
+	}
+
+	reference := CapabilityRef{CourseID: "course", ReleaseID: "release-v1", CapabilityID: "capability"}
+	policy := testEvidencePolicy()
+	policy.MinimumReadyObservations = 2
+	makeAnswer := func(id ID) Event {
+		observation := validTestEvidence(reference)
+		observation.RollupNode = NodeRef{CourseID: "course", NodeID: "node"}
+		observation.ActivityID = "problem"
+		observation.EvidencePolicy = policy
+		event, err := NewEvent(EventProblemAnswered, "learner", "course", "session", "node", ProblemAnsweredPayload{
+			KnowledgePointID: "capability", ProblemID: "problem", Answer: "same answer",
+			Satisfactory: true, Evidence: []EvidenceObservationPayload{observation},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		event.ID = id
+		event.At = time.Date(2026, 7, 21, 14, 0, 0, 0, time.UTC)
+		return event
+	}
+
+	start := make(chan struct{})
+	errorsByWriter := make(chan error, 2)
+	var writers sync.WaitGroup
+	for _, candidate := range []struct {
+		store Store
+		event Event
+	}{
+		{store: store, event: makeAnswer("evt_concurrent_answer_1")},
+		{store: concurrentStore, event: makeAnswer("evt_concurrent_answer_2")},
+	} {
+		writers.Add(1)
+		go func(candidate struct {
+			store Store
+			event Event
+		}) {
+			defer writers.Done()
+			<-start
+			errorsByWriter <- candidate.store.AppendEvent(candidate.event)
+		}(candidate)
+	}
+	close(start)
+	writers.Wait()
+	close(errorsByWriter)
+	for err := range errorsByWriter {
+		if err != nil {
+			t.Fatalf("concurrent AppendEvent() error = %v", err)
+		}
+	}
+
+	observations, err := store.EvidenceObservations(EvidenceFilter{
+		LearnerID: "learner", CourseID: "course", ReleaseID: "release-v1", CapabilityID: "capability",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	fresh := 0
+	for _, observation := range observations {
+		if observation.Fresh {
+			fresh++
+		}
+	}
+	if len(observations) != 2 || fresh != 1 {
+		t.Fatalf("observations = %+v, want exactly one of two attempts classified fresh", observations)
+	}
+	profile, err := store.Learner("learner")
+	if err != nil {
+		t.Fatal(err)
+	}
+	state := profile.CapabilityState[reference.QualifiedID()]
+	if state.ReadyToLayer || state.Criteria["correctness"].ReadyEvidenceCount != 1 {
+		t.Fatalf("duplicate problem certified capability evidence: %+v", state)
+	}
+	events, err := store.EventsForLearner("learner")
+	if err != nil {
+		t.Fatal(err)
+	}
+	replayed, err := ReplayLearner("learner", nil, events)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(replayed.CapabilityState, profile.CapabilityState) {
+		t.Fatalf("replayed capability state differs from live state\nlive: %+v\nreplayed: %+v", profile.CapabilityState, replayed.CapabilityState)
 	}
 }
 

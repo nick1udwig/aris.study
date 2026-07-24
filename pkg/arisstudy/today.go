@@ -128,7 +128,7 @@ func (s Service) buildTodayCandidates(learner LearnerProfile, contract LearningC
 			return nil, graphErr
 		}
 		seenNodes := map[ID]bool{}
-		if queue, ok := learner.Queues[courseID]; ok {
+		if queue, ok := learner.Queues[courseID]; ok && queue.ReleaseID == course.ReleaseID {
 			actionable := actionableQueueItems(queue, learner, graph, now, s.DebugUI)
 			if len(actionable) > 0 && queueHasStartedActionableItem(learner, queue, actionable) {
 				candidate, candidateErr := s.todayCandidate(course, curriculum, learner, contract, actionable[0], now)
@@ -403,13 +403,20 @@ func (s Service) StartTodayItem(learnerID ID, request TodayStartRequest) (TodayS
 		if !ok || queue.ID != selected.QueueID {
 			return TodayStartResult{}, errors.New("the resumable queue changed; refresh Today")
 		}
+		course, courseErr := s.Course(selected.CourseID)
+		if courseErr != nil {
+			return TodayStartResult{}, courseErr
+		}
+		if err := validateQueueRelease(queue, course); err != nil {
+			return TodayStartResult{}, err
+		}
 		if overrode {
 			s.recordTodayOverride(learnerID, recommendedID, selected.ID, request.OverrideReason)
 		}
 		return TodayStartResult{Candidate: selected, Queue: queue, Overrode: overrode}, nil
 	}
 
-	_, curriculum, err := s.curriculum()
+	courses, curriculum, err := s.curriculum()
 	if err != nil {
 		return TodayStartResult{}, err
 	}
@@ -421,9 +428,15 @@ func (s Service) StartTodayItem(learnerID ID, request TodayStartRequest) (TodayS
 	if err != nil {
 		return TodayStartResult{}, err
 	}
+	selectedCourse := courses[selected.CourseID]
+	if session.ReleaseID != selectedCourse.ReleaseID {
+		return TodayStartResult{}, fmt.Errorf("%w: session %q started on %q while selecting %q",
+			ErrCourseReleaseChanged, session.ID, session.ReleaseID, selectedCourse.ReleaseID)
+	}
 	selected.Item.AgentRank = 1
 	queue := LessonQueue{
 		ID: ID(fmt.Sprintf("queue_today_%d", time.Now().UnixNano())), CourseID: selected.CourseID,
+		ReleaseID: selectedCourse.ReleaseID,
 		SessionID: session.ID, Seed: session.Seed, CreatedAt: s.now(), Items: []QueueItem{selected.Item},
 		AgentTrace: AgentTrace{Provider: "local-today-policy", At: s.now()},
 	}
@@ -467,6 +480,16 @@ func (s Service) recordTodayOverride(learnerID, recommendedID, selectedID ID, re
 }
 
 func (s Service) studyMinutesSince(learnerID ID, since time.Time) (int, error) {
+	if projected, ok := learnerProjectionFor(s.Store); ok {
+		milliseconds, err := projected.StudyMillisecondsSince(learnerID, since)
+		if err != nil {
+			return 0, err
+		}
+		if milliseconds <= 0 {
+			return 0, nil
+		}
+		return int(math.Ceil(float64(milliseconds) / float64(time.Minute/time.Millisecond))), nil
+	}
 	events, err := s.Store.EventsForLearner(learnerID)
 	if err != nil {
 		return 0, err

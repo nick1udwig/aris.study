@@ -361,6 +361,10 @@ func contentAnalyticsConditions(filter ContentAnalyticsFilter) ([]string, []any)
 		conditions = append(conditions, column+" = ?")
 		args = append(args, value)
 	}
+	if filter.TenantID != "" {
+		conditions = append(conditions, "learner_id IN (SELECT id FROM learners WHERE tenant_id = ?)")
+		args = append(args, filter.TenantID)
+	}
 	if filter.CourseID != "" {
 		add("course_id", filter.CourseID)
 	}
@@ -593,6 +597,9 @@ func (s Service) recordContentServed(learnerID ID, work WorkItem) (WorkItem, err
 	if err != nil {
 		return WorkItem{}, err
 	}
+	if err := validateQueueRelease(work.Queue, course); err != nil {
+		return WorkItem{}, err
+	}
 	versions := map[string]string{}
 	add := func(knowledgePointID, problemID ID) error {
 		version, err := s.servedContentVersion(course, work.Item.NodeID, knowledgePointID, problemID)
@@ -684,6 +691,18 @@ func servedContentVersionFromProfile(profile LearnerProfile, courseID, queueID, 
 }
 
 func (s Service) actionContentVersion(profile LearnerProfile, course Course, queueID, nodeID, knowledgePointID, problemID ID) (string, error) {
+	if queueID != "" {
+		queue, ok := profile.Queues[course.ID]
+		if !ok || queue.ID != queueID {
+			return "", errors.New("content action does not belong to the active queue")
+		}
+		if err := validateQueueRelease(queue, course); err != nil {
+			return "", err
+		}
+		if len(queueItemsForNode(queue, nodeID)) == 0 {
+			return "", errors.New("content action node is not in the active queue")
+		}
+	}
 	current, err := s.servedContentVersion(course, nodeID, knowledgePointID, problemID)
 	if err != nil {
 		return "", err

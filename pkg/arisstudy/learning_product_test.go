@@ -3,6 +3,7 @@ package arisstudy
 import (
 	"bytes"
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -59,6 +60,73 @@ func TestLearningContractIsValidatedPersistedAndReplayable(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "unavailable capability") {
 		t.Fatalf("invalid release error = %v", err)
 	}
+}
+
+func TestConcurrentLearningContractUpdatesRejectTheStaleWriter(t *testing.T) {
+	store := newLearningProductStore(t)
+	base := Repository(store)
+	ready := make(chan struct{}, 2)
+	release := make(chan struct{})
+	repository := &aggregateReadBarrierRepository{Repository: base, ready: ready, release: release}
+	service := NewService(repository, stubPlanner{})
+	if _, err := service.CreateLearner("learner"); err != nil {
+		t.Fatal(err)
+	}
+
+	errorsByUpdate := make(chan error, 2)
+	for _, title := range []string{"First concurrent goal", "Second concurrent goal"} {
+		title := title
+		go func() {
+			_, err := service.UpdateLearningContract("learner", LearningContractUpdate{
+				WeeklyMinutes: 120, DefaultSessionMinutes: 20,
+				Goals: []LearningGoal{{Title: title, CourseIDs: []ID{"course-a"}, Priority: 3}},
+			})
+			errorsByUpdate <- err
+		}()
+	}
+	<-ready
+	<-ready
+	close(release)
+
+	succeeded := 0
+	conflicted := 0
+	for range 2 {
+		err := <-errorsByUpdate
+		switch {
+		case err == nil:
+			succeeded++
+		case errors.Is(err, ErrAggregateVersionConflict):
+			conflicted++
+		default:
+			t.Fatalf("concurrent update error = %v", err)
+		}
+	}
+	if succeeded != 1 || conflicted != 1 {
+		t.Fatalf("concurrent results: succeeded=%d conflicted=%d", succeeded, conflicted)
+	}
+	events, err := store.EventsForLearner("learner")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(events) != 2 || events[1].Type != EventLearningContractUpdated {
+		t.Fatalf("events = %+v, want one committed contract update", events)
+	}
+}
+
+type aggregateReadBarrierRepository struct {
+	Repository
+	ready   chan<- struct{}
+	release <-chan struct{}
+}
+
+func (repository *aggregateReadBarrierRepository) LearnerWithAggregateVersion(learnerID ID) (LearnerProfile, int64, error) {
+	profile, version, err := repository.Repository.LearnerWithAggregateVersion(learnerID)
+	if err != nil {
+		return profile, version, err
+	}
+	repository.ready <- struct{}{}
+	<-repository.release
+	return profile, version, nil
 }
 
 func TestTodayChoosesAcrossCoursesExplainsAndAllowsOverride(t *testing.T) {

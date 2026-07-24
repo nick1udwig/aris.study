@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 )
 
 const defaultCourseRoot = "course-graphs"
@@ -19,13 +20,21 @@ type Store struct {
 	Root       string
 	CourseRoot string
 	state      *storeState
+	catalog    *catalogCache
 }
 
 // ResolvedMediaAsset ties a course-level media declaration to the confined
 // file it names beside the canonical course graph.
 type ResolvedMediaAsset struct {
-	Asset MediaAsset
-	Path  string
+	Asset  MediaAsset
+	Path   string
+	Data   []byte
+	SHA256 string
+}
+
+type catalogCache struct {
+	mu       sync.Mutex
+	snapshot *catalogSnapshot
 }
 
 func NewStore(root string) Store {
@@ -39,7 +48,7 @@ func NewStoreWithCourseRoot(root, courseRoot string) Store {
 	if courseRoot == "" {
 		courseRoot = defaultCourseRoot
 	}
-	return Store{Root: root, CourseRoot: courseRoot, state: &storeState{}}
+	return Store{Root: root, CourseRoot: courseRoot, state: &storeState{}, catalog: &catalogCache{}}
 }
 
 func (s Store) Ensure() error {
@@ -59,7 +68,43 @@ func (s Store) LoadCourses() (map[ID]Course, error) {
 	if err := s.Ensure(); err != nil {
 		return nil, err
 	}
+	if snapshot, managed, err := s.releaseManagedCatalog(); err != nil {
+		return nil, err
+	} else if managed {
+		return copyCourseMap(snapshot.courses), nil
+	}
 	return loadCoursesFromRoot(s.CourseRoot)
+}
+
+// LoadCurriculum reuses the globally validated immutable catalog graph for
+// release-managed stores. The returned Course values must be treated as
+// read-only; the map header itself is safe for callers to modify.
+func (s Store) LoadCurriculum() (map[ID]Course, *CurriculumGraph, error) {
+	if err := s.Ensure(); err != nil {
+		return nil, nil, err
+	}
+	if snapshot, managed, err := s.releaseManagedCatalog(); err != nil {
+		return nil, nil, err
+	} else if managed {
+		return copyCourseMap(snapshot.courses), snapshot.curriculum, nil
+	}
+	courses, err := loadCoursesFromRoot(s.CourseRoot)
+	if err != nil {
+		return nil, nil, err
+	}
+	curriculum, err := NewCurriculumGraph(courses)
+	if err != nil {
+		return nil, nil, err
+	}
+	return courses, curriculum, nil
+}
+
+func copyCourseMap(courses map[ID]Course) map[ID]Course {
+	result := make(map[ID]Course, len(courses))
+	for id, course := range courses {
+		result[id] = course
+	}
+	return result
 }
 
 func loadCoursesFromRoot(courseRoot string) (map[ID]Course, error) {
@@ -156,6 +201,21 @@ func (s Store) SaveCourse(course Course) error {
 func (s Store) ResolveMediaAsset(courseID, assetID ID) (ResolvedMediaAsset, error) {
 	if courseID == "" || assetID == "" {
 		return ResolvedMediaAsset{}, errors.New("course id and media asset id are required")
+	}
+	if err := s.Ensure(); err != nil {
+		return ResolvedMediaAsset{}, err
+	}
+	if snapshot, managed, err := s.releaseManagedCatalog(); err != nil {
+		return ResolvedMediaAsset{}, err
+	} else if managed {
+		if _, ok := snapshot.courses[courseID]; !ok {
+			return ResolvedMediaAsset{}, fmt.Errorf("course %q not found", courseID)
+		}
+		resolved, ok := snapshot.media[courseID][assetID]
+		if !ok {
+			return ResolvedMediaAsset{}, fmt.Errorf("media asset %q not found in course %q", assetID, courseID)
+		}
+		return resolved, nil
 	}
 	paths, err := discoverCourseFiles(s.CourseRoot)
 	if err != nil {
@@ -293,6 +353,17 @@ func LoadCourseFile(path string) (Course, error) {
 	if err != nil {
 		return Course{}, err
 	}
+	course, err := decodeCourseFile(data)
+	if err != nil {
+		return Course{}, err
+	}
+	if err := validateCourseMediaFiles(path, course); err != nil {
+		return Course{}, err
+	}
+	return course, nil
+}
+
+func decodeCourseFile(data []byte) (Course, error) {
 	var course Course
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
@@ -310,9 +381,6 @@ func LoadCourseFile(path string) (Course, error) {
 		return Course{}, err
 	}
 	if err := ValidateCourseContract(course); err != nil {
-		return Course{}, err
-	}
-	if err := validateCourseMediaFiles(path, course); err != nil {
 		return Course{}, err
 	}
 	return course, nil

@@ -15,6 +15,7 @@ STATEFUL_ENTITY_LABELS = {
     "nodes": "node",
     "knowledge_points": "knowledge point",
     "problems": "problem",
+    "capabilities": "capability",
 }
 
 
@@ -77,8 +78,40 @@ def _records_by_id(
     return result
 
 
+def _capabilities_by_id(
+    values: Any,
+    location: str,
+    issues: list[dict[str, str]],
+) -> dict[str, dict[str, Any]]:
+    result: dict[str, dict[str, Any]] = {}
+    if not isinstance(values, list):
+        _issue(issues, "ERROR", "invalid_collection", location, "must be an array")
+        return result
+    for index, value in enumerate(values):
+        entity = f"{location}[{index}]"
+        if not _is_record(value):
+            _issue(issues, "ERROR", "invalid_entity", entity, "must be an object")
+            continue
+        reference = value.get("ref")
+        identifier = _string(reference.get("capability_id")) if _is_record(reference) else ""
+        if not identifier:
+            _issue(issues, "ERROR", "missing_id", entity, "is missing ref.capability_id")
+            continue
+        if identifier in result:
+            _issue(issues, "ERROR", "duplicate_id", entity, f"duplicates capability id {identifier!r}")
+            continue
+        result[identifier] = value
+    return result
+
+
 def _index_course(course: dict[str, Any], side: str, issues: list[dict[str, str]]) -> dict[str, Any]:
     nodes = _records_by_id(course.get("nodes"), f"{side}.nodes", issues)
+    capabilities = _capabilities_by_id(
+        course.get("capabilities"), f"{side}.capabilities", issues
+    )
+    activities = _records_by_id(
+        course.get("activities"), f"{side}.activities", issues
+    )
     assets = _records_by_id(course.get("media_assets", []), f"{side}.media_assets", issues)
     knowledge_points: dict[str, dict[str, Any]] = {}
     problems: dict[str, dict[str, Any]] = {}
@@ -172,6 +205,8 @@ def _index_course(course: dict[str, Any], side: str, issues: list[dict[str, str]
         "nodes": nodes,
         "knowledge_points": knowledge_points,
         "problems": problems,
+        "capabilities": capabilities,
+        "activities": activities,
         "capability_edges": capability_edges,
         "media_assets": assets,
     }
@@ -420,6 +455,10 @@ def _fingerprint(entity_type: str, record: dict[str, Any]) -> str:
         fields = ("title", "exposition")
     elif entity_type == "problems":
         fields = ("prompt", "rubric", "sample_answer")
+    elif entity_type == "capabilities":
+        fields = ("title", "description")
+    elif entity_type == "activities":
+        fields = ("title", "instructions")
     else:
         fields = ("alt", "caption", "src")
     return " ".join(_string(raw.get(field)).lower() for field in fields if _string(raw.get(field)))
@@ -496,6 +535,14 @@ def _build_report(
         candidate["problems"],
         "knowledge_point",
     )
+    capability_changes = _entity_diff(
+        baseline["capabilities"], candidate["capabilities"], ("ref",)
+    )
+    activity_changes = _entity_diff(
+        baseline["activities"],
+        candidate["activities"],
+        ("version", "release_id", "created_at"),
+    )
     capability_edge_changes = _edge_diff(
         baseline["capability_edges"], candidate["capability_edges"]
     )
@@ -509,6 +556,7 @@ def _build_report(
         ("nodes", node_changes),
         ("knowledge_points", point_changes),
         ("problems", problem_changes),
+        ("capabilities", capability_changes),
     ):
         label = STATEFUL_ENTITY_LABELS[entity_type]
         for identifier in changes["removed"]:
@@ -528,6 +576,47 @@ def _build_report(
                 f"{label}:{identifier}",
                 f"moving this {label} changes its scheduling/progress context and requires explicit review",
             )
+
+    for identifier in capability_changes["added"]:
+        _issue(
+            issues,
+            "WARN",
+            "capability_added",
+            f"capability:{identifier}",
+            "adding a capability changes the release's mastery and scheduling surface",
+        )
+    for change in capability_changes["changed"]:
+        _issue(
+            issues,
+            "WARN",
+            "capability_semantics_changed",
+            f"capability:{change['id']}",
+            f"changed fields {', '.join(change['fields'])}; recheck criteria, evidence policy, and rollup semantics",
+        )
+    for identifier in activity_changes["added"]:
+        _issue(
+            issues,
+            "INFO",
+            "activity_added",
+            f"activity:{identifier}",
+            "adding an activity changes the release's learner work surface",
+        )
+    for identifier in activity_changes["removed"]:
+        _issue(
+            issues,
+            "WARN",
+            "activity_removed",
+            f"activity:{identifier}",
+            "removing an activity changes available work and may strand external references",
+        )
+    for change in activity_changes["changed"]:
+        _issue(
+            issues,
+            "WARN",
+            "activity_semantics_changed",
+            f"activity:{change['id']}",
+            f"changed fields {', '.join(change['fields'])}; recheck targets, prerequisites, stages, support, and assessment semantics",
+        )
 
     baseline_edge_keys = set(baseline["capability_edges"])
     candidate_edge_keys = set(candidate["capability_edges"])
@@ -596,6 +685,8 @@ def _build_report(
         ("nodes", baseline["nodes"], candidate["nodes"], node_changes),
         ("knowledge_points", baseline["knowledge_points"], candidate["knowledge_points"], point_changes),
         ("problems", baseline["problems"], candidate["problems"], problem_changes),
+        ("capabilities", baseline["capabilities"], candidate["capabilities"], capability_changes),
+        ("activities", baseline["activities"], candidate["activities"], activity_changes),
         ("media_assets", baseline["media_assets"], candidate["media_assets"], asset_changes),
     ):
         rename_suggestions.extend(
@@ -620,6 +711,12 @@ def _build_report(
             "problems_added": len(problem_changes["added"]),
             "problems_removed": len(problem_changes["removed"]),
             "problems_moved": len(problem_changes["moved"]),
+            "capabilities_added": len(capability_changes["added"]),
+            "capabilities_removed": len(capability_changes["removed"]),
+            "capabilities_changed": len(capability_changes["changed"]),
+            "activities_added": len(activity_changes["added"]),
+            "activities_removed": len(activity_changes["removed"]),
+            "activities_changed": len(activity_changes["changed"]),
             "capability_edges_added": len(capability_edge_changes["added"]),
             "capability_edges_removed": len(capability_edge_changes["removed"]),
             "media_assets_added": len(asset_changes["added"]),
@@ -632,6 +729,8 @@ def _build_report(
             "nodes": node_changes,
             "knowledge_points": point_changes,
             "problems": problem_changes,
+            "capabilities": capability_changes,
+            "activities": activity_changes,
             "capability_edges": capability_edge_changes,
             "media_assets": asset_changes,
             "media_references": reference_changes,
@@ -657,6 +756,10 @@ def _print_human(report: dict[str, Any]) -> None:
         f"({summary['knowledge_points_moved']} moved), "
         f"problems +{summary['problems_added']}/-{summary['problems_removed']} "
         f"({summary['problems_moved']} moved), "
+        f"capabilities +{summary['capabilities_added']}/-{summary['capabilities_removed']} "
+        f"({summary['capabilities_changed']} changed), "
+        f"activities +{summary['activities_added']}/-{summary['activities_removed']} "
+        f"({summary['activities_changed']} changed), "
         f"capability edges +{summary['capability_edges_added']}/-{summary['capability_edges_removed']}, "
         f"media +{summary['media_assets_added']}/-{summary['media_assets_removed']}"
     )
@@ -666,6 +769,8 @@ def _print_human(report: dict[str, Any]) -> None:
         ("Nodes", "nodes"),
         ("Knowledge points", "knowledge_points"),
         ("Problems", "problems"),
+        ("Capabilities", "capabilities"),
+        ("Activities", "activities"),
         ("Media assets", "media_assets"),
     ):
         change = changes[key]

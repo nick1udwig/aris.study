@@ -13,38 +13,34 @@ import (
 	"time"
 )
 
-type CodexAppServerPlanner struct {
-	Bin    string
-	Model  string
-	Effort string
-	CWD    string
-	Logger Logger
-}
-
 const (
 	DefaultQueuePlannerModel  = "gpt-5.6-sol"
 	DefaultQueuePlannerEffort = "xhigh"
+	DefaultCodexMaxToolCalls  = 8
+	codexSafetyMetadataKey    = "aris_study_safety_identifier"
 )
-
-func (p CodexAppServerPlanner) PlanQueue(ctx context.Context, req PlanRequest) (LessonQueue, error) {
-	return (LLMPlanner{
-		Backend: CodexAppServerBackend{Bin: p.Bin, CWD: p.CWD, Logger: p.Logger},
-		Model:   p.Model, Effort: p.Effort, Logger: p.Logger,
-	}).PlanQueue(ctx, req)
-}
 
 // CodexAppServerBackend implements the provider-neutral model boundary using a
 // fresh, ephemeral, read-only Codex app-server thread for each request.
 type CodexAppServerBackend struct {
-	Bin    string
-	CWD    string
-	Logger Logger
+	Bin          string
+	CWD          string
+	MaxToolCalls int
+	Logger       Logger
 }
 
 func (backend CodexAppServerBackend) Provider() string { return LLMProviderCodexAppServer }
 
 func (backend CodexAppServerBackend) Generate(ctx context.Context, request LLMRequest) (LLMResponse, error) {
 	if err := validateLLMRequest(request); err != nil {
+		return LLMResponse{}, err
+	}
+	maxToolCalls, err := normalizedCodexMaxToolCalls(backend.MaxToolCalls)
+	if err != nil {
+		return LLMResponse{}, err
+	}
+	metadata, err := codexRequestMetadata(request)
+	if err != nil {
 		return LLMResponse{}, err
 	}
 	bin := strings.TrimSpace(backend.Bin)
@@ -84,6 +80,7 @@ func (backend CodexAppServerBackend) Generate(ctx context.Context, request LLMRe
 	threadStarted := time.Now()
 	text, err := client.StartTurnAndCollect(ctx, threadID, prompt, CodexTurnOptions{
 		Effort: effort, OutputSchema: request.OutputSchema,
+		ResponsesAPIMetadata: metadata, MaxToolCalls: maxToolCalls,
 	})
 	if err != nil {
 		return LLMResponse{}, err
@@ -109,8 +106,10 @@ type CodexAppServerClient struct {
 }
 
 type CodexTurnOptions struct {
-	Effort       string
-	OutputSchema any
+	Effort               string
+	OutputSchema         any
+	ResponsesAPIMetadata map[string]string
+	MaxToolCalls         int
 }
 
 // CodexDynamicTool is retained as a compatibility alias. New integrations use
@@ -250,6 +249,10 @@ func codexDynamicToolSpecs(tools []CodexDynamicTool) ([]map[string]any, map[stri
 }
 
 func (c *CodexAppServerClient) StartTurnAndCollect(ctx context.Context, threadID, prompt string, opts CodexTurnOptions) (string, error) {
+	maxToolCalls, err := normalizedCodexMaxToolCalls(opts.MaxToolCalls)
+	if err != nil {
+		return "", err
+	}
 	id := c.next()
 	params := map[string]any{
 		"threadId": threadID,
@@ -261,6 +264,9 @@ func (c *CodexAppServerClient) StartTurnAndCollect(ctx context.Context, threadID
 	if opts.OutputSchema != nil {
 		params["outputSchema"] = opts.OutputSchema
 	}
+	if len(opts.ResponsesAPIMetadata) > 0 {
+		params["responsesapiClientMetadata"] = opts.ResponsesAPIMetadata
+	}
 	if err := c.send(map[string]any{
 		"method": "turn/start",
 		"id":     id,
@@ -268,14 +274,15 @@ func (c *CodexAppServerClient) StartTurnAndCollect(ctx context.Context, threadID
 	}); err != nil {
 		return "", err
 	}
-	return c.collectTurn(ctx, id)
+	return c.collectTurn(ctx, id, maxToolCalls)
 }
 
-func (c *CodexAppServerClient) collectTurn(ctx context.Context, requestID int) (string, error) {
+func (c *CodexAppServerClient) collectTurn(ctx context.Context, requestID, maxToolCalls int) (string, error) {
 	var deltas strings.Builder
 	var completedMessage string
 	var finalMessage string
 	var turnError string
+	toolCalls := 0
 	for c.stdout.Scan() {
 		select {
 		case <-ctx.Done():
@@ -291,6 +298,10 @@ func (c *CodexAppServerClient) collectTurn(ctx context.Context, requestID int) (
 			_ = json.Unmarshal(raw, &method)
 		}
 		if method == "item/tool/call" {
+			toolCalls++
+			if toolCalls > maxToolCalls {
+				return "", fmt.Errorf("codex app-server turn exceeded %d dynamic tool calls", maxToolCalls)
+			}
 			if err := c.handleDynamicToolCall(ctx, msg); err != nil {
 				return "", err
 			}
@@ -455,6 +466,34 @@ func normalizedCodexEffort(effort string) string {
 	}
 }
 
+func normalizedCodexMaxToolCalls(value int) (int, error) {
+	if value == 0 {
+		return DefaultCodexMaxToolCalls, nil
+	}
+	if value < 0 {
+		return 0, errors.New("Codex max tool calls cannot be negative")
+	}
+	return value, nil
+}
+
+func codexRequestMetadata(request LLMRequest) (map[string]string, error) {
+	metadata, err := validatedLLMMetadata(request.Metadata)
+	if err != nil {
+		return nil, err
+	}
+	if request.SafetyIdentifier == "" {
+		return metadata, nil
+	}
+	if _, exists := metadata[codexSafetyMetadataKey]; exists {
+		return nil, fmt.Errorf("LLM metadata key %q is reserved by the Codex backend", codexSafetyMetadataKey)
+	}
+	if metadata == nil {
+		metadata = map[string]string{}
+	}
+	metadata[codexSafetyMetadataKey] = request.SafetyIdentifier
+	return metadata, nil
+}
+
 func plannerOutputSchema(maxItems int) map[string]any {
 	capabilityRef := map[string]any{
 		"type":                 "object",
@@ -557,14 +596,8 @@ func parsePlannerItems(raw string) ([]QueueItem, error) {
 	type response struct {
 		Items []QueueItem `json:"items"`
 	}
-	candidate := strings.TrimSpace(raw)
-	start := strings.Index(candidate, "{")
-	end := strings.LastIndex(candidate, "}")
-	if start < 0 || end < start {
-		return nil, errors.New("planner response did not contain JSON")
-	}
 	var decoded response
-	if err := json.Unmarshal([]byte(candidate[start:end+1]), &decoded); err != nil {
+	if err := parseStructuredJSON(raw, &decoded); err != nil {
 		return nil, err
 	}
 	if len(decoded.Items) == 0 {

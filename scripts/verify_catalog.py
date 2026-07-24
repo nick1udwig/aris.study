@@ -42,8 +42,8 @@ def canonical_graphs(root: pathlib.Path) -> set[str]:
 def verify(catalog: pathlib.Path, run_go_validation: bool = True) -> None:
     manifest_path = catalog / "catalog-manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    if manifest.get("schema_version") != 3:
-        raise ValueError("catalog manifest schema_version must be 3")
+    if manifest.get("schema_version") != 4:
+        raise ValueError("catalog manifest schema_version must be 4")
     if manifest.get("canonical_builder") != "skills/course-graph-builder":
         raise ValueError("canonical_builder must be skills/course-graph-builder")
     quality = manifest.get("quality_policy", {})
@@ -92,6 +92,46 @@ def verify(catalog: pathlib.Path, run_go_validation: bool = True) -> None:
             raise ValueError(f"{release_id}: graph course ID mismatch")
         if graph.get("release_id") != release_id:
             raise ValueError(f"{release_id}: graph release ID mismatch")
+
+        expected_media: set[str] = set()
+        for index, asset in enumerate(graph.get("media_assets", [])):
+            if not isinstance(asset, dict) or not isinstance(asset.get("src"), str):
+                raise ValueError(f"{release_id}: media asset {index + 1} has no src")
+            source = pathlib.Path(asset["src"])
+            if source.is_absolute():
+                raise ValueError(f"{release_id}: media path must be relative")
+            media_path = (graph_path.parent / source).resolve(strict=True)
+            try:
+                media_path.relative_to(graph_path.parent.resolve(strict=True))
+                media_relative = media_path.relative_to(catalog.resolve(strict=True)).as_posix()
+            except ValueError as exc:
+                raise ValueError(f"{release_id}: media path escapes its graph directory") from exc
+            if not media_path.is_file():
+                raise ValueError(f"{release_id}: media path is not a regular file")
+            expected_media.add(media_relative)
+
+        declared_media: dict[str, str] = {}
+        media_entries = release.get("media", [])
+        if not isinstance(media_entries, list):
+            raise ValueError(f"{release_id}: manifest media must be an array")
+        for index, entry in enumerate(media_entries):
+            if not isinstance(entry, dict):
+                raise ValueError(f"{release_id}: manifest media {index + 1} must be an object")
+            relative = entry.get("path", "")
+            if relative in declared_media:
+                raise ValueError(f"{release_id}: duplicate manifest media path {relative!r}")
+            media_path = confined(catalog, relative)
+            digest = entry.get("sha256", "")
+            if sha256(media_path) != digest:
+                raise ValueError(f"{release_id}: media SHA-256 mismatch for {relative}")
+            declared_media[relative] = digest
+        if set(declared_media) != expected_media:
+            raise ValueError(
+                f"{release_id}: media coverage mismatch; "
+                f"undeclared={sorted(expected_media - set(declared_media))}, "
+                f"unused={sorted(set(declared_media) - expected_media)}"
+            )
+
         source_map = json.loads(source_path.read_text(encoding="utf-8"))
         if source_map.get("schema_version") != 2:
             raise ValueError(f"{release_id}: source-map schema_version must be 2")

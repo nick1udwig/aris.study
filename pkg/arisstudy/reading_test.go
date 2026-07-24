@@ -106,10 +106,13 @@ func TestReadingGuideEnforcesSpoilersAnnotationsDelayedRetrievalAndFeedbackSeal(
 		t.Fatalf("after-reading submission = %+v, %v", attempt, err)
 	}
 	afterJob, err := service.QueueAssessment("reader", QueueAssessmentRequest{
-		AttemptID: attempt.ID, ArtifactRevisionID: afterArtifact.Artifact.CurrentRevisionID, Kind: "reading_after",
+		AttemptID: attempt.ID, ArtifactRevisionID: afterArtifact.Artifact.CurrentRevisionID,
 	})
 	if err != nil {
 		t.Fatal(err)
+	}
+	if afterJob.Kind != assessmentKindReadingAfter || afterJob.StageID != "after" {
+		t.Fatalf("server-derived after-reading assessment target = %+v", afterJob)
 	}
 	afterJob, handled, err := service.RunNextAssessment(context.Background(), "reading-worker")
 	if err != nil || !handled || afterJob.Status != AssessmentCompleted {
@@ -145,15 +148,24 @@ func TestReadingGuideEnforcesSpoilersAnnotationsDelayedRetrievalAndFeedbackSeal(
 	if visible := (httpAPI{service: service}).learnerFacingAssessment(afterJob); visible.Result == nil || visible.FeedbackWithheld {
 		t.Fatalf("feedback did not release after delayed retrieval = %+v", visible)
 	}
-	delayedJob, err := service.QueueAssessment("reader", QueueAssessmentRequest{
-		AttemptID: attempt.ID, ArtifactRevisionID: delayedArtifact.Artifact.CurrentRevisionID, Kind: "reading_delayed",
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
 	attempt, err = service.CompleteActivityAttempt("reader", attempt.ID)
 	if err != nil || attempt.Status != AttemptCompleted {
 		t.Fatalf("complete reading guide = %+v, %v", attempt, err)
+	}
+	jobs, err := service.AssessmentJobs("reader")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var delayedJob AssessmentJob
+	for _, job := range jobs {
+		if job.AttemptID == attempt.ID && job.StageID == "delayed" {
+			delayedJob = job
+			break
+		}
+	}
+	if delayedJob.Status != AssessmentQueued || delayedJob.Kind != assessmentKindReadingDelayed ||
+		delayedJob.ArtifactRevisionID != delayedArtifact.Artifact.CurrentRevisionID {
+		t.Fatalf("atomically queued delayed-reading assessment = %+v", delayedJob)
 	}
 	delayedJob, handled, err = service.RunNextAssessment(context.Background(), "reading-worker")
 	if err != nil || !handled || delayedJob.Status != AssessmentCompleted {

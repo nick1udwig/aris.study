@@ -12,7 +12,7 @@ func TestLLMProviderFlagsBuildCodexAndOpenAIBackends(t *testing.T) {
 	t.Run("codex default", func(t *testing.T) {
 		fs := flag.NewFlagSet("test", flag.ContinueOnError)
 		flags := addLLMProviderFlags(fs)
-		if err := fs.Parse(nil); err != nil {
+		if err := fs.Parse([]string{"--codex-max-tool-calls", "3"}); err != nil {
 			t.Fatal(err)
 		}
 		backend, err := flags.backend("codex-test", "/tmp", arisstudy.Logger{})
@@ -21,6 +21,10 @@ func TestLLMProviderFlagsBuildCodexAndOpenAIBackends(t *testing.T) {
 		}
 		if backend.Provider() != arisstudy.LLMProviderCodexAppServer {
 			t.Fatalf("provider = %q", backend.Provider())
+		}
+		codexBackend, ok := backend.(arisstudy.CodexAppServerBackend)
+		if !ok || codexBackend.MaxToolCalls != 3 {
+			t.Fatalf("Codex backend = %#v, want a three-call bound", backend)
 		}
 	})
 
@@ -40,6 +44,18 @@ func TestLLMProviderFlagsBuildCodexAndOpenAIBackends(t *testing.T) {
 			t.Fatalf("provider = %q", backend.Provider())
 		}
 	})
+}
+
+func TestCodexProviderRejectsUnboundedToolConfiguration(t *testing.T) {
+	fs := flag.NewFlagSet("test", flag.ContinueOnError)
+	flags := addLLMProviderFlags(fs)
+	if err := fs.Parse([]string{"--codex-max-tool-calls", "0"}); err != nil {
+		t.Fatal(err)
+	}
+	_, err := flags.backend("codex-test", "/tmp", arisstudy.Logger{})
+	if err == nil || !strings.Contains(err.Error(), "at least 1") {
+		t.Fatalf("unbounded Codex configuration error = %v", err)
+	}
 }
 
 func TestOpenAIProviderRequiresEnvironmentAPIKey(t *testing.T) {

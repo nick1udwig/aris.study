@@ -377,14 +377,22 @@ type LearnerProfile struct {
 	Remediations        map[ID]RemediationCase         `json:"remediations,omitempty"`
 	LessonBets          map[ID]LessonBet               `json:"lesson_bets,omitempty"`
 	ProblemCompletions  []ProblemCompletion            `json:"problem_completions,omitempty"`
+	ProblemExposure     map[string]ProblemExposure     `json:"-"`
 	Rewards             RewardState                    `json:"rewards"`
 	Metadata            map[string]any                 `json:"metadata,omitempty"`
+}
+
+// ProblemExposure is a bounded projection keyed by immutable problem identity.
+// It replaces the per-attempt keys that previously accumulated in Metadata.
+type ProblemExposure struct {
+	FirstAttemptAt time.Time
 }
 
 type Session struct {
 	ID        ID        `json:"id"`
 	LearnerID ID        `json:"learner_id"`
 	CourseID  ID        `json:"course_id"`
+	ReleaseID ID        `json:"release_id"`
 	Seed      int64     `json:"seed"`
 	StartedAt time.Time `json:"started_at"`
 }
@@ -508,6 +516,7 @@ type LearnerNote struct {
 type LessonQueue struct {
 	ID         ID          `json:"id"`
 	CourseID   ID          `json:"course_id"`
+	ReleaseID  ID          `json:"release_id"`
 	SessionID  ID          `json:"session_id"`
 	Seed       int64       `json:"seed"`
 	CreatedAt  time.Time   `json:"created_at"`
@@ -587,14 +596,16 @@ const (
 )
 
 type Event struct {
-	ID        ID        `json:"id"`
-	Type      EventType `json:"type"`
-	At        time.Time `json:"at"`
-	LearnerID ID        `json:"learner_id,omitempty"`
-	CourseID  ID        `json:"course_id,omitempty"`
-	SessionID ID        `json:"session_id,omitempty"`
-	NodeID    ID        `json:"node_id,omitempty"`
-	Payload   jsonMap   `json:"payload,omitempty"`
+	ID          ID        `json:"id"`
+	Type        EventType `json:"type"`
+	At          time.Time `json:"at"`
+	LearnerID   ID        `json:"learner_id,omitempty"`
+	CourseID    ID        `json:"course_id,omitempty"`
+	SessionID   ID        `json:"session_id,omitempty"`
+	NodeID      ID        `json:"node_id,omitempty"`
+	Sequence    int64     `json:"sequence,omitempty"`
+	OperationID ID        `json:"operation_id,omitempty"`
+	Payload     jsonMap   `json:"payload,omitempty"`
 }
 
 type LearnerCreatedPayload struct {
@@ -612,6 +623,7 @@ type OnboardingCompletedPayload struct {
 }
 
 type LessonCompletedPayload struct {
+	ReleaseID            ID    `json:"release_id,omitempty"`
 	Correct              int   `json:"correct"`
 	Total                int   `json:"total"`
 	Attempts             int   `json:"attempts,omitempty"`
@@ -623,6 +635,7 @@ type LessonCompletedPayload struct {
 }
 
 type LessonFailedPayload struct {
+	ReleaseID        ID     `json:"release_id,omitempty"`
 	KnowledgePointID ID     `json:"knowledge_point_id,omitempty"`
 	Reason           string `json:"reason,omitempty"`
 	RemediationID    ID     `json:"remediation_id,omitempty"`
@@ -630,6 +643,7 @@ type LessonFailedPayload struct {
 
 type ProblemAnsweredPayload struct {
 	QueueID          ID                           `json:"queue_id,omitempty"`
+	ReleaseID        ID                           `json:"release_id,omitempty"`
 	KnowledgePointID ID                           `json:"knowledge_point_id"`
 	ProblemID        ID                           `json:"problem_id"`
 	Answer           string                       `json:"answer"`
@@ -736,6 +750,7 @@ type TutorAskedPayload struct {
 
 type ReviewCompletedPayload struct {
 	QueueID                 ID    `json:"queue_id,omitempty"`
+	ReleaseID               ID    `json:"release_id,omitempty"`
 	Correct                 int   `json:"correct"`
 	Total                   int   `json:"total"`
 	Attempts                int   `json:"attempts,omitempty"`
@@ -789,6 +804,7 @@ type DiagnosticStartedPayload struct {
 }
 
 type DiagnosticAnsweredPayload struct {
+	ReleaseID         ID    `json:"release_id,omitempty"`
 	Passed            bool  `json:"passed"`
 	AverageDurationMS int64 `json:"average_duration_ms,omitempty"`
 	TimedAttempts     int   `json:"timed_attempts,omitempty"`
@@ -883,6 +899,7 @@ type StartLessonBetRequest struct {
 // evidence remains event-scoped independently of this checklist.
 type ProblemCompletion struct {
 	CourseID         ID        `json:"course_id"`
+	ReleaseID        ID        `json:"release_id,omitempty"`
 	NodeID           ID        `json:"node_id"`
 	KnowledgePointID ID        `json:"knowledge_point_id"`
 	ProblemID        ID        `json:"problem_id"`
@@ -1042,6 +1059,8 @@ type ContentSignal struct {
 }
 
 type ContentSignalFilter struct {
+	ID               ID
+	TenantID         ID
 	Kind             ContentSignalKind
 	CourseID         ID
 	NodeID           ID
@@ -1053,6 +1072,7 @@ type ContentSignalFilter struct {
 }
 
 type ContentAnalyticsFilter struct {
+	TenantID         ID
 	CourseID         ID
 	NodeID           ID
 	KnowledgePointID ID
@@ -1103,6 +1123,7 @@ func NewLearnerProfile(id ID) LearnerProfile {
 		Diagnostics:         map[ID]DiagnosticRecord{},
 		Remediations:        map[ID]RemediationCase{},
 		LessonBets:          map[ID]LessonBet{},
+		ProblemExposure:     map[string]ProblemExposure{},
 		Metadata:            map[string]any{},
 	}
 }

@@ -1,17 +1,48 @@
+import { sha256 } from "@noble/hashes/sha2.js";
+
 export class APIError extends Error {
-  /** @param {number} status @param {string} message */
-  constructor(status, message) {
+  /** @param {number} status @param {string} message @param {string} [code] */
+  constructor(status, message, code = "") {
     super(message);
     this.name = "APIError";
     this.status = status;
+    this.code = code;
   }
 }
+
+const uncertainMutationKeys = new Map();
+
+const definitiveConflictCodes = new Set([
+  "aggregate_conflict",
+  "course_release_changed",
+  "idempotency_key_conflict",
+  "queue_unavailable",
+  "workspace_conflict",
+]);
 
 function mutationKey() {
   if (globalThis.crypto?.randomUUID) {
     return globalThis.crypto.randomUUID();
   }
   return `web-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+function mutationFingerprint(method, path, body) {
+  const bytes = new TextEncoder().encode(`${method}\n${path}\n${typeof body === "string" ? body : ""}`);
+  return [...sha256(bytes)].map((value) => value.toString(16).padStart(2, "0")).join("");
+}
+
+function keyForMutation(method, path, body) {
+  const fingerprint = mutationFingerprint(method, path, body);
+  let key = uncertainMutationKeys.get(fingerprint);
+  if (!key) {
+    if (uncertainMutationKeys.size >= 100) {
+      uncertainMutationKeys.delete(uncertainMutationKeys.keys().next().value);
+    }
+    key = mutationKey();
+    uncertainMutationKeys.set(fingerprint, key);
+  }
+  return { fingerprint, key };
 }
 
 /** @param {string} path @param {RequestInit} [options] */
@@ -21,8 +52,10 @@ async function request(path, options = {}) {
     headers.set("Content-Type", "application/json");
   }
   const method = (options.method || "GET").toUpperCase();
+  let generatedMutation = null;
   if (!["GET", "HEAD", "OPTIONS"].includes(method) && !headers.has("Idempotency-Key")) {
-    headers.set("Idempotency-Key", mutationKey());
+    generatedMutation = keyForMutation(method, path, options.body);
+    headers.set("Idempotency-Key", generatedMutation.key);
   }
   const response = await fetch(path, { ...options, headers, credentials: "same-origin" });
   const text = await response.text();
@@ -34,12 +67,19 @@ async function request(path, options = {}) {
       body = text;
     }
   }
+  const errorCode = typeof body === "object" && typeof body?.code === "string" ? body.code : "";
+  const definitiveClientResponse = response.status >= 400
+    && response.status < 500
+    && (response.status !== 409 || definitiveConflictCodes.has(errorCode));
+  if (generatedMutation && (response.ok || definitiveClientResponse)) {
+    uncertainMutationKeys.delete(generatedMutation.fingerprint);
+  }
   if (!response.ok) {
     if (response.status === 401 && !path.startsWith("/auth/") && typeof window !== "undefined") {
       window.dispatchEvent(new Event("aris-study:session-expired"));
     }
     const message = typeof body === "object" && body?.error ? body.error : text || response.statusText;
-    throw new APIError(response.status, message);
+    throw new APIError(response.status, message, errorCode);
   }
   return body;
 }

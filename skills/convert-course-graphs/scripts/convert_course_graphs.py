@@ -17,9 +17,9 @@ from typing import Any, Sequence
 
 COURSE_SCHEMA_VERSION = 3
 SOURCE_MAP_SCHEMA_VERSION = 2
-CATALOG_SCHEMA_VERSION = 3
+CATALOG_SCHEMA_VERSION = 4
 OLD_COURSE_SCHEMA_VERSIONS = {None, 0, 1, 2}
-OLD_CATALOG_SCHEMA_VERSIONS = {1, 2}
+OLD_CATALOG_SCHEMA_VERSIONS = {1, 2, 3}
 
 
 class ConversionError(ValueError):
@@ -559,6 +559,31 @@ def confined(catalog: pathlib.Path, relative: str) -> pathlib.Path:
     return candidate
 
 
+def release_media_entries(
+    catalog: pathlib.Path, graph_path: pathlib.Path, graph: dict[str, Any]
+) -> list[dict[str, str]]:
+    paths: set[pathlib.Path] = set()
+    for index, asset in enumerate(graph.get("media_assets", [])):
+        if not isinstance(asset, dict) or not isinstance(asset.get("src"), str):
+            raise ConversionError(f"media asset {index + 1} requires src")
+        source = pathlib.Path(asset["src"])
+        if source.is_absolute():
+            raise ConversionError(f"media asset {index + 1} src must be relative")
+        path = (graph_path.parent / source).resolve(strict=True)
+        try:
+            path.relative_to(graph_path.parent.resolve(strict=True))
+            relative = path.relative_to(catalog.resolve(strict=True))
+        except ValueError as exc:
+            raise ConversionError(f"media asset {index + 1} escapes its graph directory") from exc
+        if not path.is_file():
+            raise ConversionError(f"media asset {index + 1} is not a regular file")
+        paths.add(path)
+    return [
+        {"path": path.relative_to(catalog.resolve(strict=True)).as_posix(), "sha256": sha256_bytes(path.read_bytes())}
+        for path in sorted(paths)
+    ]
+
+
 def plan_catalog(catalog: pathlib.Path) -> list[PlannedWrite]:
     manifest_path = catalog / "catalog-manifest.json"
     manifest = load_object(manifest_path)
@@ -597,6 +622,7 @@ def plan_catalog(catalog: pathlib.Path) -> list[PlannedWrite]:
             converted_release["status"] = "alpha"
         converted_release["graph_sha256"] = sha256_bytes(graph_write.encoded)
         converted_release["source_map_sha256"] = sha256_bytes(source_write.encoded)
+        converted_release["media"] = release_media_entries(catalog, graph_path, converted_graph)
         converted_releases.append(converted_release)
     converted_manifest = dict(manifest)
     converted_manifest["schema_version"] = CATALOG_SCHEMA_VERSION

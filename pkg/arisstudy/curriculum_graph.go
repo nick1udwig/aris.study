@@ -488,8 +488,12 @@ func (g *CurriculumGraph) ValidateQueue(queue LessonQueue, profile LearnerProfil
 	if now == nil {
 		now = realClock{}
 	}
-	if _, ok := g.Courses[queue.CourseID]; !ok {
+	course, ok := g.Courses[queue.CourseID]
+	if !ok {
 		return fmt.Errorf("queue references unknown course %q", queue.CourseID)
+	}
+	if err := validateQueueRelease(queue, course); err != nil {
+		return err
 	}
 	frontier := setFromIDs(g.KnowledgeFrontier(profile, queue.CourseID))
 	due := setFromIDs(g.DueReviewIDs(profile, queue.CourseID, now.Now()))
@@ -502,7 +506,8 @@ func (g *CurriculumGraph) ValidateQueue(queue LessonQueue, profile LearnerProfil
 		switch item.Type {
 		case QueueLesson:
 			state := nodeLearningState(g.Courses[queue.CourseID], item.NodeID, profile)
-			if item.RemediationID == "" && (state.RecoveryRequired || state.NeedsCleanConfirmation) {
+			failureRetry := item.RemediationID == "" && lessonRetryAfterFirstFailure(profile, course, item.NodeID)
+			if item.RemediationID == "" && (state.RecoveryRequired || state.NeedsCleanConfirmation) && !failureRetry {
 				return fmt.Errorf("lesson %q is awaiting its scheduled fresh confirmation review", item.NodeID)
 			}
 			if isUnresolvedRemediationTarget(profile, queue.CourseID, item.NodeID) {

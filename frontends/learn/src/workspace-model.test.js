@@ -36,8 +36,32 @@ test("activity stage state is bounded and reports progress", () => {
     index: 1,
     stage: attempt.definition.stages[1],
     complete: false,
+    stagesComplete: false,
+    terminal: false,
+    readyToFinalize: false,
     percent: 50,
   });
+});
+
+test("submitted final stages remain recoverable until the server finalizes them", () => {
+  const terminalAttempt = { ...attempt, current_stage_index: attempt.definition.stages.length };
+  assert.deepEqual(activityStageState(terminalAttempt), {
+    stages: attempt.definition.stages,
+    index: 2,
+    stage: null,
+    complete: false,
+    stagesComplete: true,
+    terminal: true,
+    readyToFinalize: true,
+    percent: 100,
+  });
+  const pendingHTML = renderActivityWorkspace({ attempt: terminalAttempt });
+  assert.match(pendingHTML, /data-action="finalize-activity"/);
+  assert.match(pendingHTML, /Your final response is saved/);
+
+  const completedHTML = renderActivityWorkspace({ attempt: { ...terminalAttempt, status: "completed" } });
+  assert.doesNotMatch(completedHTML, /data-action="finalize-activity"/);
+  assert.match(completedHTML, /Your work is preserved/);
 });
 
 test("closed-book independent work hides sources and builds stable citations", () => {
@@ -107,6 +131,35 @@ test("workspace markup has landmarks, labels, progress semantics, and no hidden 
   assert.doesNotMatch(html, /SECRET/);
 });
 
+test("workspace rendering restores a stage-scoped draft and its evidence metadata", () => {
+  const draftingAttempt = {
+    id: "draft-attempt",
+    status: "active",
+    current_stage_index: 0,
+    definition: {
+      kind: "studio",
+      title: "Draft studio",
+      support: { max_assistance_level: 3 },
+      stages: [{ id: "draft", title: "Draft", kind: "attempt", requires_artifact: true }],
+    },
+  };
+  const html = renderActivityWorkspace({
+    attempt: draftingAttempt,
+    packet: { segments: [{ id: "source-1", stable_locator: "§1", title: "Claim", body: "Source" }] },
+    workspaceResponseDraft: {
+      attemptID: "draft-attempt",
+      stageID: "draft",
+      response: "Unsaved <argument>",
+      citationSegments: ["source-1"],
+      assistanceCost: 2,
+    },
+  });
+  assert.match(html, /Unsaved &lt;argument&gt;/);
+  assert.match(html, /name="citation_segment" value="source-1" checked/);
+  assert.match(html, /option value="2" selected/);
+  assert.match(html, /data-attempt-id="draft-attempt" data-stage-id="draft"/);
+});
+
 test("reading workspace exposes recommendation rationale and gates progression on anchored notes", () => {
   const recommendationHTML = renderActivityLibrary({
     readingRecommendations: {
@@ -142,4 +195,18 @@ test("reading workspace exposes recommendation rationale and gates progression o
   const ready = renderActivityWorkspace({ attempt: readingAttempt, packet, guide, annotations: [{ id: "note", step_id: "during-1", segment_id: "s1", start_offset: 0, end_offset: 7, kind: "claim", body: "My note" }] });
   assert.doesNotMatch(ready, /Add 1 more anchored annotation/);
   assert.match(ready, /My note/);
+});
+
+test("activity library never resumes an attempt from a different published version", () => {
+  const html = renderActivityLibrary({
+    activities: [
+      { id: "studio", version: "v1", kind: "studio", title: "First edition", stages: [] },
+      { id: "studio", version: "v2", kind: "studio", title: "Second edition", stages: [] },
+    ],
+    attempts: [{ id: "attempt-v1", activity_id: "studio", activity_version: "v1", status: "active" }],
+  });
+  const first = html.indexOf("First edition");
+  const second = html.indexOf("Second edition");
+  assert.match(html.slice(first, second), /data-action="open-attempt"[^>]+data-attempt-id="attempt-v1"/);
+  assert.match(html.slice(second), /data-action="start-activity"[^>]+data-attempt-id=""[^>]+data-activity-version="v2"/);
 });

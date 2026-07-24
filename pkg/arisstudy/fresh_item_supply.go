@@ -27,33 +27,39 @@ func problemPartitionCandidates(point KnowledgePoint, partition GeneratedItemPar
 	return review
 }
 
-func problemHistoryPrefix(courseID, nodeID, knowledgePointID, problemID ID) string {
-	return fmt.Sprintf("problem:%s:%s:%s:%s", courseID, nodeID, knowledgePointID, problemID)
+func problemHistoryPrefix(courseID, releaseID, nodeID, knowledgePointID, problemID ID) string {
+	return fmt.Sprintf("problem:%s:%s:%s:%s:%s", courseID, releaseID, nodeID, knowledgePointID, problemID)
 }
 
-func problemAttemptedBefore(learner LearnerProfile, courseID, nodeID, knowledgePointID, problemID ID, before time.Time) bool {
-	first := strings.TrimSpace(stringFromAny(learner.Metadata[problemHistoryPrefix(courseID, nodeID, knowledgePointID, problemID)+":first_attempt_at"]))
+func problemAttemptedBefore(learner LearnerProfile, courseID, releaseID, nodeID, knowledgePointID, problemID ID, before time.Time) bool {
+	historyKey := problemHistoryPrefix(courseID, releaseID, nodeID, knowledgePointID, problemID)
+	if exposure, ok := learner.ProblemExposure[historyKey]; ok && !exposure.FirstAttemptAt.IsZero() {
+		return before.IsZero() || !exposure.FirstAttemptAt.After(before)
+	}
+	// Read the legacy metadata key during the schema transition. New writes use
+	// the bounded problem-history projection and never recreate this key.
+	first := strings.TrimSpace(stringFromAny(learner.Metadata[historyKey+":first_attempt_at"]))
 	if first != "" {
 		if at, err := time.Parse(time.RFC3339Nano, first); err == nil {
 			return before.IsZero() || !at.After(before)
 		}
 	}
 	for _, completion := range learner.ProblemCompletions {
-		if completion.CourseID == courseID && completion.NodeID == nodeID && completion.KnowledgePointID == knowledgePointID && completion.ProblemID == problemID {
+		if completion.CourseID == courseID && completion.ReleaseID == releaseID && completion.NodeID == nodeID && completion.KnowledgePointID == knowledgePointID && completion.ProblemID == problemID {
 			return before.IsZero() || !completion.FirstCompletedAt.After(before)
 		}
 	}
 	return false
 }
 
-func orderedProblemsByExposure(problems []Problem, learner LearnerProfile, courseID, nodeID, knowledgePointID ID, before time.Time) []Problem {
+func orderedProblemsByExposure(problems []Problem, learner LearnerProfile, courseID, releaseID, nodeID, knowledgePointID ID, before time.Time) []Problem {
 	fresh := make([]Problem, 0, len(problems))
 	exposed := make([]Problem, 0, len(problems))
 	completed := make([]Problem, 0, len(problems))
 	for _, problem := range problems {
-		if problemCompletedBefore(learner, courseID, nodeID, knowledgePointID, problem.ID, before) {
+		if problemCompletedBefore(learner, courseID, releaseID, nodeID, knowledgePointID, problem.ID, before) {
 			completed = append(completed, problem)
-		} else if problemAttemptedBefore(learner, courseID, nodeID, knowledgePointID, problem.ID, before) {
+		} else if problemAttemptedBefore(learner, courseID, releaseID, nodeID, knowledgePointID, problem.ID, before) {
 			exposed = append(exposed, problem)
 		} else {
 			fresh = append(fresh, problem)
@@ -63,10 +69,10 @@ func orderedProblemsByExposure(problems []Problem, learner LearnerProfile, cours
 	return append(result, completed...)
 }
 
-func freshProblemCount(point KnowledgePoint, partition GeneratedItemPartition, learner LearnerProfile, courseID, nodeID ID, at time.Time) int {
+func freshProblemCount(point KnowledgePoint, partition GeneratedItemPartition, learner LearnerProfile, courseID, releaseID, nodeID ID, at time.Time) int {
 	count := 0
 	for _, problem := range problemPartitionCandidates(point, partition) {
-		if !problemAttemptedBefore(learner, courseID, nodeID, point.ID, problem.ID, at) {
+		if !problemAttemptedBefore(learner, courseID, releaseID, nodeID, point.ID, problem.ID, at) {
 			count++
 		}
 	}
@@ -134,7 +140,7 @@ func (s Service) EnsureFreshItemSupply(learnerID, courseID ID, item QueueItem, t
 		if len(targeted) > 0 && !targeted[point.ID] {
 			continue
 		}
-		if freshProblemCount(point, partition, learner, course.ID, node.ID, now) >= runtime.MinimumFreshItems {
+		if freshProblemCount(point, partition, learner, course.ID, course.ReleaseID, node.ID, now) >= runtime.MinimumFreshItems {
 			continue
 		}
 		target := CapabilityRef{CourseID: course.ID, ReleaseID: course.ReleaseID, CapabilityID: point.ID}

@@ -4,10 +4,12 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 const (
@@ -68,6 +70,136 @@ func TestRawEventStreamRequiresSystemAdmin(t *testing.T) {
 	handler.ServeHTTP(systemAdmin, authenticatedRequest(http.MethodGet, "/events", nil, testSystemToken, ""))
 	if systemAdmin.Code != http.StatusOK {
 		t.Fatalf("system-admin event stream = %d body=%s", systemAdmin.Code, systemAdmin.Body.String())
+	}
+}
+
+func TestContentAnalyticsAreTenantScopedAndRawSignalsRequireSystemAdmin(t *testing.T) {
+	service := NewService(newTestStore(t), stubPlanner{})
+	for _, learner := range []struct {
+		id, tenant, message string
+	}{
+		{id: "ada", tenant: "school-one", message: "school-one-private-report"},
+		{id: "grace", tenant: "school-two", message: "school-two-private-report"},
+	} {
+		if _, err := service.CreateLearnerInTenant(ID(learner.id), ID(learner.tenant)); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := service.ReportPageWithID(PageReport{
+			LearnerID: ID(learner.id), CourseID: "tmaw", NodeID: "active-learning",
+			KnowledgePointID: "active-learning-core", ProblemID: "active-learning-core-mc1",
+			PageKind: "problem", Message: learner.message,
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	service.Authenticator = testAuthenticator(t)
+	handler := NewHTTPHandler(service)
+
+	aggregate := httptest.NewRecorder()
+	handler.ServeHTTP(aggregate, authenticatedRequest(
+		http.MethodGet, "/analytics/content?course=tmaw", nil, testContentAdminToken, "",
+	))
+	if aggregate.Code != http.StatusOK {
+		t.Fatalf("content-admin aggregate = %d %s", aggregate.Code, aggregate.Body.String())
+	}
+	var aggregatePayload struct {
+		Metrics []ContentMetric `json:"metrics"`
+	}
+	if err := json.Unmarshal(aggregate.Body.Bytes(), &aggregatePayload); err != nil {
+		t.Fatal(err)
+	}
+	if len(aggregatePayload.Metrics) != 1 || aggregatePayload.Metrics[0].Learners != 1 || aggregatePayload.Metrics[0].Reports != 1 {
+		t.Fatalf("tenant-scoped aggregate = %+v", aggregatePayload.Metrics)
+	}
+
+	rawDenied := httptest.NewRecorder()
+	handler.ServeHTTP(rawDenied, authenticatedRequest(
+		http.MethodGet, "/analytics/signals", nil, testContentAdminToken, "",
+	))
+	if rawDenied.Code != http.StatusForbidden || strings.Contains(rawDenied.Body.String(), "private-report") {
+		t.Fatalf("content-admin raw signals = %d %s", rawDenied.Code, rawDenied.Body.String())
+	}
+
+	rawGlobal := httptest.NewRecorder()
+	handler.ServeHTTP(rawGlobal, authenticatedRequest(
+		http.MethodGet, "/analytics/signals", nil, testSystemToken, "",
+	))
+	if rawGlobal.Code != http.StatusOK || !strings.Contains(rawGlobal.Body.String(), "school-one-private-report") ||
+		!strings.Contains(rawGlobal.Body.String(), "school-two-private-report") {
+		t.Fatalf("system-admin global signals = %d %s", rawGlobal.Code, rawGlobal.Body.String())
+	}
+
+	rawTenant := httptest.NewRecorder()
+	handler.ServeHTTP(rawTenant, authenticatedRequest(
+		http.MethodGet, "/analytics/signals?tenant=school-one", nil, testSystemToken, "",
+	))
+	if rawTenant.Code != http.StatusOK || !strings.Contains(rawTenant.Body.String(), "school-one-private-report") ||
+		strings.Contains(rawTenant.Body.String(), "school-two-private-report") {
+		t.Fatalf("system-admin tenant signals = %d %s", rawTenant.Code, rawTenant.Body.String())
+	}
+
+	signals, err := service.ContentSignals(ContentSignalFilter{Kind: ContentSignalProblemError})
+	if err != nil || len(signals) != 2 {
+		t.Fatalf("report fixtures = %+v, %v", signals, err)
+	}
+	var ownReport, foreignReport ID
+	for _, signal := range signals {
+		switch signal.LearnerID {
+		case "ada":
+			ownReport = signal.ID
+		case "grace":
+			foreignReport = signal.ID
+		}
+	}
+	foreignUpdate := httptest.NewRecorder()
+	handler.ServeHTTP(foreignUpdate, authenticatedRequest(
+		http.MethodPatch, "/content-reports/"+string(foreignReport),
+		bytes.NewBufferString(`{"status":"investigating"}`), testContentAdminToken, "foreign-report-update",
+	))
+	if foreignUpdate.Code != http.StatusForbidden {
+		t.Fatalf("cross-tenant report update = %d %s", foreignUpdate.Code, foreignUpdate.Body.String())
+	}
+	ownUpdate := httptest.NewRecorder()
+	handler.ServeHTTP(ownUpdate, authenticatedRequest(
+		http.MethodPatch, "/content-reports/"+string(ownReport),
+		bytes.NewBufferString(`{"status":"investigating"}`), testContentAdminToken, "own-report-update",
+	))
+	if ownUpdate.Code != http.StatusOK {
+		t.Fatalf("same-tenant report update = %d %s", ownUpdate.Code, ownUpdate.Body.String())
+	}
+}
+
+func TestLearnerCannotFetchRawEditionSegments(t *testing.T) {
+	service := NewService(newTestStore(t), stubPlanner{})
+	if _, err := service.CreateLearnerInTenant("ada", "school-one"); err != nil {
+		t.Fatal(err)
+	}
+	bundle := checkedInIliadBundle(t)
+	if err := service.EnsureReadingBundle(bundle); err != nil {
+		t.Fatal(err)
+	}
+	service.Authenticator = testAuthenticator(t)
+	handler := NewHTTPHandler(service)
+	workID := bundle.WorkPublication.Work.ID
+	editionID := bundle.WorkPublication.Edition.ID
+	path := "/works/" + string(workID) + "/editions/" + string(editionID) + "/segments"
+
+	learner := httptest.NewRecorder()
+	handler.ServeHTTP(learner, authenticatedRequest(http.MethodGet, path, nil, testAdaToken, ""))
+	if learner.Code != http.StatusForbidden || strings.Contains(learner.Body.String(), "Sing the wrath") {
+		t.Fatalf("learner raw-edition response = %d %q, want forbidden without text", learner.Code, learner.Body.String())
+	}
+
+	catalog := httptest.NewRecorder()
+	handler.ServeHTTP(catalog, authenticatedRequest(http.MethodGet, "/works/"+string(workID), nil, testAdaToken, ""))
+	if catalog.Code != http.StatusOK || strings.Contains(catalog.Body.String(), "Sing the wrath") {
+		t.Fatalf("learner work catalog response = %d %q", catalog.Code, catalog.Body.String())
+	}
+
+	educator := httptest.NewRecorder()
+	handler.ServeHTTP(educator, authenticatedRequest(http.MethodGet, path, nil, testEducatorOneToken, ""))
+	if educator.Code != http.StatusOK || !strings.Contains(educator.Body.String(), "Sing the wrath") {
+		t.Fatalf("educator raw-edition response = %d %q", educator.Code, educator.Body.String())
 	}
 }
 
@@ -292,6 +424,50 @@ func TestMutationsRequireAndReplayIdempotencyKeys(t *testing.T) {
 	if conflict.Code != http.StatusConflict {
 		t.Fatalf("changed request status = %d, want %d", conflict.Code, http.StatusConflict)
 	}
+}
+
+func TestCommittedMutationSurvivesIdempotencyResponseFailure(t *testing.T) {
+	store := newTestStore(t)
+	repository := completionFailingRepository{Repository: store}
+	service := NewService(repository, stubPlanner{})
+	service.Authenticator = testAuthenticator(t)
+	handler := NewHTTPHandler(service)
+
+	first := httptest.NewRecorder()
+	handler.ServeHTTP(first, authenticatedRequest(http.MethodPost, "/learners/ada", nil, testSystemToken, "durable-create-ada"))
+	if first.Code != http.StatusInternalServerError {
+		t.Fatalf("completion failure status = %d body=%s", first.Code, first.Body.String())
+	}
+
+	retry := httptest.NewRecorder()
+	handler.ServeHTTP(retry, authenticatedRequest(http.MethodPost, "/learners/ada", nil, testSystemToken, "durable-create-ada"))
+	if retry.Code != http.StatusConflict || retry.Header().Get("Idempotent-Replayed") != "true" ||
+		retry.Header().Get("Idempotency-Status") != "committed" {
+		t.Fatalf("committed retry status=%d replay=%q operation=%q body=%s",
+			retry.Code, retry.Header().Get("Idempotent-Replayed"), retry.Header().Get("Idempotency-Status"), retry.Body.String())
+	}
+	if !bytes.Contains(retry.Body.Bytes(), []byte(`"operation_committed":true`)) {
+		t.Fatalf("committed retry body = %s", retry.Body.String())
+	}
+	events, err := store.EventsForLearner("ada")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(events) != 1 || events[0].Type != EventLearnerCreated || events[0].OperationID == "" {
+		t.Fatalf("durable operation events = %+v, want one operation-linked learner creation", events)
+	}
+}
+
+type completionFailingRepository struct {
+	Repository
+}
+
+func (repository completionFailingRepository) CompleteIdempotency(
+	scope, key, requestHash, claimToken string,
+	result IdempotencyResult,
+	at time.Time,
+) error {
+	return errors.New("injected idempotency completion failure")
 }
 
 func TestNextWorkItemIsAnIdempotentMutation(t *testing.T) {

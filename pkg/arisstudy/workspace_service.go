@@ -403,13 +403,14 @@ func (s Service) SubmitActivityStage(learnerID, attemptID ID, request SubmitActi
 		}
 		verified := false
 		for _, job := range jobs {
-			if job.AttemptID == attempt.ID && job.ArtifactRevisionID == request.ArtifactRevisionID && job.Status == AssessmentCompleted {
+			if job.AttemptID == attempt.ID && job.StageID == stage.ID &&
+				job.ArtifactRevisionID == request.ArtifactRevisionID && job.Status == AssessmentCompleted {
 				verified = true
 				break
 			}
 		}
 		if !verified {
-			return ActivityAttempt{}, errors.New("this stage requires a completed blind assessment of the submitted revision")
+			return ActivityAttempt{}, errors.New("this stage requires its completed authored assessment of the submitted revision")
 		}
 	}
 	if stage.RequiresDialogue {
@@ -480,8 +481,14 @@ func (s Service) CompleteActivityAttempt(learnerID, attemptID ID) (ActivityAttem
 	if err != nil {
 		return ActivityAttempt{}, err
 	}
+	if attempt.Status == AttemptCompleted {
+		return attempt, nil
+	}
 	if attempt.Status != AttemptActive {
 		return ActivityAttempt{}, errors.New("activity attempt is not active")
+	}
+	if attempt.CurrentStageIndex != len(attempt.Definition.Stages) {
+		return ActivityAttempt{}, errors.New("activity stages are not complete")
 	}
 	completed := map[ID]bool{}
 	for _, submission := range submissions {
@@ -492,43 +499,95 @@ func (s Service) CompleteActivityAttempt(learnerID, attemptID ID) (ActivityAttem
 			return ActivityAttempt{}, fmt.Errorf("required stage %q is incomplete", stage.ID)
 		}
 	}
-	if attempt.Definition.Kind == ActivityStudio {
-		var transferRevision ID
-		for _, submission := range submissions {
-			if submission.StageID == "transfer" {
-				transferRevision = submission.ArtifactRevisionID
-			}
-		}
-		jobs, jobsErr := s.Store.AssessmentJobs(learnerID)
-		if jobsErr != nil {
-			return ActivityAttempt{}, jobsErr
-		}
-		queued := false
-		for _, job := range jobs {
-			if job.AttemptID == attempt.ID && job.ArtifactRevisionID == transferRevision && job.Kind == "transfer" {
-				queued = true
-				break
-			}
-		}
-		if transferRevision == "" || !queued {
-			return ActivityAttempt{}, errors.New("studio transfer must be queued for blind assessment before completion")
-		}
-	}
-	if attempt.Definition.Kind == ActivityReading {
-		if err := s.validateReadingAssessmentsQueued(attempt, submissions); err != nil {
-			return ActivityAttempt{}, err
-		}
+	jobs, err := s.completionAssessmentJobs(attempt, submissions)
+	if err != nil {
+		return ActivityAttempt{}, err
 	}
 	event, err := NewEvent(EventActivityAttemptCompleted, learnerID, attempt.CourseID,
-		attempt.SessionID, attempt.Definition.NodeID, ActivityAttemptCompletedPayload{AttemptID: attempt.ID})
+		attempt.SessionID, attempt.Definition.NodeID, ActivityAttemptCompletedPayload{
+			AttemptID: attempt.ID, AssessmentJobs: jobs,
+		})
 	if err != nil {
 		return ActivityAttempt{}, err
 	}
 	event.At = s.now()
 	if err := s.Store.AppendEvent(event); err != nil {
+		if errors.Is(err, ErrWorkspaceConflict) {
+			current, currentErr := s.Store.ActivityAttempt(attempt.ID)
+			if currentErr == nil && current.Status == AttemptCompleted {
+				return current, nil
+			}
+		}
 		return ActivityAttempt{}, err
 	}
 	return s.Store.ActivityAttempt(attempt.ID)
+}
+
+func (s Service) completionAssessmentJobs(attempt ActivityAttempt, submissions []StageSubmission) ([]AssessmentJob, error) {
+	var targets []struct {
+		revisionID ID
+		kind       string
+	}
+	switch attempt.Definition.Kind {
+	case ActivityStudio:
+		var transferStageID, revisionID ID
+		for _, stage := range attempt.Definition.Stages {
+			if stage.Kind == StageTransfer {
+				transferStageID = stage.ID
+				break
+			}
+		}
+		for _, submission := range submissions {
+			if submission.StageID == transferStageID {
+				revisionID = submission.ArtifactRevisionID
+				break
+			}
+		}
+		if transferStageID == "" || revisionID == "" {
+			return nil, errors.New("studio transfer must be submitted with an artifact before completion")
+		}
+		targets = append(targets, struct {
+			revisionID ID
+			kind       string
+		}{revisionID: revisionID, kind: assessmentKindStudioTransfer})
+	case ActivityReading:
+		guide, err := s.Store.ReadingGuideByActivity(attempt.ActivityID, attempt.ActivityVersion)
+		if err != nil {
+			return nil, err
+		}
+		for _, step := range guide.Steps {
+			if !step.Assess {
+				continue
+			}
+			var revisionID ID
+			for _, submission := range submissions {
+				if submission.StageID == step.ID {
+					revisionID = submission.ArtifactRevisionID
+					break
+				}
+			}
+			if revisionID == "" {
+				return nil, fmt.Errorf("reading step %q must be submitted with an artifact before completion", step.ID)
+			}
+			kind := assessmentKindReadingAfter
+			if step.Phase == ReadingDelayed {
+				kind = assessmentKindReadingDelayed
+			}
+			targets = append(targets, struct {
+				revisionID ID
+				kind       string
+			}{revisionID: revisionID, kind: kind})
+		}
+	}
+	jobs := make([]AssessmentJob, 0, len(targets))
+	for _, target := range targets {
+		job, err := s.newAssessmentJob(attempt, target.revisionID, target.kind, true)
+		if err != nil {
+			return nil, err
+		}
+		jobs = append(jobs, job)
+	}
+	return jobs, nil
 }
 
 func (s Service) CreateArtifact(learnerID ID, request CreateArtifactRequest) (ArtifactWithRevisions, error) {
@@ -896,25 +955,9 @@ func (s Service) QueueAssessment(learnerID ID, request QueueAssessmentRequest) (
 	if err != nil {
 		return AssessmentJob{}, err
 	}
-	if attempt.Definition.Rubric == nil {
-		return AssessmentJob{}, errors.New("activity has no assessment rubric")
-	}
-	if err := s.validateAttemptRevision(attempt, request.ArtifactRevisionID); err != nil {
+	job, err := s.newAssessmentJob(attempt, request.ArtifactRevisionID, request.Kind, false)
+	if err != nil {
 		return AssessmentJob{}, err
-	}
-	kind := strings.TrimSpace(request.Kind)
-	if kind == "" {
-		kind = "formative"
-	}
-	if attempt.Definition.Kind == ActivityReading {
-		if err := s.validateReadingAssessmentRequest(attempt, request.ArtifactRevisionID, kind); err != nil {
-			return AssessmentJob{}, err
-		}
-	}
-	job := AssessmentJob{
-		ID: nextWorkspaceID("assessment"), LearnerID: learnerID, AttemptID: attempt.ID,
-		ArtifactRevisionID: request.ArtifactRevisionID, Kind: kind,
-		Rubric: *attempt.Definition.Rubric, Status: AssessmentQueued, CreatedAt: s.now(),
 	}
 	event, err := NewEvent(EventAssessmentQueued, learnerID, attempt.CourseID, attempt.SessionID,
 		attempt.Definition.NodeID, job)
@@ -926,6 +969,125 @@ func (s Service) QueueAssessment(learnerID ID, request QueueAssessmentRequest) (
 		return AssessmentJob{}, err
 	}
 	return s.Store.AssessmentJob(job.ID)
+}
+
+func (s Service) newAssessmentJob(attempt ActivityAttempt, revisionID ID, requestedKind string, allowExisting bool) (AssessmentJob, error) {
+	if attempt.Definition.Rubric == nil {
+		return AssessmentJob{}, errors.New("activity has no assessment rubric")
+	}
+	if err := s.validateAttemptRevision(attempt, revisionID); err != nil {
+		return AssessmentJob{}, err
+	}
+	revision, err := s.Store.ArtifactRevision(revisionID)
+	if err != nil {
+		return AssessmentJob{}, err
+	}
+	stage, kind, err := s.resolveAssessmentTarget(attempt, revision, requestedKind, allowExisting)
+	if err != nil {
+		return AssessmentJob{}, err
+	}
+	return AssessmentJob{
+		ID: nextWorkspaceID("assessment"), LearnerID: attempt.LearnerID, AttemptID: attempt.ID,
+		ArtifactRevisionID: revisionID, StageID: stage.ID, Kind: kind,
+		Rubric: *attempt.Definition.Rubric, Status: AssessmentQueued, CreatedAt: s.now(),
+	}, nil
+}
+
+func (s Service) resolveAssessmentTarget(attempt ActivityAttempt, revision ArtifactRevision, requestedKind string, allowExisting bool) (ActivityStage, string, error) {
+	revisionStage, revisionStageIndex, found := activityStageByID(attempt.Definition, revision.StageID)
+	requestedKind = strings.TrimSpace(requestedKind)
+	switch attempt.Definition.Kind {
+	case ActivityStudio:
+		if !found {
+			return ActivityStage{}, "", errors.New("studio assessment revision has no authored stage")
+		}
+		var target ActivityStage
+		var expectedKind string
+		switch revisionStage.Kind {
+		case StageRevise:
+			assessmentIndex := -1
+			for index := revisionStageIndex + 1; index < len(attempt.Definition.Stages); index++ {
+				if attempt.Definition.Stages[index].Kind == StageAssess {
+					assessmentIndex = index
+					target = attempt.Definition.Stages[index]
+					break
+				}
+			}
+			if assessmentIndex < 0 || attempt.Status != AttemptActive ||
+				attempt.CurrentStageIndex <= revisionStageIndex || attempt.CurrentStageIndex > assessmentIndex {
+				return ActivityStage{}, "", errors.New("studio blind assessment is not available at the current stage")
+			}
+			artifact, err := s.Store.Artifact(revision.ArtifactID)
+			if err != nil {
+				return ActivityStage{}, "", err
+			}
+			if artifact.Artifact.CurrentRevisionID != revision.ID {
+				return ActivityStage{}, "", errors.New("studio blind assessment requires the current revision")
+			}
+			expectedKind = assessmentKindStudioBlind
+		case StageTransfer:
+			target = revisionStage
+			expectedKind = assessmentKindStudioTransfer
+			submissions, err := s.Store.StageSubmissions(attempt.ID)
+			if err != nil {
+				return ActivityStage{}, "", err
+			}
+			submitted := false
+			for _, submission := range submissions {
+				if submission.StageID == target.ID && submission.ArtifactRevisionID == revision.ID {
+					submitted = true
+					break
+				}
+			}
+			if !submitted {
+				return ActivityStage{}, "", errors.New("studio transfer must be submitted before assessment")
+			}
+		default:
+			return ActivityStage{}, "", fmt.Errorf("studio revision stage %q cannot be assessed", revisionStage.ID)
+		}
+		if requestedKind != "" && requestedKind != expectedKind {
+			return ActivityStage{}, "", fmt.Errorf("studio stage %q requires assessment kind %q", target.ID, expectedKind)
+		}
+		if !allowExisting {
+			jobs, err := s.Store.AssessmentJobs(attempt.LearnerID)
+			if err != nil {
+				return ActivityStage{}, "", err
+			}
+			for _, job := range jobs {
+				if job.AttemptID == attempt.ID && job.StageID == target.ID &&
+					job.ArtifactRevisionID == revision.ID && job.Status != AssessmentFailed {
+					return ActivityStage{}, "", errors.New("this studio stage already has an assessment job")
+				}
+			}
+		}
+		return target, expectedKind, nil
+	case ActivityReading:
+		if !found {
+			return ActivityStage{}, "", errors.New("reading assessment revision has no authored stage")
+		}
+		expectedKind, err := s.validateReadingAssessmentRequest(attempt, revision.ID, allowExisting)
+		if err != nil {
+			return ActivityStage{}, "", err
+		}
+		if requestedKind != "" && requestedKind != expectedKind {
+			return ActivityStage{}, "", fmt.Errorf("reading stage %q requires assessment kind %q", revisionStage.ID, expectedKind)
+		}
+		return revisionStage, expectedKind, nil
+	default:
+		if requestedKind == "" {
+			requestedKind = assessmentKindFormative
+		}
+		return revisionStage, requestedKind, nil
+	}
+}
+
+func activityStageByID(definition ActivityDefinition, stageID ID) (ActivityStage, int, bool) {
+	for index, stage := range definition.Stages {
+		if stage.ID == stageID {
+			return stage, index, true
+		}
+	}
+	return ActivityStage{ID: stageID}, -1, false
 }
 
 func (s Service) AssessmentJobs(learnerID ID) ([]AssessmentJob, error) {
