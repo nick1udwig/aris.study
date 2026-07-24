@@ -54,6 +54,8 @@ let lessonBetTipStorageKey = "";
 const imageZoomSteps = [1, 1.35, 1.8, 2.5, 3.25, 4];
 const minimumImageZoom = imageZoomSteps[0];
 const maximumImageZoom = imageZoomSteps.at(-1);
+const interactiveFrameMinHeight = 280;
+const interactiveFrameMaxHeight = 1400;
 let renderRevision = 0;
 const state = createAppState();
 const {
@@ -123,10 +125,15 @@ root.addEventListener("pointercancel", handleReadingPointerCancel);
 root.addEventListener("keyup", handleReadingSelectionKeyUp);
 root.addEventListener("focusin", handleMobileTutorFocus);
 document.addEventListener("selectionchange", handleReadingSelectionChange);
+window.addEventListener("message", handleInteractiveMediaMessage);
 document.addEventListener("keydown", (event) => {
   if (state.chrome.imageViewer && event.key === "Escape") {
     event.preventDefault();
     closeImageViewer();
+    return;
+  }
+  if (event.key === "Escape" && closeExpandedInteractive()) {
+    event.preventDefault();
     return;
   }
   if (event.key !== "Escape") {
@@ -216,6 +223,7 @@ function render() {
   const revision = ++renderRevision;
   const onboardingOpen = onboardingIsOpen();
   document.body.classList.toggle("onboarding-open", onboardingOpen);
+  document.body.classList.remove("interactive-media-open");
   const priorLessonScroller = root.querySelector(".course-stage");
   if (!state.course.resetLessonScroll && priorLessonScroller instanceof HTMLElement) {
     state.course.lessonScrollTop = priorLessonScroller.scrollTop;
@@ -785,6 +793,9 @@ async function handleClick(event) {
     case "open-reference":
       await openReference();
       break;
+    case "toggle-interactive":
+      toggleInteractiveMedia(actionElement);
+      break;
     case "open-image":
       openImageViewer(actionElement);
       break;
@@ -804,6 +815,84 @@ async function handleClick(event) {
       closeImageViewer();
       break;
   }
+}
+
+function handleInteractiveMediaMessage(event) {
+  const message = event.data;
+  if (
+    !message ||
+    typeof message !== "object" ||
+    message.type !== "aris-study:interactive-resize" ||
+    Number(message.version) !== 1
+  ) {
+    return;
+  }
+  const requestedHeight = Number(message.height);
+  if (!Number.isFinite(requestedHeight) || requestedHeight <= 0) {
+    return;
+  }
+  const frame = [...root.querySelectorAll("iframe[data-interactive-frame]")]
+    .find((candidate) => candidate.contentWindow === event.source);
+  if (!(frame instanceof HTMLIFrameElement)) {
+    return;
+  }
+  const height = Math.ceil(clamp(
+    requestedHeight,
+    interactiveFrameMinHeight,
+    interactiveFrameMaxHeight,
+  ));
+  if (frame.style.height !== `${height}px`) {
+    frame.style.height = `${height}px`;
+  }
+  frame.dataset.reportedHeight = String(height);
+}
+
+function toggleInteractiveMedia(element) {
+  const shell = element.closest("[data-interactive-shell]");
+  if (!(shell instanceof HTMLElement)) {
+    return;
+  }
+  if (shell.classList.contains("is-expanded")) {
+    closeExpandedInteractive();
+    return;
+  }
+  closeExpandedInteractive({ restoreFocus: false });
+  shell.classList.add("is-expanded");
+  shell.setAttribute("role", "dialog");
+  shell.setAttribute("aria-modal", "true");
+  document.body.classList.add("interactive-media-open");
+  element.setAttribute("aria-expanded", "true");
+  element.setAttribute("aria-label", element.dataset.collapseLabel || "Close expanded interactive");
+  const text = element.querySelector("[data-interactive-expand-text]");
+  if (text) {
+    text.textContent = "Close";
+  }
+  requestAnimationFrame(() => element.focus({ preventScroll: true }));
+}
+
+function closeExpandedInteractive({ restoreFocus = true } = {}) {
+  const shell = root.querySelector("[data-interactive-shell].is-expanded");
+  if (!(shell instanceof HTMLElement)) {
+    document.body.classList.remove("interactive-media-open");
+    return false;
+  }
+  shell.classList.remove("is-expanded");
+  shell.removeAttribute("role");
+  shell.removeAttribute("aria-modal");
+  document.body.classList.remove("interactive-media-open");
+  const button = shell.querySelector("[data-action='toggle-interactive']");
+  if (button instanceof HTMLButtonElement) {
+    button.setAttribute("aria-expanded", "false");
+    button.setAttribute("aria-label", button.dataset.expandLabel || "Expand interactive");
+    const text = button.querySelector("[data-interactive-expand-text]");
+    if (text) {
+      text.textContent = "Expand";
+    }
+    if (restoreFocus) {
+      requestAnimationFrame(() => button.focus({ preventScroll: true }));
+    }
+  }
+  return true;
 }
 
 function openImageViewer(element) {

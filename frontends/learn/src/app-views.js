@@ -1237,9 +1237,45 @@ export function createAppViews({
       case "audio":
         body = `<div class="audio-media"><span aria-hidden="true">◉</span><audio src="${escapeAttribute(source)}" controls preload="metadata">${escapeHTML(asset.alt || "Audio")}</audio></div>`;
         break;
-      case "interactive":
-        body = `<iframe src="${escapeAttribute(source)}" title="${escapeAttribute(title)}" loading="lazy" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>`;
+      case "interactive": {
+        const preferredHeight = clamp(
+          Math.round(Number(asset.metadata?.preferred_height) || 520),
+          280,
+          1200,
+        );
+        const frameID = `interactive-frame-${safeID(asset.id)}`;
+        body = `
+          <div class="media-interactive-shell" data-interactive-shell>
+            <div class="media-interactive-toolbar">
+              <button
+                class="media-interactive-expand"
+                data-action="toggle-interactive"
+                data-expand-label="Expand interactive: ${escapeAttribute(title)}"
+                data-collapse-label="Close expanded interactive: ${escapeAttribute(title)}"
+                type="button"
+                aria-controls="${escapeAttribute(frameID)}"
+                aria-expanded="false"
+                aria-label="Expand interactive: ${escapeAttribute(title)}"
+              >
+                <span aria-hidden="true">↗</span>
+                <span data-interactive-expand-text>Expand</span>
+              </button>
+            </div>
+            <iframe
+              id="${escapeAttribute(frameID)}"
+              class="media-interactive-frame"
+              data-interactive-frame
+              src="${escapeAttribute(source)}"
+              title="${escapeAttribute(title)}"
+              loading="lazy"
+              sandbox="allow-scripts"
+              referrerpolicy="no-referrer"
+              style="height: ${preferredHeight}px"
+            ></iframe>
+          </div>
+        `;
         break;
+      }
       default:
         return "";
     }

@@ -1,0 +1,72 @@
+{
+  "schema_version": 2,
+  "course_id": "function-explorer-experiment",
+  "release_id": "function-explorer-experiment@0",
+  "scope": [
+    "One synthetic lesson on interpreting a selected function value as the graph point (x, f(x)); no instructional evidence corpus was supplied."
+  ],
+  "target_learner": "An early algebra learner who has seen a coordinate plane and can evaluate simple signed-integer expressions.",
+  "available_modalities": [
+    "tutor text with KaTeX",
+    "touch-, pointer-, slider-, and keyboard-operable sandboxed JavaScript function plots",
+    "static SVG alternatives with text descriptions"
+  ],
+  "tools_required": [
+    "A browser capable of running the learner frontend; no network access is required by the interactive assets."
+  ],
+  "assumed_knowledge": [
+    "Signed-integer arithmetic.",
+    "Horizontal and vertical coordinate axes.",
+    "Ordered pairs.",
+    "Substitution into x, 2x, and x²."
+  ],
+  "grounding_status": {
+    "production_acceptance": "rejected",
+    "reason": "The experiment explicitly replaces real course material with synthetic content, so the mathematical claims have no provided evidence anchors.",
+    "verdict_counts": {
+      "cited": 0,
+      "revise-then-cite": 0,
+      "conflict": 0,
+      "uncited": 3
+    }
+  },
+  "entries": [
+    {
+      "source_anchor": "UNRESOLVED — no instructional corpus supplied; function-explorer-experiment-sol-u-v0.teaching-draft.md, section “Grounding status” records the exception.",
+      "source_atom": "The lesson teaches that a function gives one output per allowed input, that a graph point is ordered as (input, output), and that different inputs may share an output.",
+      "learner_action": "Given a displayed rule and selected input, determine the output and report the point as (x, f(x)).",
+      "disposition": "teach",
+      "source_role": "inferred",
+      "node_id": "function-explorer-input-output-point",
+      "knowledge_point_id": "function-explorer-coordinate",
+      "verdict": "uncited",
+      "escalation": "To make this production-grounded, supply an algebra source that defines a function, establishes graph-coordinate order, and permits many-to-one input-output pairs.",
+      "representation_ledger": [
+        {
+          "relationship": "A selected input determines an output and the graph point (x, f(x)).",
+          "representation": "The reusable functionExplorerHTML renderer instantiated for x, 2x, and x².",
+          "learner_action": "Touch or click the plot, drag the range control, or use arrow keys; inspect the synchronized input, output, calculation, guides, and marker.",
+          "fallback": "A generated labeled SVG for each rule plus complete worked text."
+        },
+        {
+          "relationship": "Coordinate order is horizontal input first and vertical output second.",
+          "representation": "Labeled axes, dashed guides, a high-contrast marker, and a live ordered-pair readout.",
+          "learner_action": "Trace from the selected x position to the marker and across to its height.",
+          "fallback": "The exposition states (x, y) = (x, f(x)); the static SVG repeats the axis labels and point."
+        }
+      ],
+      "terminology_ledger": [
+        {
+          "term": "function",
+          "first_use": "knowledge-point exposition",
+          "classification": "locally defined"
+        },
+        {
+          "term": "ordered pair",
+          "first_use": "learner contract and problems",
+          "classification": "explicitly assumed"
+        }
+      ]
+    }
+  ]
+}

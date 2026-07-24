@@ -1,0 +1,49 @@
+{
+  "schema_version": 4,
+  "canonical_builder": "skills/course-graph-builder",
+  "quality_policy": {
+    "minimum_problems_per_capability": 6,
+    "minimum_review_problems": 2,
+    "strict": true
+  },
+  "releases": [
+    {
+      "course_id": "function-prediction-lab-claude-2-experiment",
+      "release_id": "function-prediction-lab-claude-2-experiment@0",
+      "graph_path": "function-prediction-lab-claude-2-experiment-sol-u-v0.json",
+      "source_map_path": "function-prediction-lab-claude-2-experiment-sol-u-v0.source-map.json",
+      "status": "alpha",
+      "graph_sha256": "5144cd610d409a09f2cc98845c716b406d5f078956a7df79344d2091c7b593bc",
+      "source_map_sha256": "b4cb202f73324f5a7789aebb56d2fd66def3912479dfe1c4c7f71cdae5eae9dd",
+      "media": [
+        {
+          "path": "assets/function-prediction-lab-double.html",
+          "sha256": "a3429ae30a290a3158af877b3478c944ec2572f3f88d81f9450d5dcab2452baa"
+        },
+        {
+          "path": "assets/function-prediction-lab-double.svg",
+          "sha256": "d493e49adc7087ceae7b6154d40d5a486f5bd5e077ff165a0b7d57b6b2717b33"
+        },
+        {
+          "path": "assets/function-prediction-lab-identity.html",
+          "sha256": "8ad94372211355638182dbd5ece81fb33010d78f11f42c0224a316e2f36a7ce4"
+        },
+        {
+          "path": "assets/function-prediction-lab-identity.svg",
+          "sha256": "40c3c59f3f9d9fe74c3d8d293a713af016e2453b00e19d47e49a4164c34f6b15"
+        },
+        {
+          "path": "assets/function-prediction-lab-square.html",
+          "sha256": "e0ed3157e32f27914f7d847f3f1f6e54c441c13db4b8986c6bf071d915d7d456"
+        },
+        {
+          "path": "assets/function-prediction-lab-square.svg",
+          "sha256": "3c61502220b3be1238f4a17898c375d9ac0d4952ee0967fb5696ab1d7c8faadf"
+        }
+      ],
+      "quality_exceptions": [
+        "content-debt:function-prediction-lab-claude-2-experiment:synthetic-course-has-no-instructional-evidence-corpus"
+      ]
+    }
+  ]
+}

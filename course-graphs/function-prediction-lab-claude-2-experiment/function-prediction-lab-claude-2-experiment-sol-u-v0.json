@@ -1,0 +1,444 @@
+{
+  "schema_version": 3,
+  "id": "function-prediction-lab-claude-2-experiment",
+  "release_id": "function-prediction-lab-claude-2-experiment@0",
+  "title": "Function Prediction Lab — Claude 2",
+  "description": "A one-lesson synthetic algebra experiment that asks learners to predict a function output before reusable JavaScript iframe media reveals the point (x, f(x)).",
+  "source": "Synthetic experiment brief supplied 2026-07-23; authored with Agent-First Course Graph Builder (Claude 2); no instructional evidence corpus was provided by design.",
+  "media_assets": [
+    {
+      "id": "function-prediction-lab-identity-fallback",
+      "kind": "image",
+      "src": "assets/function-prediction-lab-identity.svg",
+      "mime_type": "image/svg+xml",
+      "alt": "f(x) = x on labeled input and output axes with the initial point (2, 2) marked.",
+      "caption": "Completed static alternative for the f(x) = x function prediction lab.",
+      "metadata": {
+        "generator": "course-graphs/function-prediction-lab-claude-2-experiment/build-course-graph.mjs",
+        "renderer": "functionPredictionLabFallbackSVG",
+        "renderer_version": 2,
+        "authoring_skill": "agent-first-course-graph-builder-claude-2",
+        "arguments": {
+          "function_name": "f",
+          "rule_label": "x",
+          "x_domain": [
+            -5,
+            5
+          ],
+          "y_range": [
+            -6,
+            6
+          ],
+          "x_step": 1,
+          "initial_x": 2,
+          "curve_color": "#116b75",
+          "point_color": "#c1492e"
+        },
+        "color_dependency": "none; axes, guides, point label, and readout carry meaning"
+      }
+    },
+    {
+      "id": "function-prediction-lab-identity",
+      "kind": "interactive",
+      "src": "assets/function-prediction-lab-identity.html",
+      "mime_type": "text/html",
+      "alt": "Prediction lab for f of x equals x. Choose an integer input from negative five through five, predict its output, and reveal the labeled point.",
+      "fallback_asset_id": "function-prediction-lab-identity-fallback",
+      "metadata": {
+        "interaction": [
+          "touch-plot",
+          "pointer-drag",
+          "range-slider",
+          "keyboard-arrows",
+          "prediction-input",
+          "check-reveal"
+        ],
+        "generator": "course-graphs/function-prediction-lab-claude-2-experiment/build-course-graph.mjs",
+        "renderer": "functionPredictionLabHTML",
+        "renderer_version": 1,
+        "authoring_skill": "agent-first-course-graph-builder-claude-2",
+        "interaction_model": "predict-then-reveal",
+        "evaluator_source": "(x) => x",
+        "arguments": {
+          "function_name": "f",
+          "rule_label": "x",
+          "x_domain": [
+            -5,
+            5
+          ],
+          "y_range": [
+            -6,
+            6
+          ],
+          "x_step": 1,
+          "initial_x": 2,
+          "curve_color": "#116b75",
+          "point_color": "#c1492e"
+        },
+        "network_required": false,
+        "preferred_height": 680,
+        "resize_protocol": "aris-study:interactive-resize@1",
+        "mobile_ready": true,
+        "expandable": true
+      }
+    },
+    {
+      "id": "function-prediction-lab-double-fallback",
+      "kind": "image",
+      "src": "assets/function-prediction-lab-double.svg",
+      "mime_type": "image/svg+xml",
+      "alt": "f(x) = 2x on labeled input and output axes with the initial point (−2, −4) marked.",
+      "caption": "Completed static alternative for the f(x) = 2x function prediction lab.",
+      "metadata": {
+        "generator": "course-graphs/function-prediction-lab-claude-2-experiment/build-course-graph.mjs",
+        "renderer": "functionPredictionLabFallbackSVG",
+        "renderer_version": 2,
+        "authoring_skill": "agent-first-course-graph-builder-claude-2",
+        "arguments": {
+          "function_name": "f",
+          "rule_label": "2x",
+          "x_domain": [
+            -5,
+            5
+          ],
+          "y_range": [
+            -10,
+            10
+          ],
+          "x_step": 1,
+          "initial_x": -2,
+          "curve_color": "#5b4b9a",
+          "point_color": "#c1492e"
+        },
+        "color_dependency": "none; axes, guides, point label, and readout carry meaning"
+      }
+    },
+    {
+      "id": "function-prediction-lab-double",
+      "kind": "interactive",
+      "src": "assets/function-prediction-lab-double.html",
+      "mime_type": "text/html",
+      "alt": "Prediction lab for f of x equals two x. Choose an integer input from negative five through five, predict its output, and reveal the labeled point.",
+      "fallback_asset_id": "function-prediction-lab-double-fallback",
+      "metadata": {
+        "interaction": [
+          "touch-plot",
+          "pointer-drag",
+          "range-slider",
+          "keyboard-arrows",
+          "prediction-input",
+          "check-reveal"
+        ],
+        "generator": "course-graphs/function-prediction-lab-claude-2-experiment/build-course-graph.mjs",
+        "renderer": "functionPredictionLabHTML",
+        "renderer_version": 1,
+        "authoring_skill": "agent-first-course-graph-builder-claude-2",
+        "interaction_model": "predict-then-reveal",
+        "evaluator_source": "(x) => 2 * x",
+        "arguments": {
+          "function_name": "f",
+          "rule_label": "2x",
+          "x_domain": [
+            -5,
+            5
+          ],
+          "y_range": [
+            -10,
+            10
+          ],
+          "x_step": 1,
+          "initial_x": -2,
+          "curve_color": "#5b4b9a",
+          "point_color": "#c1492e"
+        },
+        "network_required": false,
+        "preferred_height": 680,
+        "resize_protocol": "aris-study:interactive-resize@1",
+        "mobile_ready": true,
+        "expandable": true
+      }
+    },
+    {
+      "id": "function-prediction-lab-square-fallback",
+      "kind": "image",
+      "src": "assets/function-prediction-lab-square.svg",
+      "mime_type": "image/svg+xml",
+      "alt": "f(x) = x² on labeled input and output axes with the initial point (−3, 9) marked.",
+      "caption": "Completed static alternative for the f(x) = x² function prediction lab.",
+      "metadata": {
+        "generator": "course-graphs/function-prediction-lab-claude-2-experiment/build-course-graph.mjs",
+        "renderer": "functionPredictionLabFallbackSVG",
+        "renderer_version": 2,
+        "authoring_skill": "agent-first-course-graph-builder-claude-2",
+        "arguments": {
+          "function_name": "f",
+          "rule_label": "x²",
+          "x_domain": [
+            -5,
+            5
+          ],
+          "y_range": [
+            -2,
+            26
+          ],
+          "x_step": 1,
+          "initial_x": -3,
+          "curve_color": "#9b5b16",
+          "point_color": "#9d2742"
+        },
+        "color_dependency": "none; axes, guides, point label, and readout carry meaning"
+      }
+    },
+    {
+      "id": "function-prediction-lab-square",
+      "kind": "interactive",
+      "src": "assets/function-prediction-lab-square.html",
+      "mime_type": "text/html",
+      "alt": "Prediction lab for f of x equals x squared. Choose an integer input from negative five through five, predict its output, and reveal the labeled point.",
+      "fallback_asset_id": "function-prediction-lab-square-fallback",
+      "metadata": {
+        "interaction": [
+          "touch-plot",
+          "pointer-drag",
+          "range-slider",
+          "keyboard-arrows",
+          "prediction-input",
+          "check-reveal"
+        ],
+        "generator": "course-graphs/function-prediction-lab-claude-2-experiment/build-course-graph.mjs",
+        "renderer": "functionPredictionLabHTML",
+        "renderer_version": 1,
+        "authoring_skill": "agent-first-course-graph-builder-claude-2",
+        "interaction_model": "predict-then-reveal",
+        "evaluator_source": "(x) => x * x",
+        "arguments": {
+          "function_name": "f",
+          "rule_label": "x²",
+          "x_domain": [
+            -5,
+            5
+          ],
+          "y_range": [
+            -2,
+            26
+          ],
+          "x_step": 1,
+          "initial_x": -3,
+          "curve_color": "#9b5b16",
+          "point_color": "#9d2742"
+        },
+        "network_required": false,
+        "preferred_height": 680,
+        "resize_protocol": "aris-study:interactive-resize@1",
+        "mobile_ready": true,
+        "expandable": true
+      }
+    }
+  ],
+  "capabilities": [
+    {
+      "ref": {
+        "course_id": "function-prediction-lab-claude-2-experiment",
+        "release_id": "function-prediction-lab-claude-2-experiment@0",
+        "capability_id": "function-prediction-lab-coordinate"
+      },
+      "type": "knowledge_point",
+      "title": "Verify the predicted function point",
+      "description": "Given a displayed rule and selected input, predict the output, check it against the graph, and report the point with input first and output second.",
+      "rollup_node": {
+        "course_id": "function-prediction-lab-claude-2-experiment",
+        "node_id": "function-prediction-lab-input-output-point"
+      },
+      "criteria": [
+        {
+          "id": "predict-output",
+          "title": "Predict the selected output",
+          "description": "Correctly predicts the displayed function's output while keeping the selected input fixed.",
+          "minimum_score": 0.7
+        },
+        {
+          "id": "coordinate-order",
+          "title": "Report input before output",
+          "description": "Reports the graph point as (input, output) and explains which coordinate records each value.",
+          "minimum_score": 0.7
+        }
+      ],
+      "evidence_policy": {
+        "minimum_ready_observations": 2,
+        "minimum_independent_confirmations": 1,
+        "minimum_acquisition": 0.7,
+        "minimum_confidence": 0.5,
+        "minimum_retention": 0.65,
+        "minimum_transfer": 0.75,
+        "minimum_fluency": 0.7
+      }
+    }
+  ],
+  "capability_edges": [],
+  "activities": [
+    {
+      "id": "lesson:function-prediction-lab-claude-2-experiment:function-prediction-lab-input-output-point",
+      "version": "function-prediction-lab-claude-2-experiment@0",
+      "kind": "lesson",
+      "title": "The Predicted Function Point",
+      "instructions": "Choose inputs, predict their outputs, and use each reveal to connect a rule with one point on its graph.",
+      "course_id": "function-prediction-lab-claude-2-experiment",
+      "release_id": "function-prediction-lab-claude-2-experiment@0",
+      "node_id": "function-prediction-lab-input-output-point",
+      "capability_targets": [
+        {
+          "course_id": "function-prediction-lab-claude-2-experiment",
+          "release_id": "function-prediction-lab-claude-2-experiment@0",
+          "capability_id": "function-prediction-lab-coordinate"
+        }
+      ],
+      "stages": [
+        {
+          "id": "predict-reveal-and-practice",
+          "kind": "attempt",
+          "title": "Predict, reveal, then interpret fresh points",
+          "instructions": "Use the three prediction labs before completing fresh input-output and coordinate tasks.",
+          "estimated_minutes": 14,
+          "novelty": "acquisition",
+          "evidence_context": "scaffolded_practice",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 14
+    }
+  ],
+  "nodes": [
+    {
+      "id": "function-prediction-lab-input-output-point",
+      "title": "The Predicted Function Point",
+      "summary": "Predict a selected output, check it against the rule and graph, and read the revealed point as (x, f(x)).",
+      "knowledge_points": [
+        {
+          "id": "function-prediction-lab-coordinate",
+          "title": "Verify the predicted function point",
+          "exposition": "A **function** gives one output for each allowed input. We write that output as $f(x)$. A point on its graph records input first and output second:\n\n$$(x,y)=(x,f(x)).$$\n\nUse the attached prediction lab for $f(x)=x$. Choose $x=3$, predict $3$, and check. The lab reveals $f(3)=3$, guides from both axes, and the point $(3,3)$. Next choose the input −2; the old result clears because a new input needs a new prediction. Predict an output of −2 and check again.\n\nThe horizontal coordinate records the input you chose. The rule produces the vertical coordinate. If a prediction misses, keep the selected input fixed and reevaluate the rule; changing the input would answer a different question.",
+          "example": "For $f(x)=2x$, choose $x=-2$ in the attached lab and predict $-4$ before checking. The reveal confirms $f(-2)=2(-2)=-4$ and the point $(-2,-4)$. If you predicted $2$, keep $x=-2$ fixed and apply the entire rule again; changing the input would answer a different question.",
+          "examples": [
+            "For $f(x)=2x$, choose $x=-2$ in the attached lab and predict $-4$ before checking. The reveal confirms $f(-2)=2(-2)=-4$ and the point $(-2,-4)$. If you predicted $2$, keep $x=-2$ fixed and apply the entire rule again; changing the input would answer a different question.",
+            "For $f(x)=x^2$, predict and check at $x=-3$, then at $x=3$. The calculations $f(-3)=(-3)^2=9$ and $f(3)=3^2=9$ reveal $(-3,9)$ and $(3,9)$. Two inputs may share an output; each individual input still has exactly one output."
+          ],
+          "problems": [
+            {
+              "id": "function-prediction-lab-calculate-coordinate",
+              "type": "written",
+              "prompt": "The function is $f(x)=4x$, and the selected input is $x=-2$. Predict $f(-2)$ and write the corresponding graph point as an ordered pair.",
+              "rubric": "The response must calculate the output as $-8$ and report $(-2,-8)$ with input first. Equivalent notation and a correct supporting calculation are acceptable.",
+              "sample_answer": "$f(-2)=4(-2)=-8$, so the point is $(-2,-8)$.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "function-prediction-lab-diagnose-coordinate-order",
+              "type": "multiple_choice",
+              "prompt": "For $f(x)=x-3$, selecting $x=5$ gives output $f(5)=2$. Which ordered pair is the point on the function graph?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "$(2,5)$"
+                },
+                {
+                  "id": "B",
+                  "text": "$(5,2)$"
+                },
+                {
+                  "id": "C",
+                  "text": "$(5,8)$"
+                },
+                {
+                  "id": "D",
+                  "text": "$(-5,2)$"
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "Choice B is the only point that puts selected input $5$ first and output $2$ second.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "function-prediction-lab-translate-readout",
+              "type": "written",
+              "prompt": "A checked prediction lab reports $g(-4)=4$. State the plotted ordered pair and identify which coordinate records the input.",
+              "rubric": "The response must give $(-4,4)$ and identify the first coordinate, $-4$, as the input. It may also identify $4$ as the output.",
+              "sample_answer": "The point is $(-4,4)$. Its first coordinate, $-4$, records the selected input.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "function-prediction-lab-compare-shared-output",
+              "type": "written",
+              "prompt": "For $h(x)=x^2$, predict and report the two graph points selected by $x=-5$ and $x=5$. Then state what the points share.",
+              "rubric": "The response must give $(-5,25)$ and $(5,25)$ and state that both points share output, or second coordinate, $25$, while their inputs differ.",
+              "sample_answer": "$h(-5)=25$ and $h(5)=25$, so the points are $(-5,25)$ and $(5,25)$. They share output $25$.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "function-prediction-lab-read-marker-review",
+              "type": "written",
+              "prompt": "A point on the graph of a function $f$ is marked at $(6,-1)$. State the selected input, the corresponding output, and the function-value statement in the form $f(\\_)=\\_$.",
+              "rubric": "The response must identify input $6$, output $-1$, and write $f(6)=-1$. Equivalent wording is acceptable.",
+              "sample_answer": "The selected input is $6$, the output is $-1$, and $f(6)=-1$.",
+              "reserved_for_review": true
+            },
+            {
+              "id": "function-prediction-lab-repair-reversed-point-review",
+              "type": "written",
+              "prompt": "For $p(x)=3-x$, the selected input is $x=7$. Calculate the output and correct graph point, then explain why the proposed point $(-4,7)$ is reversed.",
+              "rubric": "The response must calculate $p(7)=-4$, report $(7,-4)$, and explain that $(-4,7)$ incorrectly places output before input.",
+              "sample_answer": "$p(7)=3-7=-4$, so the point is $(7,-4)$. The proposal puts output $-4$ before input $7$.",
+              "reserved_for_review": true
+            }
+          ],
+          "media": [
+            {
+              "asset_id": "function-prediction-lab-identity",
+              "role": "interactive exposition",
+              "caption": "Choose an input, predict its output, then reveal the guides and point. Try one correct and one deliberately incorrect prediction.",
+              "presentation": "wide"
+            }
+          ],
+          "example_media": [
+            {
+              "example_index": 0,
+              "media": [
+                {
+                  "asset_id": "function-prediction-lab-double",
+                  "role": "worked interactive example",
+                  "caption": "Keep the input at −2, predict −4, and reveal why the rule 2x places the point at (−2, −4).",
+                  "presentation": "wide"
+                }
+              ]
+            },
+            {
+              "example_index": 1,
+              "media": [
+                {
+                  "asset_id": "function-prediction-lab-square",
+                  "role": "worked interactive boundary example",
+                  "caption": "Predict at −3 and 3 separately. Both reveals reach output 9 even though the inputs differ.",
+                  "presentation": "wide"
+                }
+              ]
+            }
+          ],
+          "key_prerequisites": []
+        }
+      ],
+      "tags": [
+        "course-orientation",
+        "algebra",
+        "functions",
+        "interactive"
+      ]
+    }
+  ]
+}

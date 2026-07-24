@@ -1,0 +1,429 @@
+{
+  "schema_version": 3,
+  "id": "function-explorer-experiment",
+  "release_id": "function-explorer-experiment@0",
+  "title": "Function Explorer",
+  "description": "A one-lesson synthetic algebra experiment that connects a selected input, its function output, and the point (x, f(x)) through reusable JavaScript iframe media.",
+  "source": "Synthetic experiment brief supplied 2026-07-23; no instructional evidence corpus was provided by design.",
+  "media_assets": [
+    {
+      "id": "function-explorer-identity-fallback",
+      "kind": "image",
+      "src": "assets/function-explorer-identity.svg",
+      "mime_type": "image/svg+xml",
+      "alt": "f(x) = x on labeled input and output axes with the initial point (2, 2) marked.",
+      "caption": "Static alternative for the f(x) = x function explorer.",
+      "metadata": {
+        "generator": "course-graphs/function-explorer-experiment/build-course-graph.mjs",
+        "renderer": "functionExplorerFallbackSVG",
+        "renderer_version": 1,
+        "arguments": {
+          "function_name": "f",
+          "rule_label": "x",
+          "x_domain": [
+            -5,
+            5
+          ],
+          "y_range": [
+            -6,
+            6
+          ],
+          "x_step": 1,
+          "initial_x": 2,
+          "curve_color": "#116b75",
+          "point_color": "#c1492e"
+        },
+        "color_dependency": "none; axes, guides, point label, and readout carry meaning"
+      }
+    },
+    {
+      "id": "function-explorer-identity",
+      "kind": "interactive",
+      "src": "assets/function-explorer-identity.html",
+      "mime_type": "text/html",
+      "alt": "Interactive graph of f of x equals x. Choose an integer input from negative five through five to move a labeled point on the line.",
+      "fallback_asset_id": "function-explorer-identity-fallback",
+      "metadata": {
+        "interaction": [
+          "touch-plot",
+          "pointer-drag",
+          "range-slider",
+          "keyboard-arrows"
+        ],
+        "generator": "course-graphs/function-explorer-experiment/build-course-graph.mjs",
+        "renderer": "functionExplorerHTML",
+        "renderer_version": 3,
+        "evaluator_source": "(x) => x",
+        "arguments": {
+          "function_name": "f",
+          "rule_label": "x",
+          "x_domain": [
+            -5,
+            5
+          ],
+          "y_range": [
+            -6,
+            6
+          ],
+          "x_step": 1,
+          "initial_x": 2,
+          "curve_color": "#116b75",
+          "point_color": "#c1492e"
+        },
+        "network_required": false,
+        "preferred_height": 560,
+        "resize_protocol": "aris-study:interactive-resize@1",
+        "mobile_ready": true,
+        "expandable": true
+      }
+    },
+    {
+      "id": "function-explorer-double-fallback",
+      "kind": "image",
+      "src": "assets/function-explorer-double.svg",
+      "mime_type": "image/svg+xml",
+      "alt": "f(x) = 2x on labeled input and output axes with the initial point (−2, −4) marked.",
+      "caption": "Static alternative for the f(x) = 2x function explorer.",
+      "metadata": {
+        "generator": "course-graphs/function-explorer-experiment/build-course-graph.mjs",
+        "renderer": "functionExplorerFallbackSVG",
+        "renderer_version": 1,
+        "arguments": {
+          "function_name": "f",
+          "rule_label": "2x",
+          "x_domain": [
+            -5,
+            5
+          ],
+          "y_range": [
+            -10,
+            10
+          ],
+          "x_step": 1,
+          "initial_x": -2,
+          "curve_color": "#5b4b9a",
+          "point_color": "#c1492e"
+        },
+        "color_dependency": "none; axes, guides, point label, and readout carry meaning"
+      }
+    },
+    {
+      "id": "function-explorer-double",
+      "kind": "interactive",
+      "src": "assets/function-explorer-double.html",
+      "mime_type": "text/html",
+      "alt": "Interactive graph of f of x equals two x. Choose an integer input from negative five through five to move a labeled point on the line.",
+      "fallback_asset_id": "function-explorer-double-fallback",
+      "metadata": {
+        "interaction": [
+          "touch-plot",
+          "pointer-drag",
+          "range-slider",
+          "keyboard-arrows"
+        ],
+        "generator": "course-graphs/function-explorer-experiment/build-course-graph.mjs",
+        "renderer": "functionExplorerHTML",
+        "renderer_version": 3,
+        "evaluator_source": "(x) => 2 * x",
+        "arguments": {
+          "function_name": "f",
+          "rule_label": "2x",
+          "x_domain": [
+            -5,
+            5
+          ],
+          "y_range": [
+            -10,
+            10
+          ],
+          "x_step": 1,
+          "initial_x": -2,
+          "curve_color": "#5b4b9a",
+          "point_color": "#c1492e"
+        },
+        "network_required": false,
+        "preferred_height": 560,
+        "resize_protocol": "aris-study:interactive-resize@1",
+        "mobile_ready": true,
+        "expandable": true
+      }
+    },
+    {
+      "id": "function-explorer-square-fallback",
+      "kind": "image",
+      "src": "assets/function-explorer-square.svg",
+      "mime_type": "image/svg+xml",
+      "alt": "f(x) = x² on labeled input and output axes with the initial point (−3, 9) marked.",
+      "caption": "Static alternative for the f(x) = x² function explorer.",
+      "metadata": {
+        "generator": "course-graphs/function-explorer-experiment/build-course-graph.mjs",
+        "renderer": "functionExplorerFallbackSVG",
+        "renderer_version": 1,
+        "arguments": {
+          "function_name": "f",
+          "rule_label": "x²",
+          "x_domain": [
+            -5,
+            5
+          ],
+          "y_range": [
+            -2,
+            26
+          ],
+          "x_step": 1,
+          "initial_x": -3,
+          "curve_color": "#9b5b16",
+          "point_color": "#9d2742"
+        },
+        "color_dependency": "none; axes, guides, point label, and readout carry meaning"
+      }
+    },
+    {
+      "id": "function-explorer-square",
+      "kind": "interactive",
+      "src": "assets/function-explorer-square.html",
+      "mime_type": "text/html",
+      "alt": "Interactive graph of f of x equals x squared. Choose an integer input from negative five through five to move a labeled point on the parabola.",
+      "fallback_asset_id": "function-explorer-square-fallback",
+      "metadata": {
+        "interaction": [
+          "touch-plot",
+          "pointer-drag",
+          "range-slider",
+          "keyboard-arrows"
+        ],
+        "generator": "course-graphs/function-explorer-experiment/build-course-graph.mjs",
+        "renderer": "functionExplorerHTML",
+        "renderer_version": 3,
+        "evaluator_source": "(x) => x * x",
+        "arguments": {
+          "function_name": "f",
+          "rule_label": "x²",
+          "x_domain": [
+            -5,
+            5
+          ],
+          "y_range": [
+            -2,
+            26
+          ],
+          "x_step": 1,
+          "initial_x": -3,
+          "curve_color": "#9b5b16",
+          "point_color": "#9d2742"
+        },
+        "network_required": false,
+        "preferred_height": 560,
+        "resize_protocol": "aris-study:interactive-resize@1",
+        "mobile_ready": true,
+        "expandable": true
+      }
+    }
+  ],
+  "capabilities": [
+    {
+      "ref": {
+        "course_id": "function-explorer-experiment",
+        "release_id": "function-explorer-experiment@0",
+        "capability_id": "function-explorer-coordinate"
+      },
+      "type": "knowledge_point",
+      "title": "Interpret the selected function point",
+      "description": "Given a displayed function rule and a selected input, determine the output and report the graph point with input first and output second.",
+      "rollup_node": {
+        "course_id": "function-explorer-experiment",
+        "node_id": "function-explorer-input-output-point"
+      },
+      "criteria": [
+        {
+          "id": "evaluate-output",
+          "title": "Determine the selected output",
+          "description": "Correctly evaluates or reads the displayed function at the selected input.",
+          "minimum_score": 0.7
+        },
+        {
+          "id": "coordinate-order",
+          "title": "Report input before output",
+          "description": "Reports the graph point as (input, output) and explains which coordinate records each value.",
+          "minimum_score": 0.7
+        }
+      ],
+      "evidence_policy": {
+        "minimum_ready_observations": 2,
+        "minimum_independent_confirmations": 1,
+        "minimum_acquisition": 0.7,
+        "minimum_confidence": 0.5,
+        "minimum_retention": 0.65,
+        "minimum_transfer": 0.75,
+        "minimum_fluency": 0.7
+      }
+    }
+  ],
+  "capability_edges": [],
+  "activities": [
+    {
+      "id": "lesson:function-explorer-experiment:function-explorer-input-output-point",
+      "version": "function-explorer-experiment@0",
+      "kind": "lesson",
+      "title": "The Selected Function Point",
+      "instructions": "Choose inputs, determine their outputs, and connect each pair to one point on a function graph.",
+      "course_id": "function-explorer-experiment",
+      "release_id": "function-explorer-experiment@0",
+      "node_id": "function-explorer-input-output-point",
+      "capability_targets": [
+        {
+          "course_id": "function-explorer-experiment",
+          "release_id": "function-explorer-experiment@0",
+          "capability_id": "function-explorer-coordinate"
+        }
+      ],
+      "stages": [
+        {
+          "id": "explore-and-practice",
+          "kind": "attempt",
+          "title": "Explore a function, then interpret fresh points",
+          "instructions": "Manipulate the explorers before completing fresh input-output and coordinate tasks.",
+          "estimated_minutes": 14,
+          "novelty": "acquisition",
+          "evidence_context": "scaffolded_practice",
+          "required": true
+        }
+      ],
+      "support": {
+        "max_assistance_level": 3,
+        "allowed_kinds": [
+          "hint",
+          "explanation",
+          "example"
+        ]
+      },
+      "estimated_minutes": 14
+    }
+  ],
+  "nodes": [
+    {
+      "id": "function-explorer-input-output-point",
+      "title": "The Selected Function Point",
+      "summary": "Choose an input, determine its output, and read the resulting graph point as (x, f(x)).",
+      "knowledge_points": [
+        {
+          "id": "function-explorer-coordinate",
+          "title": "Interpret the selected function point",
+          "exposition": "Move the input and watch the selected $x$-value, the rule, the output $f(x)$, and one point on the graph stay synchronized.\n\nA **function** gives one output for each allowed input. We write that output as $f(x)$. On its graph, the input goes first along the horizontal axis and the output goes second along the vertical axis:\n\n$$(x,y)=(x,f(x)).$$\n\nUse the attached explorer for $f(x)=x$. Select $x=3$: the rule returns $f(3)=3$, so the point is $(3,3)$. Select $x=-2$: now $f(-2)=-2$, so the point is $(-2,-2)$. The tempting mistake is to read the marker's height first. Keep the order attached to the axes: horizontal input first, vertical output second.",
+          "example": "For $f(x)=2x$, select $x=-2$ in the attached explorer. The rule gives $f(-2)=2(-2)=-4$, so the marker belongs at $(-2,-4)$. The first coordinate remains the selected input even though the rule changed the output.",
+          "examples": [
+            "For $f(x)=2x$, select $x=-2$ in the attached explorer. The rule gives $f(-2)=2(-2)=-4$, so the marker belongs at $(-2,-4)$. The first coordinate remains the selected input even though the rule changed the output.",
+            "For $f(x)=x^2$, compare $x=-3$ and $x=3$ in the attached explorer. The calculations $f(-3)=(-3)^2=9$ and $f(3)=3^2=9$ give the points $(-3,9)$ and $(3,9)$. Two inputs may share an output; each input still has exactly one output."
+          ],
+          "problems": [
+            {
+              "id": "function-explorer-calculate-coordinate",
+              "type": "written",
+              "prompt": "The function is $f(x)=3x$, and the selected input is $x=-2$. Calculate $f(-2)$ and write the corresponding graph point as an ordered pair.",
+              "rubric": "The response must calculate the output as $-6$ and report the ordered pair $(-2,-6)$ with input first. Equivalent notation and a correct supporting calculation are acceptable.",
+              "sample_answer": "$f(-2)=3(-2)=-6$, so the point is $(-2,-6)$.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "function-explorer-diagnose-coordinate-order",
+              "type": "multiple_choice",
+              "prompt": "For $f(x)=x+4$, selecting $x=-1$ gives output $f(-1)=3$. Which ordered pair is the point on the function graph?",
+              "choices": [
+                {
+                  "id": "A",
+                  "text": "$(3,-1)$"
+                },
+                {
+                  "id": "B",
+                  "text": "$(-1,3)$"
+                },
+                {
+                  "id": "C",
+                  "text": "$(-1,-5)$"
+                },
+                {
+                  "id": "D",
+                  "text": "$(1,3)$"
+                }
+              ],
+              "correct_answer": "B",
+              "rubric": "Choice B is the only point that puts the selected input $-1$ first and its output $3$ second.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "function-explorer-translate-readout",
+              "type": "written",
+              "prompt": "An explorer for $f(x)=-x$ displays selected input $x=4$ and output $f(x)=-4$. State the plotted ordered pair and identify which coordinate records the input.",
+              "rubric": "The response must give $(4,-4)$ and identify the first coordinate, $4$, as the input. It may also identify $-4$ as the output.",
+              "sample_answer": "The point is $(4,-4)$. Its first coordinate, $4$, records the selected input.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "function-explorer-compare-shared-output",
+              "type": "written",
+              "prompt": "For $f(x)=x^2$, calculate and report the two graph points selected by $x=-4$ and $x=4$. Then state what the two points share.",
+              "rubric": "The response must give $(-4,16)$ and $(4,16)$ and state that both points share output, or second coordinate, $16$, while their inputs differ.",
+              "sample_answer": "$f(-4)=16$ and $f(4)=16$, so the points are $(-4,16)$ and $(4,16)$. They share the output $16$.",
+              "reserved_for_review": false
+            },
+            {
+              "id": "function-explorer-read-marker-review",
+              "type": "written",
+              "prompt": "A point on the graph of a function $f$ is marked at $(-3,7)$. State the selected input, the corresponding output, and the function-value statement in the form $f(\\_)=\\_$.",
+              "rubric": "The response must identify input $-3$, output $7$, and write $f(-3)=7$. Equivalent wording is acceptable.",
+              "sample_answer": "The selected input is $-3$, the output is $7$, and $f(-3)=7$.",
+              "reserved_for_review": true
+            },
+            {
+              "id": "function-explorer-repair-reversed-point-review",
+              "type": "written",
+              "prompt": "For $g(x)=2-x$, the selected input is $x=5$. Calculate the output and the correct graph point, then explain why the proposed point $(-3,5)$ is reversed.",
+              "rubric": "The response must calculate $g(5)=-3$, report $(5,-3)$, and explain that $(-3,5)$ incorrectly places the output before the input.",
+              "sample_answer": "$g(5)=2-5=-3$, so the point is $(5,-3)$. The proposed point puts output $-3$ first and input $5$ second.",
+              "reserved_for_review": true
+            }
+          ],
+          "media": [
+            {
+              "asset_id": "function-explorer-identity",
+              "role": "interactive exposition",
+              "caption": "Choose several inputs. Trace from each horizontal input to the marker, then across to its vertical output.",
+              "presentation": "wide"
+            }
+          ],
+          "example_media": [
+            {
+              "example_index": 0,
+              "media": [
+                {
+                  "asset_id": "function-explorer-double",
+                  "role": "worked interactive example",
+                  "caption": "Keep the selected input at −2 and verify that the rule 2x places the marker at (−2, −4).",
+                  "presentation": "wide"
+                }
+              ]
+            },
+            {
+              "example_index": 1,
+              "media": [
+                {
+                  "asset_id": "function-explorer-square",
+                  "role": "worked interactive boundary example",
+                  "caption": "Compare −3 and 3. The inputs differ, but both markers reach output 9.",
+                  "presentation": "wide"
+                }
+              ]
+            }
+          ],
+          "key_prerequisites": []
+        }
+      ],
+      "tags": [
+        "course-orientation",
+        "algebra",
+        "functions",
+        "interactive"
+      ]
+    }
+  ]
+}

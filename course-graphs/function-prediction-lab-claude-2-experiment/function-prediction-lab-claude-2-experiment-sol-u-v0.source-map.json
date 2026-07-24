@@ -1,0 +1,74 @@
+{
+  "schema_version": 2,
+  "course_id": "function-prediction-lab-claude-2-experiment",
+  "release_id": "function-prediction-lab-claude-2-experiment@0",
+  "authoring_skill": "skills/agent-first-course-graph-builder-claude-2",
+  "controlled_experiment": "Preserves the first function course's learner, mathematical scope, three configured rules, one-node shape, and assessment coverage while changing the interaction grammar to predict-then-reveal.",
+  "scope": [
+    "One synthetic lesson on predicting and interpreting a selected function value as the graph point (x, f(x)); no instructional evidence corpus was supplied."
+  ],
+  "target_learner": "An early algebra learner who has seen a coordinate plane and can evaluate simple signed-integer expressions.",
+  "available_modalities": [
+    "tutor text with KaTeX",
+    "touch-, pointer-, slider-, keyboard-, and input/button-operable predict-then-reveal JavaScript function labs",
+    "static SVG alternatives with text descriptions"
+  ],
+  "tools_required": [
+    "A browser capable of running the learner frontend; no network access is required by the interactive assets."
+  ],
+  "assumed_knowledge": [
+    "Signed-integer arithmetic.",
+    "Horizontal and vertical coordinate axes.",
+    "Ordered pairs.",
+    "Substitution into x, 2x, and x²."
+  ],
+  "grounding_status": {
+    "production_acceptance": "rejected",
+    "reason": "The experiment explicitly replaces real course material with synthetic content, so the mathematical claims have no provided evidence anchors.",
+    "verdict_counts": {
+      "cited": 0,
+      "revise-then-cite": 0,
+      "conflict": 0,
+      "uncited": 3
+    }
+  },
+  "entries": [
+    {
+      "source_anchor": "UNRESOLVED — no instructional corpus supplied; function-prediction-lab-claude-2-experiment-sol-u-v0.teaching-draft.md, section “Grounding status” records the exception.",
+      "source_atom": "The lesson teaches that a function gives one output per allowed input, that a graph point is ordered as (input, output), and that different inputs may share an output.",
+      "learner_action": "Given a displayed rule and selected input, predict the output, check it against the graph, and report the point as (x, f(x)).",
+      "disposition": "teach",
+      "source_role": "inferred",
+      "node_id": "function-prediction-lab-input-output-point",
+      "knowledge_point_id": "function-prediction-lab-coordinate",
+      "verdict": "uncited",
+      "escalation": "To make this production-grounded, supply an algebra source that defines a function, establishes graph-coordinate order, and permits many-to-one input-output pairs.",
+      "representation_ledger": [
+        {
+          "relationship": "A selected input and rule determine an output before the graph reveals the point (x, f(x)).",
+          "representation": "The reusable functionPredictionLabHTML renderer instantiated for x, 2x, and x².",
+          "learner_action": "Choose an input by touch, pointer, range control, or keyboard; enter a predicted output; check it; then compare the reveal.",
+          "fallback": "A generated labeled SVG for each rule plus complete worked text."
+        },
+        {
+          "relationship": "Coordinate order is horizontal input first and vertical output second.",
+          "representation": "Labeled axes, dashed guides, a high-contrast marker, and a live ordered-pair readout.",
+          "learner_action": "After checking a prediction, trace from the selected x position to the revealed marker and across to its height.",
+          "fallback": "The exposition states (x, y) = (x, f(x)); the static SVG repeats the axis labels and point."
+        }
+      ],
+      "terminology_ledger": [
+        {
+          "term": "function",
+          "first_use": "knowledge-point exposition",
+          "classification": "locally defined"
+        },
+        {
+          "term": "ordered pair",
+          "first_use": "learner contract and problems",
+          "classification": "explicitly assumed"
+        }
+      ]
+    }
+  ]
+}
