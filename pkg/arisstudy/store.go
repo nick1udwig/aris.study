@@ -14,7 +14,13 @@ import (
 	"sync"
 )
 
-const defaultCourseRoot = "course-graphs"
+const (
+	// DefaultContentWorkspace is the companion repository containing authored
+	// courses, reading works, source material, and authoring skills.
+	DefaultContentWorkspace = "../courses"
+	DefaultCourseRoot       = DefaultContentWorkspace + "/course-graphs"
+	DefaultGreatWorksRoot   = DefaultContentWorkspace + "/great-works"
+)
 
 type Store struct {
 	Root       string
@@ -38,7 +44,7 @@ type catalogCache struct {
 }
 
 func NewStore(root string) Store {
-	return NewStoreWithCourseRoot(root, defaultCourseRoot)
+	return NewStoreWithCourseRoot(root, DefaultCourseRoot)
 }
 
 func NewStoreWithCourseRoot(root, courseRoot string) Store {
@@ -46,7 +52,7 @@ func NewStoreWithCourseRoot(root, courseRoot string) Store {
 		root = ".aris.study"
 	}
 	if courseRoot == "" {
-		courseRoot = defaultCourseRoot
+		courseRoot = DefaultCourseRoot
 	}
 	return Store{Root: root, CourseRoot: courseRoot, state: &storeState{}, catalog: &catalogCache{}}
 }

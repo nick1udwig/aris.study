@@ -12,6 +12,8 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"aris.study/pkg/arisstudy"
 )
 
 const (
@@ -22,11 +24,11 @@ const (
 )
 
 // devServe keeps Vite running for frontend HMR and restarts the Go backend
-// whenever backend source or a course graph changes.
+// whenever backend source or authored content changes.
 func devServe(serveArgs []string) error {
 	for _, arg := range serveArgs {
 		if arg == "-h" || arg == "--help" {
-			fmt.Println("usage: aris.study dev-serve [serve flags]\n\nruns the learner and graph-viewer development frontends and restarts the Go backend when backend source or course graphs change")
+			fmt.Println("usage: aris.study dev-serve [serve flags]\n\nruns the learner and graph-viewer development frontends and restarts the Go backend when backend source or authored content changes")
 			return nil
 		}
 	}
@@ -81,21 +83,21 @@ func devServe(serveArgs []string) error {
 			backend = nil
 			backendDone = nil
 			if err != nil {
-				fmt.Fprintf(os.Stderr, "backend stopped: %v; waiting for a backend source or course graph change\n", err)
+				fmt.Fprintf(os.Stderr, "backend stopped: %v; waiting for a backend source or authored content change\n", err)
 			} else {
-				fmt.Fprintln(os.Stderr, "backend stopped; waiting for a backend source or course graph change")
+				fmt.Fprintln(os.Stderr, "backend stopped; waiting for a backend source or authored content change")
 			}
 		case <-ticker.C:
 			nextStamp, stampErr := developmentSourceStamp(".", courseRoot, greatWorksRoot)
 			if stampErr != nil {
-				fmt.Fprintf(os.Stderr, "watch backend sources and course graphs: %v\n", stampErr)
+				fmt.Fprintf(os.Stderr, "watch backend sources and authored content: %v\n", stampErr)
 				continue
 			}
 			if nextStamp == stamp {
 				continue
 			}
 			stamp = nextStamp
-			fmt.Fprintln(os.Stderr, "Backend source or course graph changed; restarting backend...")
+			fmt.Fprintln(os.Stderr, "Backend source or authored content changed; restarting backend...")
 			if backend != nil {
 				stopProcessGroup(backend)
 				<-backendDone
@@ -198,7 +200,7 @@ func serveCourseRoot(args []string) string {
 			}
 		}
 	}
-	return "course-graphs"
+	return arisstudy.DefaultCourseRoot
 }
 
 func serveGreatWorksRoot(args []string) string {
@@ -210,7 +212,7 @@ func serveGreatWorksRoot(args []string) string {
 			return args[index+1]
 		}
 	}
-	return "great-works"
+	return arisstudy.DefaultGreatWorksRoot
 }
 
 func developmentSourceStamp(root, courseRoot string, additionalContentRoots ...string) (string, error) {

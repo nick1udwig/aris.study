@@ -33,26 +33,39 @@ test("development script binds the graph viewer to loopback", async () => {
 });
 
 test("resolver rejects repository data and symlink escapes", async (context) => {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), "aris-graph-files-"));
-  context.after(() => fs.rm(root, { recursive: true, force: true }));
-  await fs.mkdir(path.join(root, "course-graphs"));
-  await fs.mkdir(path.join(root, "historical-course-graphs"));
-  await fs.mkdir(path.join(root, ".aris.study"));
-  await fs.writeFile(path.join(root, "course-graphs", "safe.json"), "{}\n");
-  await fs.writeFile(path.join(root, ".aris.study", "users.json"), "{}\n");
-  await fs.symlink(path.join(root, ".aris.study", "users.json"), path.join(root, "course-graphs", "leak.json"));
-  const rootReal = await fs.realpath(root);
+  const workspace = await fs.mkdtemp(path.join(os.tmpdir(), "aris-graph-files-"));
+  context.after(() => fs.rm(workspace, { recursive: true, force: true }));
+  const applicationRoot = path.join(workspace, "aristutor");
+  const contentRoot = path.join(workspace, "courses");
+  const courseRoot = path.join(contentRoot, "course-graphs");
+  const historicalRoot = path.join(contentRoot, "historical-course-graphs");
+  const privateFile = path.join(applicationRoot, ".aris.study", "users.json");
+  await fs.mkdir(courseRoot, { recursive: true });
+  await fs.mkdir(historicalRoot, { recursive: true });
+  await fs.mkdir(path.dirname(privateFile), { recursive: true });
+  await fs.writeFile(path.join(courseRoot, "safe.json"), "{}\n");
+  await fs.writeFile(path.join(historicalRoot, "old.json"), "{}\n");
+  await fs.writeFile(privateFile, "{}\n");
+  await fs.symlink(privateFile, path.join(courseRoot, "leak.json"));
+  const roots = {
+    "course-graphs": courseRoot,
+    "historical-course-graphs": historicalRoot,
+  };
 
   assert.equal(
-    await resolveGraphFile(root, rootReal, "course-graphs/safe.json"),
-    path.join(rootReal, "course-graphs", "safe.json"),
+    await resolveGraphFile(roots, "course-graphs/safe.json"),
+    path.join(await fs.realpath(courseRoot), "safe.json"),
+  );
+  assert.equal(
+    await resolveGraphFile(roots, "historical-course-graphs/old.json"),
+    path.join(await fs.realpath(historicalRoot), "old.json"),
   );
   await assert.rejects(
-    resolveGraphFile(root, rootReal, ".aris.study/users.json"),
+    resolveGraphFile(roots, ".aris.study/users.json"),
     /not an allowed graph asset/,
   );
   await assert.rejects(
-    resolveGraphFile(root, rootReal, "course-graphs/leak.json"),
-    /escapes graph asset root/,
+    resolveGraphFile(roots, "course-graphs/leak.json"),
+    /escapes file root/,
   );
 });

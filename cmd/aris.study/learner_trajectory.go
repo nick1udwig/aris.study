@@ -111,7 +111,7 @@ func learnerTrajectoryCommand(args []string) error {
 	file := fs.String("file", "", "learner trajectory JSON file")
 	api := fs.String("api", "", "existing backend API; an embedded deterministic debug backend is used when omitted")
 	dataDir := fs.String("data", "", "embedded backend data directory; a temporary directory is used when omitted")
-	coursesDir := fs.String("courses", "course-graphs", "course graph directory for the embedded backend")
+	coursesDir := fs.String("courses", arisstudy.DefaultCourseRoot, "course graph directory for the embedded backend")
 	learnerOverride := fs.String("learner", "", "override learner_id from the trajectory")
 	jsonOut := fs.String("json-out", "", "write a machine-readable run report")
 	keepData := fs.Bool("keep-data", false, "retain an automatically created embedded data directory")

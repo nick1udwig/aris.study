@@ -1,4 +1,0 @@
-interface:
-  display_name: "Agent-First Course Graph Builder"
-  short_description: "Design grounded, learner-first course graphs"
-  default_prompt: "Use $agent-first-course-graph-builder to design a grounded learner-first course with a brief opening motivation and the clearest useful representations."

@@ -37,7 +37,7 @@ func exportCourse(args []string) error {
 	courseID := arisstudy.ID(args[0])
 	fs := flag.NewFlagSet("export-course", flag.ExitOnError)
 	dataDir := fs.String("data", ".aris.study", "data directory for local JSON courses")
-	coursesDir := fs.String("courses", "course-graphs", "course graph directory")
+	coursesDir := fs.String("courses", arisstudy.DefaultCourseRoot, "course graph directory")
 	out := fs.String("out", "", "output file; stdout when omitted")
 	if err := fs.Parse(args[1:]); err != nil {
 		return err
@@ -73,7 +73,7 @@ func validateCourse(args []string) error {
 
 func validateCatalog(args []string) error {
 	fs := flag.NewFlagSet("validate-catalog", flag.ExitOnError)
-	coursesDir := fs.String("courses", "course-graphs", "course graph directory")
+	coursesDir := fs.String("courses", arisstudy.DefaultCourseRoot, "course graph directory")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}

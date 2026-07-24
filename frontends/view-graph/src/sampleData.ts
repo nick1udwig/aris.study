@@ -1,4 +1,4 @@
-import tmawGenerated from "../../../course-graphs/tmaw/skill-generated-sol-u-v0.json";
+import tmawGenerated from "../../../../courses/course-graphs/tmaw/skill-generated-sol-u-v0.json";
 
 export const samples = [
   {

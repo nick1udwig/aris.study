@@ -6,6 +6,8 @@ import (
 	"slices"
 	"testing"
 	"time"
+
+	"aris.study/pkg/arisstudy"
 )
 
 func TestDevelopmentBackendArgsEnableGraphViewer(t *testing.T) {
@@ -39,8 +41,8 @@ func TestServeCourseRoot(t *testing.T) {
 		args []string
 		want string
 	}{
-		{name: "default", want: "course-graphs"},
-		{name: "empty uses default", args: []string{"--courses="}, want: "course-graphs"},
+		{name: "default", want: arisstudy.DefaultCourseRoot},
+		{name: "empty uses default", args: []string{"--courses="}, want: arisstudy.DefaultCourseRoot},
 		{name: "separate value", args: []string{"--debug-ui", "--courses", "courses/dev"}, want: "courses/dev"},
 		{name: "equals value", args: []string{"--courses=/tmp/courses"}, want: "/tmp/courses"},
 	} {
@@ -58,7 +60,7 @@ func TestServeGreatWorksRoot(t *testing.T) {
 		args []string
 		want string
 	}{
-		{name: "default", want: "great-works"},
+		{name: "default", want: arisstudy.DefaultGreatWorksRoot},
 		{name: "empty disables discovery", args: []string{"--great-works="}, want: ""},
 		{name: "separate value", args: []string{"--debug-ui", "--great-works", "works/dev"}, want: "works/dev"},
 		{name: "equals value", args: []string{"--great-works=/tmp/works"}, want: "/tmp/works"},

@@ -13,7 +13,7 @@ var readingBundleTestClock = time.Date(2026, 7, 18, 12, 0, 0, 0, time.UTC)
 
 func checkedInIliadBundle(t *testing.T) ReadingBundle {
 	t.Helper()
-	path := filepath.Join("..", "..", "great-works", "homer-the-iliad", "homer-the-iliad.bundle.json")
+	path := filepath.Join("..", "..", DefaultGreatWorksRoot, "homer-the-iliad", "homer-the-iliad.bundle.json")
 	bundle, err := LoadReadingBundleFile(path)
 	if err != nil {
 		t.Fatalf("LoadReadingBundleFile(%s) error = %v", path, err)

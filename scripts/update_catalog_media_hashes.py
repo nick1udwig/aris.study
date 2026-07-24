@@ -11,7 +11,7 @@ import sys
 
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-DEFAULT_CATALOG = ROOT / "course-graphs"
+DEFAULT_CATALOG = ROOT.parent / "courses/course-graphs"
 
 
 def sha256(path: pathlib.Path) -> str:

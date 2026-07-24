@@ -13,12 +13,12 @@ Inspired by [Math Academy](https://www.mathacademy.com), [aris.study](https://ar
 ## Usage
 
 ```bash
-go run ./cmd/aris.study serve --auth-config /secure/path/auth.json --addr 127.0.0.1:8080 --courses course-graphs --great-works great-works
+go run ./cmd/aris.study serve --auth-config /secure/path/auth.json --addr 127.0.0.1:8080 --courses ../courses/course-graphs --great-works ../courses/great-works
 ```
 
 By default `serve` also:
 - Serves the learner frontend source from `frontends/learn`,
-- Idempotently installs every `*.bundle.json` below `great-works/`.
+- Idempotently installs every `*.bundle.json` below `../courses/great-works/`.
 
 Pass `--great-works ''` to disable authored-bundle discovery, `--web-dir ''` to run an API-only backend, or `--web-dir frontends/learn/dist` after `npm run build:learn` to serve the optimized build.
 
@@ -54,9 +54,9 @@ Here are some examples:
 ```bash
 go run ./cmd/aris.study courses
 go run ./cmd/aris.study export-course the-math-academy-way --out /tmp/the-math-academy-way.json
-go run ./cmd/aris.study validate-course --file course-graphs/tmaw/skill-generated-sol-u-v0.json
-go run ./cmd/aris.study validate-work --file great-works/example-iliad/example-iliad.bundle.json
-go run ./cmd/aris.study add-work --file great-works/example-iliad/example-iliad.bundle.json
+go run ./cmd/aris.study validate-course --file ../courses/course-graphs/tmaw/skill-generated-sol-u-v0.json
+go run ./cmd/aris.study validate-work --file ../courses/great-works/homer-the-iliad/homer-the-iliad.bundle.json
+go run ./cmd/aris.study add-work --file ../courses/great-works/homer-the-iliad/homer-the-iliad.bundle.json
 go run ./cmd/aris.study generate-items --course the-math-academy-way --release the-math-academy-way@0 --capability tutoring-challenge-core --model gpt-5.6-sol --skill course-graph-builder --count 2 --partition review --json-out /tmp/generated-items.json
 go run ./cmd/aris.study create-learner ada "$PASSWORD_SHA256"
 # Or hash a raw password in the CLI before sending it:
@@ -98,9 +98,10 @@ TODO: write more here.
 
 ## Course graphs
 
-Course graphs are loaded from JSON files.
+Course graphs are loaded from JSON files in the sibling
+[`courses`](../courses) repository.
 These JSON files have been created using an LLM and a skill.
-As of this writing (260721) the best courses come from Fable 5 using [the Claude course graph builder skill](./skills/agent-first-course-graph-builder-claude).
+As of this writing (260721) the best courses come from Fable 5 using [the Claude course graph builder skill](../courses/skills/agent-first-course-graph-builder-claude).
 
 
 ## State model

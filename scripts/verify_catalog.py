@@ -12,8 +12,9 @@ import sys
 
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-DEFAULT_CATALOG = ROOT / "course-graphs"
-AUDITOR = ROOT / "skills/course-graph-builder/scripts/audit_course_graph.py"
+COURSE_WORKSPACE = ROOT.parent / "courses"
+DEFAULT_CATALOG = COURSE_WORKSPACE / "course-graphs"
+AUDITOR = COURSE_WORKSPACE / "skills/course-graph-builder/scripts/audit_course_graph.py"
 
 
 def sha256(path: pathlib.Path) -> str:
@@ -157,7 +158,7 @@ def verify(catalog: pathlib.Path, run_go_validation: bool = True) -> None:
                 "--min-review-problems",
                 str(quality["minimum_review_problems"]),
             ]
-            subprocess.run(command, cwd=ROOT, check=True)
+            subprocess.run(command, cwd=COURSE_WORKSPACE, check=True)
         elif status == "alpha":
             if not exceptions or any(
                 not isinstance(item, str) or not item.startswith("content-debt:")

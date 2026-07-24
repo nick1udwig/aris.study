@@ -1,4 +1,0 @@
-interface:
-  display_name: "Convert Course Graphs"
-  short_description: "Migrate course catalogs to the current schema"
-  default_prompt: "Use $convert-course-graphs to migrate this aris.study course catalog to the current graph schema."

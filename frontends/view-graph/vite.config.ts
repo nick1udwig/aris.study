@@ -15,16 +15,21 @@ interface FileEntry {
 }
 
 const repositoryRoot = fileURLToPath(new URL("../..", import.meta.url));
+const courseRepositoryRoot = path.resolve(repositoryRoot, "../courses");
 const viewerRoot = fileURLToPath(new URL(".", import.meta.url));
 const backend = process.env.ARIS_STUDY_API || "http://127.0.0.1:8080";
+const graphFileRoots: Readonly<Record<string, string>> = {
+  "course-graphs": path.join(courseRepositoryRoot, "course-graphs"),
+  "historical-course-graphs": path.join(courseRepositoryRoot, "historical-course-graphs"),
+};
 
 export default defineConfig({
-  plugins: [repoFileServer(repositoryRoot)],
+  plugins: [repoFileServer(graphFileRoots)],
   server: {
     host: "127.0.0.1",
     fs: {
       strict: true,
-      allow: [viewerRoot, path.join(repositoryRoot, "course-graphs")],
+      allow: [viewerRoot, ...Object.values(graphFileRoots)],
     },
     proxy: {
       "/courses": backend,
@@ -38,19 +43,19 @@ export default defineConfig({
   },
 });
 
-function repoFileServer(root: string): Plugin {
+function repoFileServer(roots: Readonly<Record<string, string>>): Plugin {
   return {
     name: "aris-study-repo-file-server",
     configureServer(server) {
-      server.middlewares.use(fileMiddleware(root));
+      server.middlewares.use(fileMiddleware(roots));
     },
     configurePreviewServer(server) {
-      server.middlewares.use(fileMiddleware(root));
+      server.middlewares.use(fileMiddleware(roots));
     },
   };
 }
 
-function fileMiddleware(root: string): Connect.NextHandleFunction {
+function fileMiddleware(roots: Readonly<Record<string, string>>): Connect.NextHandleFunction {
   return (req, res, next) => {
     if (!req.url) {
       next();
@@ -62,7 +67,7 @@ function fileMiddleware(root: string): Connect.NextHandleFunction {
       return;
     }
 
-    handleFileRequest(root, url, res).catch((error: unknown) => {
+    handleFileRequest(roots, url, res).catch((error: unknown) => {
       if (error instanceof FileServerError) {
         writeJSON(res, error.status, { error: error.message });
         return;
@@ -82,16 +87,19 @@ class FileServerError extends Error {
   }
 }
 
-async function handleFileRequest(root: string, url: URL, res: http.ServerResponse): Promise<void> {
-  const rootReal = await fs.realpath(root);
+async function handleFileRequest(
+  roots: Readonly<Record<string, string>>,
+  url: URL,
+  res: http.ServerResponse,
+): Promise<void> {
   if (url.pathname === "/files") {
-    const files = await listFiles(root, rootReal);
-    writeJSON(res, 200, { root: path.basename(root), files });
+    const files = await listFiles(roots);
+    writeJSON(res, 200, { root: "course content", files });
     return;
   }
 
   const relativePath = decodeURIComponent(url.pathname.slice("/files/".length));
-  const absolutePath = await resolveGraphFile(root, rootReal, relativePath);
+  const absolutePath = await resolveGraphFile(roots, relativePath);
   const stat = await fs.stat(absolutePath);
   if (!stat.isFile()) {
     writeJSON(res, 404, { error: "not a file" });
@@ -104,7 +112,7 @@ async function handleFileRequest(root: string, url: URL, res: http.ServerRespons
   createReadStream(absolutePath).pipe(res);
 }
 
-async function listFiles(root: string, rootReal: string): Promise<FileEntry[]> {
+async function listFiles(roots: Readonly<Record<string, string>>): Promise<FileEntry[]> {
   const files: FileEntry[] = [];
 
   async function walk(directory: string, relativeDir: string): Promise<void> {
@@ -121,7 +129,7 @@ async function listFiles(root: string, rootReal: string): Promise<FileEntry[]> {
         continue;
       }
       const relativePath = relativeDir ? `${relativeDir}/${entry.name}` : entry.name;
-      const absolutePath = path.join(root, relativePath);
+      const absolutePath = path.join(directory, entry.name);
       if (entry.isDirectory()) {
         if (!entry.name.startsWith(".")) {
           await walk(absolutePath, relativePath);
@@ -134,7 +142,7 @@ async function listFiles(root: string, rootReal: string): Promise<FileEntry[]> {
       if (!allowedGraphFileRoot(relativePath)) {
         continue;
       }
-      const safePath = await resolveGraphFile(root, rootReal, relativePath);
+      const safePath = await resolveGraphFile(roots, relativePath);
       const stat = await fs.stat(safePath);
       files.push({
         path: relativePath,
@@ -146,22 +154,33 @@ async function listFiles(root: string, rootReal: string): Promise<FileEntry[]> {
   }
 
   for (const graphRoot of allowedGraphFileRoots()) {
-    await walk(path.join(root, graphRoot), graphRoot);
+    const physicalRoot = roots[graphRoot];
+    if (!physicalRoot) {
+      throw new Error(`missing physical path for graph root ${graphRoot}`);
+    }
+    await walk(physicalRoot, graphRoot);
   }
   return files;
 }
 
-export async function resolveGraphFile(root: string, rootReal: string, relativePath: string): Promise<string> {
+export async function resolveGraphFile(
+  roots: Readonly<Record<string, string>>,
+  relativePath: string,
+): Promise<string> {
   const graphRoot = allowedGraphFileRoot(relativePath);
   if (!graphRoot) {
     throw new FileServerError(403, "file is not an allowed graph asset");
   }
-  const realPath = await safeResolve(root, rootReal, relativePath);
-  const allowedRootReal = await fs.realpath(path.join(root, graphRoot));
-  if (realPath !== allowedRootReal && !realPath.startsWith(`${allowedRootReal}${path.sep}`)) {
-    throw new FileServerError(403, "path escapes graph asset root");
+  const physicalRoot = roots[graphRoot];
+  if (!physicalRoot) {
+    throw new FileServerError(403, "file root is not configured");
   }
-  return realPath;
+  const rootReal = await fs.realpath(physicalRoot);
+  return safeResolve(
+    physicalRoot,
+    rootReal,
+    relativePath.slice(graphRoot.length + 1),
+  );
 }
 
 async function safeResolve(root: string, rootReal: string, relativePath: string): Promise<string> {

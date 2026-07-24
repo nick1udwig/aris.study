@@ -7,9 +7,9 @@ usable knowledge.
 ## Runtime Course Graphs
 
 aris.study has no built-in production seed. Runtime courses are discovered from
-JSON beneath `course-graphs/`; the compact Go graph in `seed_test.go` exists
+JSON beneath `../courses/course-graphs/`; the compact Go graph in `seed_test.go` exists
 only as a test fixture. Create and revise production courses with the project
-skill at `skills/course-graph-builder`.
+skill at `../courses/skills/course-graph-builder`.
 
 ## Use The Skill
 
@@ -17,7 +17,7 @@ Ask Codex to use the skill explicitly:
 
 ```text
 Use $course-graph-builder to convert <source> into an aris.study course graph.
-Output JSON beneath `course-graphs/` and validate it with aris.study.
+Output JSON beneath `../courses/course-graphs/` and validate it with aris.study.
 ```
 
 Images, video, audio, and self-contained interactive artifacts live beside the
@@ -79,12 +79,12 @@ chapter outline would include.
 For course JSON:
 
 ```sh
-python3 skills/course-graph-builder/scripts/audit_course_graph.py course.json \
+python3 ../courses/skills/course-graph-builder/scripts/audit_course_graph.py course.json \
   --min-problems 6 --min-review-problems 2 --strict
-python3 scripts/update_catalog_media_hashes.py --courses course-graphs
-python3 scripts/verify_catalog.py --courses course-graphs
+python3 scripts/update_catalog_media_hashes.py --courses ../courses/course-graphs
+python3 scripts/verify_catalog.py --courses ../courses/course-graphs
 go run ./cmd/aris.study validate-course --file course.json
-go run ./cmd/aris.study validate-catalog --courses course-graphs
+go run ./cmd/aris.study validate-catalog --courses ../courses/course-graphs
 go test ./...
 ```
 
@@ -94,8 +94,8 @@ loader rejects omitted flags, one-sided banks, unknown course fields, and the
 former `questions` assessment format. Migrate older authored banks with:
 
 ```sh
-python3 skills/course-graph-builder/scripts/migrate_problem_partitions.py \
-  course-graphs --include '*-sol-u*.json'
+python3 ../courses/skills/course-graph-builder/scripts/migrate_problem_partitions.py \
+  ../courses/course-graphs --include '*-sol-u*.json'
 ```
 
 The script preserves problem IDs and content and reports banks that still need
@@ -103,7 +103,7 @@ genuine authoring to reach the 4+2 quality target.
 
 The runtime never derives missing release, capability, criterion, evidence
 policy, edge, or activity fields and never loads a pre-v3 course graph. Convert
-an existing graph or catalog once with `skills/convert-course-graphs`, then
+an existing graph or catalog once with `../courses/skills/convert-course-graphs`, then
 author and publish only v3 files.
 
 ## Review Questions For A New Graph

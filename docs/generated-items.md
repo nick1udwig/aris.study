@@ -12,7 +12,7 @@ Target one immutable course release and one local capability:
 ```sh
 go run ./cmd/aris.study generate-items \
   --data .aris.study \
-  --courses course-graphs \
+  --courses ../courses/course-graphs \
   --course the-math-academy-way \
   --release the-math-academy-way@0 \
   --capability tutoring-challenge-core \
@@ -31,8 +31,9 @@ criterion-structured answer evaluator used by learner work and defaults to the
 review model. Reasoning is separately configurable with `--effort`,
 `--review-effort`, and `--evaluator-effort`.
 
-`--skill` accepts a name under `<cwd>/skills`, a skill directory, or an exact
-`SKILL.md` path. The author receives the selected instructions and every
+`--cwd` defaults to the sibling `../courses` repository. `--skill` accepts a
+name under `<cwd>/skills`, a skill directory, or an exact `SKILL.md` path. The
+author receives the selected instructions and every
 snapshotted referenced file: Codex reads a temporary materialized workspace,
 while a remote API receives the files explicitly as model context. Provenance
 records the skill name and path plus a

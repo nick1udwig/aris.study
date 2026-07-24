@@ -3,6 +3,7 @@ set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd "${script_dir}/.." && pwd)"
+courses_root="$(cd "${repo_root}/../courses" && pwd)"
 attestation_path="${1:-${repo_root}/artifacts/verification-attestation.json}"
 trajectory_report_dir="${ARIS_STUDY_TRAJECTORY_REPORT_DIR:-/tmp/aris-study-trajectory-reports}"
 task_gocache="${GOCACHE:-/tmp/aris-study-go-cache}"
@@ -18,9 +19,12 @@ mkdir -p "${trajectory_report_dir}" "$(dirname "${attestation_path}")"
 go test ./...
 go vet ./...
 npm run build --workspaces --if-present
-python3 -m unittest discover -s skills/course-graph-builder/scripts -p 'test_*.py'
-python3 -m unittest skills/convert-course-graphs/scripts/test_convert_course_graphs.py
-python3 skills/convert-course-graphs/scripts/convert_course_graphs.py --catalog course-graphs --check
+python3 -m unittest discover -s "${courses_root}/skills/course-graph-builder/scripts" -p 'test_*.py'
+python3 -m unittest discover \
+  -s "${courses_root}/skills/convert-course-graphs/scripts" \
+  -p 'test_convert_course_graphs.py'
+python3 "${courses_root}/skills/convert-course-graphs/scripts/convert_course_graphs.py" \
+  --catalog "${courses_root}/course-graphs" --check
 python3 scripts/verify_catalog.py
 
 trajectory_count=0

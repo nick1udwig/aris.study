@@ -12,7 +12,7 @@ import (
 )
 
 func iliadBundlePath() string {
-	return filepath.Join("..", "..", "great-works", "homer-the-iliad", "homer-the-iliad.bundle.json")
+	return filepath.Join("..", "..", arisstudy.DefaultGreatWorksRoot, "homer-the-iliad", "homer-the-iliad.bundle.json")
 }
 
 func TestValidateWorkAcceptsCheckedInIliadBundle(t *testing.T) {

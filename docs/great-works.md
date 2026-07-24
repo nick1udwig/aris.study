@@ -66,14 +66,15 @@ remain deterministic product state.
 ## Authoring pipeline
 
 Open-source texts become this content through reading bundles: one JSON file
-per edition under `great-works/<work-id>/` holding the work publication, its
-source packets, and its reading guides (see `great-works/README.md`). The
+per edition under `../courses/great-works/<work-id>/` holding the work
+publication, its source packets, and its reading guides (see the
+[`great-works` README](../../courses/great-works/README.md)). The
 `great-works-reading-builder-claude` skill operationalizes the
 transformation—rights vetting, journey-first design, verbatim segmentation
 against a pinned snapshot, and packet/guide authoring under the stage
 invariants.
 
-`skills/great-works-reading-builder-claude/scripts/audit_reading_bundle.py`
+`../courses/skills/great-works-reading-builder-claude/scripts/audit_reading_bundle.py`
 lints a bundle offline, including verbatim-fidelity checks against
 `--source-text` snapshots. `go run ./cmd/aris.study validate-work --file
 <bundle>` runs the exact server publication chain without a server, and
