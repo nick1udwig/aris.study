@@ -138,7 +138,7 @@ func scanLearningStudy(scanner editionScanner) (LearningStudy, error) {
 	return study, err
 }
 
-func projectStudyEvent(tx *sql.Tx, event Event) error {
+func projectStudyEvent(tx *storeTx, event Event) error {
 	if event.Type == EventStudyWithdrawn {
 		var payload StudyWithdrawnPayload
 		if err := decodePayload(event.Payload, &payload); err != nil {

@@ -69,6 +69,16 @@ func generateItems(args []string) error {
 		return fmt.Errorf("load generation skill: %w", err)
 	}
 	store := arisstudy.NewStoreWithCourseRoot(*dataRoot, *coursesRoot)
+	if databaseURL := strings.TrimSpace(os.Getenv("DATABASE_URL")); databaseURL != "" {
+		if err := arisstudy.ValidatePostgresDatabaseURL(databaseURL, false); err != nil {
+			return fmt.Errorf("configure PostgreSQL: %w", err)
+		}
+		store = arisstudy.NewPostgresStore(databaseURL, *dataRoot, *coursesRoot)
+	}
+	if err := store.Ensure(); err != nil {
+		return fmt.Errorf("initialize generated-item store: %w", err)
+	}
+	defer store.Close()
 	agent := arisstudy.LLMFreshItemAgent{
 		Backend: backend, Model: *model, ReviewModel: resolvedReviewModel,
 		Effort: *effort, ReviewEffort: resolvedReviewEffort, CWD: *cwd, Logger: logger,

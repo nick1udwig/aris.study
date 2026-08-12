@@ -1,5 +1,8 @@
 # Authentication and mutation integrity
 
+The HTTP server requires PostgreSQL through `DATABASE_URL`; see
+[PostgreSQL operations](postgresql.md).
+
 aris.study uses database-backed username/password accounts for learners and
 opaque cookie sessions for the browser. Learners can create accounts through
 the public registration form. In Stripe billing modes, a new account receives
@@ -75,7 +78,7 @@ Public registration also rejects a username belonging to a pre-provisioned
 learner profile, so it cannot claim operationally created learner data. Only
 the authenticated administrative workflow may attach a login to such a profile.
 The server creates the learner profile and login account in its configured
-SQLite data directory. If that learner profile already exists, its tenant and
+PostgreSQL database. If that learner profile already exists, its tenant and
 learning state are preserved while the login account is added.
 
 Newly created password accounts are marked for the short first-login
@@ -90,7 +93,7 @@ this one-time command from a protected administrative shell.
 ## Browser sessions
 
 Successful login creates a random 256-bit opaque session token. Only its
-SHA-256 digest is stored in SQLite. The browser receives the token in a
+SHA-256 digest is stored in PostgreSQL. The browser receives the token in a
 host-only cookie with `HttpOnly`, `SameSite=Strict`, and a seven-day expiry.
 HTTPS deployments use the `__Host-aris_study_session` cookie name and the
 `Secure` attribute, preventing a sibling host from setting a competing Domain

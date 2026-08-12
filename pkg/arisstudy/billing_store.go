@@ -137,8 +137,8 @@ func (s Store) applyBillingWebhookEvent(eventID, eventType string, eventCreatedA
 	}
 	defer tx.Rollback()
 	result, err := tx.Exec(`
-		INSERT OR IGNORE INTO stripe_webhook_events(id, event_type, event_created_at, processed_at)
-		VALUES (?, ?, ?, ?)`, eventID, eventType, formatSQLTime(eventCreatedAt), formatSQLTime(processedAt))
+		INSERT INTO stripe_webhook_events(id, event_type, event_created_at, processed_at)
+		VALUES (?, ?, ?, ?) ON CONFLICT(id) DO NOTHING`, eventID, eventType, formatSQLTime(eventCreatedAt), formatSQLTime(processedAt))
 	if err != nil {
 		return false, fmt.Errorf("record Stripe webhook event: %w", err)
 	}
@@ -166,7 +166,7 @@ func (s Store) applyBillingWebhookEvent(eventID, eventType string, eventCreatedA
 		return true, tx.Commit()
 	}
 	var exists int
-	if err := tx.QueryRow(`SELECT EXISTS(SELECT 1 FROM user_accounts WHERE username = ?)`, username).Scan(&exists); err != nil {
+	if err := tx.QueryRow(`SELECT CASE WHEN EXISTS(SELECT 1 FROM user_accounts WHERE username = ?) THEN 1 ELSE 0 END`, username).Scan(&exists); err != nil {
 		return false, fmt.Errorf("inspect webhook account: %w", err)
 	}
 	if exists == 0 {

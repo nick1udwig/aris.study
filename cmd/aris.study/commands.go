@@ -13,6 +13,7 @@ var commandRegistry = map[string]commandHandler{
 	"version":            versionCommand,
 	"codex-smoke":        func([]string) error { return codexSmoke() },
 	"runtime-config":     runtimeConfig,
+	"migrate-postgres":   migratePostgres,
 	"catalog":            catalog,
 	"courses":            courses,
 	"course":             courseCommand,

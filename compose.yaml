@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: aris_study
+      POSTGRES_USER: aris_study
+      POSTGRES_PASSWORD: aris_study_development_only
+      POSTGRES_INITDB_ARGS: --data-checksums
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - aris-study-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aris_study -d aris_study"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  aris-study-postgres:

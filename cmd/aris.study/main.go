@@ -22,6 +22,7 @@ backend:
   dev-serve             run learner/graph dev UIs and restart on Go/course changes
   codex-smoke           start codex app-server over stdio and initialize it
   runtime-config        show learner frontend runtime flags
+  migrate-postgres      atomically copy a legacy SQLite store into empty PostgreSQL
 
 course:
   catalog               show the learner-facing course catalog

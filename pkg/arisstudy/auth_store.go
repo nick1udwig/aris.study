@@ -4,7 +4,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 )
 
@@ -44,7 +43,7 @@ func (s Store) userAccountExists(username string) (bool, error) {
 		return false, err
 	}
 	var exists int
-	if err := db.QueryRow(`SELECT EXISTS(SELECT 1 FROM user_accounts WHERE username = ?)`, username).Scan(&exists); err != nil {
+	if err := db.QueryRow(`SELECT CASE WHEN EXISTS(SELECT 1 FROM user_accounts WHERE username = ?) THEN 1 ELSE 0 END`, username).Scan(&exists); err != nil {
 		return false, fmt.Errorf("inspect user account: %w", err)
 	}
 	return exists != 0, nil
@@ -56,7 +55,7 @@ func (s Store) learnerExists(learnerID ID) (bool, error) {
 		return false, err
 	}
 	var exists int
-	if err := db.QueryRow(`SELECT EXISTS(SELECT 1 FROM learners WHERE id = ?)`, learnerID).Scan(&exists); err != nil {
+	if err := db.QueryRow(`SELECT CASE WHEN EXISTS(SELECT 1 FROM learners WHERE id = ?) THEN 1 ELSE 0 END`, learnerID).Scan(&exists); err != nil {
 		return false, fmt.Errorf("inspect learner: %w", err)
 	}
 	return exists != 0, nil
@@ -75,7 +74,7 @@ func (s Store) createUserAccount(username string, learnerID ID, passwordHash str
 	if err == nil {
 		return nil
 	}
-	if strings.Contains(strings.ToLower(err.Error()), "unique constraint failed") {
+	if isUniqueViolation(err) {
 		return ErrAccountExists
 	}
 	return fmt.Errorf("create user account: %w", err)

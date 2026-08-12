@@ -20,7 +20,7 @@ func serve(args []string) error {
 	fs := flag.NewFlagSet("serve", flag.ExitOnError)
 	llmFlags := addLLMProviderFlags(fs)
 	addr := fs.String("addr", "127.0.0.1:8080", "HTTP listen address")
-	data := fs.String("data", ".aris.study", "data directory")
+	data := fs.String("data", ".aris.study", "local operator-data directory (legacy import and development artifacts)")
 	coursesDir := fs.String("courses", arisstudy.DefaultCourseRoot, "course graph directory")
 	greatWorksDir := fs.String("great-works", arisstudy.DefaultGreatWorksRoot, "Great Works reading bundle directory; empty disables authored bundle discovery")
 	codexBin := fs.String("codex-bin", "codex", "codex executable")
@@ -74,7 +74,17 @@ func serve(args []string) error {
 	if err != nil {
 		return fmt.Errorf("configure LLM backend: %w", err)
 	}
-	store := arisstudy.NewStoreWithCourseRoot(*data, *coursesDir)
+	databaseURL := strings.TrimSpace(os.Getenv("DATABASE_URL"))
+	requireDatabaseTLS := strings.EqualFold(strings.TrimSpace(*environment), string(arisstudy.EnvironmentStaging)) ||
+		strings.EqualFold(strings.TrimSpace(*environment), string(arisstudy.EnvironmentProduction))
+	if err := arisstudy.ValidatePostgresDatabaseURL(databaseURL, requireDatabaseTLS); err != nil {
+		return fmt.Errorf("configure PostgreSQL: %w", err)
+	}
+	store := arisstudy.NewPostgresStore(databaseURL, *data, *coursesDir)
+	if err := store.Ensure(); err != nil {
+		return fmt.Errorf("initialize PostgreSQL store: %w", err)
+	}
+	defer store.Close()
 	sessions := arisstudy.NewSessionAuthenticator(store, *secureCookies)
 	billingConfig := arisstudy.BillingConfig{
 		Environment:   arisstudy.DeploymentEnvironment(*environment),
@@ -162,7 +172,7 @@ func serve(args []string) error {
 		service.GraphViewerURL = developmentGraphViewerURL
 		logger.Infof("graph viewer: %s (backend %s)", developmentGraphViewerURL, backendURL)
 	}
-	logger.Infof("aris.study backend listening addr=http://%s data=%s courses=%s log_level=%s", *addr, *data, *coursesDir, *logLevel)
+	logger.Infof("aris.study backend listening addr=http://%s database=postgresql courses=%s log_level=%s", *addr, *coursesDir, *logLevel)
 	logger.Infof("LLM provider=%s planner_model=%s planner_effort=%s tutor_evaluator_model=%s tutor_evaluator_effort=%s", backend.Provider(), *model, *effort, *tutorModel, *tutorEffort)
 	logger.Infof("debug UI enabled=%t", *debugUI)
 	logger.Infof("authentication enabled cookie_secure=%t operational_config=%s", *secureCookies, *authConfig)

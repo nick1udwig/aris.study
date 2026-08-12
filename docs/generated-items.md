@@ -1,5 +1,8 @@
 # Generated assessment items
 
+Runtime generation uses the PostgreSQL database required by `serve`; see
+[PostgreSQL operations](postgresql.md).
+
 aris.study can expand a problem bank without weakening the capability or
 evidence contract in two ways: an explicit offline publication command or an
 opt-in runtime scheduler backed by durable jobs. In both modes, models propose
@@ -136,11 +139,14 @@ and the final gate.
 
 Every candidate receives a deterministic `gen-...` ID and content hash derived
 from its exact capability, partition, prompt, rubric, and calibration answer.
-The SQLite `generated_items` registry is append-only. It stores the author,
+The PostgreSQL `generated_items` registry is append-only. It stores the author,
 reviewer, evaluator and skill provenance; validation results; model traces; and
 approval or rejection outcome. Re-publishing an ID or mutating its content is
-an error. SQLite schema v18 also stores `fresh_item_jobs`, including the exact
+an error. PostgreSQL also stores `fresh_item_jobs`, including the exact
 model/effort configuration and private skill snapshot needed to resume safely.
+The standalone `generate-items` command publishes to PostgreSQL when
+`DATABASE_URL` is set; without it, the command remains an isolated offline
+SQLite authoring workflow.
 
 Only approved rows for the currently loaded exact release are hydrated into a
 course at read time. They do not modify graph JSON, capability criteria,

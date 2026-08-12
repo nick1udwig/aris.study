@@ -1,5 +1,9 @@
 # Billing
 
+Every `serve` example also requires PostgreSQL through `DATABASE_URL`; see
+[PostgreSQL operations](postgresql.md). Stripe secrets and database credentials
+should come from the same deployment secret-management boundary.
+
 aris.study sells learner access as a Stripe subscription advertised as an
 **introductory price of $10 per month**. The application uses Stripe-hosted
 Checkout to start a subscription and Stripe's hosted customer portal for

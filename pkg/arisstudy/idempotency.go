@@ -208,7 +208,7 @@ func (s Store) SealIdempotency(scope, key, requestHash, claimToken string, at ti
 	return err
 }
 
-func commitIdempotencyMutation(tx *sql.Tx, operation IdempotencyOperation, at time.Time) error {
+func commitIdempotencyMutation(tx *storeTx, operation IdempotencyOperation, at time.Time) error {
 	if err := operation.Validate(); err != nil {
 		return err
 	}
@@ -294,8 +294,7 @@ func copyReplayHeaders(destination http.Header, source map[string][]string) {
 	}
 }
 
-// The sql import is intentionally exercised here so modernc SQLite errors can
-// still be recognized by callers without leaking driver-specific codes.
+// Keep the standard missing-row sentinel behind the repository boundary.
 func isMissingIdempotencyRecord(err error) bool {
 	return errors.Is(err, sql.ErrNoRows)
 }

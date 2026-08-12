@@ -13,8 +13,14 @@ Inspired by [Math Academy](https://www.mathacademy.com), [aris.study](https://ar
 ## Usage
 
 ```bash
+export DATABASE_URL='postgres://aris_study:aris_study_development_only@127.0.0.1:5432/aris_study?sslmode=disable'
 go run ./cmd/aris.study serve --auth-config /secure/path/auth.json --addr 127.0.0.1:8080 --courses ../courses/course-graphs --great-works ../courses/great-works
 ```
+
+For local development, `docker compose up -d postgres` starts the database
+described by that URL. The HTTP server requires PostgreSQL and never silently
+falls back to a local database. See [`docs/postgresql.md`](docs/postgresql.md)
+for production TLS, backups, integration tests, and SQLite cutover.
 
 By default `serve` also:
 - Serves the learner frontend source from `frontends/learn`,
@@ -126,7 +132,11 @@ A fresh no-help task is required after assistance, and durable status requires d
 Evidence projects each capability through distinct `ready_to_layer`, `independently_confirmed`, `durable`, and `automatic` levels plus acquisition, retention, transfer, fluency,
 independence, and confidence dimensions.
 
-Learner data lives in `.aris.study/aris.study.db`.
-SQLite stores the immutable event log, criterion observations, queues, notes, sessions, problem attempts, tutor chats, content reports, and a transactional learner projection whose knowledge and review clocks are keyed by release-qualified capability.
+Mutable application data lives in PostgreSQL: the immutable event log,
+criterion observations, queues, notes, sessions, problem attempts, tutor chats,
+content reports, authentication and billing state, idempotency records, durable
+jobs, and the transactional learner projection. Knowledge and review clocks
+remain keyed by release-qualified capability. SQLite is retained only for
+embedded tests and one-time legacy import.
 
 Repeated localized failures create tracked remediation cases.

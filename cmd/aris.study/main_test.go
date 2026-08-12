@@ -26,6 +26,14 @@ func TestGenerateItemsAcceptsExplicitModelAndSkillFlags(t *testing.T) {
 	}
 }
 
+func TestMigratePostgresRequiresDatabaseURL(t *testing.T) {
+	t.Setenv("DATABASE_URL", "")
+	err := migratePostgres([]string{"--source-data", t.TempDir()})
+	if err == nil || !strings.Contains(err.Error(), "DATABASE_URL") {
+		t.Fatalf("migratePostgres() error = %v, want DATABASE_URL requirement", err)
+	}
+}
+
 func TestServeAcceptsRuntimeFreshItemModelAndSkillFlags(t *testing.T) {
 	err := serve([]string{
 		"--great-works", "great-works/test",
