@@ -26,6 +26,14 @@ func TestGenerateItemsAcceptsExplicitModelAndSkillFlags(t *testing.T) {
 	}
 }
 
+func TestMigratePostgresRequiresDatabaseURL(t *testing.T) {
+	t.Setenv("DATABASE_URL", "")
+	err := migratePostgres([]string{"--source-data", t.TempDir()})
+	if err == nil || !strings.Contains(err.Error(), "DATABASE_URL") {
+		t.Fatalf("migratePostgres() error = %v, want DATABASE_URL requirement", err)
+	}
+}
+
 func TestServeAcceptsRuntimeFreshItemModelAndSkillFlags(t *testing.T) {
 	err := serve([]string{
 		"--great-works", "great-works/test",
@@ -63,6 +71,18 @@ func TestValidateServeSecurity(t *testing.T) {
 				t.Fatalf("validateServeSecurity(%q, %t, %t) error = %v, wantError=%t", test.addr, test.secureCookies, test.debugUI, err, test.wantError)
 			}
 		})
+	}
+}
+
+func TestResolvedBillingPublicURL(t *testing.T) {
+	if got := resolvedBillingPublicURL("development", "", "127.0.0.1:9090"); got != "http://127.0.0.1:9090" {
+		t.Fatalf("development public URL = %q", got)
+	}
+	if got := resolvedBillingPublicURL("staging", "", "127.0.0.1:9090"); got != "" {
+		t.Fatalf("staging public URL = %q, want empty so Stripe validation requires it", got)
+	}
+	if got := resolvedBillingPublicURL("production", " https://learn.example.com/path/ ", "127.0.0.1:9090"); got != "https://learn.example.com/path/" {
+		t.Fatalf("configured public URL = %q", got)
 	}
 }
 

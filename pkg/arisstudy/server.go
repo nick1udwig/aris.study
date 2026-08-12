@@ -48,8 +48,13 @@ func newHTTPRoutes(service Service, frontendDir string) http.Handler {
 	mux.HandleFunc("/healthz", api.health)
 	mux.HandleFunc("/runtime-config", api.runtimeConfig)
 	mux.HandleFunc("/auth/login", api.login)
+	mux.HandleFunc("/auth/register", api.register)
 	mux.HandleFunc("/auth/session", api.authSession)
 	mux.HandleFunc("/auth/logout", api.logout)
+	mux.HandleFunc("/billing/status", api.billingStatus)
+	mux.HandleFunc("/billing/checkout", api.billingCheckout)
+	mux.HandleFunc("/billing/portal", api.billingPortal)
+	mux.HandleFunc("/billing/webhook", api.billingWebhook)
 	mux.HandleFunc("/debug/node", api.debugNode)
 	mux.HandleFunc("/catalog", api.catalog)
 	mux.HandleFunc("/courses", api.courses)
@@ -131,6 +136,15 @@ func (api httpAPI) runtimeConfig(w http.ResponseWriter, r *http.Request) {
 		"debug_ui": api.service.DebugUI, "authentication_required": true,
 		"fresh_item_runtime": api.service.FreshItems != nil,
 	}
+	billing := bypassBillingStatus()
+	if api.service.Billing != nil {
+		billing.Environment = api.service.Billing.config.Environment
+		billing.Mode = api.service.Billing.config.Mode
+	}
+	config["billing"] = map[string]any{
+		"environment": billing.Environment, "mode": billing.Mode,
+		"introductory_price": billing.IntroductoryPrice,
+	}
 	if graphViewerURL := strings.TrimSpace(api.service.GraphViewerURL); graphViewerURL != "" {
 		config["graph_viewer_url"] = graphViewerURL
 	}
@@ -143,9 +157,10 @@ type loginRequest struct {
 }
 
 type authenticatedLearnerResponse struct {
-	Username           string `json:"username"`
-	LearnerID          ID     `json:"learner_id"`
-	OnboardingRequired bool   `json:"onboarding_required"`
+	Username           string                 `json:"username"`
+	LearnerID          ID                     `json:"learner_id"`
+	OnboardingRequired bool                   `json:"onboarding_required"`
+	Billing            *BillingStatusResponse `json:"billing,omitempty"`
 }
 
 func (api httpAPI) login(w http.ResponseWriter, r *http.Request) {
@@ -188,9 +203,16 @@ func (api httpAPI) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.SetCookie(w, api.service.Sessions.Cookie(session))
+	billing, err := api.billingForLearner(session.Principal.LearnerID)
+	if err != nil {
+		api.service.Logger.Errorf("load billing status after login: %v", err)
+		writeAuthError(w, http.StatusInternalServerError, errors.New("could not load billing status"))
+		return
+	}
 	writeJSON(w, http.StatusOK, authenticatedLearnerResponse{
 		Username: session.Username, LearnerID: session.Principal.LearnerID,
 		OnboardingRequired: session.OnboardingRequired,
+		Billing:            &billing,
 	})
 }
 
@@ -223,9 +245,16 @@ func (api httpAPI) authSession(w http.ResponseWriter, r *http.Request) {
 		writeAuthError(w, http.StatusUnauthorized, ErrUnauthenticated)
 		return
 	}
+	billing, err := api.billingForLearner(account.LearnerID)
+	if err != nil {
+		api.service.Logger.Errorf("load authentication billing status: %v", err)
+		writeAuthError(w, http.StatusInternalServerError, errors.New("could not load billing status"))
+		return
+	}
 	writeJSON(w, http.StatusOK, authenticatedLearnerResponse{
 		Username: account.Username, LearnerID: account.LearnerID,
 		OnboardingRequired: account.OnboardingRequired,
+		Billing:            &billing,
 	})
 }
 

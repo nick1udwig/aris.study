@@ -7,7 +7,7 @@ import (
 	"fmt"
 )
 
-func projectWorkspaceEvent(tx *sql.Tx, event Event) error {
+func projectWorkspaceEvent(tx *storeTx, event Event) error {
 	switch event.Type {
 	case EventActivityAttemptStarted:
 		var attempt ActivityAttempt
@@ -37,11 +37,17 @@ func projectWorkspaceEvent(tx *sql.Tx, event Event) error {
 		if err != nil {
 			return fmt.Errorf("encode stage submission citations: %w", err)
 		}
+		stageCheck := "json_extract(definition_json, ?) = ?"
+		stageCheckArgs := []any{fmt.Sprintf("$.stages[%d].id", expectedStageIndex), submission.StageID}
+		if tx.dialect == dialectPostgres {
+			stageCheck = "definition_json::jsonb -> 'stages' -> ?::int ->> 'id' = ?"
+			stageCheckArgs = []any{expectedStageIndex, submission.StageID}
+		}
+		arguments := []any{submission.AssistanceCost, submission.AttemptID, expectedStageIndex}
+		arguments = append(arguments, stageCheckArgs...)
 		result, err := tx.Exec(`UPDATE activity_attempts SET current_stage_index = current_stage_index + 1,
 			assistance_cost = assistance_cost + ? WHERE id = ? AND status = 'active'
-			AND current_stage_index = ? AND json_extract(definition_json, ?) = ?`,
-			submission.AssistanceCost, submission.AttemptID, expectedStageIndex,
-			fmt.Sprintf("$.stages[%d].id", expectedStageIndex), submission.StageID)
+			AND current_stage_index = ? AND `+stageCheck, arguments...)
 		if err != nil {
 			return err
 		}
@@ -62,9 +68,13 @@ func projectWorkspaceEvent(tx *sql.Tx, event Event) error {
 		if err := decodePayload(event.Payload, &payload); err != nil {
 			return err
 		}
+		stageCount := "json_array_length(definition_json, '$.stages')"
+		if tx.dialect == dialectPostgres {
+			stageCount = "jsonb_array_length(definition_json::jsonb -> 'stages')"
+		}
 		result, err := tx.Exec(`UPDATE activity_attempts SET status = 'completed', completed_at = ?
 			WHERE id = ? AND status = 'active'
-			AND current_stage_index = json_array_length(definition_json, '$.stages')`,
+			AND current_stage_index = `+stageCount,
 			formatSQLTime(event.At), payload.AttemptID)
 		if err != nil {
 			return err
@@ -246,7 +256,7 @@ func projectWorkspaceEvent(tx *sql.Tx, event Event) error {
 	}
 }
 
-func insertAssessmentJobProjection(tx *sql.Tx, job AssessmentJob, allowExisting bool) error {
+func insertAssessmentJobProjection(tx *storeTx, job AssessmentJob, allowExisting bool) error {
 	if job.ID == "" || job.LearnerID == "" || job.AttemptID == "" ||
 		job.ArtifactRevisionID == "" || job.StageID == "" || job.Kind == "" ||
 		job.Status != AssessmentQueued || job.CreatedAt.IsZero() {

@@ -41,16 +41,70 @@ test("the front page signs in with a browser-hashed password", async ({ page }) 
   });
 
   await page.goto("/");
+  await page.getByRole("button", { name: "Show sign in" }).click();
   await expect(page.getByRole("heading", { name: "Open your learning desk." })).toBeVisible();
   await page.getByLabel("Username").fill("learner");
   await page.getByLabel("Password").fill("secret");
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
 
   await expect(page.getByRole("heading", { name: /minutes, chosen across your learning/i })).toBeVisible();
   expect(loginBody).toEqual({
     username: "learner",
     password_hash: "2bb80d537b1da3e38bd30361aa855686bde0eacd7162fef6a25fe97bf527a25b",
   });
+});
+
+test("a learner can create an account and reaches the Stripe payment gate", async ({ page }) => {
+  let registered = false;
+  let registrationBody = null;
+  await page.route("**/*", async (route) => {
+    const pathname = new URL(route.request().url()).pathname;
+    if (pathname === "/runtime-config") {
+      await route.fulfill({ json: {
+        billing: {
+          environment: "staging",
+          mode: "test",
+          introductory_price: { amount_cents: 1000, currency: "usd", interval: "month", introductory: true },
+        },
+      } });
+      return;
+    }
+    if (pathname === "/auth/session") {
+      await route.fulfill(registered
+        ? { json: {
+          username: "new-learner",
+          learner_id: "new-learner",
+          billing: {
+            environment: "staging", mode: "test", subscription_status: "unpaid",
+            access_granted: false, can_checkout: true, can_manage: false,
+            introductory_price: { amount_cents: 1000, currency: "usd", interval: "month", introductory: true },
+          },
+        } }
+        : { status: 401, json: { error: "authentication required" } });
+      return;
+    }
+    if (pathname === "/auth/register") {
+      registrationBody = route.request().postDataJSON();
+      registered = true;
+      await route.fulfill({ status: 201, json: { username: "new-learner", learner_id: "new-learner" } });
+      return;
+    }
+    await route.continue();
+  });
+
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Create your learning desk." })).toBeVisible();
+  await expect(page.getByText("Introductory price", { exact: true })).toBeVisible();
+  await page.getByLabel("Username").fill("new-learner");
+  await page.getByLabel("Password", { exact: true }).fill("long-enough-password");
+  await page.getByLabel("Confirm password").fill("long-enough-password");
+  await page.getByRole("button", { name: "Create account", exact: true }).click();
+
+  await expect(page.getByRole("heading", { name: "Unlock your learning desk." })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Subscribe for $10/month" })).toBeVisible();
+  await expect(page.getByText(/4242 4242 4242 4242/)).toBeVisible();
+  expect(registrationBody.username).toBe("new-learner");
+  expect(registrationBody.password_hash).toMatch(/^[a-f0-9]{64}$/);
 });
 
 test("an expired session preserves a tutor draft and returns to sign-in without reloading", async ({ page }) => {

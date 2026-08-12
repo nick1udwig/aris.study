@@ -119,7 +119,7 @@ func TestSQLiteSchemaMigratesIncrementally(t *testing.T) {
 	if err := migrated.QueryRow(`SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'fresh_item_jobs'`).Scan(&freshItemJobsTable); err != nil {
 		t.Fatalf("fresh_item_jobs table was not added: %v", err)
 	}
-	for _, table := range []string{"user_accounts", "auth_sessions"} {
+	for _, table := range []string{"user_accounts", "auth_sessions", "billing_accounts", "stripe_webhook_events"} {
 		var migratedTable string
 		if err := migrated.QueryRow(`SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?`, table).Scan(&migratedTable); err != nil {
 			t.Fatalf("%s table was not added: %v", table, err)

@@ -264,7 +264,7 @@ func TestLearnerCourseRepresentationsNeverExposeAnswers(t *testing.T) {
 	handler := NewHTTPHandler(service)
 
 	learnerResponse := httptest.NewRecorder()
-	handler.ServeHTTP(learnerResponse, httptest.NewRequest(http.MethodGet, "/courses/tmaw", nil))
+	handler.ServeHTTP(learnerResponse, authenticatedRequest(http.MethodGet, "/courses/tmaw", nil, testAdaToken, ""))
 	if learnerResponse.Code != http.StatusOK {
 		t.Fatalf("learner course status = %d body=%s", learnerResponse.Code, learnerResponse.Body.String())
 	}

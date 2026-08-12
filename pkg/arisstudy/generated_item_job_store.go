@@ -272,11 +272,15 @@ func (s Store) ClaimNextFreshItemJob(workerID string, at time.Time, lease time.D
 	}
 	for {
 		var id ID
-		err = tx.QueryRow(`SELECT id FROM fresh_item_jobs WHERE
+		claimQuery := `SELECT id FROM fresh_item_jobs WHERE
 			((status = 'queued' AND (available_at = '' OR available_at <= ?)) OR
 			(status = 'running' AND lease_expires_at <> '' AND lease_expires_at <= ?))
 			AND attempt_count < max_attempts
-			ORDER BY CASE status WHEN 'running' THEN 0 ELSE 1 END, created_at, id LIMIT 1`, atText, atText).Scan(&id)
+			ORDER BY CASE status WHEN 'running' THEN 0 ELSE 1 END, created_at, id LIMIT 1`
+		if tx.dialect == dialectPostgres {
+			claimQuery += ` FOR UPDATE SKIP LOCKED`
+		}
+		err = tx.QueryRow(claimQuery, atText, atText).Scan(&id)
 		if errors.Is(err, sql.ErrNoRows) {
 			if commitErr := tx.Commit(); commitErr != nil {
 				return FreshItemJob{}, false, commitErr

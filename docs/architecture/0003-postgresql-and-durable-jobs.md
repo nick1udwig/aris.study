@@ -12,10 +12,10 @@ learner state. The Go service now expresses that separation directly:
 - `RepositorySet` composes the two. A deployment can retain manifest-backed
   course content while substituting PostgreSQL for learner data.
 
-SQLite remains the supported single-process implementation. A PostgreSQL
-adapter is production-ready only when it passes the same repository contract
-suite and preserves the transaction invariants below; changing HTTP or
-learning-policy code during the storage migration is not allowed.
+PostgreSQL is the required HTTP-server implementation. SQLite remains an
+embedded repository-contract fixture and legacy import source, not a runtime
+fallback. PostgreSQL and SQLite exercise the same repository code paths through
+a small SQL-dialect boundary; HTTP and learning-policy code are unchanged.
 
 ## Transaction invariants
 
@@ -24,9 +24,12 @@ learning-policy code during the storage migration is not allowed.
    transaction that commits a queue, preventing stale agent output.
 3. Idempotency claim, request hash, response status, headers, and body remain
    durable and principal-scoped.
-4. Tenant identity is derived from the authenticated principal. PostgreSQL
-   tables carry `tenant_id`; row-level security rejects a missing tenant
-   setting and filters every learner-owned row.
+4. Tenant identity is derived from the authenticated principal and stored on
+   the learner aggregate. The HTTP authorization boundary rejects cross-tenant
+   access before repository calls; a deployment role must remain
+   least-privilege. Database-native row-level policies remain a separate
+   defense-in-depth hardening step because system-admin and aggregate analytics
+   operations intentionally span tenants.
 5. Content and capability references remain immutable release-qualified text
    identities. PostgreSQL must not silently rewrite them to the latest release.
 
@@ -80,17 +83,18 @@ runtime generation is enabled.
 
 ## Cutover sequence
 
-1. Create PostgreSQL tables with `TIMESTAMPTZ`, `BOOLEAN`, and `JSONB`; install
-   tenant foreign keys and row-level policies before importing data.
-2. Copy immutable events first, rebuild projections from those events, then
-   compare row counts and canonical learner snapshots with SQLite.
-3. Run the repository contract, learner trajectories, calibration cases, and
-   lease-reclamation tests against PostgreSQL in CI.
-4. Shadow-read learner profiles, Today plans, evidence, and job states from
-   both stores. Block cutover on any semantic difference.
-5. Stop writes, copy the final event/idempotency tail, verify checksums, switch
-   `LearnerRepository`, and retain the SQLite database as a read-only rollback
-   artifact for the declared retention window.
+1. Create the PostgreSQL baseline transactionally under an advisory lock. The
+   initial baseline retains canonical UTC text timestamps, JSON text, and
+   integer Boolean projections so replay and legacy-copy comparisons are exact.
+2. Stop SQLite writes and copy every table in foreign-key order within one
+   PostgreSQL transaction. Refuse non-empty targets and compare every table's
+   row count before commit.
+3. Run the repository contract, concurrent aggregate-write checks,
+   learner trajectories, calibration cases, and lease-reclamation tests.
+4. Exercise learner profiles, Today plans, evidence, auth, billing, and job
+   state against PostgreSQL before opening traffic.
+5. Switch the server by setting `DATABASE_URL` and retain SQLite as a read-only
+   rollback artifact for the declared retention window.
 
 Queue-planner replenishment still has an in-process duplicate-work guard plus
 a durable planning-revision compare-and-swap. Before horizontally scaling that

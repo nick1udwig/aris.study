@@ -20,7 +20,7 @@ func serve(args []string) error {
 	fs := flag.NewFlagSet("serve", flag.ExitOnError)
 	llmFlags := addLLMProviderFlags(fs)
 	addr := fs.String("addr", "127.0.0.1:8080", "HTTP listen address")
-	data := fs.String("data", ".aris.study", "data directory")
+	data := fs.String("data", ".aris.study", "local operator-data directory (legacy import and development artifacts)")
 	coursesDir := fs.String("courses", arisstudy.DefaultCourseRoot, "course graph directory")
 	greatWorksDir := fs.String("great-works", arisstudy.DefaultGreatWorksRoot, "Great Works reading bundle directory; empty disables authored bundle discovery")
 	codexBin := fs.String("codex-bin", "codex", "codex executable")
@@ -49,6 +49,9 @@ func serve(args []string) error {
 	webDir := fs.String("web-dir", "frontends/learn", "learner frontend directory; empty disables web serving")
 	authConfig := fs.String("auth-config", "", "static bearer-token configuration file (required)")
 	secureCookies := fs.Bool("secure-cookies", false, "use __Host- Secure login cookies; required for non-loopback serving behind HTTPS")
+	environment := fs.String("environment", "development", "deployment environment: development, staging, or production")
+	billingMode := fs.String("billing-mode", "", "billing mode: bypass, test, or live; defaults to bypass outside production and live in production")
+	publicURL := fs.String("public-url", "", "browser-facing application URL used for Stripe redirects; required for staging and production Stripe modes")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -71,11 +74,36 @@ func serve(args []string) error {
 	if err != nil {
 		return fmt.Errorf("configure LLM backend: %w", err)
 	}
-	store := arisstudy.NewStoreWithCourseRoot(*data, *coursesDir)
+	databaseURL := strings.TrimSpace(os.Getenv("DATABASE_URL"))
+	requireDatabaseTLS := strings.EqualFold(strings.TrimSpace(*environment), string(arisstudy.EnvironmentStaging)) ||
+		strings.EqualFold(strings.TrimSpace(*environment), string(arisstudy.EnvironmentProduction))
+	if err := arisstudy.ValidatePostgresDatabaseURL(databaseURL, requireDatabaseTLS); err != nil {
+		return fmt.Errorf("configure PostgreSQL: %w", err)
+	}
+	store := arisstudy.NewPostgresStore(databaseURL, *data, *coursesDir)
+	if err := store.Ensure(); err != nil {
+		return fmt.Errorf("initialize PostgreSQL store: %w", err)
+	}
+	defer store.Close()
 	sessions := arisstudy.NewSessionAuthenticator(store, *secureCookies)
+	billingConfig := arisstudy.BillingConfig{
+		Environment:   arisstudy.DeploymentEnvironment(*environment),
+		Mode:          arisstudy.BillingMode(*billingMode),
+		PublicURL:     resolvedBillingPublicURL(*environment, *publicURL, *addr),
+		StripeAPIKey:  os.Getenv("STRIPE_SECRET_KEY"),
+		PriceID:       os.Getenv("STRIPE_PRICE_ID"),
+		WebhookSecret: os.Getenv("STRIPE_WEBHOOK_SECRET"),
+	}
+	billingContext, cancelBilling := context.WithTimeout(context.Background(), 20*time.Second)
+	billing, err := arisstudy.NewBillingManager(billingContext, store, billingConfig)
+	cancelBilling()
+	if err != nil {
+		return fmt.Errorf("configure billing: %w", err)
+	}
 	planner := arisstudy.LLMPlanner{Backend: backend, Model: *model, Effort: *effort, Logger: logger}
 	service := arisstudy.NewService(store, planner)
 	service.Sessions = sessions
+	service.Billing = billing
 	service.Authenticator = arisstudy.CompositeAuthenticator{sessions, authenticator}
 	service.Evaluator = arisstudy.LLMAnswerEvaluator{Backend: backend, Model: *tutorModel, Effort: *tutorEffort, Logger: logger}
 	service.Tutor = arisstudy.LLMTutor{
@@ -144,10 +172,11 @@ func serve(args []string) error {
 		service.GraphViewerURL = developmentGraphViewerURL
 		logger.Infof("graph viewer: %s (backend %s)", developmentGraphViewerURL, backendURL)
 	}
-	logger.Infof("aris.study backend listening addr=http://%s data=%s courses=%s log_level=%s", *addr, *data, *coursesDir, *logLevel)
+	logger.Infof("aris.study backend listening addr=http://%s database=postgresql courses=%s log_level=%s", *addr, *coursesDir, *logLevel)
 	logger.Infof("LLM provider=%s planner_model=%s planner_effort=%s tutor_evaluator_model=%s tutor_evaluator_effort=%s", backend.Provider(), *model, *effort, *tutorModel, *tutorEffort)
 	logger.Infof("debug UI enabled=%t", *debugUI)
 	logger.Infof("authentication enabled cookie_secure=%t operational_config=%s", *secureCookies, *authConfig)
+	logger.Infof("billing environment=%s mode=%s introductory_price=USD_10_per_month", billing.Environment(), billing.Mode())
 	if !*secureCookies {
 		logger.Warnf("session cookies are not Secure; use this setting only for loopback HTTP development")
 	}
@@ -157,6 +186,17 @@ func serve(args []string) error {
 	ctx, stopSignals := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stopSignals()
 	return arisstudy.RunHTTP(ctx, *addr, service, *webDir)
+}
+
+func resolvedBillingPublicURL(environment, configured, addr string) string {
+	configured = strings.TrimSpace(configured)
+	if configured != "" {
+		return configured
+	}
+	if strings.EqualFold(strings.TrimSpace(environment), string(arisstudy.EnvironmentDevelopment)) {
+		return "http://" + strings.TrimSpace(addr)
+	}
+	return ""
 }
 
 func validateServeSecurity(addr string, secureCookies, debugUI bool) error {

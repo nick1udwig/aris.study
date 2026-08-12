@@ -322,6 +322,70 @@ func TestRegisterLearnerAddsLoginToExistingProfileWithoutChangingTenant(t *testi
 	}
 }
 
+func TestPublicRegistrationCannotClaimExistingLearnerProfile(t *testing.T) {
+	store := newTestStore(t)
+	service := NewService(store, stubPlanner{})
+	if _, err := service.CreateLearnerInTenant("existing", "school-one"); err != nil {
+		t.Fatal(err)
+	}
+	sessions := NewSessionAuthenticator(store, false)
+	_, _, err := sessions.RegisterLearnerSession(
+		service, "existing", clientPasswordHashForTest("password"), "192.0.2.8:1234", time.Now().UTC(),
+	)
+	if !errors.Is(err, ErrAccountExists) {
+		t.Fatalf("public registration error = %v, want %v", err, ErrAccountExists)
+	}
+	if exists, err := store.userAccountExists("existing"); err != nil || exists {
+		t.Fatalf("existing learner login account exists=%t, error=%v", exists, err)
+	}
+	profile, err := service.Learner("existing")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if profile.TenantID != "school-one" {
+		t.Fatalf("existing learner tenant = %q, want school-one", profile.TenantID)
+	}
+}
+
+func TestPublicRegistrationRollsBackLearnerWhenAccountWriteFails(t *testing.T) {
+	store := newTestStore(t)
+	db, err := store.database()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`
+		CREATE TRIGGER fail_public_account
+		BEFORE INSERT ON user_accounts
+		BEGIN
+			SELECT RAISE(ABORT, 'injected public account failure');
+		END`); err != nil {
+		t.Fatal(err)
+	}
+	service := NewService(store, stubPlanner{})
+	sessions := NewSessionAuthenticator(store, false)
+	_, _, err = sessions.RegisterLearnerSession(
+		service, "retryable", clientPasswordHashForTest("password"), "192.0.2.8:1234", time.Now().UTC(),
+	)
+	if err == nil {
+		t.Fatal("registration unexpectedly succeeded through failing account trigger")
+	}
+	if exists, err := store.learnerExists("retryable"); err != nil || exists {
+		t.Fatalf("rolled-back learner exists=%t, error=%v", exists, err)
+	}
+	events, err := store.EventsForLearner("retryable")
+	if err != nil || len(events) != 0 {
+		t.Fatalf("rolled-back learner events=%+v, error=%v", events, err)
+	}
+	if _, err := db.Exec(`DROP TRIGGER fail_public_account`); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := sessions.RegisterLearnerSession(
+		service, "retryable", clientPasswordHashForTest("password"), "192.0.2.8:1234", time.Now().UTC(),
+	); err != nil {
+		t.Fatalf("retry registration: %v", err)
+	}
+}
+
 func clientPasswordHashForTest(password string) string {
 	digest := sha256.Sum256([]byte(password))
 	return hex.EncodeToString(digest[:])

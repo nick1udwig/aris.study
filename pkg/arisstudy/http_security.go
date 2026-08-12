@@ -56,6 +56,18 @@ func (api httpAPI) protect(next http.Handler) http.Handler {
 			return
 		}
 		request = request.WithContext(context.WithValue(request.Context(), principalContextKey{}, principal))
+		if principal.Role == RoleLearner && !isBillingSelfServiceRequest(request.URL.Path) {
+			billing, billingErr := api.billingForLearner(principal.LearnerID)
+			if billingErr != nil {
+				api.service.Logger.Errorf("enforce subscription access learner=%s error=%v", principal.LearnerID, billingErr)
+				writeAuthError(writer, http.StatusInternalServerError, errors.New("could not verify subscription access"))
+				return
+			}
+			if !billing.AccessGranted {
+				writeAuthError(writer, http.StatusPaymentRequired, ErrSubscriptionRequired)
+				return
+			}
+		}
 		if !isMutation(request.Method) {
 			next.ServeHTTP(writer, request)
 			return
@@ -66,14 +78,12 @@ func (api httpAPI) protect(next http.Handler) http.Handler {
 
 func isPublicRequest(request *http.Request) bool {
 	switch request.URL.Path {
-	case "/auth/login", "/auth/logout", "/auth/session":
+	case "/auth/login", "/auth/register", "/auth/logout", "/auth/session", "/billing/webhook":
 		return true
 	}
 	if request.Method == http.MethodGet || request.Method == http.MethodHead {
 		switch {
-		case request.URL.Path == "/healthz", request.URL.Path == "/runtime-config", request.URL.Path == "/catalog":
-			return true
-		case request.URL.Path == "/courses", strings.HasPrefix(request.URL.Path, "/courses/"):
+		case request.URL.Path == "/healthz", request.URL.Path == "/runtime-config":
 			return true
 		case request.URL.Path == "/", strings.HasPrefix(request.URL.Path, "/vendor/"):
 			return true
@@ -86,7 +96,7 @@ func isPublicRequest(request *http.Request) bool {
 
 func isAPIRoute(path string) bool {
 	for _, prefix := range []string{
-		"/healthz", "/runtime-config", "/auth/", "/catalog", "/courses", "/learners/",
+		"/healthz", "/runtime-config", "/auth/", "/billing/", "/catalog", "/courses", "/learners/",
 		"/events", "/analytics/", "/content-reports/", "/debug/", "/admin/",
 		"/remediations/",
 		"/activity-attempts", "/works", "/source-packets", "/activities", "/reading-guides", "/artifacts", "/dialogues", "/assessments",
@@ -105,6 +115,9 @@ func (api httpAPI) authorized(principal Principal, request *http.Request) bool {
 	}
 	if path == "/events" || path == "/admin/learners" || strings.HasPrefix(path, "/admin/learners/") {
 		return false
+	}
+	if isBillingSelfServiceRequest(path) {
+		return principal.Role == RoleLearner
 	}
 	if strings.HasPrefix(path, "/debug/") {
 		return principal.Role == RoleContentAdmin || (api.service.DebugUI && principal.Role == RoleLearner)
@@ -140,6 +153,9 @@ func (api httpAPI) authorized(principal Principal, request *http.Request) bool {
 		path == "/activities" || path == "/reading-guides") {
 		return principal.Role == RoleLearner || principal.Role == RoleEducator || principal.Role == RoleContentAdmin
 	}
+	if request.Method == http.MethodGet && (path == "/catalog" || path == "/courses" || strings.HasPrefix(path, "/courses/")) {
+		return principal.Role == RoleLearner || principal.Role == RoleEducator || principal.Role == RoleContentAdmin
+	}
 	if request.Method == http.MethodGet && strings.HasPrefix(path, "/source-packets/") {
 		return principal.Role == RoleEducator || principal.Role == RoleContentAdmin
 	}
@@ -167,6 +183,15 @@ func (api httpAPI) authorized(principal Principal, request *http.Request) bool {
 		return request.Method == http.MethodGet && api.principalTenantOwnsLearner(principal, learnerID)
 	}
 	return false
+}
+
+func isBillingSelfServiceRequest(path string) bool {
+	switch path {
+	case "/billing/status", "/billing/checkout", "/billing/portal":
+		return true
+	default:
+		return false
+	}
 }
 
 func isRawEditionSegmentsRoute(path string) bool {

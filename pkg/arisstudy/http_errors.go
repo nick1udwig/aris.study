@@ -40,18 +40,32 @@ func httpErrorCode(err error, status int) string {
 		return "rate_limited"
 	case errors.Is(err, ErrLoginBusy):
 		return "service_busy"
+	case errors.Is(err, ErrAccountExists):
+		return "account_exists"
 	case errors.Is(err, ErrIdempotencyConflict):
 		return "idempotency_key_conflict"
 	case errors.Is(err, ErrIdempotencyPending):
 		return "idempotency_pending"
 	case errors.Is(err, ErrIdempotencyClaimLost):
 		return "idempotency_claim_lost"
+	case errors.Is(err, ErrSubscriptionRequired):
+		return "subscription_required"
+	case errors.Is(err, ErrSubscriptionAlreadyActive):
+		return "subscription_active"
+	case errors.Is(err, ErrBillingPortalUnavailable):
+		return "billing_portal_unavailable"
+	case errors.Is(err, ErrBillingCheckoutUnavailable):
+		return "billing_checkout_unavailable"
+	case errors.Is(err, ErrBillingAccountUnavailable):
+		return "billing_account_unavailable"
 	}
 	switch status {
 	case http.StatusUnauthorized:
 		return "unauthenticated"
 	case http.StatusForbidden:
 		return "forbidden"
+	case http.StatusPaymentRequired:
+		return "subscription_required"
 	case http.StatusNotFound:
 		return "not_found"
 	case http.StatusConflict:
@@ -66,6 +80,8 @@ func httpErrorCode(err error, status int) string {
 		return "service_unavailable"
 	case http.StatusInternalServerError:
 		return "internal_error"
+	case http.StatusBadGateway:
+		return "upstream_error"
 	default:
 		return "bad_request"
 	}

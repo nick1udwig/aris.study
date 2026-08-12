@@ -66,22 +66,83 @@ export function createAppViews({
   }
 
   function renderLoginPage() {
+    const signup = state.auth.entryMode === "signup";
+    const testMode = state.billing.mode === "test";
+    const bypassMode = state.billing.mode === "bypass";
     return `
-      <main class="login-page">
-        <section class="login-card" aria-labelledby="login-title">
+      <main class="login-page access-page">
+        <section class="access-offer" aria-labelledby="access-offer-title">
           <div class="book-mark" aria-hidden="true">A</div>
           <p class="kicker">aris.study</p>
-          <h1 id="login-title">Open your learning desk.</h1>
-          <p class="lede">Sign in with the account your administrator created for you.</p>
+          <h1 id="access-offer-title">An Aristotle-level tutor, built around you.</h1>
+          <p class="access-offer-copy">Learn from a system that remembers what you know, chooses the next useful step, and returns at the right moment for retrieval.</p>
+          <div class="introductory-price" aria-label="Introductory price, 10 dollars per month">
+            <span>Introductory price</span><strong><small>$</small>10</strong><span>per month</span>
+          </div>
+          <p class="access-offer-note">Cancel anytime. Learning content unlocks after payment.</p>
+        </section>
+        <section class="login-card" aria-labelledby="login-title">
+          <div class="auth-mode-switch" role="group" aria-label="Account access">
+            <button data-action="show-signup" type="button" aria-label="Show account creation" aria-pressed="${signup}">Create account</button>
+            <button data-action="show-login" type="button" aria-label="Show sign in" aria-pressed="${!signup}">Sign in</button>
+          </div>
+          <p class="kicker">${signup ? "Begin learning" : "Welcome back"}</p>
+          <h2 id="login-title">${signup ? "Create your learning desk." : "Open your learning desk."}</h2>
+          <p class="lede">${signup
+            ? bypassMode
+              ? "Create an account and enter the development workspace. Billing is bypassed in this environment."
+              : "Create your account first. You’ll pay securely through Stripe before any learning content unlocks."
+            : "Sign in to continue where you left off."}</p>
           ${state.auth.sessionExpired ? `<p class="login-error" role="status">Your session expired. Sign in again to continue. Drafts from this device have been preserved.</p>` : ""}
-          <form class="login-form" data-login-form>
+          ${testMode ? `<p class="billing-mode-note" role="note"><strong>Stripe test mode.</strong> Checkout uses sandbox payments and fake card details.</p>` : ""}
+          ${signup ? `<form class="login-form" data-register-form>
+            <label for="register-username">Username</label>
+            <input id="register-username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="80" value="${escapeAttribute(state.auth.loginUsername)}" required autofocus>
+            <label for="register-password">Password</label>
+            <input id="register-password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+            <label for="register-password-confirmation">Confirm password</label>
+            <input id="register-password-confirmation" name="password_confirmation" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+            ${state.auth.registerError ? `<p class="login-error" role="alert">${escapeHTML(state.auth.registerError)}</p>` : ""}
+            <button class="button primary-button login-button" type="submit" ${state.auth.registerPending ? "disabled" : ""}>${state.auth.registerPending ? "Creating your desk…" : bypassMode ? "Create account & start learning" : "Create account"}</button>
+            <p class="auth-fine-print">Payment is handled by Stripe. aris.study never receives your card details.</p>
+          </form>` : `<form class="login-form" data-login-form>
             <label for="login-username">Username</label>
             <input id="login-username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="80" value="${escapeAttribute(state.auth.loginUsername)}" required autofocus>
             <label for="login-password">Password</label>
             <input id="login-password" name="password" type="password" autocomplete="current-password" required>
             ${state.auth.loginError ? `<p class="login-error" role="alert">${escapeHTML(state.auth.loginError)}</p>` : ""}
             <button class="button primary-button login-button" type="submit" ${state.auth.loginPending ? "disabled" : ""}>${state.auth.loginPending ? "Signing in…" : "Sign in"}</button>
-          </form>
+          </form>`}
+        </section>
+      </main>
+    `;
+  }
+
+  function renderBillingPage() {
+    const status = String(state.billing.subscriptionStatus || "unpaid").replaceAll("_", " ");
+    const pending = Boolean(state.billing.pending);
+    const testMode = state.billing.mode === "test";
+    return `
+      <main class="login-page billing-page">
+        <section class="billing-card" aria-labelledby="billing-title">
+          <div class="book-mark" aria-hidden="true">A</div>
+          <p class="kicker">Your account is ready</p>
+          <h1 id="billing-title">Unlock your learning desk.</h1>
+          <p class="lede">Your courses, tutor, reading, and learner record unlock with an active aris.study membership.</p>
+          <div class="billing-price-lockup">
+            <div><span>Introductory price</span><strong>$10</strong><small>USD / month</small></div>
+            <p>Secure hosted checkout<br>Cancel anytime</p>
+          </div>
+          ${testMode ? `<p class="billing-mode-note"><strong>Sandbox checkout is enabled.</strong> Use Stripe test card <code>4242 4242 4242 4242</code>, any future expiry, and any CVC.</p>` : ""}
+          ${state.billing.notice ? `<p class="billing-notice" role="status">${escapeHTML(state.billing.notice)}</p>` : ""}
+          ${state.billing.error ? `<p class="login-error" role="alert">${escapeHTML(state.billing.error)}</p>` : ""}
+          <div class="billing-actions">
+            ${state.billing.canCheckout ? `<button class="button primary-button" data-action="start-checkout" type="button" ${pending ? "disabled" : ""}>${state.billing.pending === "checkout" ? "Opening Stripe…" : "Subscribe for $10/month"}</button>` : ""}
+            ${state.billing.canManage ? `<button class="button ${state.billing.canCheckout ? "" : "primary-button"}" data-action="manage-billing" type="button" ${pending ? "disabled" : ""}>${state.billing.pending === "portal" ? "Opening billing…" : "Manage billing"}</button>` : ""}
+            <button class="underlined-button" data-action="refresh-billing" type="button" ${pending ? "disabled" : ""}>${state.billing.pending === "refresh" ? "Checking…" : "Check payment status"}</button>
+          </div>
+          <p class="billing-status-line">Stripe status: <strong>${escapeHTML(status)}</strong></p>
+          <button class="billing-signout" data-action="logout" type="button">Sign out and use another account</button>
         </section>
       </main>
     `;
@@ -299,6 +360,7 @@ export function createAppViews({
           <button data-action="learning-plan" type="button" ${state.route.view === "plan" ? 'aria-current="page"' : ""}><span><b aria-hidden="true">☷</b><strong>Learning Plan</strong></span><span aria-hidden="true">→</span></button>
           <button data-action="profile" type="button" ${state.route.view === "profile" ? 'aria-current="page"' : ""}><span><b aria-hidden="true">◎</b><strong>Learner State</strong></span><span aria-hidden="true">→</span></button>
           <button data-action="open-general-tutor" type="button" ${state.route.view === "tutor" ? 'aria-current="page"' : ""}><span><b aria-hidden="true">◌</b><strong>Chat with the tutor</strong></span><span aria-hidden="true">→</span></button>
+          ${state.billing.mode !== "bypass" ? `<button data-action="manage-billing" type="button"><span><b aria-hidden="true">$</b><strong>Manage billing</strong></span><span aria-hidden="true">→</span></button>` : ""}
           <button data-action="logout" type="button"><span><b aria-hidden="true">↪</b><strong>Sign out</strong></span><span aria-hidden="true">→</span></button>
         </nav>
       </aside>
@@ -579,6 +641,7 @@ export function createAppViews({
             <h1>Your learning record</h1>
             <p>These facts come from aris.study’s event-sourced learner state, including review timing and tracked recovery work.</p>
           </section>
+          ${state.product.error ? `<p class="report-error" role="alert">${escapeHTML(state.product.error)}</p>` : ""}
           <section class="profile-ledger" aria-label="Current learner statistics">
             ${renderLedgerRow("Capabilities ready to layer", String(readyCapabilities), "Acquisition demonstrated against authored criteria")}
             ${renderLedgerRow("Conditional placements", String(conditionalPlacements), "Diagnostic navigation hypotheses awaiting direct confirmation")}
@@ -593,6 +656,7 @@ export function createAppViews({
           <div class="profile-product-links">
             <button class="button primary-button" data-action="knowledge-map" type="button">Open knowledge map</button>
             <button class="button" data-action="learning-plan" type="button">Edit learning plan</button>
+            ${state.billing.mode !== "bypass" ? `<button class="button" data-action="manage-billing" type="button">Manage billing</button>` : ""}
           </div>
           ${state.debug.enabled ? renderDebugReviews() : ""}
           <aside class="margin-note">
@@ -1634,6 +1698,7 @@ export function createAppViews({
     mobileNavigationEnabled,
     readingTutorAvailable,
     renderAppChrome,
+    renderBillingPage,
     renderBootPage,
     renderCoursePage,
     renderCoursesPage,

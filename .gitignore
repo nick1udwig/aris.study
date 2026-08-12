@@ -4,6 +4,7 @@ node_modules/
 dist/
 /frontends/learn/test-results/
 /frontends/learn/playwright-report/
+/test-results/
 *.swp
 
 # Python caches

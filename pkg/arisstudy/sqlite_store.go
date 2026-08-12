@@ -11,59 +11,57 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
-	"sync"
 	"time"
 
 	_ "modernc.org/sqlite"
 )
 
-const sqliteSchemaVersion = 28
+const sqliteSchemaVersion = 29
 const sqlTimeLayout = "2006-01-02T15:04:05.000000000Z07:00"
-
-type storeState struct {
-	once sync.Once
-	db   *sql.DB
-	err  error
-}
 
 func (s Store) ensureDatabase() error {
 	if s.state == nil {
 		return errors.New("store must be created with NewStore or NewStoreWithCourseRoot")
 	}
 	s.state.once.Do(func() {
+		if s.state.dialect == dialectPostgres {
+			s.state.db, s.state.err = openPostgresDatabase(s.state.databaseURL)
+			return
+		}
 		path := filepath.Join(s.Root, "aris.study.db")
-		db, err := sql.Open("sqlite", path)
+		raw, err := sql.Open("sqlite", path)
 		if err != nil {
 			s.state.err = err
 			return
 		}
 		// A single writer is ample for the local prototype and prevents SQLite
 		// lock churn while background queue generation is active.
-		db.SetMaxOpenConns(1)
-		db.SetMaxIdleConns(1)
+		raw.SetMaxOpenConns(1)
+		raw.SetMaxIdleConns(1)
 		for _, pragma := range []string{
 			"PRAGMA foreign_keys = ON",
 			"PRAGMA busy_timeout = 5000",
 			"PRAGMA journal_mode = WAL",
 		} {
-			if _, err := db.Exec(pragma); err != nil {
-				db.Close()
+			if _, err := raw.Exec(pragma); err != nil {
+				raw.Close()
 				s.state.err = fmt.Errorf("configure SQLite: %w", err)
 				return
 			}
 		}
 		if err := os.Chmod(path, 0o600); err != nil {
-			db.Close()
+			raw.Close()
 			s.state.err = fmt.Errorf("restrict SQLite database permissions: %w", err)
 			return
 		}
-		if err := migrateSQLite(db); err != nil {
-			db.Close()
+		if err := migrateSQLite(raw); err != nil {
+			raw.Close()
 			s.state.err = err
 			return
 		}
+		db := &storeDB{raw: raw, dialect: dialectSQLite}
 		if err := s.importLegacyEventLog(db); err != nil {
-			db.Close()
+			raw.Close()
 			s.state.err = err
 			return
 		}
@@ -72,7 +70,7 @@ func (s Store) ensureDatabase() error {
 	return s.state.err
 }
 
-func (s Store) database() (*sql.DB, error) {
+func (s Store) database() (*storeDB, error) {
 	if err := s.Ensure(); err != nil {
 		return nil, err
 	}
@@ -568,6 +566,35 @@ var sqliteMigrations = map[int][]string{
 			skill_name = CASE WHEN json_valid(skill_json) THEN COALESCE(json_extract(skill_json, '$.name'), '') ELSE '' END,
 			skill_path = CASE WHEN json_valid(skill_json) THEN COALESCE(json_extract(skill_json, '$.path'), '') ELSE '' END,
 			skill_sha256 = CASE WHEN json_valid(skill_json) THEN COALESCE(json_extract(skill_json, '$.sha256'), '') ELSE '' END`,
+	},
+	29: {
+		`CREATE TABLE billing_accounts (
+			username TEXT PRIMARY KEY,
+			stripe_customer_id TEXT NOT NULL DEFAULT '',
+			stripe_subscription_id TEXT NOT NULL DEFAULT '',
+			stripe_price_id TEXT NOT NULL DEFAULT '',
+			subscription_status TEXT NOT NULL DEFAULT 'unpaid',
+			current_period_end TEXT NOT NULL DEFAULT '',
+			cancel_at_period_end INTEGER NOT NULL DEFAULT 0,
+			last_event_created_at TEXT NOT NULL DEFAULT '',
+			updated_at TEXT NOT NULL,
+			FOREIGN KEY (username) REFERENCES user_accounts(username) ON DELETE CASCADE,
+			CHECK (subscription_status IN (
+				'unpaid', 'incomplete', 'incomplete_expired', 'trialing', 'active',
+				'past_due', 'canceled', 'paused'
+			))
+		)`,
+		`CREATE UNIQUE INDEX billing_customer_idx
+		ON billing_accounts(stripe_customer_id) WHERE stripe_customer_id <> ''`,
+		`CREATE UNIQUE INDEX billing_subscription_idx
+		ON billing_accounts(stripe_subscription_id) WHERE stripe_subscription_id <> ''`,
+		`CREATE TABLE stripe_webhook_events (
+			id TEXT PRIMARY KEY,
+			event_type TEXT NOT NULL,
+			event_created_at TEXT NOT NULL,
+			processed_at TEXT NOT NULL
+		)`,
+		`CREATE INDEX stripe_webhook_processed_idx ON stripe_webhook_events(processed_at)`,
 	},
 }
 
@@ -1110,6 +1137,28 @@ func (s Store) AppendEventIfAggregateVersionForIdempotency(event Event, expected
 }
 
 func (s Store) appendEvent(event Event, expectedPlanningRevision, expectedAggregateVersion *int64, operation *IdempotencyOperation) (bool, error) {
+	return s.appendEventWithAccount(event, expectedPlanningRevision, expectedAggregateVersion, operation, nil)
+}
+
+type eventAccountCreation struct {
+	Username           string
+	PasswordHash       string
+	OnboardingRequired bool
+	CreatedAt          time.Time
+}
+
+func (s Store) createPublicLearnerAccount(event Event, username, passwordHash string, onboardingRequired bool, at time.Time) error {
+	if event.Type != EventLearnerCreated || event.LearnerID == "" || string(event.LearnerID) != username {
+		return errors.New("public learner registration requires a matching learner-created event")
+	}
+	_, err := s.appendEventWithAccount(event, nil, nil, nil, &eventAccountCreation{
+		Username: username, PasswordHash: passwordHash,
+		OnboardingRequired: onboardingRequired, CreatedAt: at,
+	})
+	return err
+}
+
+func (s Store) appendEventWithAccount(event Event, expectedPlanningRevision, expectedAggregateVersion *int64, operation *IdempotencyOperation, account *eventAccountCreation) (bool, error) {
 	if event.ID == "" {
 		return false, errors.New("event id is required")
 	}
@@ -1158,14 +1207,33 @@ func (s Store) appendEvent(event Event, expectedPlanningRevision, expectedAggreg
 		return false, err
 	}
 	defer tx.Rollback()
+	if account != nil {
+		var exists int
+		if err := tx.QueryRow(`
+			SELECT CASE WHEN EXISTS(
+				SELECT 1 FROM learners WHERE id = ?
+				UNION ALL
+				SELECT 1 FROM user_accounts WHERE username = ?
+			) THEN 1 ELSE 0 END`, event.LearnerID, account.Username,
+		).Scan(&exists); err != nil {
+			return false, fmt.Errorf("inspect public learner registration: %w", err)
+		}
+		if exists != 0 {
+			return false, ErrAccountExists
+		}
+	}
 	var aggregateVersion int64
 	if event.LearnerID != "" {
 		if err := ensureLearnerRow(tx, event.LearnerID, event.At); err != nil {
 			return false, err
 		}
 		var planningRevision int64
+		learnerQuery := "SELECT planning_revision, aggregate_version FROM learners WHERE id = ?"
+		if tx.dialect == dialectPostgres {
+			learnerQuery += " FOR UPDATE"
+		}
 		if err := tx.QueryRow(
-			"SELECT planning_revision, aggregate_version FROM learners WHERE id = ?", event.LearnerID,
+			learnerQuery, event.LearnerID,
 		).Scan(&planningRevision, &aggregateVersion); err != nil {
 			return false, err
 		}
@@ -1241,6 +1309,22 @@ func (s Store) appendEvent(event Event, expectedPlanningRevision, expectedAggreg
 	if err := projectQueryableEvent(tx, event); err != nil {
 		return false, err
 	}
+	if account != nil {
+		_, err := tx.Exec(`
+			INSERT INTO user_accounts(
+				username, learner_id, password_hash, created_at,
+				password_changed_at, onboarding_required
+			) VALUES (?, ?, ?, ?, ?, ?)`,
+			account.Username, event.LearnerID, account.PasswordHash,
+			formatSQLTime(account.CreatedAt), formatSQLTime(account.CreatedAt), boolInt(account.OnboardingRequired),
+		)
+		if err != nil {
+			if isUniqueViolation(err) {
+				return false, ErrAccountExists
+			}
+			return false, fmt.Errorf("create public user account: %w", err)
+		}
+	}
 	if operation != nil {
 		if err := commitIdempotencyMutation(tx, *operation, time.Now().UTC()); err != nil {
 			return false, err
@@ -1283,7 +1367,7 @@ func eventCourseReleaseID(event Event) ID {
 	return ""
 }
 
-func ensureLearnerRow(tx *sql.Tx, learnerID ID, createdAt time.Time) error {
+func ensureLearnerRow(tx *storeTx, learnerID ID, createdAt time.Time) error {
 	_, err := tx.Exec(`
 		INSERT INTO learners(id, created_at, interests_json, constraints_json, metadata_json)
 		VALUES (?, ?, '[]', '[]', '{}')
@@ -1295,7 +1379,7 @@ func ensureLearnerRow(tx *sql.Tx, learnerID ID, createdAt time.Time) error {
 // aggregate order, rather than of a racy read performed before AppendEvent.
 // Mutating the event before it is stored also keeps replay and the live
 // projection on the same evidence classification.
-func classifyProblemAnswerEvidence(tx *sql.Tx, event *Event) error {
+func classifyProblemAnswerEvidence(tx *storeTx, event *Event) error {
 	if event.Type != EventProblemAnswered {
 		return nil
 	}
@@ -1329,7 +1413,7 @@ func classifyProblemAnswerEvidence(tx *sql.Tx, event *Event) error {
 	return nil
 }
 
-func projectQueryableEvent(tx *sql.Tx, event Event) error {
+func projectQueryableEvent(tx *storeTx, event Event) error {
 	if err := projectLearnerCourseActivity(tx, event); err != nil {
 		return err
 	}
@@ -1496,7 +1580,7 @@ func projectQueryableEvent(tx *sql.Tx, event Event) error {
 	}
 }
 
-func projectLearnerProblemHistory(tx *sql.Tx, event Event, payload ProblemAnsweredPayload) error {
+func projectLearnerProblemHistory(tx *storeTx, event Event, payload ProblemAnsweredPayload) error {
 	completedAt := ""
 	completionCount := 0
 	if payload.Satisfactory {
@@ -1510,13 +1594,13 @@ func projectLearnerProblemHistory(tx *sql.Tx, event Event, payload ProblemAnswer
 		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT(learner_id, course_id, release_id, node_id, knowledge_point_id, problem_id)
 		DO UPDATE SET
-			first_attempt_at = MIN(learner_problem_history.first_attempt_at, excluded.first_attempt_at),
+			first_attempt_at = CASE WHEN learner_problem_history.first_attempt_at <= excluded.first_attempt_at THEN learner_problem_history.first_attempt_at ELSE excluded.first_attempt_at END,
 			first_completed_at = CASE
 				WHEN excluded.first_completed_at = '' THEN learner_problem_history.first_completed_at
 				WHEN learner_problem_history.first_completed_at = '' THEN excluded.first_completed_at
-				ELSE MIN(learner_problem_history.first_completed_at, excluded.first_completed_at)
+				ELSE CASE WHEN learner_problem_history.first_completed_at <= excluded.first_completed_at THEN learner_problem_history.first_completed_at ELSE excluded.first_completed_at END
 			END,
-			last_completed_at = MAX(learner_problem_history.last_completed_at, excluded.last_completed_at),
+			last_completed_at = CASE WHEN learner_problem_history.last_completed_at >= excluded.last_completed_at THEN learner_problem_history.last_completed_at ELSE excluded.last_completed_at END,
 			completion_count = learner_problem_history.completion_count + excluded.completion_count`,
 		event.LearnerID, event.CourseID, payload.ReleaseID, event.NodeID,
 		payload.KnowledgePointID, payload.ProblemID, formatSQLTime(event.At),
@@ -1525,7 +1609,7 @@ func projectLearnerProblemHistory(tx *sql.Tx, event Event, payload ProblemAnswer
 	return err
 }
 
-func projectLearnerCourseActivity(tx *sql.Tx, event Event) error {
+func projectLearnerCourseActivity(tx *storeTx, event Event) error {
 	if event.LearnerID == "" || event.CourseID == "" {
 		return nil
 	}
@@ -1571,10 +1655,10 @@ func projectLearnerCourseActivity(tx *sql.Tx, event Event) error {
 			first_studied_at = CASE
 				WHEN excluded.first_studied_at = '' THEN learner_course_activity.first_studied_at
 				WHEN learner_course_activity.first_studied_at = '' THEN excluded.first_studied_at
-				ELSE MIN(learner_course_activity.first_studied_at, excluded.first_studied_at)
+				ELSE CASE WHEN learner_course_activity.first_studied_at <= excluded.first_studied_at THEN learner_course_activity.first_studied_at ELSE excluded.first_studied_at END
 			END,
-			last_studied_at = MAX(learner_course_activity.last_studied_at, excluded.last_studied_at),
-			last_action_at = MAX(learner_course_activity.last_action_at, excluded.last_action_at),
+			last_studied_at = CASE WHEN learner_course_activity.last_studied_at >= excluded.last_studied_at THEN learner_course_activity.last_studied_at ELSE excluded.last_studied_at END,
+			last_action_at = CASE WHEN learner_course_activity.last_action_at >= excluded.last_action_at THEN learner_course_activity.last_action_at ELSE excluded.last_action_at END,
 			event_count = learner_course_activity.event_count + excluded.event_count,
 			sessions = learner_course_activity.sessions + excluded.sessions,
 			problem_attempts = learner_course_activity.problem_attempts + excluded.problem_attempts,
@@ -1591,7 +1675,7 @@ func projectLearnerCourseActivity(tx *sql.Tx, event Event) error {
 	return err
 }
 
-func insertCapabilityObservations(tx *sql.Tx, event Event, observations []EvidenceObservationPayload) error {
+func insertCapabilityObservations(tx *storeTx, event Event, observations []EvidenceObservationPayload) error {
 	for index, observation := range observations {
 		criteriaJSON, err := json.Marshal(observation.RequiredCriteria)
 		if err != nil {
@@ -1910,7 +1994,7 @@ func removeLegacyProblemMetadata(metadata map[string]any) {
 	}
 }
 
-func saveLearnerState(tx *sql.Tx, profile LearnerProfile, fallbackCreatedAt time.Time) error {
+func saveLearnerState(tx *storeTx, profile LearnerProfile, fallbackCreatedAt time.Time) error {
 	interests, err := json.Marshal(nonNilStrings(profile.Interests))
 	if err != nil {
 		return err
@@ -1965,7 +2049,7 @@ func saveLearnerState(tx *sql.Tx, profile LearnerProfile, fallbackCreatedAt time
 	return nil
 }
 
-func saveLearner(tx *sql.Tx, profile LearnerProfile, fallbackCreatedAt time.Time) error {
+func saveLearner(tx *storeTx, profile LearnerProfile, fallbackCreatedAt time.Time) error {
 	if err := saveLearnerState(tx, profile, fallbackCreatedAt); err != nil {
 		return err
 	}
@@ -2020,7 +2104,7 @@ func saveLearner(tx *sql.Tx, profile LearnerProfile, fallbackCreatedAt time.Time
 	return nil
 }
 
-func projectLearnerCollections(tx *sql.Tx, profile LearnerProfile, event Event) error {
+func projectLearnerCollections(tx *storeTx, profile LearnerProfile, event Event) error {
 	switch event.Type {
 	case EventQueuePlanned:
 		queue, ok := profile.Queues[event.CourseID]
@@ -2054,7 +2138,7 @@ func projectLearnerCollections(tx *sql.Tx, profile LearnerProfile, event Event) 
 	}
 }
 
-func insertLearnerQueue(tx *sql.Tx, learnerID, courseID ID, queue LessonQueue) error {
+func insertLearnerQueue(tx *storeTx, learnerID, courseID ID, queue LessonQueue) error {
 	if _, err := tx.Exec(`
 		INSERT INTO lesson_queues(
 			learner_id, course_id, release_id, queue_id, session_id, seed, created_at,
@@ -2340,7 +2424,7 @@ func (s Store) problemAttemptStats(learnerID, courseID, sessionID, queueID, node
 
 // ContentSignals returns tutor chats and learner-reported errors through one
 // indexed query surface. The underlying content_quality_signals view is also
-// intended for direct analytics queries against the SQLite database.
+// available for direct operational analytics queries.
 func (s Store) ContentSignals(filter ContentSignalFilter) ([]ContentSignal, error) {
 	db, err := s.database()
 	if err != nil {
@@ -2429,7 +2513,7 @@ func (s Store) ContentSignals(filter ContentSignalFilter) ([]ContentSignal, erro
 	return signals, rows.Err()
 }
 
-func (s Store) importLegacyEventLog(db *sql.DB) error {
+func (s Store) importLegacyEventLog(db *storeDB) error {
 	var count int
 	if err := db.QueryRow("SELECT COUNT(*) FROM events").Scan(&count); err != nil {
 		return err
@@ -2542,7 +2626,8 @@ func formatSQLTime(value time.Time) string {
 	if value.IsZero() {
 		return ""
 	}
-	// Fixed-width UTC text preserves chronological ordering in SQLite indexes.
+	// Fixed-width UTC text preserves chronological ordering across both SQL
+	// backends and permits exact legacy replay comparisons.
 	return value.UTC().Format(sqlTimeLayout)
 }
 

@@ -65,6 +65,27 @@ test("a mutation retry after a server failure reuses its idempotency key", async
   assert.equal(keys[1], keys[0]);
 });
 
+test("a failed hosted billing redirect can be retried with a fresh idempotency key", async () => {
+  const originalFetch = globalThis.fetch;
+  const keys = [];
+  globalThis.fetch = async (_path, options) => {
+    keys.push(options.headers.get("Idempotency-Key"));
+    return new Response('{"error":"Stripe Checkout is temporarily unavailable"}', {
+      status: 502,
+      headers: { "Content-Type": "application/json" },
+    });
+  };
+  try {
+    await assert.rejects(api.createCheckout(), /temporarily unavailable/);
+    await assert.rejects(api.createCheckout(), /temporarily unavailable/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+  assert.equal(keys.length, 2);
+  assert.ok(keys[0]);
+  assert.notEqual(keys[1], keys[0]);
+});
+
 test("structured backend error codes survive message copy changes", async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => new Response(JSON.stringify({
@@ -132,4 +153,28 @@ test("an expired session raises a recoverable event without reloading the page",
   }
   assert.equal(expired, 1);
   assert.equal(reloads, 0);
+});
+
+test("a subscription gate raises a billing event without treating the session as expired", async () => {
+  const originalFetch = globalThis.fetch;
+  const originalWindow = globalThis.window;
+  const browser = new EventTarget();
+  let billingRequired = 0;
+  let expired = 0;
+  browser.addEventListener("aris-study:billing-required", () => { billingRequired += 1; });
+  browser.addEventListener("aris-study:session-expired", () => { expired += 1; });
+  globalThis.window = browser;
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    error: "an active subscription is required",
+    code: "subscription_required",
+  }), { status: 402, headers: { "Content-Type": "application/json" } });
+  try {
+    await assert.rejects(api.courses(), (error) => error instanceof APIError && error.status === 402);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalWindow === undefined) delete globalThis.window;
+    else globalThis.window = originalWindow;
+  }
+  assert.equal(billingRequired, 1);
+  assert.equal(expired, 0);
 });

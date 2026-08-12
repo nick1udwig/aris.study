@@ -17,13 +17,10 @@ lesson does not prove a capability. A diagnostic pass does not manufacture
 criterion observations. A capability can be ready even if a particular lesson
 presentation was never completed.
 
-The old `mastery_records` and `review_records` tables were dropped in SQLite
-schema v15. SQLite schema v16 adds `coverage_weight` to the immutable capability
-observation rows. SQLite schema v17 adds immutable generated-item adjuncts.
-SQLite schema v18 adds leased runtime fresh-item publication jobs with exact
-model, effort, and skill snapshots.
-SQLite schema v26 pins sessions, lesson queues, and problem attempts to an
-immutable course release so deployment cannot reinterpret in-flight work.
+The legacy SQLite migration history dropped `mastery_records` and
+`review_records` in schema v15, added immutable generated-item adjuncts and
+leased jobs in v17-v18, and pinned in-flight work to immutable course releases
+in v26. The PostgreSQL baseline incorporates the final legacy schema directly.
 
 Runtime code accepts only schema-v3 course graphs; older graph files must be
 converted before loading.
@@ -77,15 +74,16 @@ instead of recursively embedding introspection results.
 
 ## Storage decision
 
-SQLite is the current single-process learner store. It supplies transactions,
-constraints, indexes, migrations, and realistic SQL behavior without another
-operational service. Move learner data to PostgreSQL before horizontally scaled
-application instances or background workers can write the same learner
-concurrently. The repository boundary and migration contract are described in
+PostgreSQL is the server's required mutable-state store. It supplies
+transactional per-learner row locking, constraints, indexes, connection
+pooling, migration serialization, and `FOR UPDATE SKIP LOCKED` job claims for
+multiple application instances and workers. SQLite remains a fast embedded
+repository-contract fixture and a read-only cutover source. The repository
+boundary and migration contract are described in
 [`architecture/0003-postgresql-and-durable-jobs.md`](architecture/0003-postgresql-and-durable-jobs.md).
 
-The default database is `.aris.study/aris.study.db`. Its important state groups
-are:
+The PostgreSQL database selected by `DATABASE_URL` contains these important
+state groups:
 
 - `events`: immutable domain events used to explain and replay learner state;
 - `learners`: the current normalized JSON projection, including capability

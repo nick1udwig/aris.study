@@ -23,6 +23,7 @@ type Service struct {
 	FreshItems       *FreshItemRuntime
 	Authenticator    Authenticator
 	Sessions         *SessionAuthenticator
+	Billing          *BillingManager
 	Clock            timeProvider
 	Logger           Logger
 	DebugUI          bool

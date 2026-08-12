@@ -1,5 +1,8 @@
 # LLM backends
 
+The `serve` examples assume `DATABASE_URL` is configured as described in
+[PostgreSQL operations](postgresql.md).
+
 aris.study separates learning roles from model transport. Queue planning,
 tutoring, written-answer evaluation, Studio guidance, blind assessment, problem
 scaffolding, and fresh-item generation issue the same provider-neutral request.

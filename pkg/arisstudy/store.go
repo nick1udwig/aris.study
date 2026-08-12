@@ -57,6 +57,24 @@ func NewStoreWithCourseRoot(root, courseRoot string) Store {
 	return Store{Root: root, CourseRoot: courseRoot, state: &storeState{}, catalog: &catalogCache{}}
 }
 
+// NewPostgresStore creates a store whose mutable state is persisted in
+// PostgreSQL. Root remains available for legacy import files and other local
+// operator artifacts; authored course content continues to come from
+// courseRoot.
+func NewPostgresStore(databaseURL, root, courseRoot string) Store {
+	if root == "" {
+		root = ".aris.study"
+	}
+	if courseRoot == "" {
+		courseRoot = DefaultCourseRoot
+	}
+	return Store{
+		Root: root, CourseRoot: courseRoot,
+		state:   &storeState{dialect: dialectPostgres, databaseURL: strings.TrimSpace(databaseURL)},
+		catalog: &catalogCache{},
+	}
+}
+
 func (s Store) Ensure() error {
 	if err := os.MkdirAll(s.Root, 0o700); err != nil {
 		return err
@@ -68,6 +86,16 @@ func (s Store) Ensure() error {
 		return err
 	}
 	return s.ensureDatabase()
+}
+
+// Close releases database connections owned by the store. It is safe to call
+// after Ensure; stores used only for immutable catalog validation need not be
+// closed because they never open a database.
+func (s Store) Close() error {
+	if s.state == nil || s.state.db == nil || s.state.db.raw == nil {
+		return nil
+	}
+	return s.state.db.raw.Close()
 }
 
 func (s Store) LoadCourses() (map[ID]Course, error) {
