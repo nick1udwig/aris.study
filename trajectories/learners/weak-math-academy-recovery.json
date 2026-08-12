@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "name": "Weak learner: prerequisite remediation and eventual recovery",
-  "description": "A weak learner repeatedly fails an early target, retrieves its key prerequisite, fails the first retest, and succeeds on the second retest.",
+  "name": "Weak learner: repeated-task evidence cannot fake recovery",
+  "description": "A weak learner repeatedly fails an early target, retrieves its key prerequisite, and then exhausts the authored retest bank. Correctly repeating exposed items completes the retest activity but leaves remediation open until genuinely fresh evidence is available.",
   "learner_id": "trajectory-weak-tmaw-recovery",
   "course_id": "the-math-academy-way",
   "steps": [
@@ -10,14 +10,14 @@
     {"id": "known-frontier", "action": "assert_frontier", "frontier_includes": ["tutoring-challenge"]},
     {"id": "plan", "action": "generate_queue", "max_items": 5},
     {"id": "interactive-media", "action": "fetch_media", "asset_id": "$first"},
-    {"id": "first-target-failure", "action": "complete_until", "node_id": "individualized-talent-development", "wrong_attempts": 4, "max_work_items": 10, "duration_ms": 9000},
-    {"id": "second-target-failure", "action": "complete_until", "node_id": "individualized-talent-development", "wrong_attempts": 4, "max_work_items": 10, "duration_ms": 10000},
+    {"id": "first-target-failure", "action": "complete_until", "node_id": "individualized-talent-development", "wrong_attempts": 4, "max_work_items": 24, "duration_ms": 9000},
+    {"id": "second-target-failure", "action": "complete_until", "node_id": "individualized-talent-development", "wrong_attempts": 4, "max_work_items": 24, "duration_ms": 10000},
     {"id": "remediation-opened", "action": "assert_profile", "remediation_target": "individualized-talent-development", "remediation_status": "open"},
     {"id": "retrieve-prerequisite", "action": "complete_next", "duration_ms": 7200},
     {"id": "fail-first-retest", "action": "complete_next", "wrong_attempts": 4, "duration_ms": 9300},
     {"id": "retry-remains-open", "action": "assert_profile", "remediation_target": "individualized-talent-development", "remediation_status": "open"},
-    {"id": "pass-second-retest", "action": "complete_next", "duration_ms": 7600},
-    {"id": "remediation-recovered", "action": "assert_profile", "remediation_target": "individualized-talent-development", "remediation_status": "recovered", "min_mastered": 2},
+    {"id": "repeat-exposed-retest", "action": "complete_next", "duration_ms": 7600},
+    {"id": "fresh-evidence-still-required", "action": "assert_profile", "remediation_target": "individualized-talent-development", "remediation_status": "open"},
     {"id": "analytics", "action": "assert_analytics", "min_rows": 2, "min_exposures": 1},
     {"id": "events", "action": "assert_events", "event_types": ["lesson_failed", "remediation_started", "review_completed", "lesson_completed"]}
   ]
