@@ -1,9 +1,14 @@
 # Authentication and mutation integrity
 
 aris.study uses database-backed username/password accounts for learners and
-opaque cookie sessions for the browser. There is no public registration route.
-Only a `system_admin` bearer token may create an account through the
-`create-learner` CLI.
+opaque cookie sessions for the browser. Learners can create accounts through
+the public registration form. In Stripe billing modes, a new account receives
+a session immediately but learner content remains inaccessible until its paid
+subscription is active. See [Billing](billing.md).
+
+A `system_admin` bearer token may also create an account through the
+`create-learner` CLI. Operational roles are not converted into public learner
+accounts and are not subject to the learner subscription gate.
 
 ## Password handling
 
@@ -17,7 +22,7 @@ The browser digest is a password-equivalent: anyone who obtains it can replay
 it as a login credential. HTTPS is therefore mandatory outside loopback
 development. Browser-side hashing does not replace transport security.
 
-## Create a learner account
+## Create a learner account administratively
 
 Keep at least one long, random `system_admin` token in the static auth config.
 Copy `auth.example.json` outside version control, replace every blank token,
@@ -63,7 +68,12 @@ Because the raw value is a command-line argument, it may be visible briefly in
 the local process list. Prefer the pre-hashed workflow on shared machines.
 
 The command calls `POST /admin/learners`; ordinary learner and content-admin
-principals cannot use that route. Reusing an existing username is rejected.
+principals cannot use that route. The browser registration form instead calls
+`POST /auth/register`. Reusing an existing username is rejected by either
+route.
+Public registration also rejects a username belonging to a pre-provisioned
+learner profile, so it cannot claim operationally created learner data. Only
+the authenticated administrative workflow may attach a login to such a profile.
 The server creates the learner profile and login account in its configured
 SQLite data directory. If that learner profile already exists, its tenant and
 learning state are preserved while the login account is added.
@@ -99,10 +109,14 @@ require browser provenance, and protected requests reject cross-site and
 same-site Fetch Metadata values. These checks complement the strict SameSite
 cookie rather than replacing it.
 
+Public registrations are also capped per observed address for fifteen minutes,
+and successful registrations count toward that cap to bound account creation.
+
 When TLS terminates at a reverse proxy, preserve the original `Host` header so
-same-origin validation sees the public application host. The built-in login
-limiter observes the TCP peer address; multi-instance or reverse-proxy
-deployments should also enforce login throttling at the trusted edge.
+same-origin validation sees the public application host. The built-in login and
+registration limiters observe the TCP peer address; multi-instance or
+reverse-proxy deployments should also enforce account-entry throttling at the
+trusted edge.
 
 ## Operational bearer tokens
 
@@ -151,7 +165,8 @@ or stricter proxy timeouts for their model latency.
 ## Current assurance boundaries
 
 Sessions have a seven-day absolute lifetime but no separate idle timeout. The
-account system does not yet provide MFA or self-service password change and
-recovery. Educator authority is tenant-wide rather than assignment-specific.
+account system does not yet provide email verification, MFA, or self-service
+password change and recovery. Usernames are therefore not a recovery channel.
+Educator authority is tenant-wide rather than assignment-specific.
 Deployments that need those controls must add them before treating this as a
 high-assurance or multi-school identity system.

@@ -17,7 +17,7 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-const sqliteSchemaVersion = 28
+const sqliteSchemaVersion = 29
 const sqlTimeLayout = "2006-01-02T15:04:05.000000000Z07:00"
 
 type storeState struct {
@@ -569,6 +569,35 @@ var sqliteMigrations = map[int][]string{
 			skill_path = CASE WHEN json_valid(skill_json) THEN COALESCE(json_extract(skill_json, '$.path'), '') ELSE '' END,
 			skill_sha256 = CASE WHEN json_valid(skill_json) THEN COALESCE(json_extract(skill_json, '$.sha256'), '') ELSE '' END`,
 	},
+	29: {
+		`CREATE TABLE billing_accounts (
+			username TEXT PRIMARY KEY,
+			stripe_customer_id TEXT NOT NULL DEFAULT '',
+			stripe_subscription_id TEXT NOT NULL DEFAULT '',
+			stripe_price_id TEXT NOT NULL DEFAULT '',
+			subscription_status TEXT NOT NULL DEFAULT 'unpaid',
+			current_period_end TEXT NOT NULL DEFAULT '',
+			cancel_at_period_end INTEGER NOT NULL DEFAULT 0,
+			last_event_created_at TEXT NOT NULL DEFAULT '',
+			updated_at TEXT NOT NULL,
+			FOREIGN KEY (username) REFERENCES user_accounts(username) ON DELETE CASCADE,
+			CHECK (subscription_status IN (
+				'unpaid', 'incomplete', 'incomplete_expired', 'trialing', 'active',
+				'past_due', 'canceled', 'paused'
+			))
+		)`,
+		`CREATE UNIQUE INDEX billing_customer_idx
+		ON billing_accounts(stripe_customer_id) WHERE stripe_customer_id <> ''`,
+		`CREATE UNIQUE INDEX billing_subscription_idx
+		ON billing_accounts(stripe_subscription_id) WHERE stripe_subscription_id <> ''`,
+		`CREATE TABLE stripe_webhook_events (
+			id TEXT PRIMARY KEY,
+			event_type TEXT NOT NULL,
+			event_created_at TEXT NOT NULL,
+			processed_at TEXT NOT NULL
+		)`,
+		`CREATE INDEX stripe_webhook_processed_idx ON stripe_webhook_events(processed_at)`,
+	},
 }
 
 var sqliteSchemaV13 = []string{
@@ -1110,6 +1139,28 @@ func (s Store) AppendEventIfAggregateVersionForIdempotency(event Event, expected
 }
 
 func (s Store) appendEvent(event Event, expectedPlanningRevision, expectedAggregateVersion *int64, operation *IdempotencyOperation) (bool, error) {
+	return s.appendEventWithAccount(event, expectedPlanningRevision, expectedAggregateVersion, operation, nil)
+}
+
+type eventAccountCreation struct {
+	Username           string
+	PasswordHash       string
+	OnboardingRequired bool
+	CreatedAt          time.Time
+}
+
+func (s Store) createPublicLearnerAccount(event Event, username, passwordHash string, onboardingRequired bool, at time.Time) error {
+	if event.Type != EventLearnerCreated || event.LearnerID == "" || string(event.LearnerID) != username {
+		return errors.New("public learner registration requires a matching learner-created event")
+	}
+	_, err := s.appendEventWithAccount(event, nil, nil, nil, &eventAccountCreation{
+		Username: username, PasswordHash: passwordHash,
+		OnboardingRequired: onboardingRequired, CreatedAt: at,
+	})
+	return err
+}
+
+func (s Store) appendEventWithAccount(event Event, expectedPlanningRevision, expectedAggregateVersion *int64, operation *IdempotencyOperation, account *eventAccountCreation) (bool, error) {
 	if event.ID == "" {
 		return false, errors.New("event id is required")
 	}
@@ -1158,6 +1209,21 @@ func (s Store) appendEvent(event Event, expectedPlanningRevision, expectedAggreg
 		return false, err
 	}
 	defer tx.Rollback()
+	if account != nil {
+		var exists int
+		if err := tx.QueryRow(`
+			SELECT EXISTS(
+				SELECT 1 FROM learners WHERE id = ?
+				UNION ALL
+				SELECT 1 FROM user_accounts WHERE username = ?
+			)`, event.LearnerID, account.Username,
+		).Scan(&exists); err != nil {
+			return false, fmt.Errorf("inspect public learner registration: %w", err)
+		}
+		if exists != 0 {
+			return false, ErrAccountExists
+		}
+	}
 	var aggregateVersion int64
 	if event.LearnerID != "" {
 		if err := ensureLearnerRow(tx, event.LearnerID, event.At); err != nil {
@@ -1240,6 +1306,22 @@ func (s Store) appendEvent(event Event, expectedPlanningRevision, expectedAggreg
 	}
 	if err := projectQueryableEvent(tx, event); err != nil {
 		return false, err
+	}
+	if account != nil {
+		_, err := tx.Exec(`
+			INSERT INTO user_accounts(
+				username, learner_id, password_hash, created_at,
+				password_changed_at, onboarding_required
+			) VALUES (?, ?, ?, ?, ?, ?)`,
+			account.Username, event.LearnerID, account.PasswordHash,
+			formatSQLTime(account.CreatedAt), formatSQLTime(account.CreatedAt), boolInt(account.OnboardingRequired),
+		)
+		if err != nil {
+			if strings.Contains(strings.ToLower(err.Error()), "unique constraint failed") {
+				return false, ErrAccountExists
+			}
+			return false, fmt.Errorf("create public user account: %w", err)
+		}
 	}
 	if operation != nil {
 		if err := commitIdempotencyMutation(tx, *operation, time.Now().UTC()); err != nil {

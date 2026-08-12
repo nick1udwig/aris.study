@@ -3,6 +3,7 @@ module aris.study
 go 1.25.0
 
 require (
+	github.com/stripe/stripe-go/v86 v86.3.0
 	golang.org/x/crypto v0.54.0
 	modernc.org/sqlite v1.53.0
 )

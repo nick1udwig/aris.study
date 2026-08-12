@@ -13,6 +13,7 @@ export class APIError extends Error {
 const uncertainMutationKeys = new Map();
 
 const definitiveConflictCodes = new Set([
+  "account_exists",
   "aggregate_conflict",
   "course_release_changed",
   "idempotency_key_conflict",
@@ -71,10 +72,15 @@ async function request(path, options = {}) {
   const definitiveClientResponse = response.status >= 400
     && response.status < 500
     && (response.status !== 409 || definitiveConflictCodes.has(errorCode));
-  if (generatedMutation && (response.ok || definitiveClientResponse)) {
+  const retryableBillingRedirectFailure = response.status >= 500
+    && (path === "/billing/checkout" || path === "/billing/portal");
+  if (generatedMutation && (response.ok || definitiveClientResponse || retryableBillingRedirectFailure)) {
     uncertainMutationKeys.delete(generatedMutation.fingerprint);
   }
   if (!response.ok) {
+    if (response.status === 402 && errorCode === "subscription_required" && !path.startsWith("/billing/") && typeof window !== "undefined") {
+      window.dispatchEvent(new Event("aris-study:billing-required"));
+    }
     if (response.status === 401 && !path.startsWith("/auth/") && typeof window !== "undefined") {
       window.dispatchEvent(new Event("aris-study:session-expired"));
     }
@@ -99,7 +105,14 @@ export const api = {
     method: "POST",
     body: JSON.stringify({ username, password_hash: passwordHash }),
   }),
+  register: (username, passwordHash) => request("/auth/register", {
+    method: "POST",
+    body: JSON.stringify({ username, password_hash: passwordHash }),
+  }),
   logout: () => request("/auth/logout", { method: "POST" }),
+  billingStatus: () => request("/billing/status"),
+  createCheckout: () => request("/billing/checkout", { method: "POST" }),
+  createBillingPortal: () => request("/billing/portal", { method: "POST" }),
   runtimeConfig: () => request("/runtime-config"),
   courses: () => request("/catalog"),
   course: (courseID) => request(`/courses/${segment(courseID)}`),

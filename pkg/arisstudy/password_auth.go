@@ -29,6 +29,7 @@ const (
 	maximumLoginFailures        = 5
 	maximumAccountLoginFailures = 10
 	maximumAddressLoginFailures = 50
+	maximumAddressRegistrations = 50
 	maximumTrackedLoginFailures = 10_000
 	loginFailureWindow          = 15 * time.Minute
 	maximumPasswordHashes       = 2
@@ -55,24 +56,27 @@ type AuthSession struct {
 }
 
 type SessionAuthenticator struct {
-	store          Store
-	secureCookies  bool
-	duration       time.Duration
-	limiter        *loginRateLimiter
-	accountLimiter *loginRateLimiter
-	addressLimiter *loginRateLimiter
-	hashSlots      chan struct{}
+	store               Store
+	secureCookies       bool
+	duration            time.Duration
+	limiter             *loginRateLimiter
+	accountLimiter      *loginRateLimiter
+	addressLimiter      *loginRateLimiter
+	registrationLimiter *loginRateLimiter
+	registrationMu      sync.Mutex
+	hashSlots           chan struct{}
 }
 
 func NewSessionAuthenticator(store Store, secureCookies bool) *SessionAuthenticator {
 	return &SessionAuthenticator{
-		store:          store,
-		secureCookies:  secureCookies,
-		duration:       defaultSessionDuration,
-		limiter:        newLoginRateLimiter(maximumLoginFailures),
-		accountLimiter: newLoginRateLimiter(maximumAccountLoginFailures),
-		addressLimiter: newLoginRateLimiter(maximumAddressLoginFailures),
-		hashSlots:      make(chan struct{}, maximumPasswordHashes),
+		store:               store,
+		secureCookies:       secureCookies,
+		duration:            defaultSessionDuration,
+		limiter:             newLoginRateLimiter(maximumLoginFailures),
+		accountLimiter:      newLoginRateLimiter(maximumAccountLoginFailures),
+		addressLimiter:      newLoginRateLimiter(maximumAddressLoginFailures),
+		registrationLimiter: newLoginRateLimiter(maximumAddressRegistrations),
+		hashSlots:           make(chan struct{}, maximumPasswordHashes),
 	}
 }
 
@@ -144,6 +148,12 @@ func (authenticator *SessionAuthenticator) Login(username, clientPasswordHash, r
 		return AuthSession{}, ErrInvalidCredentials
 	}
 
+	authenticator.limiter.succeeded(limitKey)
+	authenticator.accountLimiter.succeeded(accountLimitKey)
+	return authenticator.issueSession(account, at)
+}
+
+func (authenticator *SessionAuthenticator) issueSession(account userAccountRecord, at time.Time) (AuthSession, error) {
 	tokenBytes := make([]byte, 32)
 	if _, err := rand.Read(tokenBytes); err != nil {
 		return AuthSession{}, fmt.Errorf("generate authentication session: %w", err)
@@ -153,8 +163,6 @@ func (authenticator *SessionAuthenticator) Login(username, clientPasswordHash, r
 	if err := authenticator.store.createAuthSession(hashToken(token), account.Username, at, expiresAt); err != nil {
 		return AuthSession{}, err
 	}
-	authenticator.limiter.succeeded(limitKey)
-	authenticator.accountLimiter.succeeded(accountLimitKey)
 	return AuthSession{
 		Token: token, Username: account.Username, Principal: principalForAccount(account),
 		OnboardingRequired: account.OnboardingRequired, ExpiresAt: expiresAt,
@@ -218,6 +226,10 @@ func (authenticator *SessionAuthenticator) sessionToken(request *http.Request) (
 }
 
 func (authenticator *SessionAuthenticator) RegisterLearner(service Service, username, clientPasswordHash string) (LearnerProfile, error) {
+	return authenticator.registerLearner(service, username, clientPasswordHash, true)
+}
+
+func (authenticator *SessionAuthenticator) registerLearner(service Service, username, clientPasswordHash string, allowExistingLearner bool) (LearnerProfile, error) {
 	username = strings.TrimSpace(username)
 	if err := validateUsername(username); err != nil {
 		return LearnerProfile{}, err
@@ -233,6 +245,14 @@ func (authenticator *SessionAuthenticator) RegisterLearner(service Service, user
 	if exists {
 		return LearnerProfile{}, ErrAccountExists
 	}
+	learnerID := ID(username)
+	learnerExists, err := authenticator.store.learnerExists(learnerID)
+	if err != nil {
+		return LearnerProfile{}, err
+	}
+	if learnerExists && !allowExistingLearner {
+		return LearnerProfile{}, ErrAccountExists
+	}
 	if !authenticator.acquireHashSlot() {
 		return LearnerProfile{}, ErrLoginBusy
 	}
@@ -241,14 +261,41 @@ func (authenticator *SessionAuthenticator) RegisterLearner(service Service, user
 	if err != nil {
 		return LearnerProfile{}, err
 	}
-	learnerID := ID(username)
-	learnerExists, err := authenticator.store.learnerExists(learnerID)
+
+	// Serialize the final existence check and account creation within one
+	// process. The database uniqueness constraint remains the cross-process
+	// authority for usernames.
+	authenticator.registrationMu.Lock()
+	defer authenticator.registrationMu.Unlock()
+	exists, err = authenticator.store.userAccountExists(username)
 	if err != nil {
 		return LearnerProfile{}, err
 	}
+	if exists {
+		return LearnerProfile{}, ErrAccountExists
+	}
+	learnerExists, err = authenticator.store.learnerExists(learnerID)
+	if err != nil {
+		return LearnerProfile{}, err
+	}
+	if learnerExists && !allowExistingLearner {
+		return LearnerProfile{}, ErrAccountExists
+	}
 	var profile LearnerProfile
+	accountCreated := false
 	if learnerExists {
 		profile, err = service.Learner(learnerID)
+	} else if !allowExistingLearner {
+		var event Event
+		event, err = NewEvent(EventLearnerCreated, learnerID, "", "", "", LearnerCreatedPayload{TenantID: DefaultTenantID})
+		if err == nil {
+			err = authenticator.store.createPublicLearnerAccount(event, username, passwordHash, true, service.now())
+		}
+		if err == nil {
+			service.Logger.Debugf("public learner registration committed learner=%s event=%s", learnerID, event.ID)
+			profile, err = service.Learner(learnerID)
+			accountCreated = true
+		}
 	} else {
 		profile, err = service.CreateLearner(learnerID)
 	}
@@ -256,10 +303,38 @@ func (authenticator *SessionAuthenticator) RegisterLearner(service Service, user
 		return LearnerProfile{}, err
 	}
 	onboardingRequired := !learnerOnboardingCompleted(profile.Onboarding)
-	if err := authenticator.store.createUserAccount(username, profile.LearnerID, passwordHash, onboardingRequired, service.now()); err != nil {
-		return LearnerProfile{}, err
+	if !accountCreated {
+		if err := authenticator.store.createUserAccount(username, profile.LearnerID, passwordHash, onboardingRequired, service.now()); err != nil {
+			return LearnerProfile{}, err
+		}
 	}
 	return profile, nil
+}
+
+func (authenticator *SessionAuthenticator) RegisterLearnerSession(service Service, username, clientPasswordHash, remoteAddress string, at time.Time) (LearnerProfile, AuthSession, error) {
+	if authenticator == nil {
+		return LearnerProfile{}, AuthSession{}, ErrUnauthenticated
+	}
+	limitKey := loginAddressLimitKey(remoteAddress)
+	if !authenticator.registrationLimiter.allowed(limitKey, at) {
+		return LearnerProfile{}, AuthSession{}, ErrLoginRateLimited
+	}
+	// Registration attempts are intentionally counted whether they succeed or
+	// fail, which bounds public account and Argon2 work from one address.
+	authenticator.registrationLimiter.failed(limitKey, at)
+	profile, err := authenticator.registerLearner(service, username, clientPasswordHash, false)
+	if err != nil {
+		return LearnerProfile{}, AuthSession{}, err
+	}
+	account, err := authenticator.store.userAccount(strings.TrimSpace(username))
+	if err != nil {
+		return LearnerProfile{}, AuthSession{}, err
+	}
+	session, err := authenticator.issueSession(account, at)
+	if err != nil {
+		return LearnerProfile{}, AuthSession{}, err
+	}
+	return profile, session, nil
 }
 
 func (authenticator *SessionAuthenticator) acquireHashSlot() bool {

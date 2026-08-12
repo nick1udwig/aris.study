@@ -6,6 +6,7 @@ export default defineConfig({
   server: {
     proxy: {
       "/auth": backend,
+      "/billing": backend,
       "/catalog": backend,
       "/courses": backend,
       "/learners": backend,
@@ -23,6 +24,7 @@ export default defineConfig({
   preview: {
     proxy: {
       "/auth": backend,
+      "/billing": backend,
       "/catalog": backend,
       "/courses": backend,
       "/learners": backend,

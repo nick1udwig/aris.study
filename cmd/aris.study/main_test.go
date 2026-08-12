@@ -66,6 +66,18 @@ func TestValidateServeSecurity(t *testing.T) {
 	}
 }
 
+func TestResolvedBillingPublicURL(t *testing.T) {
+	if got := resolvedBillingPublicURL("development", "", "127.0.0.1:9090"); got != "http://127.0.0.1:9090" {
+		t.Fatalf("development public URL = %q", got)
+	}
+	if got := resolvedBillingPublicURL("staging", "", "127.0.0.1:9090"); got != "" {
+		t.Fatalf("staging public URL = %q, want empty so Stripe validation requires it", got)
+	}
+	if got := resolvedBillingPublicURL("production", " https://learn.example.com/path/ ", "127.0.0.1:9090"); got != "https://learn.example.com/path/" {
+		t.Fatalf("configured public URL = %q", got)
+	}
+}
+
 func TestCreateLearnerRegistersPasswordAccountThroughAdminRoute(t *testing.T) {
 	original := http.DefaultClient
 	defer func() { http.DefaultClient = original }()

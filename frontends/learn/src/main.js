@@ -61,6 +61,7 @@ const {
   mobileNavigationEnabled,
   readingTutorAvailable,
   renderAppChrome,
+  renderBillingPage,
   renderBootPage,
   renderCoursePage,
   renderCoursesPage,
@@ -156,59 +157,141 @@ window.addEventListener("resize", synchronizeVisualViewport);
 window.visualViewport?.addEventListener("resize", synchronizeVisualViewport);
 window.visualViewport?.addEventListener("scroll", synchronizeVisualViewport);
 window.addEventListener("aris-study:session-expired", handleSessionExpired, { once: true });
+window.addEventListener("aris-study:billing-required", handleBillingRequired);
 
 bootstrap();
 
 async function bootstrap() {
   render();
   try {
-    const session = await api.session();
-    useAuthenticatedSession(session);
-    const [courses, profile, runtimeConfig, today, weeklyOutlook, learningContract, activities, attempts, works, readingGuides, readingRecommendations] = await Promise.all([
-      api.courses(),
-      api.learner(learnerID),
-      api.runtimeConfig(),
-      api.today(learnerID),
-      api.weeklyOutlook(learnerID),
-      api.learningContract(learnerID),
-      api.activities(),
-      api.activityAttempts(learnerID),
-      api.works(),
-      api.readingGuides(),
-      api.readingRecommendations(learnerID),
-    ]);
-    state.product.courses = Array.isArray(courses) ? courses : [];
-    state.product.profile = profile;
-    if (onboardingIsOpen()) state.route.view = "courses";
-    state.debug.enabled = Boolean(runtimeConfig?.debug_ui);
-    state.debug.graphViewerURL = typeof runtimeConfig?.graph_viewer_url === "string"
-      ? runtimeConfig.graph_viewer_url.trim()
-      : "";
-    state.product.today = today;
-    state.product.weeklyOutlook = weeklyOutlook;
-    state.product.learningContract = learningContract;
-    state.product.activities = Array.isArray(activities?.activities) ? activities.activities : [];
-    state.product.activityAttempts = Array.isArray(attempts?.attempts) ? attempts.attempts : [];
-    state.product.works = Array.isArray(works?.works) ? works.works : [];
-    state.product.readingGuides = Array.isArray(readingGuides?.reading_guides) ? readingGuides.reading_guides : [];
-    state.product.readingRecommendations = readingRecommendations;
-  } catch (error) {
-    if (error instanceof APIError && error.status === 401 && !state.auth.authenticated) {
-      state.auth.loginError = "";
-    } else {
-      state.auth.loadError = errorMessage(error);
+    const runtimeConfig = await api.runtimeConfig();
+    applyRuntimeConfig(runtimeConfig);
+    let session;
+    try {
+      session = await api.session();
+    } catch (error) {
+      if (error instanceof APIError && error.status === 401) {
+        state.auth.loginError = "";
+        return;
+      }
+      throw error;
     }
+    useAuthenticatedSession(session);
+    applyBillingStatus(session?.billing);
+    await reconcileCheckoutReturn();
+    if (!state.billing.accessGranted) return;
+    await loadAuthenticatedProduct();
+  } catch (error) {
+    state.auth.loadError = errorMessage(error);
   } finally {
     state.auth.checked = true;
     state.auth.loading = false;
     render();
   }
-  if (state.auth.authenticated && !state.auth.loadError && !onboardingIsOpen()) {
+  if (state.auth.authenticated && state.billing.accessGranted && !state.auth.loadError && !onboardingIsOpen()) {
     const courseID = requestedCourseID(window.location.search);
     if (state.product.courses.some((course) => course.id === courseID)) {
       await openCourse(courseID);
     }
   }
+}
+
+async function loadAuthenticatedProduct() {
+  const [courses, profile, today, weeklyOutlook, learningContract, activities, attempts, works, readingGuides, readingRecommendations] = await Promise.all([
+    api.courses(),
+    api.learner(learnerID),
+    api.today(learnerID),
+    api.weeklyOutlook(learnerID),
+    api.learningContract(learnerID),
+    api.activities(),
+    api.activityAttempts(learnerID),
+    api.works(),
+    api.readingGuides(),
+    api.readingRecommendations(learnerID),
+  ]);
+  state.product.courses = Array.isArray(courses) ? courses : [];
+  state.product.profile = profile;
+  if (onboardingIsOpen()) state.route.view = "courses";
+  state.product.today = today;
+  state.product.weeklyOutlook = weeklyOutlook;
+  state.product.learningContract = learningContract;
+  state.product.activities = Array.isArray(activities?.activities) ? activities.activities : [];
+  state.product.activityAttempts = Array.isArray(attempts?.attempts) ? attempts.attempts : [];
+  state.product.works = Array.isArray(works?.works) ? works.works : [];
+  state.product.readingGuides = Array.isArray(readingGuides?.reading_guides) ? readingGuides.reading_guides : [];
+  state.product.readingRecommendations = readingRecommendations;
+}
+
+function applyRuntimeConfig(runtimeConfig) {
+  state.debug.enabled = Boolean(runtimeConfig?.debug_ui);
+  state.debug.graphViewerURL = typeof runtimeConfig?.graph_viewer_url === "string"
+    ? runtimeConfig.graph_viewer_url.trim()
+    : "";
+  const billing = runtimeConfig?.billing;
+  if (billing && typeof billing === "object") {
+    state.billing.environment = String(billing.environment || state.billing.environment);
+    state.billing.mode = String(billing.mode || state.billing.mode);
+    if (billing.introductory_price) {
+      state.billing.introductoryPrice = {
+        amountCents: Number(billing.introductory_price.amount_cents || 1000),
+        currency: String(billing.introductory_price.currency || "usd"),
+        interval: String(billing.introductory_price.interval || "month"),
+        introductory: billing.introductory_price.introductory !== false,
+      };
+    }
+  }
+}
+
+function applyBillingStatus(billing) {
+  if (!billing || typeof billing !== "object") {
+    // Compatibility with old local mocks and rolling server deployments.
+    state.billing.accessGranted = true;
+    return;
+  }
+  state.billing.environment = String(billing.environment || state.billing.environment);
+  state.billing.mode = String(billing.mode || state.billing.mode);
+  state.billing.subscriptionStatus = String(billing.subscription_status || "unpaid");
+  state.billing.accessGranted = Boolean(billing.access_granted);
+  state.billing.canCheckout = Boolean(billing.can_checkout);
+  state.billing.canManage = Boolean(billing.can_manage);
+  state.billing.currentPeriodEnd = String(billing.current_period_end || "");
+  state.billing.cancelAtPeriodEnd = Boolean(billing.cancel_at_period_end);
+  if (billing.introductory_price) {
+    state.billing.introductoryPrice = {
+      amountCents: Number(billing.introductory_price.amount_cents || 1000),
+      currency: String(billing.introductory_price.currency || "usd"),
+      interval: String(billing.introductory_price.interval || "month"),
+      introductory: billing.introductory_price.introductory !== false,
+    };
+  }
+}
+
+async function reconcileCheckoutReturn() {
+  const url = new URL(window.location.href);
+  const result = url.searchParams.get("checkout");
+  if (!result) return;
+  url.searchParams.delete("checkout");
+  window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
+  if (result === "cancelled") {
+    state.billing.notice = "Checkout was canceled. Your account is saved, and you can subscribe whenever you’re ready.";
+    return;
+  }
+  if (result !== "success" || state.billing.accessGranted) return;
+  state.billing.notice = "Payment received. Waiting for Stripe to confirm your subscription…";
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    try {
+      applyBillingStatus(await api.billingStatus());
+    } catch (error) {
+      state.billing.error = errorMessage(error);
+      return;
+    }
+    if (state.billing.accessGranted) {
+      state.billing.notice = "Subscription confirmed. Your learning desk is unlocked.";
+      return;
+    }
+    await new Promise((resolve) => window.setTimeout(resolve, 750));
+  }
+  state.billing.notice = "Stripe is still confirming the payment. Use “Check payment status” in a moment.";
 }
 
 function render() {
@@ -235,6 +318,11 @@ function render() {
   }
   if (state.auth.checked && !state.auth.authenticated) {
     root.innerHTML = renderLoginPage();
+    state.course.resetLessonScroll = false;
+    return;
+  }
+  if (state.auth.authenticated && !state.billing.accessGranted) {
+    root.innerHTML = renderBillingPage();
     state.course.resetLessonScroll = false;
     return;
   }
@@ -404,6 +492,7 @@ function handleSessionExpired() {
   state.auth.checked = true;
   state.auth.loading = false;
   state.auth.loginPending = false;
+  state.auth.entryMode = "login";
   state.auth.loginError = "";
   state.course.pendingAction = "";
   state.workspace.pending = "";
@@ -411,6 +500,20 @@ function handleSessionExpired() {
   state.tutor.pending.clear();
   render();
   requestAnimationFrame(() => root.querySelector("#login-password")?.focus());
+}
+
+async function handleBillingRequired() {
+  state.requests.course.invalidate();
+  state.requests.workspace.invalidate();
+  state.billing.accessGranted = false;
+  state.billing.error = "";
+  state.billing.notice = "Your subscription needs attention before learning can continue.";
+  try {
+    applyBillingStatus(await api.billingStatus());
+  } catch (error) {
+    state.billing.error = errorMessage(error);
+  }
+  render();
 }
 
 function synchronizeVisualViewport() {
@@ -500,6 +603,30 @@ async function handleClick(event) {
       break;
     case "reload":
       window.location.reload();
+      break;
+    case "show-signup":
+      state.auth.entryMode = "signup";
+      state.auth.loginError = "";
+      state.auth.registerError = "";
+      render();
+      requestAnimationFrame(() => root.querySelector("#register-username")?.focus());
+      break;
+    case "show-login":
+      state.auth.entryMode = "login";
+      state.auth.loginError = "";
+      state.auth.registerError = "";
+      render();
+      requestAnimationFrame(() => root.querySelector("#login-username")?.focus());
+      break;
+    case "start-checkout":
+      await openBillingDestination("checkout");
+      break;
+    case "manage-billing":
+      if (state.chrome.mobileNavOpen) await closeMobileNav({ restoreFocus: false });
+      await openBillingDestination("portal");
+      break;
+    case "refresh-billing":
+      await refreshBillingStatus();
       break;
     case "logout":
       if (actionElement instanceof HTMLButtonElement) actionElement.disabled = true;
@@ -1738,6 +1865,11 @@ async function handleSubmit(event) {
     await submitLogin(form);
     return;
   }
+  if (form.matches("[data-register-form]")) {
+    event.preventDefault();
+    await submitRegistration(form);
+    return;
+  }
   if (form.matches("[data-onboarding-form]")) {
     event.preventDefault();
     await completeOnboarding(form);
@@ -1932,6 +2064,91 @@ async function submitLogin(form) {
     state.auth.loginPending = false;
     render();
     requestAnimationFrame(() => root.querySelector("#login-password")?.focus());
+  }
+}
+
+async function submitRegistration(form) {
+  if (state.auth.registerPending) return;
+  const data = new FormData(form);
+  const username = String(data.get("username") || "").trim();
+  const passwordInput = form.elements.namedItem("password");
+  const confirmationInput = form.elements.namedItem("password_confirmation");
+  let password = String(data.get("password") || "");
+  let confirmation = String(data.get("password_confirmation") || "");
+  state.auth.loginUsername = username;
+  if (password.length < 12) {
+    state.auth.registerError = "Use at least 12 characters for your password.";
+    render();
+    return;
+  }
+  if (password !== confirmation) {
+    state.auth.registerError = "The password confirmation does not match.";
+    render();
+    return;
+  }
+  state.auth.registerPending = true;
+  state.auth.registerError = "";
+  render();
+  try {
+    const passwordHash = await hashPasswordForLogin(password);
+    password = "";
+    confirmation = "";
+    if (passwordInput instanceof HTMLInputElement) passwordInput.value = "";
+    if (confirmationInput instanceof HTMLInputElement) confirmationInput.value = "";
+    await api.register(username, passwordHash);
+    window.location.reload();
+  } catch (error) {
+    password = "";
+    confirmation = "";
+    state.auth.registerError = errorMessage(error);
+    state.auth.registerPending = false;
+    render();
+    requestAnimationFrame(() => root.querySelector("#register-password")?.focus());
+  }
+}
+
+async function openBillingDestination(kind) {
+  if (state.billing.pending) return;
+  state.billing.pending = kind;
+  state.billing.error = "";
+  if (kind === "portal") state.product.error = "";
+  render();
+  try {
+    const result = kind === "checkout" ? await api.createCheckout() : await api.createBillingPortal();
+    const destination = new URL(String(result?.url || ""));
+    if (!["http:", "https:"].includes(destination.protocol)) {
+      throw new Error("The billing service returned an invalid destination.");
+    }
+    window.location.assign(destination.href);
+  } catch (error) {
+    state.billing.error = errorMessage(error);
+    if (kind === "portal" && state.billing.accessGranted) {
+      state.product.error = state.billing.error;
+      state.route.view = "profile";
+    }
+    state.billing.pending = "";
+    render();
+  }
+}
+
+async function refreshBillingStatus() {
+  if (state.billing.pending) return;
+  state.billing.pending = "refresh";
+  state.billing.error = "";
+  render();
+  try {
+    const status = await api.billingStatus();
+    applyBillingStatus(status);
+    if (state.billing.accessGranted) {
+      window.location.assign("/");
+      return;
+    }
+    state.billing.notice = "Stripe has not reported an active subscription yet.";
+  } catch (error) {
+    state.billing.error = errorMessage(error);
+  } finally {
+    state.billing.pending = "";
+    render();
   }
 }
 

@@ -26,7 +26,11 @@ Pass `--great-works ''` to disable authored-bundle discovery, `--web-dir ''` to 
 
 Authentication is mandatory for learner data and mutations.
 Copy `auth.example.json`, replace every blank token with a random secret; see also [`docs/authentication.md`](docs/authentication.md).
-Learners sign in with a backend-created username and password.
+Learners may create a username/password account from the browser. Production
+requires a live Stripe subscription at the advertised introductory price of
+$10 per month before learner content is accessible. Development and staging
+can either bypass billing or exercise Stripe test mode; see
+[`docs/billing.md`](docs/billing.md).
 Operational CLI requests read `ARIS_STUDY_TOKEN`.
 Every mutation is durably idempotent.
 

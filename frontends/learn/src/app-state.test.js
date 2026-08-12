@@ -7,6 +7,8 @@ test("app state is split into independently addressable domains", () => {
   const state = createAppState({ now: () => 1234 });
 
   assert.equal(state.auth.loading, true);
+  assert.equal(state.auth.entryMode, "signup");
+  assert.equal(state.billing.accessGranted, true);
   assert.equal(state.route.view, "dashboard");
   assert.equal(state.course.screenStartedAt, 1234);
   assert.equal(state.workspace.stageStartedAt, 1234);
